@@ -59,7 +59,7 @@ export interface MyProfileResponse {
 
 /** `PATCH /identity/me/profile` */
 export const saveMyProfile = api(
-  { expose: true, auth: true, method: "PATCH", path: "/identity/me/profile" },
+  { expose: true, sensitive: true, auth: true, method: "PATCH", path: "/identity/me/profile" },
   async (req: SaveMyProfileRequest): Promise<MyProfileResponse> =>
     guard(async () => {
       const a = caller();
@@ -122,7 +122,7 @@ export interface MyAvatarResponse {
 
 /** `PATCH /identity/me/avatar` */
 export const saveMyAvatar = api(
-  { expose: true, auth: true, method: "PATCH", path: "/identity/me/avatar" },
+  { expose: true, sensitive: true, auth: true, method: "PATCH", path: "/identity/me/avatar" },
   async (req: SaveMyAvatarRequest): Promise<MyAvatarResponse> =>
     guard(async () => {
       const a = caller();

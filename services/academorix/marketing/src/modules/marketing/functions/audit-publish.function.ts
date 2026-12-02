@@ -5,6 +5,7 @@ import { auditMessage, type AuditInput } from "#lib/audit";
 import type { AuthData } from "#lib/auth-data";
 import { systemAuditMessage } from "#lib/system-audit";
 import { tid } from "../../campaigns/services/tenant-sql.service";
+import { actorNames } from "../../site/actions/caller-name";
 
 /*
  * The campaign audit trail: every create / edit / schedule / approve / cancel / test send /
@@ -14,7 +15,7 @@ import { tid } from "../../campaigns/services/tenant-sql.service";
 
 /** Publish `audit.recorded` v1 for one of this service's writes (a member's). */
 export async function recordAudit(a: AuthData, tenantId: string, input: AuditInput): Promise<void> {
-  await auditRecorded.publish(auditMessage(a, tenantId, input));
+  await auditRecorded.publish(auditMessage(a, tenantId, input, await actorNames(a)));
 }
 
 /** The same for the dispatcher, unsubscribe links and keywords. */

@@ -328,7 +328,13 @@ async function receive(owner: AppRequestOwner, request: AppRequest): Promise<App
 
 /** A signed-out visitor's request: never tied to a session, even when the call carries one. */
 export const requestAppPublic = api(
-  { expose: true, auth: false, method: "POST", path: "/public/support/app-requests" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: false,
+    method: "POST",
+    path: "/public/support/app-requests",
+  },
   async (req: PublicAppRequestBody): Promise<AppRequestReceipt> =>
     guard(async () => {
       assertAppRequestsOpen();
@@ -343,7 +349,7 @@ export const requestAppPublic = api(
 
 /** A signed-in member's request: their user and (unless removed) their session's academy. */
 export const requestApp = api(
-  { expose: true, auth: true, method: "POST", path: "/support/app-requests" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/support/app-requests" },
   async (req: MemberAppRequestBody): Promise<AppRequestReceipt> =>
     guard(async () => {
       const a = caller();

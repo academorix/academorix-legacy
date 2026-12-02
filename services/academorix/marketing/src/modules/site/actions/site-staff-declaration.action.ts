@@ -77,7 +77,13 @@ const iso = (d: Date | string) => new Date(d).toISOString();
  * staff appear on the public page. Answers when (the server's clock).
  */
 export const confirmStaffDeclaration = api(
-  { expose: true, auth: true, method: "POST", path: "/marketing/site/v2/coaches/declaration" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/marketing/site/v2/coaches/declaration",
+  },
   async (req: Idem): Promise<StaffDeclarationConfirmed> =>
     guard(async () => {
       const a = editor();
@@ -131,7 +137,13 @@ export const confirmStaffDeclaration = api(
 
 /** `GET /marketing/site/v2/coaches/declaration` — the academy's latest confirmation, if any. */
 export const staffDeclarationStatus = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/site/v2/coaches/declaration" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/marketing/site/v2/coaches/declaration",
+  },
   async (): Promise<StaffDeclarationStatus> =>
     guard(async () => {
       const a = editor();

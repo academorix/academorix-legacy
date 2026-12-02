@@ -263,7 +263,7 @@ function response(st: BillingState, id: AddOnId): BillingAddOnResponse {
 
 /** `GET /tenancy/billing/add-ons` — the add-ons the academy can buy here, with their prices. */
 export const billingAddOns = api(
-  { expose: true, auth: true, method: "GET", path: "/tenancy/billing/add-ons" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/tenancy/billing/add-ons" },
   async (): Promise<BillingAddOnsWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -274,7 +274,13 @@ export const billingAddOns = api(
 
 /** `POST /tenancy/billing/add-ons/:addOn/buy` — buy an add-on on top of the plan. */
 export const buyAddOn = api(
-  { expose: true, auth: true, method: "POST", path: "/tenancy/billing/add-ons/:addOn/buy" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/tenancy/billing/add-ons/:addOn/buy",
+  },
   async (req: BuyAddOnRequest): Promise<BillingAddOnResponse> =>
     guard(async () => {
       const a = tenantCaller();
@@ -385,7 +391,13 @@ export const buyAddOn = api(
 
 /** `POST /tenancy/billing/add-ons/:addOn/cancel` — stop a bought add-on at the end of its paid period. */
 export const cancelAddOn = api(
-  { expose: true, auth: true, method: "POST", path: "/tenancy/billing/add-ons/:addOn/cancel" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/tenancy/billing/add-ons/:addOn/cancel",
+  },
   async (req: BuyAddOnRequest): Promise<BillingAddOnResponse> =>
     guard(async () => {
       const a = tenantCaller();

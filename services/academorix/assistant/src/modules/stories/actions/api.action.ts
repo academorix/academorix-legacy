@@ -221,7 +221,7 @@ async function loadDecidable(a: AuthData & { tenantID: string }, id: string): Pr
 // --- list -------------------------------------------------------------------------------------------
 
 export const storyDrafts = api(
-  { expose: true, auth: true, method: "GET", path: "/assistant/stories/drafts" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/assistant/stories/drafts" },
   async (req: {
     /** open (default) | decided | all */
     status?: Query<string, "status">;
@@ -285,7 +285,7 @@ interface CreateStoryRequest {
 }
 
 export const createStoryDraft = api(
-  { expose: true, auth: true, method: "POST", path: "/assistant/stories/drafts" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/assistant/stories/drafts" },
   async (req: CreateStoryRequest): Promise<StoryDraftWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -465,7 +465,13 @@ async function forbidden(a: AuthData & { tenantID: string }, row: StoryDraft) {
 }
 
 export const editStoryDraft = api(
-  { expose: true, auth: true, method: "PATCH", path: "/assistant/stories/drafts/:id" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PATCH",
+    path: "/assistant/stories/drafts/:id",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;
@@ -561,7 +567,13 @@ export const editStoryDraft = api(
 // --- approve / discard ------------------------------------------------------------------------------
 
 export const approveStoryDraft = api(
-  { expose: true, auth: true, method: "POST", path: "/assistant/stories/drafts/:id/approve" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/assistant/stories/drafts/:id/approve",
+  },
   async (req: { idempotencyKey: Header<"Idempotency-Key">; id: string }): Promise<StoryDraftWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -583,7 +595,13 @@ export const approveStoryDraft = api(
 );
 
 export const discardStoryDraft = api(
-  { expose: true, auth: true, method: "POST", path: "/assistant/stories/drafts/:id/discard" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/assistant/stories/drafts/:id/discard",
+  },
   async (req: { idempotencyKey: Header<"Idempotency-Key">; id: string }): Promise<StoryDraftWire> =>
     guard(async () => {
       const a = tenantCaller();

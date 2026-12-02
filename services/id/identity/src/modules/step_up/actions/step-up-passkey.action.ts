@@ -31,6 +31,7 @@ import {
   stampSecondFactor,
   type StepUpResponse,
 } from "./step-up.action";
+import { sessionIdOf } from "../../identity/actions/session-ref";
 
 /*
  * Step-up with a passkey on the EXISTING session (CTO 27 Nov 2026; the lock screen's "Unlock" and
@@ -91,9 +92,10 @@ function sessionCaller() {
       "identity_not_available_in_support_session",
       "not available in a support session",
     );
-  if (!a.sessionID)
+  const sessionID = sessionIdOf(a);
+  if (!sessionID)
     throw coded.failedPrecondition("identity_sign_in_again_to_confirm", "sign in again to confirm");
-  return { a, sessionID: a.sessionID };
+  return { a, sessionID };
 }
 
 export interface PasskeyStepUpOptionsResponse {

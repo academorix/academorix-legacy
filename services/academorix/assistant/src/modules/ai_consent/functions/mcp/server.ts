@@ -237,7 +237,7 @@ function callContextOf(s: OAuthSession): CallContext {
     writeStepUp: s.writeStepUp,
   };
   return {
-    standing: outsideStandingOf({ oauth, connectorsOn: false, grant: null, sessionID: null }),
+    standing: outsideStandingOf({ oauth, connectorsOn: false, grant: null, sessionRef: null }),
     transport: { oauth },
   };
 }

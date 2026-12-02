@@ -64,7 +64,13 @@ async function consentFor(
 }
 
 export const camerasOverview = api(
-  { expose: true, auth: true, method: "GET", path: "/facilities/cameras/overview" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/facilities/cameras/overview",
+  },
   async (): Promise<CamerasOverviewWire> =>
     guard(async () => {
       const a = tenantCaller();

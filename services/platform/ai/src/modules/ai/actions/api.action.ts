@@ -1997,7 +1997,7 @@ async function settingsWire(a: AuthData & { tenantID: string }): Promise<AiSetti
 }
 
 export const aiSettings = api(
-  { expose: true, auth: true, method: "GET", path: "/ai/settings" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/ai/settings" },
   async (): Promise<AiSettingsWire> => guard(async () => settingsWire(tenantCaller())),
 );
 
@@ -2028,7 +2028,7 @@ export const AI_VIDEO_WORDING_REQUIRED =
   "Read and accept the words about match video AI outside the US before turning it on";
 
 export const updateAiSettings = api(
-  { expose: true, auth: true, method: "PUT", path: "/ai/settings" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/ai/settings" },
   async (req: UpdateAiSettingsRequest): Promise<AiSettingsWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -2274,7 +2274,7 @@ export interface AiProviderCheckWire {
  * metered or charged. The academy's own AI switch may be off: checking comes before turning on.
  */
 export const checkAiProvider = api(
-  { expose: true, auth: true, method: "POST", path: "/ai/settings/check" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/ai/settings/check" },
   async (req: { idempotencyKey: Header<"Idempotency-Key"> }): Promise<AiProviderCheckWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -2327,6 +2327,7 @@ export const checkAiProvider = api(
 export const checkModels = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/ai/operator/check-models",
@@ -2391,6 +2392,7 @@ export interface ProviderHealthWire {
 export const providerHealthLines = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/ai/operator/providers",

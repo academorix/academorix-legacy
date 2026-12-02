@@ -17,6 +17,7 @@ import {
   type AssistAcademy,
   type AssistActionKind,
 } from "../functions/ops-assistant-rule.function";
+import { callerName } from "../../support/actions/caller-name";
 
 /*
  * The Ops assistant (R1-108b, ACA-1048; pure rules in ops-assistant-rule.ts).
@@ -74,7 +75,13 @@ export interface OpsAssistantWire {
 }
 
 export const operatorAssistant = api(
-  { expose: true, auth: true, method: "POST", path: "/support/operator/assistant" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/support/operator/assistant",
+  },
   async (req: {
     question: string;
     academyId?: string;
@@ -109,7 +116,7 @@ export const operatorAssistant = api(
       // ACA-2896: people's details out of the question; the map stays in this request only.
       const redacting = await redactionOn();
       const people = redacting
-        ? supportRedactor({ knownNames: [a.displayName], keep: [academy?.name] })
+        ? supportRedactor({ knownNames: [await callerName(a)], keep: [academy?.name] })
         : null;
       // The follow-up turn (ACA-2446) goes through the same redactor: its reply is the restored
       // text the page showed, so it can carry the values the first call replaced.

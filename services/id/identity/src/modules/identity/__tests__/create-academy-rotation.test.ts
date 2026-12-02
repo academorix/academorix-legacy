@@ -9,6 +9,7 @@ import { resolveAuth } from "../services/auth.service";
 import { getAuth } from "../services/better-auth.service";
 import { db } from "../../../database/database";
 import { NO_ROTATION_COOKIE, sessionRotationGate } from "../actions/session-rotation";
+import { sealSessionRef } from "../actions/session-ref";
 
 /*
  * ACA-2769 × self-serve sign-up: founding an academy enters it on the founder's session, which
@@ -84,7 +85,7 @@ describe("founding an academy hands the founder's new token on", () => {
 
     await refused(f.token);
     const after = await resolveAuth({ authorization: `Bearer ${next}` });
-    expect(after.sessionID).toBe(f.auth.sessionID);
+    expect(after.sessionRef).toBe(f.auth.sessionRef);
     expect(after.tenantID).toBe(created.tenantId);
     expect(after.grants.map((g) => g.role)).toEqual(["owner"]);
     expect(await liveTokens(f.uuid)).toEqual([next]);
@@ -99,7 +100,7 @@ describe("founding an academy hands the founder's new token on", () => {
     expect(created.setCookie).toContain("HttpOnly");
     const pair = (created.setCookie ?? "").split(";")[0] ?? "";
     const fromCookie = await resolveAuth({ cookie: pair });
-    expect(fromCookie.sessionID).toBe(f.auth.sessionID);
+    expect(fromCookie.sessionRef).toBe(f.auth.sessionRef);
     expect(fromCookie.tenantID).toBe(created.tenantId);
     await refused(f.token);
     expect(await liveTokens(f.uuid)).toHaveLength(1);
@@ -130,29 +131,41 @@ describe("a founding that fails halfway leaves exactly one live token", () => {
     const f = await founder("ca-taken-b");
     await expect(found(f.auth, { slug })).rejects.toBeDefined();
     const still = await resolveAuth({ authorization: `Bearer ${f.token}` });
-    expect(still.sessionID).toBe(f.auth.sessionID);
+    expect(still.sessionRef).toBe(f.auth.sessionRef);
     expect(still.tenantID).toBeNull();
     expect(await liveTokens(f.uuid)).toEqual([f.token]);
   });
 
   it("a switch that fails never fails the founding and hands over no token", async () => {
-    const r = await enterFoundedAcademy({ sessionID: "ses_x" }, "ten_x", async () => {
-      throw new Error("identity unavailable");
-    });
+    const r = await enterFoundedAcademy(
+      { sessionRef: sealSessionRef("ses_x") },
+      "ten_x",
+      async () => {
+        throw new Error("identity unavailable");
+      },
+    );
     expect(r).toEqual({ setCookie: NO_ROTATION_COOKIE });
   });
 
   it("only the switch's credential is passed on, never the rest of its answer", async () => {
-    const r = await enterFoundedAcademy({ sessionID: "ses_x" }, "ten_x", async (req) => {
-      expect(req).toEqual({ idempotencyKey: "signup-ten_x", tenantId: "ten_x" });
-      return { setCookie: "c=1; HttpOnly", sessionToken: "t".repeat(32), tenant: { id: "ten_x" } };
-    });
+    const r = await enterFoundedAcademy(
+      { sessionRef: sealSessionRef("ses_x") },
+      "ten_x",
+      async (req) => {
+        expect(req).toEqual({ idempotencyKey: "signup-ten_x", tenantId: "ten_x" });
+        return {
+          setCookie: "c=1; HttpOnly",
+          sessionToken: "t".repeat(32),
+          tenant: { id: "ten_x" },
+        };
+      },
+    );
     expect(r).toEqual({ setCookie: "c=1; HttpOnly", sessionToken: "t".repeat(32) });
   });
 
   it("a caller without a session (an API key) is not switched", async () => {
     let called = false;
-    const r = await enterFoundedAcademy({ sessionID: null }, "ten_x", async () => {
+    const r = await enterFoundedAcademy({ sessionRef: null }, "ten_x", async () => {
       called = true;
       return {};
     });

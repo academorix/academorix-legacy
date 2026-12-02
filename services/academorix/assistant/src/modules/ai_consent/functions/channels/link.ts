@@ -974,7 +974,7 @@ async function linksView(a: Caller, now: number): Promise<ChannelLinks> {
 }
 
 export const channelLinks = api(
-  { expose: true, auth: true, method: "GET", path: "/assistant/channel-links" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/assistant/channel-links" },
   async (): Promise<ChannelLinks> =>
     guard(async () => {
       const a = tenantCaller();
@@ -983,7 +983,13 @@ export const channelLinks = api(
 );
 
 export const revokeChannelLink = api(
-  { expose: true, auth: true, method: "DELETE", path: "/assistant/channel-links/:id" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "DELETE",
+    path: "/assistant/channel-links/:id",
+  },
   async (req: { id: string }): Promise<ChannelLinks> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1029,6 +1035,7 @@ export const revokeChannelLink = api(
 export const moveChannelLink = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/assistant/channel-links/move-here/:channel",
@@ -1295,7 +1302,13 @@ export const startChannelLink = api(
 );
 
 export const channelLinkStart = api(
-  { expose: true, auth: true, method: "GET", path: "/assistant/channel-links/starts/:channel" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/assistant/channel-links/starts/:channel",
+  },
   async (req: { channel: string }): Promise<ChatStartStatus> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1321,6 +1334,7 @@ export const channelLinkStart = api(
 export const confirmChannelLinkStart = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/assistant/channel-links/starts/:channel/confirm",

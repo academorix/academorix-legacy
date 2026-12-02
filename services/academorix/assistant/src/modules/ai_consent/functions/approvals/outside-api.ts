@@ -118,7 +118,13 @@ function answer(d: OutsideDecision): { approval: OutsideApprovalWire } {
 }
 
 export const outsideApprovals = api(
-  { expose: true, auth: true, method: "GET", path: "/assistant/approvals/requests" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/assistant/approvals/requests",
+  },
   async (): Promise<{ approvals: OutsideApprovalWire[] }> =>
     guard(async () => {
       const a = await presser();
@@ -127,7 +133,13 @@ export const outsideApprovals = api(
 );
 
 export const outsideApproval = api(
-  { expose: true, auth: true, method: "GET", path: "/assistant/approvals/requests/:id" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/assistant/approvals/requests/:id",
+  },
   async ({ id }: { id: string }): Promise<{ approval: OutsideApprovalWire }> =>
     guard(async () => {
       const a = await presser();

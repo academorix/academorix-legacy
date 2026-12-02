@@ -132,7 +132,6 @@ export const impersonationContext = api(
         tenantId: (s.tenantId as string | null) ?? null,
         actingFor: {
           operatorUserID: s.operatorUserId as string,
-          operatorName: s.operatorName,
           grantID: s.grantId as string,
           grantScope: s.grantKind,
           sessionID: s.id as string,
@@ -706,7 +705,7 @@ export const listOperators = api(
  */
 export const devAddOperator = api(
   // Public on purpose (local tooling, like /dev/sign-in). Outside local it is a 404.
-  { expose: true, auth: false, method: "POST", path: "/dev/support/roster" },
+  { expose: true, sensitive: true, auth: false, method: "POST", path: "/dev/support/roster" },
   async (req: {
     userId: string;
     /** Default `support`; tests of other operator surfaces ask for theirs (verification_review). */

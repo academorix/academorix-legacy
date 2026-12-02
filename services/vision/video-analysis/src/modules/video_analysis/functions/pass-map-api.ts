@@ -124,7 +124,7 @@ export async function passMapFor(
 
 /** A match's pass map, patterns and quadrant chart (the team's coach; `video.passMap`). */
 export const videoPassMap = api(
-  { expose: true, auth: true, method: "GET", path: "/video/matches/:id/pass-map" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/video/matches/:id/pass-map" },
   async (req: {
     id: string;
     fromMs?: Query<number>;

@@ -75,7 +75,7 @@ interface ConsoleContentRequest {
 }
 
 export const consoleContent = api(
-  { expose: true, auth: false, method: "GET", path: "/public/console-content" },
+  { expose: true, sensitive: true, auth: false, method: "GET", path: "/public/console-content" },
   async (req: ConsoleContentRequest): Promise<SignInSlidesWire> =>
     guard(async () => {
       await hitIp(appRequestLimits, CONSOLE_CONTENT_IP);
@@ -101,7 +101,7 @@ interface WhatsNewRequest {
 }
 
 export const whatsNew = api(
-  { expose: true, auth: true, method: "GET", path: "/support/whats-new" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/support/whats-new" },
   async (req: WhatsNewRequest): Promise<WhatsNewNotesWire> =>
     guard(async () => {
       const a = caller();

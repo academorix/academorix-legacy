@@ -82,6 +82,7 @@ import type {
 } from "../functions/wire.function";
 import type { ActionContext } from "#lib/kit/action";
 import { gate } from "../functions/gate.function";
+import { callerName } from "./caller-name";
 
 // --- helpers ----------------------------------------------------------------------------------
 
@@ -261,7 +262,7 @@ interface RecordTestResultsRequest {
  * coaches, or academy staff with `development.tests.record`.
  */
 export const recordTestResults = api(
-  { expose: true, auth: true, method: "POST", path: "/development/test-results" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/development/test-results" },
   async (req: RecordTestResultsRequest): Promise<RecordTestResultsOutcomeWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -314,7 +315,7 @@ export const recordTestResults = api(
                 testKeys: [],
                 source: "test",
                 recordedBy: a.userID as never,
-                recordedByName: a.displayName,
+                recordedByName: await callerName(a),
                 createdAt: new Date(),
               });
             }
@@ -493,7 +494,7 @@ function normTableView(a: Caller, testKey: PerformanceTestKey, own: readonly Nor
 
 /** The norms for one test — the academy's own rows where set, else the coded reference. */
 export const normTable = api(
-  { expose: true, auth: true, method: "GET", path: "/development/norms/:testKey" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/development/norms/:testKey" },
   async ({ testKey }: { testKey: string }): Promise<NormTableViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -523,7 +524,7 @@ interface SaveNormTableRequest {
  * stored results are never rewritten.
  */
 export const saveNormTable = api(
-  { expose: true, auth: true, method: "PUT", path: "/development/norms/:testKey" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/development/norms/:testKey" },
   async (req: SaveNormTableRequest): Promise<NormTableViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -600,7 +601,7 @@ export const saveNormTable = api(
  * see drafts. Pending first, newest first.
  */
 export const pbSuggestions = api(
-  { expose: true, auth: true, method: "GET", path: "/development/suggestions" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/development/suggestions" },
   async (req: {
     status?: Query<"status">;
     athleteId?: Query<"athleteId">;
@@ -653,6 +654,7 @@ interface DecideSuggestionRequest {
 export const decidePbSuggestion = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/development/suggestions/:suggestionId/decision",
@@ -717,7 +719,7 @@ export const decidePbSuggestion = api(
             }
             s.status = req.decision === "approve" ? "approved" : "rejected";
             s.decidedBy = a.userID as never;
-            s.decidedByName = a.displayName;
+            s.decidedByName = await callerName(a);
             s.decidedAt = new Date();
             s.note = req.note?.trim() || null;
             await em.flush();
@@ -778,7 +780,13 @@ export interface WearableSuggestionViewWire {
  * Decisions go through `PUT /development/suggestions/:id/decision` (one queue, one rule).
  */
 export const wearableSuggestions = api(
-  { expose: true, auth: true, method: "GET", path: "/development/wearable-suggestions" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/development/wearable-suggestions",
+  },
   async (req: {
     status?: Query<"status">;
     athleteId?: Query<"athleteId">;

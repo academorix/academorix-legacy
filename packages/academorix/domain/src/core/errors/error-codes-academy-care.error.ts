@@ -936,6 +936,8 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "people_trial_video_decided_by_guardian",
   // R6 (ACA-2584, CTO ruling 28 Nov): from 18 the athlete decides every consent; a guardian can't
   "safety_adult_decides_consent",
+  // ACA-2584 (CTO ruling 1 Dec): a missing or unreadable birth date is not a child; no family consent
+  "safety_consent_age_unreadable",
   // R8 (ACA-2584): trial video from 18 (a trialist has no Consent Centre, so not safety's code)
   "people_trial_video_adult_trialist_decides",
   "people_trial_video_adult_signs_own_form",

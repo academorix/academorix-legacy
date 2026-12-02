@@ -37562,7 +37562,7 @@
   "mobile.settings.ownConsents": "Мои согласия",
   "mobile.settings.ownConsentsDescription": "Фото, медицинские данные, поездки, ИИ Academorix и другое: решаете вы",
   "mobile.settings.ownConsentsToAnswer": "С 18 лет согласия решаете вы: некоторые ждут вашего ответа",
-  "error.code.safety_adult_decides_consent": "С 18 лет спортсмен сам решает по своим согласиям в своём центре согласий. До его ответа действуют прежние ответы.",
+  "error.code.safety_adult_decides_consent": "Теперь это решение принимает сам спортсмен.",
   "error.code.people_trial_video_adult_trialist_decides": "С 18 лет кандидат сам решает, давать ли согласие на видео пробного занятия. Опекун больше не может на него отвечать.",
   "error.code.people_trial_video_adult_signs_own_form": "С 18 лет в дело можно внести только бланк, который кандидат подписал сам.",
   "factor.useAnotherWay": "Другой способ",
@@ -38767,5 +38767,7 @@
   "console.people.guardianReturn.category.account_deleted": "Аккаунт удалён",
   "console.people.guardianReturn.tier.safeguardingLead": "Для этого возвращения нужен ваш ответственный за защиту детей",
   "console.people.guardianReturn.tier.noSafeguardingLead": "Сначала назначьте ответственного за защиту детей в разделе Настройки → Защита детей",
-  "console.people.guardianReturn.tier.noSafeguardingLead.action": "Открыть настройки защиты детей"
+  "console.people.guardianReturn.tier.noSafeguardingLead.action": "Открыть настройки защиты детей",
+  "error.code.safety_consent_age_unreadable": "Сейчас не удалось проверить, кто принимает решение об этом согласии. Попробуйте чуть позже.",
+  "error.code.wearables_consent_age_unreadable": "Сейчас не удалось проверить, кто принимает решение об этом согласии. Попробуйте чуть позже."
 }

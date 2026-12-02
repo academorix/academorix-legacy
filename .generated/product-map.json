@@ -405,7 +405,7 @@
    "files": 700,
    "source": 399,
    "tests": 287,
-   "lines": 162927,
+   "lines": 162931,
    "database": null,
    "tables": []
   },
@@ -498,7 +498,7 @@
    "files": 27,
    "source": 16,
    "tests": 4,
-   "lines": 5745,
+   "lines": 5753,
    "database": null,
    "tables": []
   },
@@ -1339,10 +1339,10 @@
     "os:unknown"
    ],
    "shell": false,
-   "files": 148,
-   "source": 64,
-   "tests": 62,
-   "lines": 29591,
+   "files": 153,
+   "source": 66,
+   "tests": 65,
+   "lines": 30601,
    "database": null,
    "tables": [
     "access_log",
@@ -2066,10 +2066,10 @@
     "os:unknown"
    ],
    "shell": false,
-   "files": 250,
-   "source": 135,
-   "tests": 94,
-   "lines": 38535,
+   "files": 252,
+   "source": 136,
+   "tests": 95,
+   "lines": 38627,
    "database": null,
    "tables": []
   },
@@ -2581,13 +2581,13 @@
     "files": 10461,
     "source": 5067,
     "tests": 1889,
-    "lines": 1374878
+    "lines": 1374882
    },
    "care": {
-    "files": 305,
-    "source": 148,
-    "tests": 91,
-    "lines": 51402
+    "files": 310,
+    "source": 150,
+    "tests": 94,
+    "lines": 52412
    },
    "community": {
     "files": 153,
@@ -2632,10 +2632,10 @@
     "lines": 2300
    },
    "platform": {
-    "files": 3923,
-    "source": 1933,
-    "tests": 1168,
-    "lines": 589923
+    "files": 3925,
+    "source": 1934,
+    "tests": 1169,
+    "lines": 590023
    },
    "shop": {
     "files": 42,
@@ -2715,7 +2715,7 @@
     "files": 69,
     "source": 40,
     "tests": 17,
-    "lines": 11265
+    "lines": 11273
    },
    "os:collaboration": {
     "files": 53,
@@ -2808,10 +2808,10 @@
     "lines": 83517
    },
    "os:unknown": {
-    "files": 16004,
-    "source": 7956,
-    "tests": 3073,
-    "lines": 2230796
+    "files": 16011,
+    "source": 7959,
+    "tests": 3077,
+    "lines": 2231902
    },
    "os:verification": {
     "files": 61,
@@ -2904,8 +2904,8 @@
   },
   "platform": {
    "academorix": {
-    "links": 613,
-    "sites": 757
+    "links": 614,
+    "sites": 758
    },
    "platform": {
     "links": 909,
@@ -2992,12 +2992,12 @@
   },
   "care": {
    "academorix": {
-    "links": 87,
-    "sites": 109
+    "links": 88,
+    "sites": 110
    },
    "platform": {
-    "links": 153,
-    "sites": 199
+    "links": 160,
+    "sites": 207
    },
    "unplaced": {
     "links": 2,
@@ -36141,9 +36141,9 @@
   },
   {
    "path": "services/care/safety/src/modules/family_safety/actions/family-consent.action.ts",
-   "line": 15,
+   "line": 16,
    "lines": [
-    15
+    16
    ],
    "from": "services/care/safety",
    "to": "packages/academorix/domain",
@@ -36157,16 +36157,17 @@
     "os:unknown"
    ],
    "names": [
+    "ageOn",
     "FAMILY_CONSENT_DOCUMENTS",
     "FAMILY_CONSENT_FEATURES",
     "FAMILY_CONSENT_KIND",
     "FAMILY_CONSENT_LOCATIONS",
     "FAMILY_CONSENT_VERSION",
     "familyConsentBlocks",
-    "familyConsentGrantCurrent",
-    "familyConsentUnlocked"
+    "familyConsentGrantCurrent"
    ],
    "toPaths": [
+    "packages/academorix/domain/src/core/people/people.ts",
     "packages/academorix/domain/src/core/safety/family-consent.ts"
    ]
   },
@@ -36490,9 +36491,9 @@
   },
   {
    "path": "services/care/safety/src/modules/read_model/services/core.service.ts",
-   "line": 245,
+   "line": 259,
    "lines": [
-    245
+    259
    ],
    "from": "services/care/safety",
    "to": "services/academorix/people",
@@ -36514,12 +36515,12 @@
   },
   {
    "path": "services/care/safety/src/modules/read_model/services/core.service.ts",
-   "line": 414,
+   "line": 428,
    "lines": [
-    414,
-    419,
-    439,
-    490
+    428,
+    433,
+    453,
+    504
    ],
    "from": "services/care/safety",
    "to": "services/academorix/scheduling",
@@ -36591,6 +36592,30 @@
     "packages/academorix/domain/src/core/onboarding/gap-intents.ts",
     "packages/academorix/domain/src/core/ids.ts",
     "packages/academorix/domain/src/core/comms/notifications.ts"
+   ]
+  },
+  {
+   "path": "services/care/safety/src/modules/safety/actions/dob-resync.ts",
+   "line": 56,
+   "lines": [
+    56
+   ],
+   "from": "services/care/safety",
+   "to": "services/academorix/people",
+   "via": "client",
+   "fromProduct": "care",
+   "toProduct": "academorix",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "athleteFacts"
+   ],
+   "toPaths": [
+    "services/academorix/people/src/modules/athletes/actions/internal.action.ts"
    ]
   },
   {
@@ -49409,6 +49434,30 @@
    ],
    "toPaths": [
     "services/academorix/marketing/src/modules/site/actions/site-references.action.ts"
+   ]
+  },
+  {
+   "path": "services/platform/service-kit/adult-consent.ts",
+   "line": 1,
+   "lines": [
+    1
+   ],
+   "from": "services/platform/service-kit",
+   "to": "packages/academorix/domain",
+   "via": "package",
+   "fromProduct": "platform",
+   "toProduct": "academorix",
+   "fromLabels": [
+    "os:unknown"
+   ],
+   "toLabels": [
+    "os:unknown"
+   ],
+   "names": [
+    "ageOn"
+   ],
+   "toPaths": [
+    "packages/academorix/domain/src/core/people/people.ts"
    ]
   },
   {
@@ -114451,8 +114500,8 @@
    ],
    "linksOut": 337,
    "sitesOut": 683,
-   "linksIn": 1784,
-   "sitesIn": 2144,
+   "linksIn": 1786,
+   "sitesIn": 2146,
    "shellIn": 0,
    "kernelOut": 1305,
    "worst": [
@@ -115005,12 +115054,12 @@
     "services/care/medical",
     "services/care/safety"
    ],
-   "linksOut": 97,
-   "sitesOut": 119,
+   "linksOut": 98,
+   "sitesOut": 120,
    "linksIn": 94,
    "sitesIn": 209,
    "shellIn": 0,
-   "kernelOut": 153,
+   "kernelOut": 160,
    "worst": [
     {
      "from": "services/platform/tenancy/src/database/seeders/demo-world-care.seeder.ts:105",
@@ -115442,5 +115491,5 @@
    "text": "`https://api.stripe.com/v1/${path}`,"
   }
  ],
- "testRows": 1053
+ "testRows": 1054
 }

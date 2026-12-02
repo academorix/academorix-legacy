@@ -37964,7 +37964,7 @@
   "mobile.settings.ownConsents": "My consents",
   "mobile.settings.ownConsentsDescription": "Photos, medical sharing, transport, Academorix AI and more: you decide",
   "mobile.settings.ownConsentsToAnswer": "From 18 you decide your consents: some are waiting for your answer",
-  "error.code.safety_adult_decides_consent": "From 18 an athlete decides their own consents, in their own Consent Centre. Their earlier answers stand until they do.",
+  "error.code.safety_adult_decides_consent": "This is now the athlete's own decision.",
   "error.code.people_trial_video_adult_trialist_decides": "From 18 the trialist decides their own trial video consent. Their guardian can no longer answer it.",
   "error.code.people_trial_video_adult_signs_own_form": "From 18 only a form the trialist signed themselves can be put on file.",
   "mobile.safety.consentKind.photo.descriptionSelf": "You may appear in team photos shared with the squad's families.",
@@ -39171,5 +39171,7 @@
   "console.people.guardianReturn.category.account_deleted": "Account deleted",
   "console.people.guardianReturn.tier.safeguardingLead": "This return needs your safeguarding lead",
   "console.people.guardianReturn.tier.noSafeguardingLead": "Assign a safeguarding lead in Settings → Safeguarding first",
-  "console.people.guardianReturn.tier.noSafeguardingLead.action": "Open Safeguarding settings"
+  "console.people.guardianReturn.tier.noSafeguardingLead.action": "Open Safeguarding settings",
+  "error.code.safety_consent_age_unreadable": "We couldn't check who decides this consent just now. Try again in a moment.",
+  "error.code.wearables_consent_age_unreadable": "We couldn't check who decides this consent just now. Try again in a moment."
 }

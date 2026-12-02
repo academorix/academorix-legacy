@@ -986,6 +986,52 @@ describe("consent center + access log", () => {
     expect(await code(decide(w.guardian, "photo", true))).toBe("failed_precondition");
   });
 
+  it("R6, unknown birth date (ACA-2584): canDecide is false and every new guardian decision is refused (fails closed); a child's guardian decides", async () => {
+    ownLoginOffForThisTest();
+    const id = newPublicId("athlete");
+    const sync = (dateOfBirth: string) =>
+      safety.syncAthlete(
+        {
+          athleteId: id,
+          scopePath: w.u10.path,
+          firstName: "Noor",
+          lastName: "Unknown",
+          dateOfBirth,
+          guardians: [{ userId: w.guardian.userID, name: "Sara Parent", isPrimary: true }],
+          teams: [],
+        },
+        { authData: w.owner },
+      );
+    const decide = (kind: string, granted: boolean) =>
+      safety.setConsent(
+        { idempotencyKey: idem(), athleteId: id, kind, granted },
+        { authData: w.guardian },
+      );
+    const history = async () =>
+      withTenant(await getOrm(), w.owner, (em) => consentEntries(em, [id]));
+
+    // No birth date, then an unreadable one: the guardian reads but decides nothing, on any kind.
+    for (const dateOfBirth of ["", "15/01/2015"]) {
+      await sync(dateOfBirth);
+      const centre = await safety.consentCenter({ athleteId: id }, { authData: w.guardian });
+      expect(centre, dateOfBirth).toMatchObject({ viewer: "guardian", canDecide: false });
+      for (const kind of CONSENT_CENTER_KINDS)
+        await expect(decide(kind, true), `${dateOfBirth} ${kind}`).rejects.toMatchObject({
+          code: "failed_precondition",
+          message: ADULT_DECIDES_CONSENT,
+        });
+      expect(await history()).toEqual([]);
+    }
+
+    // Under 18 by a readable birth date: the guardian decides, and the view says so.
+    await sync(inYears(-10));
+    expect(await safety.consentCenter({ athleteId: id }, { authData: w.guardian })).toMatchObject({
+      viewer: "guardian",
+      canDecide: true,
+    });
+    expect(await code(decide("photo", true))).toBe("ok");
+  });
+
   it("medical reads reach the family's log; safeguarding reads never do", async () => {
     await onMedicalAccessed({
       version: 1,

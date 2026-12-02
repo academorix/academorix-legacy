@@ -34918,7 +34918,7 @@
   "mobile.settings.ownConsents": "Meine Einwilligungen",
   "mobile.settings.ownConsentsDescription": "Fotos, medizinische Daten, Fahrten, Academorix AI und mehr: Sie entscheiden",
   "mobile.settings.ownConsentsToAnswer": "Ab 18 entscheiden Sie über Ihre Einwilligungen: einige warten auf Ihre Antwort",
-  "error.code.safety_adult_decides_consent": "Ab 18 entscheiden Athleten in ihrem eigenen Einwilligungscenter selbst über ihre Einwilligungen. Bis dahin gelten die früheren Antworten.",
+  "error.code.safety_adult_decides_consent": "Diese Entscheidung trifft jetzt die:der Sportler:in selbst.",
   "error.code.people_trial_video_adult_trialist_decides": "Ab 18 entscheiden Probeteilnehmende selbst über die Videoeinwilligung für das Probetraining. Erziehungsberechtigte können sie nicht mehr beantworten.",
   "error.code.people_trial_video_adult_signs_own_form": "Ab 18 kann nur ein Formular abgelegt werden, das die Probeteilnehmenden selbst unterschrieben haben.",
   "auth.signIn.desktopApp": "Desktop-App holen",
@@ -35475,5 +35475,7 @@
   "console.people.guardianReturn.category.account_deleted": "Konto gelöscht",
   "console.people.guardianReturn.tier.safeguardingLead": "Diese Rückkehr braucht Ihre Kinderschutzbeauftragte Person",
   "console.people.guardianReturn.tier.noSafeguardingLead": "Benennen Sie zuerst unter Einstellungen → Kinderschutz eine Kinderschutzbeauftragte Person",
-  "console.people.guardianReturn.tier.noSafeguardingLead.action": "Kinderschutz-Einstellungen öffnen"
+  "console.people.guardianReturn.tier.noSafeguardingLead.action": "Kinderschutz-Einstellungen öffnen",
+  "error.code.safety_consent_age_unreadable": "Gerade konnten wir nicht prüfen, wer über diese Einwilligung entscheidet. Versuchen Sie es gleich noch einmal.",
+  "error.code.wearables_consent_age_unreadable": "Gerade konnten wir nicht prüfen, wer über diese Einwilligung entscheidet. Versuchen Sie es gleich noch einmal."
 }

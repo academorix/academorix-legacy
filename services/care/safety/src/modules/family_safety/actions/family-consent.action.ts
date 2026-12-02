@@ -1,4 +1,5 @@
 import {
+  ageOn,
   FAMILY_CONSENT_DOCUMENTS,
   FAMILY_CONSENT_FEATURES,
   FAMILY_CONSENT_KIND,
@@ -22,9 +23,12 @@ import { coded, guard } from "#lib/errors";
 import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { assertDemoSeedAllowed } from "#lib/seed/tenant-data";
 import { recordAudit } from "../../safety/functions/audit-publish.function";
+import {
+  ADULT_DECIDES_CONSENT,
+  guardianDecidesConsent,
+} from "../../../../../../platform/service-kit/adult-consent";
 import { idempotencyStore } from "../../../infra/cache";
 import {
-  ageOf,
   athletesById,
   childIdsOf,
   consoleCovers,
@@ -64,6 +68,13 @@ import { callerName } from "../../safety/functions/caller-name";
  * The server-side gate (video analysis, Academorix AI on a child, wearables) reads
  * `familyConsentUnlocked` in internal.ts (`aiConsents`, `videoConsents`, `skillsConsents`,
  * `familyConsents`); this file only records and reports.
+ *
+ * Who counts as a child FAILS CLOSED (ACA-2584, CTO ruling of 1 Dec 2026): only a readable birth
+ * date under 18 makes a child (`guardianDecidesConsent`, the rule every guardian decision uses). A
+ * missing or unreadable birth date is neither a child nor an adult (`consentAge` "unknown"): no
+ * guardian records the family consent for that athlete (`safety_consent_age_unreadable`, no row),
+ * the gated features stay off for them, and they are not in a guardian's gate or the console list
+ * until people's birth date reaches safety.
  */
 
 const write = <T>(a: Caller, op: string, key: string | undefined, fn: (em: Em) => Promise<T>) =>
@@ -79,14 +90,53 @@ const write = <T>(a: Caller, op: string, key: string | undefined, fn: (em: Em) =
 
 const read = async <T>(a: Caller, fn: (em: Em) => Promise<T>) => withTenant(await getOrm(), a, fn);
 
-const isChild = (x: Pick<Athlete, "dateOfBirth">) => !(ageOf(x) >= 18);
+/** An athlete's age for the family consent: three ways, never a guess (see the header). */
+export type ConsentAge = "child" | "adult" | "unknown";
 
-/** The caller's children under 18 in this academy (an unknown age counts as a child). */
+/**
+ * `child` only by a readable birth date under 18 (`guardianDecidesConsent`, counted on UTC days);
+ * `adult` only by a readable birth date of 18 or over; a missing or unreadable one is `unknown`,
+ * which is never treated as a child (no guardian decision) nor as an adult (no feature unlocked).
+ */
+export function consentAge(x: Pick<Athlete, "dateOfBirth">, now: Date = new Date()): ConsentAge {
+  if (guardianDecidesConsent(x.dateOfBirth, now)) return "child";
+  const day = typeof x.dateOfBirth === "string" ? x.dateOfBirth.slice(0, 10) : "";
+  return /^\d{4}-\d{2}-\d{2}$/.test(day) && Number.isFinite(ageOn(day, now)) ? "adult" : "unknown";
+}
+
+const isChild = (x: Pick<Athlete, "dateOfBirth">) => consentAge(x) === "child";
+
+/** The caller's athletes in this academy (archived ones aside) by `consentAge`, in id order. */
+async function linkedByAge(em: Em, userId: string): Promise<Record<ConsentAge, Athlete[]>> {
+  const linked = await athletesById(em, [...(await childIdsOf(em, userId))]);
+  const out: Record<ConsentAge, Athlete[]> = { child: [], adult: [], unknown: [] };
+  for (const x of [...linked.values()].sort((p, q) =>
+    (p.id as string).localeCompare(q.id as string),
+  ))
+    if (x.status !== "archived") out[consentAge(x)].push(x);
+  return out;
+}
+
+/** The caller's children under 18 by a readable birth date in this academy. */
 async function childrenOf(em: Em, userId: string): Promise<Athlete[]> {
-  const kids = await athletesById(em, [...(await childIdsOf(em, userId))]);
-  return [...kids.values()]
-    .filter((x) => x.status !== "archived" && isChild(x))
-    .sort((p, q) => (p.id as string).localeCompare(q.id as string));
+  return (await linkedByAge(em, userId)).child;
+}
+
+/**
+ * Nothing to record because no linked athlete is a child by a readable birth date: a guardian of an
+ * athlete of unknown age is refused (`safety_consent_age_unreadable`), of an adult only is refused
+ * as every guardian decision from 18 is (`safety_adult_decides_consent`). Someone with no athlete
+ * here is not refused (their state is `not_needed`).
+ */
+function refuseWithoutChild(linked: Record<ConsentAge, Athlete[]>): void {
+  if (linked.child.length) return;
+  if (linked.unknown.length)
+    throw coded.failedPrecondition(
+      "safety_consent_age_unreadable",
+      "We couldn't check who decides this consent just now. Try again in a moment.",
+    );
+  if (linked.adult.length)
+    throw coded.failedPrecondition("safety_adult_decides_consent", ADULT_DECIDES_CONSENT);
 }
 
 function statusWire(
@@ -214,7 +264,10 @@ export const familyConsentStatus = api(
  * shows the new words. The same yes to the same version is not recorded again (a retry, a second
  * device). Refused in a support session (`safety_consent_not_in_support_session`): consent is the
  * guardian's own act. Hotfix #6: never recorded by an athlete's own login for themself (linked as
- * their own guardian). Idempotent per Idempotency-Key.
+ * their own guardian). Idempotent per Idempotency-Key. An athlete whose birth date is missing or
+ * unreadable gets no row (fails closed, ACA-2584); with no child by a readable birth date to record
+ * for, the answer is refused: `safety_consent_age_unreadable` (an athlete of unknown age) or
+ * `safety_adult_decides_consent` (adults only).
  */
 export const giveFamilyConsent = api(
   { expose: true, sensitive: true, auth: true, method: "POST", path: "/safety/family-consent" },
@@ -233,7 +286,9 @@ export const giveFamilyConsent = api(
           "The consent changed. Reload and read it again.",
         );
       return write(a, "giveFamilyConsent", req.idempotencyKey, async (em) => {
-        const kids = await childrenOf(em, a.userID);
+        const linked = await linkedByAge(em, a.userID);
+        refuseWithoutChild(linked);
+        const kids = linked.child;
         const entries = await familyConsentEntries(
           em,
           kids.map((x) => x.id as string),
@@ -260,7 +315,9 @@ export const giveFamilyConsent = api(
 );
 
 /**
- * Withdraw the caller's first-use family consent for all their children here. The latest decision
+ * Withdraw the caller's first-use family consent for all their children here, and for any athlete
+ * of theirs whose birth date is missing or unreadable (a yes recorded before ACA-2584 can always be
+ * taken back; withdrawing never unlocks anything). The latest decision
  * stands for a child (as for every consent kind), so the gated features stop for those children,
  * and the caller's own app asks again. Announced as `consent-changed` (kind `data_processing`,
  * granted false), which fires the existing withdrawal purges: Academorix AI forgets its drafts
@@ -288,7 +345,8 @@ export const withdrawFamilyConsent = api(
         "withdrawFamilyConsent",
         req.idempotencyKey,
         async (em) => {
-          const kids = await childrenOf(em, a.userID);
+          const linked = await linkedByAge(em, a.userID);
+          const kids = [...linked.child, ...linked.unknown];
           const entries = await familyConsentEntries(
             em,
             kids.map((x) => x.id as string),
@@ -334,7 +392,7 @@ async function announceWithdrawal(tenantId: string, athleteId: string, at: strin
 /**
  * Every family's first-use consent state, read-only, for console staff whose grants cover the
  * child (the Consent Centre report's permission, `console.access`; no new permission). One row per
- * guardian of a child under 18 in reach who is not archived (pending children included, the same
+ * guardian of a child under 18 (by a readable birth date) in reach who is not archived (pending children included, the same
  * children the guardian's own gate counts in `childrenOf`): their state, their latest current yes
  * (time, version, channel) and, per child, whether the gated features may run.
  */
@@ -401,8 +459,10 @@ export const familyConsentReport = api(
 
 /**
  * Of these athletes in the caller's academy, the ones whose data the gated features (video
- * analysis, Academorix AI, wearables) may process: an adult athlete (18+) always, a child once the
- * standing family consent decision is a current yes. Unknown ids are not allowed. Ids in, ids out.
+ * analysis, Academorix AI, wearables) may process: an adult athlete (18+ by a readable birth date)
+ * always, a child once the standing family consent decision is a current yes, an athlete of
+ * unknown age never (fails closed, ACA-2584, whatever the ledger holds). Unknown ids are not
+ * allowed. Ids in, ids out.
  */
 export async function familyConsentAllowed(em: Em, ids: readonly string[]): Promise<Set<string>> {
   const known = await athletesById(em, ids);
@@ -410,7 +470,9 @@ export async function familyConsentAllowed(em: Em, ids: readonly string[]): Prom
   return new Set(
     ids.filter((id) => {
       const x = known.get(id);
-      return !!x && familyConsentUnlocked(entries, id, !isChild(x));
+      if (!x) return false;
+      const age = consentAge(x);
+      return age !== "unknown" && familyConsentUnlocked(entries, id, age === "adult");
     }),
   );
 }

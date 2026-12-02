@@ -34918,7 +34918,7 @@
   "mobile.settings.ownConsents": "رضایت‌های من",
   "mobile.settings.ownConsentsDescription": "عکس‌ها، اشتراک‌گذاری اطلاعات پزشکی، رفت‌وآمد، هوش مصنوعی Academorix و موارد دیگر: تصمیم با شماست",
   "mobile.settings.ownConsentsToAnswer": "از 18 سالگی درباره رضایت‌هایتان خودتان تصمیم می‌گیرید: برخی منتظر پاسخ شما هستند",
-  "error.code.safety_adult_decides_consent": "از 18 سالگی، ورزشکار در مرکز رضایت خودش درباره رضایت‌های خودش تصمیم می‌گیرد. تا آن زمان پاسخ‌های قبلی معتبر می‌ماند.",
+  "error.code.safety_adult_decides_consent": "اکنون این تصمیم با خود ورزشکار است.",
   "error.code.people_trial_video_adult_trialist_decides": "از 18 سالگی، شرکت‌کننده آزمایشی خودش درباره رضایت برای ویدیوی جلسه آزمایشی تصمیم می‌گیرد. والد یا سرپرست او دیگر نمی‌تواند به آن پاسخ دهد.",
   "error.code.people_trial_video_adult_signs_own_form": "از 18 سالگی، فقط فرمی را می‌توان در پرونده گذاشت که خود شرکت‌کننده آزمایشی امضا کرده باشد.",
   "auth.signIn.desktopApp": "دریافت برنامهٔ دسکتاپ",
@@ -35475,5 +35475,7 @@
   "console.people.guardianReturn.category.account_deleted": "حساب حذف شد",
   "console.people.guardianReturn.tier.safeguardingLead": "این بازگشت به مسئول حفاظت از کودکان شما نیاز دارد",
   "console.people.guardianReturn.tier.noSafeguardingLead": "ابتدا در تنظیمات ← حفاظت از کودکان یک مسئول حفاظت تعیین کنید",
-  "console.people.guardianReturn.tier.noSafeguardingLead.action": "باز کردن تنظیمات حفاظت از کودکان"
+  "console.people.guardianReturn.tier.noSafeguardingLead.action": "باز کردن تنظیمات حفاظت از کودکان",
+  "error.code.safety_consent_age_unreadable": "همین الان نتوانستیم بررسی کنیم چه کسی درباره این رضایت تصمیم می‌گیرد. چند لحظه دیگر دوباره تلاش کنید.",
+  "error.code.wearables_consent_age_unreadable": "همین الان نتوانستیم بررسی کنیم چه کسی درباره این رضایت تصمیم می‌گیرد. چند لحظه دیگر دوباره تلاش کنید."
 }

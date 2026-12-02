@@ -11,7 +11,7 @@
  * Left out until their page exists: `/pricing/add-ons`, `/status` (the status host is linked
  * instead), `/sports/other` (its anchor on /sports is linked).
  */
-import { STORE_HOME_HREF } from "../../../functions/apps-store/hosts.mjs";
+import { STORE_HOME_HREF } from "../../../functions/apps-store/hosts.function.mjs";
 import {
   CONSOLE_HOME_HREF,
   DEMO_HREF,
@@ -27,7 +27,7 @@ import {
   PRODUCT_BAR_PAGES,
   type ProductBarPage,
 } from "../../../functions/marketing/product-bar.function";
-import { TRIAL_DAYS_TOKEN } from "../prices/plan-tokens";
+import { TRIAL_DAYS_TOKEN } from "../prices/plan-tokens.constant";
 import { COLLECTIONS, HELP_CENTRE_URL, hubHref, itemsOf } from "./collections.constant";
 import { LOCAL_LIBRARY } from "./library";
 import type {
@@ -176,7 +176,7 @@ const PLATFORM_AND_SCALE: NavItem[] = [
   },
   // ACA-2608: the store itself (apps.academorix.com). A `store:` link is resolved with the build's
   // store origin and left out wherever the store does not serve (production until the owner opens
-  // it): `lib/apps-store/hosts.mjs` `resolveStoreLink`, `withoutClosedStore` in `./index.ts`.
+  // it): `src/functions/apps-store/hosts.function.mjs` `resolveStoreLink`, `withoutClosedStore` in `./index.ts`.
   {
     title: "Apps store",
     description: "Every app with its price",

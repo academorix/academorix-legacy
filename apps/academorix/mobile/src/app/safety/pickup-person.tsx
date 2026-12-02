@@ -32,7 +32,7 @@ import {
 } from "@/src/components/safety/pickup-form-model";
 import { RELATIONSHIP_LABEL_KEYS, WEEKDAYS } from "@/src/components/safety/labels";
 import { errorText } from "@/src/functions/error-text.function";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { MessageScreen } from "@/src/components/ui/message-screen";
 import { FormScreen } from "@/src/components/ui/form-screen";
 import { QueryPending } from "@/src/components/ui/screen";
@@ -272,7 +272,8 @@ function PickupPersonForm({
 
       {shown ? <FormError>{shown}</FormError> : null}
 
-      <Button
+      <BusyButton
+        busy={pending}
         testID="pickupPerson.save"
         size="lg"
         isDisabled={pending}
@@ -286,7 +287,6 @@ function PickupPersonForm({
             : t("mobile.safety.pickupPerson.addPerson")
         }
       >
-        {pending ? <ButtonSpinner /> : null}
         <Button.Label className="font-body-semibold">
           {pending
             ? t("mobile.safety.common.saving")
@@ -294,7 +294,7 @@ function PickupPersonForm({
               ? t("mobile.safety.pickupPerson.saveChanges")
               : t("mobile.safety.pickupPerson.addPerson")}
         </Button.Label>
-      </Button>
+      </BusyButton>
     </FormScreen>
   );
 }

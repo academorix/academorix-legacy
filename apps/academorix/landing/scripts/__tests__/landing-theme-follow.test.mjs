@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { frameTheme, liveScreenTheme } from "../../src/functions/marketing/frame-theme.ts";
+import { frameTheme, liveScreenTheme } from "../../src/functions/marketing/frame-theme.function.ts";
 
 const web = fileURLToPath(new URL("../..", import.meta.url));
 const read = (p) => readFileSync(join(web, p), "utf8");

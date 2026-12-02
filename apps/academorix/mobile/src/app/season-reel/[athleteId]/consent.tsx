@@ -8,7 +8,7 @@ import { useState } from "react";
 import { Text, View } from "react-native";
 
 import { toastFailure } from "@/src/components/commerce/feedback";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { CheckField } from "@/src/components/ui/check-field";
 import { Icon } from "@/src/components/ui/icon";
 import { QueryState, Screen } from "@/src/components/ui/screen";
@@ -111,17 +111,17 @@ export default function SeasonReelConsentSheet() {
                 {t("mobile.seasonReel.consent.agree", { name })}
               </Text>
             </CheckField>
-            <Button
+            <BusyButton
+              busy={agree.isPending}
               testID="seasonReel.consent.submit"
               isDisabled={!checked || agree.isPending || !online}
               onPress={submit}
               accessibilityLabel={t("mobile.seasonReel.consent.submit")}
             >
-              {agree.isPending ? <ButtonSpinner /> : null}
               <Button.Label className="font-body-semibold">
                 {t("mobile.seasonReel.consent.submit")}
               </Button.Label>
-            </Button>
+            </BusyButton>
             <Text className="font-body text-xs text-muted">
               {t("mobile.seasonReel.consent.recorded", { name })}
             </Text>

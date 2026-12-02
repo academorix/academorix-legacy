@@ -10,7 +10,7 @@ import {
   type EdgeInsets,
 } from "react-native-safe-area-context";
 
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Icon } from "@/src/components/ui/icon";
 import { analytics } from "@/src/components/analytics/analytics";
 import { useI18n } from "@/src/components/i18n/i18n";
@@ -172,16 +172,16 @@ function ImpersonationBanner({
             ) : null}
           </View>
         </View>
-        <Button
+        <BusyButton
+          busy={exit.isPending}
           size="sm"
           variant="secondary"
           isDisabled={exit.isPending}
           onPress={() => void onExit()}
           accessibilityLabel={t("support.banner.exit")}
         >
-          {exit.isPending ? <ButtonSpinner /> : null}
           <Button.Label className="font-body-semibold">{t("support.banner.exit")}</Button.Label>
-        </Button>
+        </BusyButton>
       </View>
     </View>
   );

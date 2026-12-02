@@ -21,7 +21,7 @@ import { toastFailure, toastSuccess } from "@/src/components/commerce/feedback";
 import { defaultReturnLineId } from "@/src/components/commerce/refund-return-model";
 import { Callout } from "@/src/components/safety/callout";
 import { Empty } from "@/src/components/ui/empty";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { FormScreen } from "@/src/components/ui/form-screen";
 import { MediaStage } from "@/src/components/ui/media-stage";
 import { heroPressAnimation } from "@/src/components/ui/press";
@@ -312,7 +312,8 @@ export default function RequestReturn() {
 
         {submitted && problem ? <FormError>{problem}</FormError> : null}
 
-        <Button
+        <BusyButton
+          busy={request.isPending}
           testID="return.submit"
           size="lg"
           animation={heroPressAnimation(reduced)}
@@ -324,7 +325,6 @@ export default function RequestReturn() {
               : t("mobile.return.requestReturn")
           }
         >
-          {request.isPending ? <ButtonSpinner /> : null}
           <Button.Label className="font-body-semibold">
             {request.isPending
               ? t("common.sending")
@@ -332,7 +332,7 @@ export default function RequestReturn() {
                 ? t("mobile.return.requestExchange")
                 : t("mobile.return.requestReturn")}
           </Button.Label>
-        </Button>
+        </BusyButton>
       </Rise>
     </FormScreen>
   );

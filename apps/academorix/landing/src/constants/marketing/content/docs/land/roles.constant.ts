@@ -30,7 +30,7 @@ import type {
   RoleArtLayer,
   SolutionDoc,
 } from "../../schema";
-import { TRIAL_DAYS_TOKEN, planValue } from "../../../prices/plan-tokens";
+import { TRIAL_DAYS_TOKEN, planValue } from "../../../prices/plan-tokens.constant";
 
 /* ─── Shared words and actions ──────────────────────────────────────────────────────────── */
 

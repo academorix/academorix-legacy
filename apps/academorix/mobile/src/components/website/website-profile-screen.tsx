@@ -12,7 +12,7 @@ import { useState } from "react";
 import { Text, View } from "react-native";
 
 import { Avatar } from "@/src/components/ui/avatar";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Icon } from "@/src/components/ui/icon";
 import { OfflineBanner } from "@/src/components/ui/offline-banner";
 import { Pill } from "@/src/components/ui/pill";
@@ -203,18 +203,19 @@ function Body({
             })}
           </Text>
           {!asking && profile.shows !== null ? (
-            <Button
+            <BusyButton
+              busy={busy}
               variant="secondary"
               testID="websiteProfile.saveBio"
               accessibilityLabel={t("mobile.websiteProfile.saveBio")}
               isDisabled={busy || bioTooLong || !online}
               onPress={() => void send(profile.shows ?? false)}
             >
-              {busy ? <ButtonSpinner /> : <Icon as={Check} size={16} />}
+              <Icon as={Check} size={16} />
               <Button.Label className="font-body-semibold">
                 {t("mobile.websiteProfile.saveBio")}
               </Button.Label>
-            </Button>
+            </BusyButton>
           ) : null}
         </View>
       ) : (
@@ -253,18 +254,18 @@ function Body({
             : t("mobile.websiteProfile.askNoteNoHost")}
         </Text>
         <View className="gap-2">
-          <Button
+          <BusyButton
+            busy={busy}
             size="lg"
             testID="websiteProfile.yes"
             accessibilityLabel={t("mobile.websiteProfile.yes")}
             isDisabled={busy || bioTooLong || !online}
             onPress={() => void send(true)}
           >
-            {busy ? <ButtonSpinner /> : null}
             <Button.Label className="font-body-semibold">
               {t("mobile.websiteProfile.yes")}
             </Button.Label>
-          </Button>
+          </BusyButton>
           <Button
             variant="ghost"
             testID="websiteProfile.notNow"

@@ -4,7 +4,7 @@ import {
   storeOrigin,
   storeRedirects,
   storeRewrites,
-} from "./src/functions/apps-store/hosts.mjs";
+} from "./src/functions/apps-store/hosts.function.mjs";
 
 /**
  * The language prefixes (`src/functions/i18n/locale.function.ts` LOCALES minus English; scripts/__tests__/locale-table.test.mjs
@@ -47,7 +47,7 @@ const nextConfig = {
       (process.env.NODE_ENV === "development" ? "http://localhost:3200" : undefined);
     return [
       // ACA-2603: `/store` on the landing's host → the Apps store host, once the build has a store
-      // origin (staging, production) and the store is open there (lib/apps-store/hosts.mjs).
+      // origin (staging, production) and the store is open there (src/functions/apps-store/hosts.function.mjs).
       ...storeRedirects(
         PREFIXES,
         storeOrigin(process.env.NEXT_PUBLIC_APPS_STORE_URL),

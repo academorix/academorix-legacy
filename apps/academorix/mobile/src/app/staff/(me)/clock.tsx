@@ -13,7 +13,7 @@ import { Text, View } from "react-native";
 
 import { toastFailure, toastSuccess } from "@/src/components/commerce/feedback";
 import { CalmNotice } from "@/src/components/security/calm-notice";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Icon } from "@/src/components/ui/icon";
 import { Notice } from "@/src/components/ui/notice";
 import { Pill } from "@/src/components/ui/pill";
@@ -217,7 +217,8 @@ function ClockBody({
 
       {offerWithoutCheck(proofRequired) ? (
         <View className="gap-2">
-          <Button
+          <BusyButton
+            busy={busy}
             size="lg"
             variant={proofHere ? "secondary" : "primary"}
             testID="clock.plain"
@@ -226,9 +227,8 @@ function ClockBody({
             isDisabled={busy || !online}
             onPress={() => void send()}
           >
-            {busy ? <ButtonSpinner /> : null}
             <Button.Label className="font-body-semibold">{plainLabel}</Button.Label>
-          </Button>
+          </BusyButton>
           {!online ? (
             <Text maxFontSizeMultiplier={1.6} className="px-1 font-body text-sm text-muted">
               {t("mobile.workforce.clock.offline")}

@@ -519,7 +519,8 @@ test("the allowlists give a reason for every path and keep legal v1.0 and the pi
     assert.match(f, TEXT, f);
 });
 
-const { legalWordsOf } = await import("../../src/constants/marketing/content/legal-text.ts");
+const { legalWordsOf } =
+  await import("../../src/constants/marketing/content/legal-text.constant.ts");
 
 test("the /legal hub's cards and llms.txt name no former form, in all 15 languages", () => {
   const pages = readFileSync(

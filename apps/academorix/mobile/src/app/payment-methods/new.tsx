@@ -15,7 +15,7 @@ import {
 } from "@/src/components/commerce/card-failure-model";
 import { toastFailure, toastSuccess } from "@/src/components/commerce/feedback";
 import { Callout } from "@/src/components/safety/callout";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Icon } from "@/src/components/ui/icon";
 import { heroPressAnimation } from "@/src/components/ui/press";
 import { ProductLockup } from "@/src/components/ui/product-lockup";
@@ -158,7 +158,8 @@ function AddCardWithSheet() {
         </Callout>
       </Rise>
       <Rise index={2} className="gap-3">
-        <Button
+        <BusyButton
+          busy={busy}
           testID="addCard.open"
           size="lg"
           animation={heroPressAnimation(reduced)}
@@ -166,7 +167,6 @@ function AddCardWithSheet() {
           onPress={() => void start()}
           accessibilityLabel={failure !== null ? t("mobile.payments.addCard.tryAgain") : title}
         >
-          {busy ? <ButtonSpinner /> : null}
           <Button.Label className="font-body-semibold">
             {busy
               ? t("mobile.payments.addCard.opening")
@@ -174,7 +174,7 @@ function AddCardWithSheet() {
                 ? t("mobile.payments.addCard.tryAgain")
                 : title}
           </Button.Label>
-        </Button>
+        </BusyButton>
         {online ? null : (
           <Text
             testID="addCard.offline"

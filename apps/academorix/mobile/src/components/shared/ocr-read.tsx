@@ -13,7 +13,7 @@ import { Button } from "heroui-native";
 import { useState } from "react";
 import { ActivityIndicator, Text, View } from "react-native";
 
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Pill, type Tone } from "@/src/components/ui/pill";
 import { useI18n } from "@/src/components/i18n/i18n";
 import { toastFailure } from "@/src/components/commerce/feedback";
@@ -94,15 +94,15 @@ export function OcrRead({
 
   if (!jobId)
     return (
-      <Button
+      <BusyButton
+        busy={busy}
         variant="secondary"
         isDisabled={busy}
         onPress={() => void start()}
         accessibilityLabel={t("mobile.ocr.read")}
       >
-        {busy ? <ButtonSpinner /> : null}
         <Button.Label>{busy ? t("mobile.ocr.uploading") : t("mobile.ocr.read")}</Button.Label>
-      </Button>
+      </BusyButton>
     );
 
   if (!j || ocrReading(j))

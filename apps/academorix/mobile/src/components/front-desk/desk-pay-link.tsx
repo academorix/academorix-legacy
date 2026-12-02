@@ -9,7 +9,7 @@ import { Share, Text, View } from "react-native";
 import QRCode from "react-native-qrcode-svg";
 
 import { toastFailure } from "@/src/components/commerce/feedback";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Icon } from "@/src/components/ui/icon";
 import { shortDate } from "@/src/functions/format.function";
 import * as Haptics from "@/src/functions/haptics.function";
@@ -84,16 +84,17 @@ export function DeskPayLink({
 
   if (!link)
     return (
-      <Button
+      <BusyButton
+        busy={mint.isPending}
         variant="secondary"
         isDisabled={mint.isPending || !online}
         accessibilityLabel={t("mobile.desk.payLink.openFor", { number: invoiceNumber })}
         testID={`desk.payment.link.${invoiceId}`}
         onPress={open}
       >
-        {mint.isPending ? <ButtonSpinner /> : <Icon as={QrCode} size={16} />}
+        <Icon as={QrCode} size={16} />
         <Button.Label className="font-body-semibold">{t("mobile.desk.payLink.open")}</Button.Label>
-      </Button>
+      </BusyButton>
     );
 
   return (

@@ -22,7 +22,7 @@ import {
   type CheckKey,
   type CheckLine,
 } from "@/src/components/staff/handover-model";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Empty } from "@/src/components/ui/empty";
 import { Icon } from "@/src/components/ui/icon";
 import { Rise } from "@/src/components/ui/rise";
@@ -218,18 +218,18 @@ function HandoverRead({ handover: h }: { handover: Handover }) {
       ) : null}
 
       {h.canMarkRead ? (
-        <Button
+        <BusyButton
+          busy={read.isPending}
           testID="handoverRead.markRead"
           size="lg"
           isDisabled={read.isPending}
           onPress={() => void markRead()}
           accessibilityLabel={t("mobile.staff.handover.iHaveRead")}
         >
-          {read.isPending ? <ButtonSpinner /> : null}
           <Button.Label className="font-body-semibold">
             {t("mobile.staff.handover.iHaveRead")}
           </Button.Label>
-        </Button>
+        </BusyButton>
       ) : null}
     </View>
   );

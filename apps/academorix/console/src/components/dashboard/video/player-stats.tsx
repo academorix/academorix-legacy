@@ -118,7 +118,7 @@ function useZoneWords(map: VideoHeatmapView): string {
   });
 }
 
-function Heatmap({ map }: { map: VideoHeatmapView }) {
+export function Heatmap({ map }: { map: VideoHeatmapView }) {
   const label = useZoneWords(map);
   const max = Math.max(1, ...map.cells);
   return (

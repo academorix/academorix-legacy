@@ -18,6 +18,13 @@ Runbook: `apps/academorix/docs/src/internal/runbooks/edge.md`.
 5. **Deploys go through CI** (`.github/workflows/frontends.yml`, job `edge`): staging on push to main,
    production by the owner's approval.
 
+7. **The host lists are generated from `runway.yaml`** (ACA-3024, ADR 0084 section 9): each unit's `edge:` block declares its
+   hosts, routes, fallbacks and ownership; `pnpm academorix gen edge` writes `/.generated/edge/`, and `gen edge --check`
+   fails on a stale or hand-edited file. Until an environment is switched to the generated table the hand tables here stay,
+   and `packages/academorix/cli/__tests__/deploy/edge-generated-parity.test.mjs` keeps both saying the same: change a host in
+   the unit's `runway.yaml`, regenerate, and make the same change in `table.function.ts` / `owned.function.ts` in the same
+   commit. Runbook: `apps/academorix/docs/src/internal/runbooks/edge.md`, "The generated edge table".
+
 6. **The edge's own pages are generated, never written by hand** (ACA-3025). The words are the `edge.page.*` keys of
    `@academorix/i18n` (all fifteen languages; add a key to every catalogue, then run `pnpm --filter @academorix/edge gen:pages`),
    the look is the brand tokens (`tokens.css`: light and dark, the surface ladder, one lime action, system font fallbacks, no

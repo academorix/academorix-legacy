@@ -137,7 +137,6 @@ export const legacyScripts = {
   "sensitive-credentials:check": "check sensitive-credentials",
   "settings:gen": "gen settings",
   "settings:gen:check": "gen settings --check",
-  "stackra-ui:test": "test codemod",
   "store:disclosures": "mobile store-disclosures",
   "store:disclosures:test": "test gen",
   "stripe:test-set": "deploy stripe-test-set",

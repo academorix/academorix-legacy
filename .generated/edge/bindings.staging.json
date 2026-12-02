@@ -1,0 +1,30 @@
+{
+  "bindings": [
+    {
+      "app": "console",
+      "binding": "CONSOLE",
+      "worker": "academorix-console-staging"
+    },
+    {
+      "app": "docs",
+      "binding": "DOCS",
+      "worker": "academorix-docs-staging"
+    },
+    {
+      "app": "ops",
+      "binding": "OPS",
+      "worker": "academorix-operator-staging"
+    },
+    {
+      "app": "web",
+      "binding": "WEB",
+      "worker": "academorix-web-staging"
+    },
+    {
+      "app": "sites",
+      "binding": "SITES",
+      "worker": "academorix-sites-staging"
+    }
+  ],
+  "env": "staging"
+}

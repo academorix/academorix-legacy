@@ -159,7 +159,6 @@ export const rootScripts = {
   "ai-deps:test": "test check",
   "hooks:test": "test hooks",
   "tidy:test": "test structure",
-  "stackra-ui:test": "test codemod",
   "regen:landing:test": "test gen",
   "check:pressables:test": "test check",
   "check:shared-logic:test": "test check",

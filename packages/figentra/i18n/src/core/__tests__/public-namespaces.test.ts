@@ -98,4 +98,14 @@ describe("the public locale namespaces", () => {
     expect(all.ar).toBe(all.ar);
     expect(all.ar).toEqual(withPublicWords("ar", flat));
   });
+
+  it("leaves ACADEMORIX_CATALOGS droppable for a bundle that reads only the locale list", () => {
+    // The console takes only `ACADEMORIX_LOCALES` from ../definitions: an unmarked call kept all fifteen
+    // flat catalogues in its production bundle (one ~15 MB chunk the PWA precache refused).
+    const source = readFileSync(
+      fileURLToPath(new URL("../definitions/index.ts", import.meta.url)),
+      "utf8",
+    );
+    expect(source).toMatch(/ACADEMORIX_CATALOGS[\s\S]*= \/\* @__PURE__ \*\/ withPublicCatalogs\(/);
+  });
 });

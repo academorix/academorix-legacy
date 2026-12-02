@@ -39,9 +39,12 @@ export const ACADEMORIX_CATALOGS: {
   readonly "pt-BR": typeof ptBR;
   readonly de: typeof de;
   readonly tr: typeof tr;
-} = withPublicCatalogs({
+} = /* @__PURE__ */ withPublicCatalogs({
   // Each language is built on its first read: its flat catalogue plus the public namespaces' words
   // (`errors`, `common`; ACA-3070) under their old dotted keys (./public.ts).
+  // The call is marked pure so a bundle that takes only `ACADEMORIX_LOCALES` from this module (the
+  // console) drops `ACADEMORIX_CATALOGS` and its fifteen flat catalogues, as it did while this was a
+  // plain object literal; unmarked, the call kept all fifteen in one ~15 MB chunk.
   en,
   ar,
   hi,

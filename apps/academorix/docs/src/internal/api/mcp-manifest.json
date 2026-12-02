@@ -5,7 +5,7 @@
  "version": "0.1.0",
  "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
  "summary": {
-  "catalogue": 3091,
+  "catalogue": 3094,
   "tools": 422,
   "generated": 417,
   "hand": 5,
@@ -34,10 +34,10 @@
   "outputDropped": {
    "bank": 1,
    "contact": 108,
-   "free_text": 390,
+   "free_text": 394,
    "health": 9,
-   "media": 68,
-   "person_name": 932,
+   "media": 70,
+   "person_name": 939,
    "personal": 56,
    "safety_line": 46,
    "secret": 11,
@@ -53,10 +53,10 @@
    "delete": 11,
    "document": 6,
    "export": 3,
-   "message_send": 2,
+   "message_send": 3,
    "not_member_endpoint": 1363,
    "risk_never": 540,
-   "risk_unread": 518,
+   "risk_unread": 520,
    "secret": 5,
    "sensitive": 39,
    "service_never": 66,
@@ -3236,7 +3236,127 @@
     },
     "fields": [
      "blocked[].at",
+     "blocked[].kind",
      "blocked[].userId"
+    ],
+    "outputSource": "derived"
+   },
+   "toolKind": "approved_act"
+  },
+  {
+   "key": "community.setPostPin",
+   "kind": "action",
+   "source": "generated",
+   "module": "community",
+   "class": "setPostPin",
+   "permission": "community.moderate",
+   "permissions": [
+    "community.moderate",
+    "community.post",
+    "community.view"
+   ],
+   "risk": "L2",
+   "riskSource": "permission",
+   "actors": [
+    "user"
+   ],
+   "description": "Pin a published post on its own space (until `until`, or until unpinned), or unpin it. A moderator of the post's node only; at most `COMMUNITY_PINS_PER_SPACE` pins in force per space. Pinning again moves the post to the top of the pins and replaces its end date.",
+   "descriptionSource": "handler",
+   "input": {
+    "type": "object",
+    "properties": {
+     "postId": {
+      "type": "string"
+     },
+     "on": {
+      "type": "boolean"
+     },
+     "until": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "required": [
+     "postId",
+     "on"
+    ],
+    "additionalProperties": false
+   },
+   "inputSource": "wire",
+   "effects": [],
+   "idempotency": "required",
+   "endpoint": {
+    "method": "PUT",
+    "path": "/community/posts/:postId/pin"
+   },
+   "tool": {
+    "name": "community_set_post_pin",
+    "default": false,
+    "hints": {
+     "readOnlyHint": false,
+     "destructiveHint": false,
+     "idempotentHint": true,
+     "openWorldHint": false
+    },
+    "fields": [
+     "audience.kind",
+     "audience.scopePath",
+     "audience.sportKey",
+     "author.kind",
+     "author.userId",
+     "canDelete",
+     "canEdit",
+     "canModerate",
+     "canPin",
+     "canReact",
+     "canReport",
+     "canShare",
+     "commentBlocked",
+     "commentCount",
+     "commentsOff",
+     "createdAt",
+     "editedAt",
+     "expiresAt",
+     "id",
+     "kind",
+     "media[].durationSeconds",
+     "media[].expiresAt",
+     "media[].kind",
+     "media[].ready",
+     "mine",
+     "noAthletesConfirmed",
+     "pinned",
+     "pinnedUntil",
+     "posterTitle",
+     "reactions[].count",
+     "reactions[].emoji",
+     "reactions[].mine",
+     "seen",
+     "sharedPost.audience.kind",
+     "sharedPost.audience.scopePath",
+     "sharedPost.audience.sportKey",
+     "sharedPost.author.kind",
+     "sharedPost.author.userId",
+     "sharedPost.available",
+     "sharedPost.createdAt",
+     "sharedPost.id",
+     "sharedPost.media[].durationSeconds",
+     "sharedPost.media[].expiresAt",
+     "sharedPost.media[].kind",
+     "sharedPost.media[].ready",
+     "state",
+     "stickers[].emoji",
+     "stickers[].kind",
+     "stickers[].ours",
+     "stickers[].rotation",
+     "stickers[].scale",
+     "stickers[].theirs",
+     "stickers[].x",
+     "stickers[].y",
+     "taggedAthletes[].id",
+     "viewCount"
     ],
     "outputSource": "derived"
    },
@@ -3345,6 +3465,9 @@
      },
      "commentsOff": {
       "type": "boolean"
+     },
+     "posterTitle": {
+      "type": "string"
      }
     },
     "required": [
@@ -3377,6 +3500,7 @@
      "canDelete",
      "canEdit",
      "canModerate",
+     "canPin",
      "canReact",
      "canReport",
      "canShare",
@@ -3394,6 +3518,9 @@
      "media[].ready",
      "mine",
      "noAthletesConfirmed",
+     "pinned",
+     "pinnedUntil",
+     "posterTitle",
      "reactions[].count",
      "reactions[].emoji",
      "reactions[].mine",
@@ -17803,67 +17930,6 @@
      "staff[].role",
      "staff[].staffId",
      "teamId"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "approved_act"
-  },
-  {
-   "key": "people.archiveAthletes",
-   "kind": "action",
-   "source": "generated",
-   "module": "people",
-   "class": "archiveAthletes",
-   "permission": "athletes.status",
-   "permissions": [
-    "athletes.status"
-   ],
-   "risk": "L2",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "`archiveRecords` for athletes: the console's only \"delete\". A reason is required; each id succeeds or fails on its own; an already-archived athlete succeeds (no-op).",
-   "descriptionSource": "handler",
-   "input": {
-    "type": "object",
-    "properties": {
-     "ids": {
-      "type": "array",
-      "items": {
-       "type": "string"
-      }
-     },
-     "reason": {
-      "type": "string"
-     }
-    },
-    "required": [
-     "ids"
-    ],
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [
-    "irreversible"
-   ],
-   "idempotency": "required",
-   "endpoint": {
-    "method": "POST",
-    "path": "/people/archive/athletes"
-   },
-   "tool": {
-    "name": "people_archive_athletes",
-    "default": false,
-    "hints": {
-     "readOnlyHint": false,
-     "destructiveHint": true,
-     "idempotentHint": true,
-     "openWorldHint": false
-    },
-    "fields": [
-     "archived[]",
-     "failed[].id"
     ],
     "outputSource": "derived"
    },

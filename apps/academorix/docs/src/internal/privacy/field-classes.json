@@ -12,7 +12,7 @@
   "services": 46,
   "servicesWithClasses": 10,
   "entities": 448,
-  "fields": 5337,
+  "fields": 5342,
   "classed": 1280,
   "missing": 0,
   "unknown": 0,
@@ -652,7 +652,7 @@
   "community/community": {
    "file": null,
    "entities": 14,
-   "fields": 182
+   "fields": 187
   },
   "competitions/competition": {
    "file": null,

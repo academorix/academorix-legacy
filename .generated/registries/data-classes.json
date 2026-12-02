@@ -786,6 +786,62 @@
         "visitRef": "internal"
       }
     },
+    "oversight/oversight.AuthorityApprovalRow": {
+      "service": "oversight/oversight",
+      "entity": "AuthorityApprovalRow",
+      "table": "authority_approvals",
+      "product": null,
+      "unit": "services/oversight/oversight",
+      "module": "approvals",
+      "highest": "internal",
+      "fields": {
+        "actionKind": "internal",
+        "actionStep": "internal",
+        "applicationAt": "internal",
+        "applicationReason": "internal",
+        "applicationState": "internal",
+        "authorityId": "internal",
+        "closedAt": "internal",
+        "expiresAt": "internal",
+        "governs": "internal",
+        "id": "internal",
+        "method": "internal",
+        "payload": "internal",
+        "requestedAt": "internal",
+        "requestedBy": "internal",
+        "requestedByRole": "internal",
+        "requesterNote": "internal",
+        "revision": "internal",
+        "ruleId": "internal",
+        "seq": "internal",
+        "state": "internal",
+        "subjectAcademyRef": "internal",
+        "subjectId": "internal",
+        "subjectKind": "internal",
+        "withdrawnKey": "internal"
+      }
+    },
+    "oversight/oversight.AuthorityApprovalStepRow": {
+      "service": "oversight/oversight",
+      "entity": "AuthorityApprovalStepRow",
+      "table": "authority_approval_steps",
+      "product": null,
+      "unit": "services/oversight/oversight",
+      "module": "approvals",
+      "highest": "internal",
+      "fields": {
+        "approvalId": "internal",
+        "approverRole": "internal",
+        "authorityId": "internal",
+        "decidedAt": "internal",
+        "decidedBy": "internal",
+        "decidedKey": "internal",
+        "decidedRole": "internal",
+        "idx": "internal",
+        "reason": "internal",
+        "state": "internal"
+      }
+    },
     "oversight/oversight.AuthorityAuditLineRow": {
       "service": "oversight/oversight",
       "entity": "AuthorityAuditLineRow",
@@ -2413,7 +2469,7 @@
       "unit": "services/community/community",
       "product": "community",
       "entities": 14,
-      "fields": 182
+      "fields": 187
     },
     {
       "service": "competitions/competition",

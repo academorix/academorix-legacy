@@ -6,7 +6,7 @@
  *
  *   - Academorix: the one shared column of `compare-column.constant.ts`, read through
  *     `getAcademorixColumn` (development's landing truth and settled claims: price and plan tokens,
- *     "Prices exclude VAT", sign-up open, the store listings, `production-config.ts`, `INTEGRATIONS`,
+ *     "Prices exclude VAT", sign-up open, the store listings, `production-config.function.ts`, `INTEGRATIONS`,
  *     `DATA_LOCATION`). Nothing in this module says anything about Academorix.
  *   - The other product: `COMPETITOR_FACTS`, one fact per topic, each with the public page it was
  *     read from and the date. A topic with no cited fact is a placeholder for the legal re-read;

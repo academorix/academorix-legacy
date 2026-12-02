@@ -6,7 +6,7 @@
  *   1. `compare-column.constant.ts` imports only the truth and claims modules, and only the names
  *      listed below: the company facts (`DATA_LOCATION`: where data is stored, legal v2.2), the
  *      integrations table, the plan facts (plans, trial plan, add-on status), the landing's
- *      production list (`production-config.ts`, ACA-2971), the store listings (`STORE_URLS`), the
+ *      production list (`production-config.function.ts`, ACA-2971), the store listings (`STORE_URLS`), the
  *      price and plan-value tokens, and the locale helpers. Nothing else can decide a cell.
  *   2. Its reader (`compare-column.function.ts`) adds only the words (the compare copy table, the
  *      locale's dictionary), the public catalogue's sign-up switch and the token filler.
@@ -83,14 +83,17 @@ const COLUMN_SOURCES = new Map([
     },
   ],
   [
-    "../../../functions/marketing/production-config",
+    "../../../functions/marketing/production-config.function",
     { names: ["isChannelNotConfigured"], why: "what production cannot run (ACA-2971)" },
   ],
   [
     "../../../functions/marketing/site.function",
     { names: ["STORE_URLS"], why: "the two store listings" },
   ],
-  ["../prices/plan-tokens", { names: ["planValue"], why: "plan-value tokens, never a figure" }],
+  [
+    "../prices/plan-tokens.constant",
+    { names: ["planValue"], why: "plan-value tokens, never a figure" },
+  ],
   ["../prices/tokens.constant", { names: ["price"], why: "price tokens, never an amount" }],
 ]);
 
@@ -136,7 +139,7 @@ test("the pages reach the Academorix column only through getAcademorixColumn", (
   const forbidden = [
     /^@academorix\/domain/,
     /plan-facts\.function$/,
-    /production-config$/,
+    /production-config(?:\.function)?$/,
     /\/prices\//,
     /catalogue\.constant$/,
     /site\.function$/,

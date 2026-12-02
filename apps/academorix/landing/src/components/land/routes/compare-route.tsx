@@ -35,7 +35,7 @@ import {
   type CompetitorId,
 } from "@/src/constants/marketing/content/compare-pages.constant";
 import type { CompareCopy } from "@/src/constants/marketing/content/compare-words.constant";
-import { legalLangAttrs } from "@/src/constants/marketing/content/legal-text";
+import { legalLangAttrs } from "@/src/constants/marketing/content/legal-text.constant";
 import { fill } from "@/src/constants/marketing/copy.constant";
 import {
   getComparePage,

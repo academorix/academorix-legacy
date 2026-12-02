@@ -16,7 +16,7 @@
  *     loader's sign-up gate reads); the trial line shows only while sign-up is open;
  *   - the phone apps: a feature families or coaches reach through the phone apps reads "Yes" only
  *     while both store listings are set (`STORE_URLS`), and "Coming" otherwise;
- *   - add-ons and channels production cannot run: `production-config.ts` (`isAddOnComing`,
+ *   - add-ons and channels production cannot run: `production-config.function.ts` (`isAddOnComing`,
  *     `isChannelNotConfigured`); video analysis reads "Coming" while its add-on is `soon`;
  *   - integrations: `INTEGRATIONS` in `@academorix/domain` (connectable, or `soon`);
  *   - where data is stored: `DATA_LOCATION` (`@academorix/domain/company-facts`, legal v2.2),
@@ -42,9 +42,9 @@ import {
   isAddOnComing,
   type AcademyPlanId,
 } from "../../../functions/marketing/plan-facts.function";
-import { isChannelNotConfigured } from "../../../functions/marketing/production-config";
+import { isChannelNotConfigured } from "../../../functions/marketing/production-config.function";
 import { STORE_URLS } from "../../../functions/marketing/site.function";
-import { planValue } from "../prices/plan-tokens";
+import { planValue } from "../prices/plan-tokens.constant";
 import { price } from "../prices/tokens.constant";
 
 /** One row of the comparison table, by its topic key. */

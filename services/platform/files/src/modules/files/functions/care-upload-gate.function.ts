@@ -29,9 +29,7 @@ export type CareUploadRefusal = "scanner_missing" | "refused_by_flag" | "flag_un
  * One read of the flag: the store's answer, or a read that failed. `source: "defaults"` means config
  * could not read its store and served the catalogue: that is treated like a failed read.
  */
-export type CareFlagRead =
-  | { ok: true; on: boolean; source: "store" | "defaults" }
-  | { ok: false };
+export type CareFlagRead = { ok: true; on: boolean; source: "store" | "defaults" } | { ok: false };
 
 /** The gate's answer: open, or refused with its reason. */
 export type CareUploadDecision =

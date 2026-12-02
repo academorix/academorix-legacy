@@ -21,7 +21,14 @@ const storeOff: CareFlagRead = { ok: true, on: false, source: "store" };
 const failed: CareFlagRead = { ok: false };
 const catalogueOnly: CareFlagRead = { ok: true, on: false, source: "defaults" };
 
-const ENCORE_CLOUD = ["staging", "prod", "staging-aws", "production-aws", "production-gcp", "pr123"];
+const ENCORE_CLOUD = [
+  "staging",
+  "prod",
+  "staging-aws",
+  "production-aws",
+  "production-gcp",
+  "pr123",
+];
 const SELF_HOST = ["staging-selfhost", "production-selfhost", "selfhost", "production-self-hosted"];
 
 describe("care-files write gate (ACA-3142)", () => {

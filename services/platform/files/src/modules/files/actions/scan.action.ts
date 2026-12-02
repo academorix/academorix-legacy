@@ -320,7 +320,9 @@ export function overrideCareFlagRead(read: CareFlagReader | null): void {
  * `scanner: false` skips the scanner half: a copy of a file that already has its verdict (a media
  * library or Showcase copy) never asked for a scanner and answers the flag only.
  */
-export async function careUploadGate(opts: { scanner?: boolean } = {}): Promise<CareUploadDecision> {
+export async function careUploadGate(
+  opts: { scanner?: boolean } = {},
+): Promise<CareUploadDecision> {
   const scanner = opts.scanner === false ? true : scanAvailable();
   const flag: CareFlagRead = scanner
     ? await (careFlagOverride ?? readCareFlagFromConfig)()

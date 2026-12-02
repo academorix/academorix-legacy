@@ -1,5 +1,5 @@
 /*
- * Staff status (ACA-1837, services/academy/workforce): a coach or staff member shows one of four
+ * Staff status (ACA-1837, services/workforce/workforce): a coach or staff member shows one of four
  * status WORDS (on the pitch, in a session, off today, at a tournament). The word clears itself (a
  * session word at the end of its session, "off today" at the end of the academy's local day, a
  * tournament at the end given), and can optionally be worked out from the schedule and the clock-in.

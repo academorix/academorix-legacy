@@ -4,7 +4,7 @@ import { defineService } from "../../service-kit/kit/declaration";
  * The declaration of the iam service: what packages/academorix/cli/src/core/scripts/gen/gen-service.script.mjs reads (it never runs this
  * file) to write encore.service.ts and the other boilerplate files, and, with one actions/<name>.action.ts or
  * queries/<name>.query.ts file per endpoint, api.ts. Literals only. Written by
- * tools/scripts/codemods/to-declaration.mjs; 2 of 36 endpoints are generated, 34 stay by hand.
+ * 35ac9f5f30:tools/scripts/codemods/to-declaration.mjs; 2 of 36 endpoints are generated, 34 stay by hand.
  *
  * The endpoints in handWritten stay where they are, with the reason each could not be generated.
  */

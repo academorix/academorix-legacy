@@ -1,0 +1,150 @@
+{
+  "catalogue": [
+    {
+      "expect": "2xx-3xx",
+      "fallback": null,
+      "pattern": "academorix.com/*",
+      "probe": "academorix.com"
+    },
+    {
+      "excluded": true,
+      "expect": "below-500",
+      "fallback": null,
+      "pattern": "api.academorix.com/*",
+      "probe": "api.academorix.com"
+    },
+    {
+      "expect": "below-500",
+      "fallback": null,
+      "pattern": "apps.academorix.com/*",
+      "probe": "apps.academorix.com"
+    },
+    {
+      "excluded": true,
+      "expect": "below-500",
+      "fallback": null,
+      "pattern": "assets.academorix.com/*",
+      "probe": "assets.academorix.com"
+    },
+    {
+      "expect": "2xx-3xx",
+      "fallback": null,
+      "pattern": "auth.academorix.com/*",
+      "probe": "auth.academorix.com"
+    },
+    {
+      "expect": "2xx-3xx",
+      "fallback": null,
+      "pattern": "console.academorix.com/*",
+      "probe": "console.academorix.com"
+    },
+    {
+      "expect": "404",
+      "fallback": "academorix-console",
+      "pattern": "crm.academorix.com/*",
+      "probe": "crm.academorix.com"
+    },
+    {
+      "expect": "2xx-3xx",
+      "fallback": null,
+      "pattern": "docs.academorix.com/*",
+      "probe": "docs.academorix.com"
+    },
+    {
+      "excluded": true,
+      "expect": "below-500",
+      "fallback": null,
+      "pattern": "downloads.academorix.com/*",
+      "probe": "downloads.academorix.com"
+    },
+    {
+      "expect": "404",
+      "fallback": "academorix-console",
+      "pattern": "errors.academorix.com/*",
+      "probe": "errors.academorix.com"
+    },
+    {
+      "expect": "2xx-3xx",
+      "fallback": "academorix-console",
+      "pattern": "go.academorix.com/*",
+      "probe": "go.academorix.com"
+    },
+    {
+      "expect": "2xx-3xx",
+      "fallback": null,
+      "pattern": "help.academorix.com/*",
+      "probe": "help.academorix.com"
+    },
+    {
+      "excluded": true,
+      "expect": "below-500",
+      "fallback": null,
+      "pattern": "investors.academorix.com/*",
+      "probe": "investors.academorix.com"
+    },
+    {
+      "expect": "2xx-3xx",
+      "fallback": null,
+      "pattern": "ops.academorix.com/*",
+      "probe": "ops.academorix.com"
+    },
+    {
+      "expect": "2xx-3xx",
+      "fallback": null,
+      "pattern": "pitch.academorix.com/*",
+      "probe": "pitch.academorix.com"
+    },
+    {
+      "excluded": true,
+      "expect": "below-500",
+      "fallback": null,
+      "pattern": "staging.api.academorix.com/*",
+      "probe": "staging.api.academorix.com"
+    },
+    {
+      "expect": "404",
+      "fallback": "academorix-console",
+      "pattern": "support.academorix.com/*",
+      "probe": "support.academorix.com"
+    },
+    {
+      "expect": "2xx-3xx",
+      "fallback": null,
+      "pattern": "www.academorix.com/*",
+      "probe": "www.academorix.com"
+    },
+    {
+      "expect": "2xx-3xx",
+      "fallback": "academorix-console",
+      "pattern": "*.academorix.com/*",
+      "probe": "edge-check.academorix.com"
+    },
+    {
+      "expect": "below-500",
+      "fallback": "academorix-sites",
+      "pattern": "*.academorix.site/*",
+      "probe": "edge-check.academorix.site",
+      "zone": "academorix.site"
+    },
+    {
+      "expect": "below-500",
+      "fallback": "academorix-sites",
+      "pattern": "*.sites.academorix.com/*",
+      "probe": "edge-check.sites.academorix.com"
+    },
+    {
+      "expect": "2xx-3xx",
+      "fallback": "academorix-console",
+      "pattern": "*/*",
+      "probe": "console.academorix.com"
+    }
+  ],
+  "edge": "academorix-edge",
+  "env": "production",
+  "owned": [
+    "auth.academorix.com/*",
+    "console.academorix.com/*",
+    "go.academorix.com/*"
+  ],
+  "zone": "academorix.com"
+}

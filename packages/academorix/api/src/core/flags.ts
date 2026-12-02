@@ -285,7 +285,7 @@ export const MODULE_FLAGS = {
   workforce: {
     label: "Workforce (duty rota, swaps, leave, clocking)",
     pilot: false,
-    note: "services/academy/workforce and the console's /workforce pages (People on the rail, for workforce.view / workforce.manage): off for the pilot. An operator turns it on for one academy with a tenant override; the endpoints answer failed_precondition workforce_module_off while it is off, and the console lists no Workforce page.",
+    note: "services/workforce/workforce and the console's /workforce pages (People on the rail, for workforce.view / workforce.manage): off for the pilot. An operator turns it on for one academy with a tenant override; the endpoints answer failed_precondition workforce_module_off while it is off, and the console lists no Workforce page.",
   },
   mediaday: {
     label: "Media day (AI studio portraits)",
@@ -926,7 +926,7 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
-   * Duplicate accounts, link and merge (ACA-2777, `services/platform/identity/account-merge*.ts`,
+   * Duplicate accounts, link and merge (ACA-2777, `services/id/identity/src/modules/identity/actions/account-merge*.ts`,
    * `services/platform/support/src/modules/support/actions/account-merge.ts`): a person signed in to account A proves account B (a sign-in to B in
    * the same flow, with B's second step) and merges B into A, choosing the primary address; or, for someone who can't
    * prove one, two operators holding `support` ask and approve, both accounts are told and it runs 72 hours later
@@ -1929,7 +1929,7 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
-   * The Help Centre Assistant on help.academorix.com (ACA-2732, services/insights/assistant/
+   * The Help Centre Assistant on help.academorix.com (ACA-2732, services/academorix/assistant/
    * docs-help.ts): answers from the public Help Centre articles only and cites them, with no
    * sign-in. It also needs `ai.publicHelp` on, and spends from that chat's daily cap. Off in every
    * environment and out of every all-on list: production waits for the AI day-1 switch-on gates
@@ -1937,7 +1937,7 @@ export const CAPABILITY_FLAGS = {
    */
   "ai.publicHelp.docs": offEverywhere("Academorix AI: the Help Centre Assistant", false),
   /**
-   * Cloudflare Turnstile on the public AI (ACA-2952 wave f1; services/insights/assistant/
+   * Cloudflare Turnstile on the public AI (ACA-2952 wave f1; services/academorix/assistant/
    * public-turnstile.ts): while on, `POST /assistant/public/help` and `POST /assistant/public/docs-help`
    * need a Turnstile token (actions `public-help`, `docs-help`), checked before the per-visitor
    * limit and any model call. FAIL CLOSED: a missing token, a failed check, another host or form, an
@@ -2192,6 +2192,31 @@ export const CAPABILITY_FLAGS = {
    */
   "carve.video_allowance.enabled": offEverywhere(
     "Carve: Video Analytics packs served by video-allowance",
+    false,
+  ),
+  /**
+   * Payroll's carve (ACA-2800, HIGH: money and PII): on → pay profiles, pay runs and their exports
+   * are served by services/workforce/payroll (each academy's rows copied there once, on its first
+   * authorised call) and finance's public `/finance/pay-profiles`, `/finance/payroll/preview` and
+   * `/finance/pay-runs*` paths forward there, each use logged as deprecated; off → finance
+   * serves them from its own tables, as before. Global only (where an academy's payroll lives is
+   * not the academy's switch); read by finance and payroll through `config.platformCapabilityFlag`
+   * (`PAYROLL_CARVE_FLAG`, platform/service-kit/carve-flags.ts). Off in every environment,
+   * production included, until the copy is checked on staging.
+   */
+  "carve.payroll.enabled": offEverywhere("Carve: payroll served by the payroll service", false),
+  /**
+   * The Video Analytics usage ledger's carve (ACA-2797): on → reserve / settle / release, the
+   * hourly expiry and the operator's footage view run in services/vision/video-allowance (each
+   * academy's `ai_video_usage` rows copied there once, on its first call), ai's old internal names
+   * forward there and `GET /ai/allowances` reads its video meter there; off → ai serves them from
+   * its own table, as before. Global only; read by ai and video-allowance through
+   * `config.platformCapabilityFlag` (`VIDEO_USAGE_CARVE_FLAG`, platform/service-kit/carve-flags.ts).
+   * Off everywhere until the copy is checked on staging; best switched after
+   * `carve.video_allowance.enabled`, so a pack spend stays in one service.
+   */
+  "carve.ai_video_usage.enabled": offEverywhere(
+    "Carve: Video Analytics usage ledger served by video-allowance",
     false,
   ),
   /**
@@ -2578,7 +2603,7 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
-   * Staff status (ACA-1837, services/academy/workforce): a coach or staff member shows a status word
+   * Staff status (ACA-1837, services/workforce/workforce): a coach or staff member shows a status word
    * (on the pitch, in a session, off today, at a tournament) that clears itself, optionally worked out
    * from the schedule and the clock-in; families and the front desk read the WORD only, never a place.
    * Server only so far (the screens wait for their board). OFF in every environment until a Platform
@@ -2779,6 +2804,90 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
     note: "The Branded store app (the academy's own app in the Apple and Google stores) shows Coming in the Apps store while this is off.",
   },
+  /**
+   * ADR 0084 section 5 (ACA-2961, wave 0): the visible contribution ids in `GET /me/config`. Off =
+   * the Member Config carries no visible ids and every shell renders none of a moved kind's
+   * contributed items (it fails closed; its chrome still renders). On in staging so wave 0 can be
+   * verified there; off in production until the owner's yes after that verify. No non-HIGH wave
+   * (5, 9, 10, 12) lands in production before this is on there. Global: one answer for every
+   * academy (the per-academy switch is each wave's `contributions.<product>`).
+   */
+  "config.visibleContributions": onInStagingOnly(
+    "Module contributions: visible ids in the member config",
+    false,
+  ),
+  /**
+   * ADR 0084 section 11 (ACA-2961): the HIGH wave of the `platform` product. Off (the default
+   * everywhere until the wave is verified) serves each moved item from its hand list; on serves the
+   * module's declaration. A switch, never a second registration (the flag manifest lists the ids).
+   */
+  "contributions.platform": offEverywhere("Module contributions: the platform wave", true),
+  /**
+   * ADR 0084 section 11 (ACA-2961): the HIGH wave of the `id` product. Off (the default
+   * everywhere until the wave is verified) serves each moved item from its hand list; on serves the
+   * module's declaration. A switch, never a second registration (the flag manifest lists the ids).
+   */
+  "contributions.id": offEverywhere("Module contributions: the id wave", true),
+  /**
+   * ADR 0084 section 11 (ACA-2961): the HIGH wave of the `academorix` product. Off (the default
+   * everywhere until the wave is verified) serves each moved item from its hand list; on serves the
+   * module's declaration. A switch, never a second registration (the flag manifest lists the ids).
+   */
+  "contributions.academorix": offEverywhere("Module contributions: the academorix wave", true),
+  /**
+   * ADR 0084 section 11 (ACA-2961): the HIGH wave of the `pay` product. Off (the default
+   * everywhere until the wave is verified) serves each moved item from its hand list; on serves the
+   * module's declaration. A switch, never a second registration (the flag manifest lists the ids).
+   */
+  "contributions.pay": offEverywhere("Module contributions: the pay wave", true),
+  /**
+   * ADR 0084 section 11 (ACA-2961): the HIGH wave of the `care` product. Off (the default
+   * everywhere until the wave is verified) serves each moved item from its hand list; on serves the
+   * module's declaration. A switch, never a second registration (the flag manifest lists the ids).
+   */
+  "contributions.care": offEverywhere("Module contributions: the care wave", true),
+  /**
+   * ADR 0084 section 11 (ACA-2961): the HIGH wave of the `vision` product. Off (the default
+   * everywhere until the wave is verified) serves each moved item from its hand list; on serves the
+   * module's declaration. A switch, never a second registration (the flag manifest lists the ids).
+   */
+  "contributions.vision": offEverywhere("Module contributions: the vision wave", true),
+  /**
+   * ADR 0084 section 11 (ACA-2961): the HIGH wave of the `studio` product. Off (the default
+   * everywhere until the wave is verified) serves each moved item from its hand list; on serves the
+   * module's declaration. A switch, never a second registration (the flag manifest lists the ids).
+   */
+  "contributions.studio": offEverywhere("Module contributions: the studio wave", true),
+  /**
+   * ADR 0084 section 11 (ACA-2961): the HIGH wave of the `competitions` product. Off (the default
+   * everywhere until the wave is verified) serves each moved item from its hand list; on serves the
+   * module's declaration. A switch, never a second registration (the flag manifest lists the ids).
+   */
+  "contributions.competitions": offEverywhere("Module contributions: the competitions wave", true),
+  /**
+   * ADR 0084 section 11 (ACA-2961): the HIGH wave of the `desk` product. Off (the default
+   * everywhere until the wave is verified) serves each moved item from its hand list; on serves the
+   * module's declaration. A switch, never a second registration (the flag manifest lists the ids).
+   */
+  "contributions.desk": offEverywhere("Module contributions: the desk wave", true),
+  /**
+   * ADR 0084 section 11 (ACA-2961): the HIGH wave of the `showcase` product. Off (the default
+   * everywhere until the wave is verified) serves each moved item from its hand list; on serves the
+   * module's declaration. A switch, never a second registration (the flag manifest lists the ids).
+   */
+  "contributions.showcase": offEverywhere("Module contributions: the showcase wave", true),
+  /**
+   * ADR 0084 section 11 (ACA-2961): the HIGH wave of the `community` product. Off (the default
+   * everywhere until the wave is verified) serves each moved item from its hand list; on serves the
+   * module's declaration. A switch, never a second registration (the flag manifest lists the ids).
+   */
+  "contributions.community": offEverywhere("Module contributions: the community wave", true),
+  /**
+   * ADR 0084 section 11 (ACA-2961): the HIGH wave of the `workforce` product. Off (the default
+   * everywhere until the wave is verified) serves each moved item from its hand list; on serves the
+   * module's declaration. A switch, never a second registration (the flag manifest lists the ids).
+   */
+  "contributions.workforce": offEverywhere("Module contributions: the workforce wave", true),
 } as const satisfies Record<string, FlagDefinition>;
 
 export const FLAG_CATALOGUE: ModuleFlagDefinitions & typeof CAPABILITY_FLAGS = {

@@ -38,7 +38,6 @@
     "./controls.css": "./assets/css/controls.css",
     "./controls-rows.css": "./assets/css/controls-rows.css",
     "./surfaces.css": "./assets/css/surfaces.css",
-    "./stackra-bridge.css": "./assets/css/stackra-bridge.css",
     "./app-base.css": "./assets/css/app-base.css",
     "./site/*": "./assets/css/site/*",
     "./swatches/*": "./assets/swatches/*"

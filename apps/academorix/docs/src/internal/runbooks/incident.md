@@ -223,7 +223,7 @@ recorded (who, when) in the runbook's practice log (below, "Practice log").
 | Environment | Where | Endpoint to call |
 | --- | --- | --- |
 | `production-gcp` | Encore Cloud → the app → environment `production-gcp` → **API Explorer** | service `safety` → `dslRotaDeliveryHealth` (GET) or `clearDslRotaDeadLetters` (POST, empty body) → **Call** |
-| `production-aws` (once it exists: the Encore Cloud environment on AWS, `docs/plans/runway-standard-implementation-2026-11-17.md`) | Encore Cloud → the app → environment `production-aws` → **API Explorer** | the same two |
+| `production-aws` (once it exists: the Encore Cloud environment on AWS, `cbc6fc6270:docs/plans/runway-standard-implementation-2026-11-17.md`) | Encore Cloud → the app → environment `production-aws` → **API Explorer** | the same two |
 | `staging-gcp` (to practise first) | the same, environment `staging-gcp` | the same two |
 
 - **Order**: health first (note `deadLetters`), clear once, health again (`deadLetters: 0`). Clear

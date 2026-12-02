@@ -764,6 +764,8 @@ registers; the shared domain split comes before wave 0, above):
 | 11 | desk, showcase, community, workforce | each one's contributions; front-desk tools | yes (desk, community): adversarial verify |
 | 12 | oversight | Oversight's own shell and contract package (ADR 0060) register the same way | no child's name by design (ADR 0061); verify the suppression stays |
 
+> **Build status (ACA-3024, 2 Dec):** steps 1 and 2 are built: the `edge:` block and its schema, `pnpm academorix gen edge [--check]`, rules `E1` (one host, one owner, overlaps), `E2` and `E3` (report only) in `academorix check runway`, every unit's block, `.generated/edge/`, and the parity and first-run-gate test. The edge still reads its hand tables; steps 3 to 5 (live detach read, the per-environment switch commits, the signed KV copy) are not built.
+
 **The edge wave (E), beside the product waves.** It needs only the Window B merge (runway's generator exists
 today, so it does not wait for wave 0) and should land **before ACA-2928 w3**, so that w3's host moves (auth., go.
 and the academy hosts) are declarations in the console's `runway.yaml` instead of edits to `owned.ts`. If w3 has

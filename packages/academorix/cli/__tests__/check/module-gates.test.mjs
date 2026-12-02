@@ -916,21 +916,40 @@ test("must pass: the repository's tree, every exposed endpoint of every gated pa
   );
 });
 
-test("must fail: a new file under care/medical with an ungated exposed endpoint (both rows)", async () => {
+/**
+ * The real rows and the real tree, and `added(path, text)`: the findings the tree with `text`
+ * appended to `path` (or added as a new file) has beyond the tree's own. A must-fail plant test
+ * asserts only what its plant adds; the tree's own findings are the "must pass" test's (ACA-2958:
+ * development 35ac9f5f30 and Window B carry the same 67), so a dirty tree can neither mask a plant
+ * nor turn these tests red on its own. No row, path or baseline is changed here.
+ *
+ * @returns {Promise<{ gates: Record<string, any>, added: (path: string, text: string) => any[] }>}
+ */
+async function plantOnTree() {
   const { MODULE_SERVER_GATES: gates } = await import(pathToFileURL(join(root, GATES_PATH)).href);
-  assert.deepEqual(gates.medical.paths, ["care/medical"]);
-  assert.deepEqual(gates.medicalRecords.paths, ["care/medical"]);
   const modules = parseModules(readFileSync(join(root, FLAGS_PATH), "utf8"));
   const baseline = JSON.parse(readFileSync(join(root, BASELINE_PATH), "utf8"));
   const tree = readServiceFiles(root);
-  const check = (text) =>
-    checkModuleGates({
-      modules,
-      gates,
-      files: [...tree, { path: "care/medical/zz-new.ts", text }],
-      exists: (p) => existsSync(join(root, "services", p)),
-      baseline,
-    });
+  const exists = (p) => existsSync(join(root, "services", p));
+  const id = (f) => `${f.rule}|${f.path}|${f.message}`;
+  const own = new Set(checkModuleGates({ modules, gates, files: tree, exists, baseline }).map(id));
+  const added = (path, text) => {
+    const has = tree.some((f) => f.path === path);
+    const files = has
+      ? tree.map((f) => (f.path === path ? { path, text: f.text + "\n" + text } : f))
+      : [...tree, { path, text }];
+    return checkModuleGates({ modules, gates, files, exists, baseline }).filter(
+      (f) => !own.has(id(f)),
+    );
+  };
+  return { gates, added };
+}
+
+test("must fail: a new file under care/medical with an ungated exposed endpoint (both rows)", async () => {
+  const { gates, added } = await plantOnTree();
+  assert.deepEqual(gates.medical.paths, ["care/medical"]);
+  assert.deepEqual(gates.medicalRecords.paths, ["care/medical"]);
+  const check = (text) => added("care/medical/zz-new.ts", text);
   const f = check(endpoint("medicalExport", ""));
   assert.deepEqual(rules(f), ["endpoint-not-gated", "endpoint-not-gated"]);
   for (const finding of f) assert.equal(finding.path, "services/care/medical/zz-new.ts");
@@ -968,24 +987,8 @@ const PLANTED_AT_WB_PATHS = [
 ];
 
 test("must fail: an ungated endpoint planted in a formerly on-everywhere module's paths (ACA-2630)", async () => {
-  const { MODULE_SERVER_GATES: gates } = await import(pathToFileURL(join(root, GATES_PATH)).href);
-  const modules = parseModules(readFileSync(join(root, FLAGS_PATH), "utf8"));
-  const baseline = JSON.parse(readFileSync(join(root, BASELINE_PATH), "utf8"));
-  const tree = readServiceFiles(root);
-  /** The real tree with `text` appended to `path` (or added as a new file). */
-  const check = (path, text) => {
-    const known = tree.find((f) => f.path === path);
-    const files = known
-      ? tree.map((f) => (f.path === path ? { path, text: f.text + "\n" + text } : f))
-      : [...tree, { path, text }];
-    return checkModuleGates({
-      modules,
-      gates,
-      files,
-      exists: (p) => existsSync(join(root, "services", p)),
-      baseline,
-    });
-  };
+  // only the findings the plant adds to the real tree's own count (see plantOnTree)
+  const { added: check } = await plantOnTree();
   const modulesOf = (f) => f.map((x) => /in module `(\w+)`/.exec(x.message)?.[1]).sort();
   for (const [path, want] of PLANTED_AT_WB_PATHS) {
     const f = check(path, endpoint("plantedExport", ""));
@@ -995,6 +998,7 @@ test("must fail: an ungated endpoint planted in a formerly on-everywhere module'
       path,
     );
     assert.deepEqual(modulesOf(f), want, path);
+    for (const x of f) assert.equal(x.path, `services/${path}`, path);
     // gated as one of its modules, it passes every row that lists the file
     assert.deepEqual(check(path, endpoint("plantedExport", gateLine(want[0]))), [], path);
   }

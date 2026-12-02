@@ -1,6 +1,6 @@
 /*
  * Venue income (V24): hire terms, the extras catalogue, quotes and events and parties packages (ACA-1498) (`../hire`,
- * services/academy/facilities).
+ * services/venue/facilities).
  *
  * Generated: the hooks come from `generated/hooks/hire.ts` (`pnpm academorix gen hooks`, registry rows `facilities.*Hire*`); this
  * file keeps the names screens import. A write refreshes its own resource (hireTerms, hireExtras or hireQuotes), the

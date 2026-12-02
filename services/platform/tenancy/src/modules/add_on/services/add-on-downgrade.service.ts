@@ -1,6 +1,6 @@
 import type { AcademyPlanId } from "@academorix/domain";
 import { withTenant } from "@academorix/db";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 
 import { addOnEndsOnPlanChange, type AddOnEnd } from "../functions/add-on-downgrade-rule.function";
 import { endAddOn, runningAddOns } from "../../add/actions/add-ons.action";
@@ -40,7 +40,7 @@ export async function endAddOnsOffPlan(
     for (const e of ends) await endAddOn({ tenantId, addOn: e.id, at: e.at.toISOString() });
     return ends;
   } catch (err) {
-    log.warn("add-on downgrade not applied", {
+    warn("add-on downgrade not applied", {
       tenantId,
       plan,
       error: err instanceof Error ? err.name : "unknown",

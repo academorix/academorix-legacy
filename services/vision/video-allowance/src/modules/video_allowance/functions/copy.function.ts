@@ -37,7 +37,8 @@ async function copied(em: EntityManager): Promise<boolean> {
 export async function ensureCopied(a: TenantAuth): Promise<void> {
   const orm = await getOrm();
   if (await withTenant(orm, a, copied)) return;
-  const { topUps, spends } = await tenancy.exportVideoTopUps();
+  // The academy is named (ACA-2797): the usage ledger's cron refunds packs with no request behind it.
+  const { topUps, spends } = await tenancy.exportVideoTopUps({ authData: a });
   await withTenant(orm, a, async (em) => {
     await em.execute(
       `SELECT pg_advisory_xact_lock(hashtext('video_allowance_copy:' || current_setting('app.tenant_id', true)))`,

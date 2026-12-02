@@ -20,8 +20,6 @@
 @import "@academorix/brand/illustrations.css";
 @import "@academorix/brand/avatars.css";
 @import "@academorix/brand/ai.css";
-/* The Stackra tokens @stackra/ui's components read, given Academorix values (ACA-2378, ADR 0071). */
-@import "@academorix/theming/stackra-bridge.css";
 /* The app base every product app draws with: corner roles, brand colours, the collapse motion, the `type-*` roles
    and the bidi rules (shared with the console, which still carries its copy). */
 @import "@academorix/theming/app-base.css";

@@ -663,6 +663,8 @@ const Community = named(
   () => import("@/components/dashboard/community/community-view"),
   "CommunityView",
 );
+// One community space's page (ACA-881): a scope node the member can already see.
+const CommunitySpace = named(() => import("@/components/dashboard/community/spaces"), "SpaceView");
 const Documents = named(
   () => import("@/components/dashboard/care/documents-view"),
   "DocumentsView",
@@ -1789,6 +1791,10 @@ export const routes: RouteObject[] = [
           },
           { path: "communication/messages", element: page("nav.item.messages", <Messages />) },
           { path: "communication/community", element: page("nav.item.community", <Community />) },
+          {
+            path: "communication/community/spaces/:scopePath",
+            element: page("nav.item.community", <CommunitySpace />),
+          },
           {
             path: "communication/media",
             element: page("nav.item.media-library", <MediaLibrary />),

@@ -1,7 +1,7 @@
 # Threat model: use and money by space, off-peak price suggestions (ACA-1495, LV8)
 
 Risk: HIGH (money). Written before the code (ideas-build wave b3, 29 Nov 2026). Server parts only:
-`services/academy/facilities` (`space-money.ts`, pure rules in `space-money-core.ts`, migration 15) and the existing
+`services/venue/facilities` (`space-money.ts`, pure rules in `space-money-core.ts`, migration 15) and the existing
 `services/platform/ai` `generate` (capability `facilities.price-suggestion`). Screens (`apps/venue`, boards VenueUse and
 HirePricesSheet) wait for ACA-2653; nothing is added to the console bundle.
 

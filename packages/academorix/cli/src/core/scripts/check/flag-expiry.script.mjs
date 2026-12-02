@@ -44,8 +44,21 @@ export function dayNumber(value) {
 export const systemToday = () => new Date().toISOString().slice(0, 10);
 
 /**
+ * The keys the `...tierFlags(),` spread in CAPABILITY_FLAGS adds (one string flag per model tier,
+ * `MODEL_TIER_FLAG` in bedrock-offers.ts; a test pins this list to that map). The parser reads text,
+ * so it cannot run the spread; it lists the keys here, at the spread's line.
+ */
+export const TIER_FLAG_KEYS = [
+  "ai.model.deep",
+  "ai.model.main",
+  "ai.model.fast",
+  "ai.model.vision",
+];
+
+/**
  * The flag keys in flags.ts, in file order: the entries at two-space indent inside
- * `export const MODULE_FLAGS = {` and `export const CAPABILITY_FLAGS = {`.
+ * `export const MODULE_FLAGS = {` and `export const CAPABILITY_FLAGS = {`, with the `...tierFlags(),`
+ * spread expanded to `TIER_FLAG_KEYS`.
  * Throws when either object is missing or holds no key.
  */
 export function parseFlagKeys(text) {
@@ -64,6 +77,13 @@ export function parseFlagKeys(text) {
       if (lines[i].startsWith("}")) {
         closed = true;
         break;
+      }
+      if (/^ {2}\.\.\.tierFlags\(\),\s*$/.test(lines[i])) {
+        for (const key of TIER_FLAG_KEYS) {
+          keys.push({ key, line: i + 1 });
+          count += 1;
+        }
+        continue;
       }
       const m = /^ {2}(?:"([^"\\]+)"|([A-Za-z_$][A-Za-z0-9_$]*)):\s/.exec(lines[i]);
       if (m) {

@@ -12,6 +12,7 @@
  *   access log.
  */
 import type {
+  AvatarConfigWire,
   Clearance,
   ClearanceDraft,
   EmergencyPlan,
@@ -46,7 +47,7 @@ export interface MedicalRosterRow {
   /** The server's rule for recording a clearance or injury for this athlete. */
   canManageClearances: boolean;
   /** The athlete's character avatar (preset ids); absent / null = their default. */
-  avatar?: import("@academorix/domain").AvatarConfigWire | null;
+  avatar?: AvatarConfigWire | null;
 }
 
 export interface MedicalRoster {
@@ -100,7 +101,7 @@ export interface TeamMedicalStatus {
   status: InjuryStatusView;
   clearance: MedicalClearance;
   /** The athlete's character avatar (preset ids); absent / null = their default. */
-  avatar?: import("@academorix/domain").AvatarConfigWire | null;
+  avatar?: AvatarConfigWire | null;
 }
 
 export interface MedicalApi {

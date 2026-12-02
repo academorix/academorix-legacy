@@ -10,3 +10,4 @@ export function demoOnlyPhrases(
   catalogue: Readonly<Record<string, string>>,
   minLength?: number,
 ): string[];
+export function isCatalogueFile(id: string): boolean;

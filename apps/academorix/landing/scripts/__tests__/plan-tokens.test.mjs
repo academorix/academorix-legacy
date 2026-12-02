@@ -20,7 +20,7 @@
  *   6. Every dictionary entry (Arabic, Russian and the twelve on-demand languages) carries the same
  *      plan values as its English key.
  *   7. No plan value is typed in the English documents (the trial length, the plan count, a card fee,
- *      the founding offer's terms), legal text v1.0 aside (pinned, `docs/legal*`).
+ *      the founding offer's terms), legal text v1.0 aside (pinned, `apps/academorix/docs/src/internal/policies/legal*`).
  *
  * Run: `pnpm --filter @academorix/web test`.
  */

@@ -1,8 +1,8 @@
 /*
  * The look of the cards inside outside assistants (ACA-2727, apps/academorix/docs/src/internal/standards/ui.md "Cards inside outside
  * assistants"): the console's own layers in the console's order (src/styles.css), with only the HeroUI
- * component styles the Stackra parts of the cards use. Tailwind scans the cards and the Stackra parts'
- * sources, never the whole console. Barlow 400 and 600 (Latin) are inlined by the build as data: URIs: the
+ * component styles the card parts use (card-parts.tsx, card-bar-chart.tsx, card-data-table.tsx). Tailwind scans
+ * the cards' own sources, never the whole console. Barlow 400 and 600 (Latin) are inlined by the build as data: URIs: the
  * frame loads nothing from outside (font-src data: only); other scripts take the theme's fallback faces.
  */
 @layer theme, base, components, utilities;
@@ -30,20 +30,23 @@
 @import "@academorix/theming/theme.css";
 @import "@academorix/theming/roles.css";
 @import "@academorix/theming/surfaces.css";
-@import "@academorix/theming/stackra-bridge.css";
 
 @source "./";
-@source "../../node_modules/@stackra/ui/src/react";
-@source "../../node_modules/@stackra/ui/src/core";
 
 @custom-variant dark (&:is(.dark *));
+
+/* The figure size of a key figure (Figure in card-parts.tsx): the one token the card parts read beyond the theme. */
+:root {
+  --text-metric: 1.875rem;
+  --text-metric--letter-spacing: -0.02em;
+}
 
 @font-face {
   font-family: "Barlow";
   font-style: normal;
   font-display: swap;
   font-weight: 400;
-  src: url("../../node_modules/@fontsource/barlow/files/barlow-latin-400-normal.woff2")
+  src: url("../../../node_modules/@fontsource/barlow/files/barlow-latin-400-normal.woff2")
     format("woff2");
 }
 
@@ -52,7 +55,7 @@
   font-style: normal;
   font-display: swap;
   font-weight: 600;
-  src: url("../../node_modules/@fontsource/barlow/files/barlow-latin-600-normal.woff2")
+  src: url("../../../node_modules/@fontsource/barlow/files/barlow-latin-600-normal.woff2")
     format("woff2");
 }
 

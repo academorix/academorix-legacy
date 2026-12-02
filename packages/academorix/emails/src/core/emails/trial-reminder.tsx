@@ -309,12 +309,12 @@ interface AfterCopy {
 
 const after = bilingual<AfterCopy>({
   en: {
-    endedTitle: (p: TrialReminderEmailProps) => `Your free trial has ended`,
+    endedTitle: (_p: TrialReminderEmailProps) => `Your free trial has ended`,
     endedBody: (p: TrialReminderEmailProps) =>
       `Hi ${p.recipientFirstName}, ${p.academyName}'s trial has ended and the academy is read-only. You can export its data until ${p.exportUntil ?? ""}; then it is archived and its data deleted on ${p.deletesOn ?? ""}. Choose a plan to keep working.`,
     endedBodyKept: (p: TrialReminderEmailProps) =>
       `Hi ${p.recipientFirstName}, ${p.academyName}'s trial has ended and the academy is read-only until you choose a plan.`,
-    archivedTitle: (p: TrialReminderEmailProps) => `Your academy is archived`,
+    archivedTitle: (_p: TrialReminderEmailProps) => `Your academy is archived`,
     archivedBody: (p: TrialReminderEmailProps) =>
       `Hi ${p.recipientFirstName}, the 30-day export window after ${p.academyName}'s trial has closed and the academy is archived. Its data is deleted on ${p.deletesOn ?? ""}. Choose a plan to bring it back.`,
     deletingTitle: (p: TrialReminderEmailProps) =>
@@ -325,12 +325,12 @@ const after = bilingual<AfterCopy>({
     deletesOn: "Data deleted on",
   },
   ar: {
-    endedTitle: (p: TrialReminderEmailProps) => `انتهت فترتك التجريبية المجانية`,
+    endedTitle: (_p: TrialReminderEmailProps) => `انتهت فترتك التجريبية المجانية`,
     endedBody: (p: TrialReminderEmailProps) =>
       `مرحباً ${p.recipientFirstName}، انتهت الفترة التجريبية لـ ${p.academyName} وأصبحت الأكاديمية للقراءة فقط. يمكنك تصدير بياناتها حتى ${p.exportUntil ?? ""}، ثم تُؤرشف وتُحذف بياناتها في ${p.deletesOn ?? ""}. اختر خطة لتواصل العمل.`,
     endedBodyKept: (p: TrialReminderEmailProps) =>
       `مرحباً ${p.recipientFirstName}، انتهت الفترة التجريبية لـ ${p.academyName} وأصبحت الأكاديمية للقراءة فقط إلى أن تختار خطة.`,
-    archivedTitle: (p: TrialReminderEmailProps) => `أُرشفت أكاديميتك`,
+    archivedTitle: (_p: TrialReminderEmailProps) => `أُرشفت أكاديميتك`,
     archivedBody: (p: TrialReminderEmailProps) =>
       `مرحباً ${p.recipientFirstName}، أُغلقت مهلة التصدير البالغة 30 يوماً بعد انتهاء الفترة التجريبية لـ ${p.academyName}، وأُرشفت الأكاديمية. تُحذف بياناتها في ${p.deletesOn ?? ""}. اختر خطة لاستعادتها.`,
     deletingTitle: (p: TrialReminderEmailProps) =>
@@ -341,12 +341,12 @@ const after = bilingual<AfterCopy>({
     deletesOn: "تُحذف البيانات في",
   },
   ru: {
-    endedTitle: (p: TrialReminderEmailProps) => `Ваш бесплатный пробный период закончился`,
+    endedTitle: (_p: TrialReminderEmailProps) => `Ваш бесплатный пробный период закончился`,
     endedBody: (p: TrialReminderEmailProps) =>
       `Привет, ${p.recipientFirstName}! Пробный период ${p.academyName} закончился, академия доступна только для чтения. Данные можно выгрузить до ${p.exportUntil ?? ""}; затем академия будет архивирована, а её данные удалены ${p.deletesOn ?? ""}. Выберите план, чтобы продолжить работу.`,
     endedBodyKept: (p: TrialReminderEmailProps) =>
       `Привет, ${p.recipientFirstName}! Пробный период ${p.academyName} закончился, академия доступна только для чтения, пока вы не выберете план.`,
-    archivedTitle: (p: TrialReminderEmailProps) => `Ваша академия архивирована`,
+    archivedTitle: (_p: TrialReminderEmailProps) => `Ваша академия архивирована`,
     archivedBody: (p: TrialReminderEmailProps) =>
       `Привет, ${p.recipientFirstName}! 30-дневный срок выгрузки после пробного периода ${p.academyName} истёк, академия архивирована. Её данные будут удалены ${p.deletesOn ?? ""}. Выберите план, чтобы вернуть её.`,
     deletingTitle: (p: TrialReminderEmailProps) =>
@@ -357,12 +357,12 @@ const after = bilingual<AfterCopy>({
     deletesOn: "Удаление данных",
   },
   hi: {
-    endedTitle: (p: TrialReminderEmailProps) => `आपका मुफ़्त ट्रायल समाप्त हो गया`,
+    endedTitle: (_p: TrialReminderEmailProps) => `आपका मुफ़्त ट्रायल समाप्त हो गया`,
     endedBody: (p: TrialReminderEmailProps) =>
       `नमस्ते ${p.recipientFirstName}, ${p.academyName} का ट्रायल समाप्त हो गया है और अकादमी अब केवल पढ़ने के लिए है। आप ${p.exportUntil ?? ""} तक इसका डेटा एक्सपोर्ट कर सकते हैं; उसके बाद इसे संग्रहित किया जाएगा और ${p.deletesOn ?? ""} को इसका डेटा हटा दिया जाएगा। काम जारी रखने के लिए प्लान चुनें।`,
     endedBodyKept: (p: TrialReminderEmailProps) =>
       `नमस्ते ${p.recipientFirstName}, ${p.academyName} का ट्रायल समाप्त हो गया है और जब तक आप प्लान नहीं चुनते, अकादमी केवल पढ़ने के लिए रहेगी।`,
-    archivedTitle: (p: TrialReminderEmailProps) => `आपकी अकादमी संग्रहित कर दी गई है`,
+    archivedTitle: (_p: TrialReminderEmailProps) => `आपकी अकादमी संग्रहित कर दी गई है`,
     archivedBody: (p: TrialReminderEmailProps) =>
       `नमस्ते ${p.recipientFirstName}, ${p.academyName} के ट्रायल के बाद की 30 दिन की एक्सपोर्ट अवधि समाप्त हो गई है और अकादमी संग्रहित कर दी गई है। इसका डेटा ${p.deletesOn ?? ""} को हटा दिया जाएगा। इसे वापस लाने के लिए प्लान चुनें।`,
     deletingTitle: (p: TrialReminderEmailProps) =>
@@ -373,12 +373,12 @@ const after = bilingual<AfterCopy>({
     deletesOn: "डेटा हटाने की तिथि",
   },
   ur: {
-    endedTitle: (p: TrialReminderEmailProps) => `آپ کا مفت ٹرائل ختم ہو گیا`,
+    endedTitle: (_p: TrialReminderEmailProps) => `آپ کا مفت ٹرائل ختم ہو گیا`,
     endedBody: (p: TrialReminderEmailProps) =>
       `السلام علیکم ${p.recipientFirstName}، ${p.academyName} کا ٹرائل ختم ہو گیا ہے اور اکیڈمی اب صرف پڑھنے کے لیے ہے۔ آپ ${p.exportUntil ?? ""} تک اس کا ڈیٹا ایکسپورٹ کر سکتے ہیں؛ اس کے بعد اسے محفوظ شدہ (آرکائیو) کر دیا جائے گا اور ${p.deletesOn ?? ""} کو اس کا ڈیٹا حذف کر دیا جائے گا۔ کام جاری رکھنے کے لیے پلان چنیں۔`,
     endedBodyKept: (p: TrialReminderEmailProps) =>
       `السلام علیکم ${p.recipientFirstName}، ${p.academyName} کا ٹرائل ختم ہو گیا ہے اور جب تک آپ پلان نہ چنیں، اکیڈمی صرف پڑھنے کے لیے رہے گی۔`,
-    archivedTitle: (p: TrialReminderEmailProps) => `آپ کی اکیڈمی آرکائیو کر دی گئی ہے`,
+    archivedTitle: (_p: TrialReminderEmailProps) => `آپ کی اکیڈمی آرکائیو کر دی گئی ہے`,
     archivedBody: (p: TrialReminderEmailProps) =>
       `السلام علیکم ${p.recipientFirstName}، ${p.academyName} کے ٹرائل کے بعد 30 دن کی ایکسپورٹ مدت ختم ہو گئی ہے اور اکیڈمی آرکائیو کر دی گئی ہے۔ اس کا ڈیٹا ${p.deletesOn ?? ""} کو حذف کر دیا جائے گا۔ اسے واپس لانے کے لیے پلان چنیں۔`,
     deletingTitle: (p: TrialReminderEmailProps) =>
@@ -389,12 +389,12 @@ const after = bilingual<AfterCopy>({
     deletesOn: "ڈیٹا حذف ہونے کی تاریخ",
   },
   bn: {
-    endedTitle: (p: TrialReminderEmailProps) => `আপনার ফ্রি ট্রায়াল শেষ হয়েছে`,
+    endedTitle: (_p: TrialReminderEmailProps) => `আপনার ফ্রি ট্রায়াল শেষ হয়েছে`,
     endedBody: (p: TrialReminderEmailProps) =>
       `নমস্কার ${p.recipientFirstName}, ${p.academyName}-এর ট্রায়াল শেষ হয়েছে এবং একাডেমি এখন শুধু পড়ার জন্য। আপনি ${p.exportUntil ?? ""} পর্যন্ত এর ডেটা এক্সপোর্ট করতে পারবেন; তারপর এটি আর্কাইভ করা হবে এবং ${p.deletesOn ?? ""} তারিখে এর ডেটা মুছে ফেলা হবে। কাজ চালিয়ে যেতে একটি প্ল্যান বাছুন।`,
     endedBodyKept: (p: TrialReminderEmailProps) =>
       `নমস্কার ${p.recipientFirstName}, ${p.academyName}-এর ট্রায়াল শেষ হয়েছে এবং আপনি প্ল্যান না বাছা পর্যন্ত একাডেমি শুধু পড়ার জন্য থাকবে।`,
-    archivedTitle: (p: TrialReminderEmailProps) => `আপনার একাডেমি আর্কাইভ করা হয়েছে`,
+    archivedTitle: (_p: TrialReminderEmailProps) => `আপনার একাডেমি আর্কাইভ করা হয়েছে`,
     archivedBody: (p: TrialReminderEmailProps) =>
       `নমস্কার ${p.recipientFirstName}, ${p.academyName}-এর ট্রায়ালের পরের 30 দিনের এক্সপোর্ট সময় শেষ হয়েছে এবং একাডেমি আর্কাইভ করা হয়েছে। ${p.deletesOn ?? ""} তারিখে এর ডেটা মুছে ফেলা হবে। এটি ফিরিয়ে আনতে একটি প্ল্যান বাছুন।`,
     deletingTitle: (p: TrialReminderEmailProps) =>
@@ -405,12 +405,12 @@ const after = bilingual<AfterCopy>({
     deletesOn: "ডেটা মোছার তারিখ",
   },
   ml: {
-    endedTitle: (p: TrialReminderEmailProps) => `നിങ്ങളുടെ സൗജന്യ ട്രയൽ അവസാനിച്ചു`,
+    endedTitle: (_p: TrialReminderEmailProps) => `നിങ്ങളുടെ സൗജന്യ ട്രയൽ അവസാനിച്ചു`,
     endedBody: (p: TrialReminderEmailProps) =>
       `നമസ്കാരം ${p.recipientFirstName}, ${p.academyName}-ന്റെ ട്രയൽ അവസാനിച്ചു, അക്കാദമി ഇപ്പോൾ വായിക്കാൻ മാത്രമുള്ളതാണ്. ${p.exportUntil ?? ""} വരെ അതിന്റെ ഡാറ്റ എക്സ്പോർട്ട് ചെയ്യാം; അതിനുശേഷം അത് ആർക്കൈവ് ചെയ്യുകയും ${p.deletesOn ?? ""}-ന് അതിന്റെ ഡാറ്റ ഇല്ലാതാക്കുകയും ചെയ്യും. തുടർന്നും പ്രവർത്തിക്കാൻ ഒരു പ്ലാൻ തിരഞ്ഞെടുക്കുക.`,
     endedBodyKept: (p: TrialReminderEmailProps) =>
       `നമസ്കാരം ${p.recipientFirstName}, ${p.academyName}-ന്റെ ട്രയൽ അവസാനിച്ചു; നിങ്ങൾ ഒരു പ്ലാൻ തിരഞ്ഞെടുക്കുന്നതുവരെ അക്കാദമി വായിക്കാൻ മാത്രമുള്ളതായിരിക്കും.`,
-    archivedTitle: (p: TrialReminderEmailProps) => `നിങ്ങളുടെ അക്കാദമി ആർക്കൈവ് ചെയ്തു`,
+    archivedTitle: (_p: TrialReminderEmailProps) => `നിങ്ങളുടെ അക്കാദമി ആർക്കൈവ് ചെയ്തു`,
     archivedBody: (p: TrialReminderEmailProps) =>
       `നമസ്കാരം ${p.recipientFirstName}, ${p.academyName}-ന്റെ ട്രയലിനു ശേഷമുള്ള 30 ദിവസത്തെ എക്സ്പോർട്ട് സമയം അവസാനിച്ചു, അക്കാദമി ആർക്കൈവ് ചെയ്തു. ${p.deletesOn ?? ""}-ന് അതിന്റെ ഡാറ്റ ഇല്ലാതാക്കും. അത് തിരികെ കൊണ്ടുവരാൻ ഒരു പ്ലാൻ തിരഞ്ഞെടുക്കുക.`,
     deletingTitle: (p: TrialReminderEmailProps) =>
@@ -421,12 +421,12 @@ const after = bilingual<AfterCopy>({
     deletesOn: "ഡാറ്റ ഇല്ലാതാക്കുന്ന തീയതി",
   },
   fil: {
-    endedTitle: (p: TrialReminderEmailProps) => `Natapos na ang iyong libreng trial`,
+    endedTitle: (_p: TrialReminderEmailProps) => `Natapos na ang iyong libreng trial`,
     endedBody: (p: TrialReminderEmailProps) =>
       `Kumusta, ${p.recipientFirstName}! Natapos na ang trial ng ${p.academyName} at read-only na ang academy. Maaari mong i-export ang data nito hanggang ${p.exportUntil ?? ""}; pagkatapos ay ia-archive ito at buburahin ang data nito sa ${p.deletesOn ?? ""}. Pumili ng plan para makapagpatuloy.`,
     endedBodyKept: (p: TrialReminderEmailProps) =>
       `Kumusta, ${p.recipientFirstName}! Natapos na ang trial ng ${p.academyName} at read-only ang academy hangga't hindi ka pumipili ng plan.`,
-    archivedTitle: (p: TrialReminderEmailProps) => `Na-archive ang iyong academy`,
+    archivedTitle: (_p: TrialReminderEmailProps) => `Na-archive ang iyong academy`,
     archivedBody: (p: TrialReminderEmailProps) =>
       `Kumusta, ${p.recipientFirstName}! Sarado na ang 30-araw na palugit para sa export pagkatapos ng trial ng ${p.academyName}, at na-archive na ang academy. Buburahin ang data nito sa ${p.deletesOn ?? ""}. Pumili ng plan para maibalik ito.`,
     deletingTitle: (p: TrialReminderEmailProps) =>
@@ -437,12 +437,12 @@ const after = bilingual<AfterCopy>({
     deletesOn: "Buburahin ang data sa",
   },
   fa: {
-    endedTitle: (p: TrialReminderEmailProps) => `دوره آزمایشی رایگان شما به پایان رسید`,
+    endedTitle: (_p: TrialReminderEmailProps) => `دوره آزمایشی رایگان شما به پایان رسید`,
     endedBody: (p: TrialReminderEmailProps) =>
       `سلام ${p.recipientFirstName}، دوره آزمایشی ${p.academyName} به پایان رسید و آکادمی فقط‌خواندنی است. تا ${p.exportUntil ?? ""} می‌توانید داده‌هایش را صادر کنید؛ پس از آن بایگانی می‌شود و داده‌هایش در ${p.deletesOn ?? ""} حذف می‌شود. برای ادامه کار، طرحی انتخاب کنید.`,
     endedBodyKept: (p: TrialReminderEmailProps) =>
       `سلام ${p.recipientFirstName}، دوره آزمایشی ${p.academyName} به پایان رسید و آکادمی تا زمانی که طرحی انتخاب کنید فقط‌خواندنی است.`,
-    archivedTitle: (p: TrialReminderEmailProps) => `آکادمی شما بایگانی شد`,
+    archivedTitle: (_p: TrialReminderEmailProps) => `آکادمی شما بایگانی شد`,
     archivedBody: (p: TrialReminderEmailProps) =>
       `سلام ${p.recipientFirstName}، مهلت ۳۰ روزه صدور داده پس از دوره آزمایشی ${p.academyName} تمام شد و آکادمی بایگانی شد. داده‌هایش در ${p.deletesOn ?? ""} حذف می‌شود. برای بازگرداندن آن، طرحی انتخاب کنید.`,
     deletingTitle: (p: TrialReminderEmailProps) =>
@@ -453,12 +453,12 @@ const after = bilingual<AfterCopy>({
     deletesOn: "حذف داده‌ها در",
   },
   "zh-Hans": {
-    endedTitle: (p: TrialReminderEmailProps) => `你的免费试用已结束`,
+    endedTitle: (_p: TrialReminderEmailProps) => `你的免费试用已结束`,
     endedBody: (p: TrialReminderEmailProps) =>
       `${p.recipientFirstName}，你好：${p.academyName} 的试用已结束，学院现为只读。你可以在 ${p.exportUntil ?? ""} 之前导出其数据；之后学院将被归档，其数据将于 ${p.deletesOn ?? ""} 删除。请选择一个套餐以继续使用。`,
     endedBodyKept: (p: TrialReminderEmailProps) =>
       `${p.recipientFirstName}，你好：${p.academyName} 的试用已结束，在你选择套餐之前，学院为只读。`,
-    archivedTitle: (p: TrialReminderEmailProps) => `你的学院已归档`,
+    archivedTitle: (_p: TrialReminderEmailProps) => `你的学院已归档`,
     archivedBody: (p: TrialReminderEmailProps) =>
       `${p.recipientFirstName}，你好：${p.academyName} 试用结束后的 30 天导出期已结束，学院已归档。其数据将于 ${p.deletesOn ?? ""} 删除。选择一个套餐即可恢复。`,
     deletingTitle: (p: TrialReminderEmailProps) =>
@@ -469,12 +469,12 @@ const after = bilingual<AfterCopy>({
     deletesOn: "数据删除日期",
   },
   fr: {
-    endedTitle: (p: TrialReminderEmailProps) => `Votre essai gratuit est terminé`,
+    endedTitle: (_p: TrialReminderEmailProps) => `Votre essai gratuit est terminé`,
     endedBody: (p: TrialReminderEmailProps) =>
       `Bonjour ${p.recipientFirstName}, l’essai de ${p.academyName} est terminé et l’académie est en lecture seule. Vous pouvez exporter ses données jusqu’au ${p.exportUntil ?? ""} ; elle sera ensuite archivée et ses données supprimées le ${p.deletesOn ?? ""}. Choisissez une formule pour continuer.`,
     endedBodyKept: (p: TrialReminderEmailProps) =>
       `Bonjour ${p.recipientFirstName}, l’essai de ${p.academyName} est terminé et l’académie reste en lecture seule jusqu’à ce que vous choisissiez une formule.`,
-    archivedTitle: (p: TrialReminderEmailProps) => `Votre académie est archivée`,
+    archivedTitle: (_p: TrialReminderEmailProps) => `Votre académie est archivée`,
     archivedBody: (p: TrialReminderEmailProps) =>
       `Bonjour ${p.recipientFirstName}, la période d’export de 30 jours qui suivait l’essai de ${p.academyName} est close et l’académie est archivée. Ses données seront supprimées le ${p.deletesOn ?? ""}. Choisissez une formule pour la récupérer.`,
     deletingTitle: (p: TrialReminderEmailProps) =>
@@ -485,12 +485,12 @@ const after = bilingual<AfterCopy>({
     deletesOn: "Données supprimées le",
   },
   es: {
-    endedTitle: (p: TrialReminderEmailProps) => `Tu prueba gratuita ha terminado`,
+    endedTitle: (_p: TrialReminderEmailProps) => `Tu prueba gratuita ha terminado`,
     endedBody: (p: TrialReminderEmailProps) =>
       `Hola, ${p.recipientFirstName}: la prueba de ${p.academyName} ha terminado y la academia está en solo lectura. Puedes exportar sus datos hasta el ${p.exportUntil ?? ""}; después se archivará y sus datos se eliminarán el ${p.deletesOn ?? ""}. Elige un plan para seguir trabajando.`,
     endedBodyKept: (p: TrialReminderEmailProps) =>
       `Hola, ${p.recipientFirstName}: la prueba de ${p.academyName} ha terminado y la academia queda en solo lectura hasta que elijas un plan.`,
-    archivedTitle: (p: TrialReminderEmailProps) => `Tu academia está archivada`,
+    archivedTitle: (_p: TrialReminderEmailProps) => `Tu academia está archivada`,
     archivedBody: (p: TrialReminderEmailProps) =>
       `Hola, ${p.recipientFirstName}: el plazo de 30 días para exportar tras la prueba de ${p.academyName} ha terminado y la academia está archivada. Sus datos se eliminarán el ${p.deletesOn ?? ""}. Elige un plan para recuperarla.`,
     deletingTitle: (p: TrialReminderEmailProps) =>
@@ -501,12 +501,12 @@ const after = bilingual<AfterCopy>({
     deletesOn: "Datos eliminados el",
   },
   "pt-BR": {
-    endedTitle: (p: TrialReminderEmailProps) => `Seu teste gratuito terminou`,
+    endedTitle: (_p: TrialReminderEmailProps) => `Seu teste gratuito terminou`,
     endedBody: (p: TrialReminderEmailProps) =>
       `Olá, ${p.recipientFirstName}! O teste de ${p.academyName} terminou e a academia está somente leitura. Você pode exportar os dados dela até ${p.exportUntil ?? ""}; depois ela será arquivada e os dados excluídos em ${p.deletesOn ?? ""}. Escolha um plano para continuar trabalhando.`,
     endedBodyKept: (p: TrialReminderEmailProps) =>
       `Olá, ${p.recipientFirstName}! O teste de ${p.academyName} terminou e a academia fica somente leitura até você escolher um plano.`,
-    archivedTitle: (p: TrialReminderEmailProps) => `Sua academia foi arquivada`,
+    archivedTitle: (_p: TrialReminderEmailProps) => `Sua academia foi arquivada`,
     archivedBody: (p: TrialReminderEmailProps) =>
       `Olá, ${p.recipientFirstName}! O prazo de 30 dias para exportar depois do teste de ${p.academyName} terminou e a academia foi arquivada. Os dados dela serão excluídos em ${p.deletesOn ?? ""}. Escolha um plano para recuperá-la.`,
     deletingTitle: (p: TrialReminderEmailProps) =>
@@ -517,12 +517,12 @@ const after = bilingual<AfterCopy>({
     deletesOn: "Dados excluídos em",
   },
   de: {
-    endedTitle: (p: TrialReminderEmailProps) => `Ihre kostenlose Testphase ist beendet`,
+    endedTitle: (_p: TrialReminderEmailProps) => `Ihre kostenlose Testphase ist beendet`,
     endedBody: (p: TrialReminderEmailProps) =>
       `Hallo ${p.recipientFirstName}, die Testphase von ${p.academyName} ist beendet und die Akademie ist schreibgeschützt. Sie können ihre Daten bis zum ${p.exportUntil ?? ""} exportieren; danach wird sie archiviert und ihre Daten werden am ${p.deletesOn ?? ""} gelöscht. Wählen Sie einen Tarif, um weiterzuarbeiten.`,
     endedBodyKept: (p: TrialReminderEmailProps) =>
       `Hallo ${p.recipientFirstName}, die Testphase von ${p.academyName} ist beendet und die Akademie bleibt schreibgeschützt, bis Sie einen Tarif wählen.`,
-    archivedTitle: (p: TrialReminderEmailProps) => `Ihre Akademie ist archiviert`,
+    archivedTitle: (_p: TrialReminderEmailProps) => `Ihre Akademie ist archiviert`,
     archivedBody: (p: TrialReminderEmailProps) =>
       `Hallo ${p.recipientFirstName}, die 30-tägige Exportfrist nach der Testphase von ${p.academyName} ist abgelaufen und die Akademie ist archiviert. Ihre Daten werden am ${p.deletesOn ?? ""} gelöscht. Wählen Sie einen Tarif, um sie zurückzuholen.`,
     deletingTitle: (p: TrialReminderEmailProps) =>
@@ -533,12 +533,12 @@ const after = bilingual<AfterCopy>({
     deletesOn: "Daten gelöscht am",
   },
   tr: {
-    endedTitle: (p: TrialReminderEmailProps) => `Ücretsiz deneme süreniz sona erdi`,
+    endedTitle: (_p: TrialReminderEmailProps) => `Ücretsiz deneme süreniz sona erdi`,
     endedBody: (p: TrialReminderEmailProps) =>
       `Merhaba ${p.recipientFirstName}, ${p.academyName} için deneme süresi sona erdi ve akademi salt okunur. Verilerini ${p.exportUntil ?? ""} tarihine kadar dışa aktarabilirsiniz; ardından akademi arşivlenir ve verileri ${p.deletesOn ?? ""} tarihinde silinir. Çalışmaya devam etmek için bir plan seçin.`,
     endedBodyKept: (p: TrialReminderEmailProps) =>
       `Merhaba ${p.recipientFirstName}, ${p.academyName} için deneme süresi sona erdi ve siz bir plan seçene kadar akademi salt okunur.`,
-    archivedTitle: (p: TrialReminderEmailProps) => `Akademiniz arşivlendi`,
+    archivedTitle: (_p: TrialReminderEmailProps) => `Akademiniz arşivlendi`,
     archivedBody: (p: TrialReminderEmailProps) =>
       `Merhaba ${p.recipientFirstName}, ${p.academyName} deneme süresinin ardından tanınan 30 günlük dışa aktarma süresi doldu ve akademi arşivlendi. Verileri ${p.deletesOn ?? ""} tarihinde silinecek. Geri getirmek için bir plan seçin.`,
     deletingTitle: (p: TrialReminderEmailProps) =>

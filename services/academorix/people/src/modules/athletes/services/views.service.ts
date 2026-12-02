@@ -756,6 +756,8 @@ export function adminRow(b: Bundle, athleteId: string, now = new Date()): AdminA
       : null,
     balance: null,
     lastAttendedOn: null,
+    nextSession: null,
+    feeLate: null,
   };
 }
 

@@ -7,7 +7,6 @@ import {
   selectAppearance,
   withAcademyTheme,
   type BrandImportProposalWire,
-  type TenantThemeInputWire,
   type UserAppearanceWire,
 } from "../platform/theming";
 import type { EndpointSpec } from "../endpoint-registry";

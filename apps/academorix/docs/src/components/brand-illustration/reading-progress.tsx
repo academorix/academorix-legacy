@@ -29,7 +29,7 @@ export function minutesLeft(minutes: number, percent: number): number {
 }
 
 /**
- * Reading progress in "On this page" (Help Centre style v2; apps/academorix/docs/src/internal/standards/ui.md "Reading progress
+ * Reading progress in "On this page" (Help Centre style v2; the UI standard "Reading progress
  * in On this page"): a 2 px track filled in `mark` and "18% of the page read · 3 min left", the
  * number in Latin digits in every language. `compact` is the phone's folded "On this page"
  * (Fumadocs' TOC popover footer): "2 of 6" headings beside the same track. It reads the page's own

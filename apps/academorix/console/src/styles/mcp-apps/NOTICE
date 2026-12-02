@@ -1,0 +1,54 @@
+Academorix console, the cards inside outside assistants (apps/academorix/console/src/styles/mcp-apps, ACA-2727, ACA-2863)
+
+The card parts in card-parts.tsx, card-bar-chart.tsx and card-data-table.tsx are copied from Stackra's web UI under
+ADR 0052 (copy, don't depend), so the console depends on no @stackra/* package: not @stackra/ui, not @stackra/tokens,
+and nothing of the packages they pull in reaches a card bundle. Only these parts were taken; the rest of Stackra's UI is
+not used (ADR 0052 decision 4).
+
+- Source: Stackra (figentra/stackra), packages/design-system/ui/src/react (as published in @stackra/ui 0.33.1, 24 Nov 2026;
+  the published package records no git commit, so the version is the pin):
+  alert/alert.tsx, chip/chip.tsx, heading/heading.tsx, text/text.tsx, kpi/kpi.tsx, kpi-group/kpi-group.tsx,
+  stat/stat.tsx, bar-chart/bar-chart.tsx, chart/cartesian-parts.tsx, chart/chart-frame.tsx,
+  chart/chart-paint.constant.ts, chart/mark-paint.constant.ts, table/table.tsx;
+  and the tokens they read, from packages/design-system/tokens (@stackra/tokens 0.33.1, as published).
+- Licence: MIT (below)
+- Third party: Stackra's bar chart and its chart parts were themselves ported from shadcn/ui
+  (https://github.com/shadcn-ui/ui, apps/v4/registry/new-york-v4/charts at 96da9cc7f1aa10580a3741664e2a77c721206c00),
+  MIT License, Copyright (c) 2023 shadcn; the card's chart keeps that lineage.
+- Changes:
+  - Each part is cut to what the cards draw: Alert is a status notice with the tone's own icon, Chip a label, Heading and
+    Text a level and a step of the type scale, Kpi and KpiGroup a figure and a band of figures (no icon, trend, sparkline,
+    target or press), BarChart one series with its latest column lit, Table a compact read-only grid.
+  - The parts take their words from the card: Stackra's `useUiText` catalogue, `UI_KEYS` and its DesignSystemProvider are
+    not copied. The chart's data table is headed by the chart's own name and series label.
+  - The numbers are written with the card's i18n formatters (`i18n.format.number`) instead of @stackra/i18n.
+  - Stackra's chart palette (`--chart-ramp-<n>`) is replaced by the academy's `--chart-accent`; the Stackra theme tokens
+    its components read (stackra-bridge.css) are gone with the bridge. The one token left, `--text-metric`, is defined in
+    card.css.
+  - Stackra's `Object.assign`/`createContext` tree-shaking mark (`markStackraPure` in scripts/mcp-apps.mjs) is removed
+    with the package it was for.
+- Not copied: everything else in @stackra/ui and @stackra/tokens, including the stackra theme and its CSS.
+
+- Rule: ADR 0052 decisions 2 and 3; ACA-2863.
+
+MIT License
+
+Copyright (c) 2026 Figentra Technologies L.L.C.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

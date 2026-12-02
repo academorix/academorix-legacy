@@ -8711,6 +8711,15 @@
     "invalidates": ["community"],
     "idempotent": true
   },
+  "community.setPostPin": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/community/posts/:postId/pin",
+    "resource": "community",
+    "invalidates": ["community"],
+    "idempotent": true
+  },
   "community.acceptRules": {
     "expose": true,
     "auth": true,

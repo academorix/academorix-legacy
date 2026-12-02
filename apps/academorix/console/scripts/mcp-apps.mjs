@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /*
- * The cards inside outside assistants (MCP Apps, ACA-2727; Stackra ADR 0348 decision 2): builds the four
- * single-file bundles from src/mcp-apps (Stackra UI parts in the console's look) and writes them, with
+ * The cards inside outside assistants (MCP Apps, ACA-2727): builds the four single-file bundles from
+ * src/styles/mcp-apps (HeroUI parts in the console's look, ADR 0052: nothing from @stackra/*) and writes them, with
  * their content-security policies, to services/academorix/assistant/src/modules/ai_consent/functions/mcp/apps/generated/bundles.ts, which
  * the MCP server serves as ui://academorix/<card>. The bundles are built here, by the console, never in
  * the AI service.
@@ -36,8 +36,12 @@ const SRC = join(consoleDir, "src", "styles", "mcp-apps");
 const OUT = join(
   repo,
   "services",
-  "insights",
+  "academorix",
   "assistant",
+  "src",
+  "modules",
+  "ai_consent",
+  "functions",
   "mcp",
   "apps",
   "generated",
@@ -56,7 +60,6 @@ const PARTS = [
   "tailwindcss",
   "react",
   "react-dom",
-  "@stackra/ui",
   "@heroui/react",
   "@heroui/styles",
   "recharts",
@@ -66,7 +69,6 @@ const PARTS = [
 /** The files outside src/mcp-apps a bundle is made of (repo-relative). */
 const EXTRA_INPUTS = [
   "apps/academorix/console/scripts/mcp-apps.mjs",
-  "packages/figentra/theming/assets/css/stackra-bridge.css",
   "packages/academorix/domain/src/core/site/ai-mcp-cards.ts",
   "packages/academorix/brand/assets/css/tokens.css",
   "packages/figentra/theming/assets/css/theme.css",
@@ -110,9 +112,9 @@ function versionOf(name) {
 function inputHash(catalogues) {
   const h = createHash("sha256");
   const files = [
-    ...readdirSync(SRC)
-      .filter((f) => !/\.test\.tsx?$/.test(f))
-      .map((f) => join(SRC, f)),
+    ...readdirSync(SRC, { withFileTypes: true })
+      .filter((e) => e.isFile() && !/\.test\.tsx?$/.test(e.name))
+      .map((e) => join(SRC, e.name)),
     ...EXTRA_INPUTS.map((p) => join(repo, p)),
   ].sort();
   for (const f of files) h.update(`${rel(f)}\n${readFileSync(f, "utf8")}\n`);
@@ -176,28 +178,6 @@ function sharedTailwindVariants() {
   }
 }
 
-/**
- * Stackra's dist is one module per entry: its top-level `Object.assign` (compound parts),
- * `Object.freeze`, `createContext` and motion constants aren't marked pure, so nothing in it would be
- * tree-shaken and every card would carry the whole kit. This marks exactly those top-level
- * initialisers pure, only in that package, so a card keeps the parts it draws. A part that is used
- * keeps its initialiser, so nothing it needs is lost.
- */
-const PURE_INIT =
-  /^((?:export )?(?:const|let|var) [A-Za-z_$][\w$]* = )(?=(?:Object\.assign|Object\.freeze|createContext|motionTiming|motionEasing|defineIconRegistry)\()/gm;
-
-export function markStackraPure(code) {
-  return code.replace(PURE_INIT, "$1/* @__PURE__ */ ");
-}
-
-const stackraPure = {
-  name: "mcp-card-stackra-pure",
-  transform(code, id) {
-    if (!/[\\/]@stackra[\\/]ui[\\/]dist[\\/].*\.mjs$/.test(id)) return null;
-    return { code: markStackraPure(code), map: null };
-  },
-};
-
 async function buildCard(kind, catalogues) {
   const vite = await import("vite");
   const react = (await import("@vitejs/plugin-react")).default;
@@ -217,7 +197,6 @@ async function buildCard(kind, catalogues) {
       dedupe: ["react", "react-dom", "@heroui/react", "react-aria-components"],
     },
     plugins: [
-      stackraPure,
       react(),
       tailwindcss(),
       {

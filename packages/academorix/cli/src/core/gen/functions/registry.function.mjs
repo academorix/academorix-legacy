@@ -265,6 +265,7 @@ export const META_KEYS = [
   "liveResource",
   "sensitive",
   "tool",
+  "public",
 ];
 /** `meta.input` is an ExportRef: the zod schema's file (relative to the service folder) and export. */
 export const META_INPUT_KEYS = ["file", "export"];

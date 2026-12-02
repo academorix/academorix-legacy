@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * ACA-2727: the card bundles' content-security policy and the build's Stackra tree-shaking mark.
+ * ACA-2727: the card bundles' content-security policy.
  * ACA-2952: a bundle's base64 never spells what the company-name rule refuses.
  */
 import assert from "node:assert/strict";
@@ -9,15 +9,7 @@ import { test } from "node:test";
 import { gzipSync } from "node:zlib";
 
 import { FORBIDDEN } from "../../../landing/scripts/company-name-rule.mjs";
-import {
-  cardCsp,
-  cardHtml,
-  cspMatches,
-  markStackraPure,
-  PACK_LEVELS,
-  packed,
-  unpacked,
-} from "../mcp-apps.mjs";
+import { cardCsp, cardHtml, cspMatches, PACK_LEVELS, packed, unpacked } from "../mcp-apps.mjs";
 
 const hash = (s) => `'sha256-${createHash("sha256").update(s, "utf8").digest("base64")}'`;
 
@@ -44,28 +36,6 @@ test("a changed script or style no longer matches the policy", () => {
   assert.equal(cspMatches(html.replace("run()", "steal()")), false);
   assert.equal(cspMatches(html.replace("body{}", "body{x:1}")), false);
   assert.equal(cspMatches("<html></html>"), false);
-});
-
-test("marks only Stackra's top-level initialisers pure", () => {
-  const code = [
-    "const Card = Object.assign(Root, { Item });",
-    "export const K = Object.freeze([1]);",
-    "const Ctx = createContext(null);",
-    "  const inner = Object.assign(a, b);",
-    "Object.assign(target, source);",
-    "const other = make();",
-  ].join("\n");
-  assert.equal(
-    markStackraPure(code),
-    [
-      "const Card = /* @__PURE__ */ Object.assign(Root, { Item });",
-      "export const K = /* @__PURE__ */ Object.freeze([1]);",
-      "const Ctx = /* @__PURE__ */ createContext(null);",
-      "  const inner = Object.assign(a, b);",
-      "Object.assign(target, source);",
-      "const other = make();",
-    ].join("\n"),
-  );
 });
 
 test("ACA-2952: a bundle's base64 never spells what the company-name rule refuses", () => {

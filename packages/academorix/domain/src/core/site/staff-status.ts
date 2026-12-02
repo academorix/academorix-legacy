@@ -1,5 +1,5 @@
 /*
- * Staff status (ACA-1837, services/academy/workforce): the few words a coach or staff member shows so
+ * Staff status (ACA-1837, services/workforce/workforce): the few words a coach or staff member shows so
  * a family and the front desk can see who is reachable without phoning. A closed list of WORDS, never
  * free text and never a place: a status says "In a session", not which pitch, room or venue.
  *

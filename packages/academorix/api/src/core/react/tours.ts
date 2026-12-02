@@ -64,7 +64,11 @@ export function useTours(store: ToursStore) {
 
   /** Write `next` (already merged with the server's copy) with merge-and-retry on a conflict. */
   const write = useCallback(
-    async (next: SeenMap, expectedVersion: number | undefined, retry = true): Promise<void> => {
+    async function writeSeen(
+      next: SeenMap,
+      expectedVersion: number | undefined,
+      retry = true,
+    ): Promise<void> {
       try {
         await api.putSetting({
           idempotencyKey: newIdempotencyKey(),
@@ -78,7 +82,7 @@ export function useTours(store: ToursStore) {
       } catch (e) {
         if (retry && (isApiError(e, "aborted") || isApiError(e, "failed_precondition"))) {
           const fresh = find((await api.effectiveSettings("user")).entries, SEEN_KEY);
-          return write(mergeSeen(next, parse(fresh?.value).seen), fresh?.rowVersion, false);
+          return writeSeen(mergeSeen(next, parse(fresh?.value).seen), fresh?.rowVersion, false);
         }
         throw e;
       }

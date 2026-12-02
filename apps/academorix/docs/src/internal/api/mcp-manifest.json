@@ -5,38 +5,38 @@
  "version": "0.1.0",
  "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
  "summary": {
-  "catalogue": 3090,
-  "tools": 422,
-  "generated": 417,
+  "catalogue": 3094,
+  "tools": 415,
+  "generated": 410,
   "hand": 5,
   "byKind": {
-   "action": 264,
+   "action": 257,
    "query": 158
   },
   "byRisk": {
    "L0": 103,
-   "L1": 104,
-   "L2": 215
+   "L1": 103,
+   "L2": 209
   },
   "inputBySource": {
    "hand": 5,
-   "wire": 417
+   "wire": 410
   },
   "descriptionBySource": {
    "declaration": 65,
-   "derived": 98,
+   "derived": 99,
    "hand": 5,
-   "handler": 254
+   "handler": 246
   },
   "outputBySource": {
-   "derived": 417
+   "derived": 410
   },
   "outputDropped": {
    "bank": 1,
    "contact": 108,
-   "free_text": 390,
+   "free_text": 388,
    "health": 9,
-   "media": 68,
+   "media": 70,
    "person_name": 932,
    "personal": 56,
    "safety_line": 46,
@@ -53,10 +53,10 @@
    "delete": 11,
    "document": 6,
    "export": 3,
-   "message_send": 2,
-   "not_member_endpoint": 1362,
+   "message_send": 10,
+   "not_member_endpoint": 1363,
    "risk_never": 540,
-   "risk_unread": 518,
+   "risk_unread": 520,
    "secret": 5,
    "sensitive": 39,
    "service_never": 66,
@@ -3236,7 +3236,127 @@
     },
     "fields": [
      "blocked[].at",
+     "blocked[].kind",
      "blocked[].userId"
+    ],
+    "outputSource": "derived"
+   },
+   "toolKind": "approved_act"
+  },
+  {
+   "key": "community.setPostPin",
+   "kind": "action",
+   "source": "generated",
+   "module": "community",
+   "class": "setPostPin",
+   "permission": "community.moderate",
+   "permissions": [
+    "community.moderate",
+    "community.post",
+    "community.view"
+   ],
+   "risk": "L2",
+   "riskSource": "permission",
+   "actors": [
+    "user"
+   ],
+   "description": "Pin a published post on its own space (until `until`, or until unpinned), or unpin it. A moderator of the post's node only; at most `COMMUNITY_PINS_PER_SPACE` pins in force per space. Pinning again moves the post to the top of the pins and replaces its end date.",
+   "descriptionSource": "handler",
+   "input": {
+    "type": "object",
+    "properties": {
+     "postId": {
+      "type": "string"
+     },
+     "on": {
+      "type": "boolean"
+     },
+     "until": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "required": [
+     "postId",
+     "on"
+    ],
+    "additionalProperties": false
+   },
+   "inputSource": "wire",
+   "effects": [],
+   "idempotency": "required",
+   "endpoint": {
+    "method": "PUT",
+    "path": "/community/posts/:postId/pin"
+   },
+   "tool": {
+    "name": "community_set_post_pin",
+    "default": false,
+    "hints": {
+     "readOnlyHint": false,
+     "destructiveHint": false,
+     "idempotentHint": true,
+     "openWorldHint": false
+    },
+    "fields": [
+     "audience.kind",
+     "audience.scopePath",
+     "audience.sportKey",
+     "author.kind",
+     "author.userId",
+     "canDelete",
+     "canEdit",
+     "canModerate",
+     "canPin",
+     "canReact",
+     "canReport",
+     "canShare",
+     "commentBlocked",
+     "commentCount",
+     "commentsOff",
+     "createdAt",
+     "editedAt",
+     "expiresAt",
+     "id",
+     "kind",
+     "media[].durationSeconds",
+     "media[].expiresAt",
+     "media[].kind",
+     "media[].ready",
+     "mine",
+     "noAthletesConfirmed",
+     "pinned",
+     "pinnedUntil",
+     "posterTitle",
+     "reactions[].count",
+     "reactions[].emoji",
+     "reactions[].mine",
+     "seen",
+     "sharedPost.audience.kind",
+     "sharedPost.audience.scopePath",
+     "sharedPost.audience.sportKey",
+     "sharedPost.author.kind",
+     "sharedPost.author.userId",
+     "sharedPost.available",
+     "sharedPost.createdAt",
+     "sharedPost.id",
+     "sharedPost.media[].durationSeconds",
+     "sharedPost.media[].expiresAt",
+     "sharedPost.media[].kind",
+     "sharedPost.media[].ready",
+     "state",
+     "stickers[].emoji",
+     "stickers[].kind",
+     "stickers[].ours",
+     "stickers[].rotation",
+     "stickers[].scale",
+     "stickers[].theirs",
+     "stickers[].x",
+     "stickers[].y",
+     "taggedAthletes[].id",
+     "viewCount"
     ],
     "outputSource": "derived"
    },
@@ -3345,6 +3465,9 @@
      },
      "commentsOff": {
       "type": "boolean"
+     },
+     "posterTitle": {
+      "type": "string"
      }
     },
     "required": [
@@ -3377,6 +3500,7 @@
      "canDelete",
      "canEdit",
      "canModerate",
+     "canPin",
      "canReact",
      "canReport",
      "canShare",
@@ -3394,6 +3518,9 @@
      "media[].ready",
      "mine",
      "noAthletesConfirmed",
+     "pinned",
+     "pinnedUntil",
+     "posterTitle",
      "reactions[].count",
      "reactions[].emoji",
      "reactions[].mine",
@@ -15102,161 +15229,6 @@
    "toolKind": "approved_act"
   },
   {
-   "key": "finance.saveCategory",
-   "kind": "action",
-   "source": "generated",
-   "module": "finance",
-   "class": "saveCategory",
-   "permission": "expenses.manage",
-   "permissions": [
-    "expenses.manage"
-   ],
-   "risk": "L2",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "Create / update (the code becomes the ledger account expense:<code>).",
-   "descriptionSource": "handler",
-   "input": {
-    "type": "object",
-    "properties": {
-     "id": {
-      "type": "string"
-     },
-     "code": {
-      "type": "string"
-     },
-     "name": {
-      "type": "string"
-     },
-     "vatReclaimable": {
-      "type": "boolean"
-     },
-     "archived": {
-      "type": "boolean"
-     }
-    },
-    "required": [
-     "code",
-     "name",
-     "vatReclaimable"
-    ],
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [
-    "financial"
-   ],
-   "idempotency": "required",
-   "endpoint": {
-    "method": "POST",
-    "path": "/finance/categories"
-   },
-   "tool": {
-    "name": "finance_save_category",
-    "default": false,
-    "hints": {
-     "readOnlyHint": false,
-     "destructiveHint": false,
-     "idempotentHint": true,
-     "openWorldHint": false
-    },
-    "fields": [
-     "archived",
-     "code",
-     "id",
-     "name",
-     "vatReclaimable"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "approved_act"
-  },
-  {
-   "key": "finance.saveStaffAchievement",
-   "kind": "action",
-   "source": "generated",
-   "module": "finance",
-   "class": "saveStaffAchievement",
-   "permission": "structure.edit",
-   "permissions": [
-    "structure.edit"
-   ],
-   "risk": "L2",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "Record an achievement or milestone.",
-   "descriptionSource": "handler",
-   "input": {
-    "type": "object",
-    "properties": {
-     "staffId": {
-      "type": "string"
-     },
-     "id": {
-      "type": "string"
-     },
-     "kind": {
-      "type": "string"
-     },
-     "title": {
-      "type": "string"
-     },
-     "achievedOn": {
-      "type": "string"
-     },
-     "details": {
-      "type": "string"
-     },
-     "teamId": {
-      "type": [
-       "string",
-       "null"
-      ]
-     }
-    },
-    "required": [
-     "staffId",
-     "kind",
-     "title",
-     "achievedOn",
-     "details",
-     "teamId"
-    ],
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [
-    "financial"
-   ],
-   "idempotency": "required",
-   "endpoint": {
-    "method": "POST",
-    "path": "/finance/staff/:staffId/achievements"
-   },
-   "tool": {
-    "name": "finance_save_staff_achievement",
-    "default": false,
-    "hints": {
-     "readOnlyHint": false,
-     "destructiveHint": false,
-     "idempotentHint": true,
-     "openWorldHint": false
-    },
-    "fields": [
-     "achievedOn",
-     "id",
-     "kind",
-     "teamId"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "approved_act"
-  },
-  {
    "key": "finance.setMileagePolicy",
    "kind": "action",
    "source": "generated",
@@ -15320,205 +15292,6 @@
      "open",
      "rateMaxMinor",
      "ratePerKmMinor"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "approved_act"
-  },
-  {
-   "key": "finance.submitExpense",
-   "kind": "action",
-   "source": "generated",
-   "module": "finance",
-   "class": "submitExpense",
-   "permission": "expenses.submit",
-   "permissions": [
-    "expenses.submit",
-    "expenses.view"
-   ],
-   "risk": "L2",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "Submit a bill or a reimbursement claim (VAT split + reclaim decided now).",
-   "descriptionSource": "handler",
-   "input": {
-    "type": "object",
-    "properties": {
-     "branchScopeId": {
-      "type": "string"
-     },
-     "categoryId": {
-      "type": "string"
-     },
-     "payee": {
-      "anyOf": [
-       {
-        "type": "object",
-        "properties": {
-         "kind": {
-          "type": "string",
-          "enum": [
-           "vendor"
-          ]
-         },
-         "vendorId": {
-          "type": "string"
-         },
-         "userId": {
-          "type": [
-           "string",
-           "null"
-          ]
-         }
-        },
-        "required": [
-         "kind",
-         "vendorId"
-        ]
-       },
-       {
-        "type": "object",
-        "properties": {
-         "kind": {
-          "type": "string",
-          "enum": [
-           "staff"
-          ]
-         },
-         "staffId": {
-          "type": "string"
-         },
-         "userId": {
-          "type": [
-           "string",
-           "null"
-          ]
-         }
-        },
-        "required": [
-         "kind",
-         "staffId"
-        ]
-       }
-      ]
-     },
-     "description": {
-      "type": "string"
-     },
-     "incurredOn": {
-      "type": "string"
-     },
-     "totalMinor": {
-      "type": "number"
-     },
-     "vatRateBps": {
-      "type": "number"
-     },
-     "receipt": {
-      "type": [
-       "object",
-       "null"
-      ],
-      "properties": {
-       "fileId": {
-        "type": "string"
-       },
-       "name": {
-        "type": "string"
-       },
-       "contentType": {
-        "type": [
-         "string",
-         "null"
-        ]
-       },
-       "sizeBytes": {
-        "type": [
-         "number",
-         "null"
-        ]
-       }
-      },
-      "required": [
-       "fileId",
-       "name",
-       "contentType",
-       "sizeBytes"
-      ]
-     },
-     "currency": {
-      "type": "string"
-     },
-     "taxInvoice": {
-      "type": "boolean"
-     }
-    },
-    "required": [
-     "branchScopeId",
-     "categoryId",
-     "payee",
-     "description",
-     "incurredOn",
-     "totalMinor",
-     "vatRateBps",
-     "receipt"
-    ],
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [
-    "financial"
-   ],
-   "idempotency": "required",
-   "endpoint": {
-    "method": "POST",
-    "path": "/finance/expenses"
-   },
-   "tool": {
-    "name": "finance_submit_expense",
-    "default": false,
-    "hints": {
-     "readOnlyHint": false,
-     "destructiveHint": false,
-     "idempotentHint": true,
-     "openWorldHint": false
-    },
-    "fields": [
-     "branch.id",
-     "branch.name",
-     "can.blocker",
-     "can.decide",
-     "can.pay",
-     "category.code",
-     "category.id",
-     "category.name",
-     "decidedAt",
-     "id",
-     "incurredOn",
-     "mine",
-     "net.amountMinor",
-     "net.currency",
-     "number",
-     "overThreshold",
-     "paidAt",
-     "payee.kind",
-     "payee.staffId",
-     "payee.vendorId",
-     "receipt.contentType",
-     "receipt.fileId",
-     "receipt.sizeBytes",
-     "recurringId",
-     "status",
-     "submittedAt",
-     "submittedById",
-     "total.amountMinor",
-     "total.currency",
-     "vat.amountMinor",
-     "vat.currency",
-     "vatRateBps",
-     "vatReclaimable"
     ],
     "outputSource": "derived"
    },
@@ -17803,67 +17576,6 @@
      "staff[].role",
      "staff[].staffId",
      "teamId"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "approved_act"
-  },
-  {
-   "key": "people.archiveAthletes",
-   "kind": "action",
-   "source": "generated",
-   "module": "people",
-   "class": "archiveAthletes",
-   "permission": "athletes.status",
-   "permissions": [
-    "athletes.status"
-   ],
-   "risk": "L2",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "`archiveRecords` for athletes: the console's only \"delete\". A reason is required; each id succeeds or fails on its own; an already-archived athlete succeeds (no-op).",
-   "descriptionSource": "handler",
-   "input": {
-    "type": "object",
-    "properties": {
-     "ids": {
-      "type": "array",
-      "items": {
-       "type": "string"
-      }
-     },
-     "reason": {
-      "type": "string"
-     }
-    },
-    "required": [
-     "ids"
-    ],
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [
-    "irreversible"
-   ],
-   "idempotency": "required",
-   "endpoint": {
-    "method": "POST",
-    "path": "/people/archive/athletes"
-   },
-   "tool": {
-    "name": "people_archive_athletes",
-    "default": false,
-    "hints": {
-     "readOnlyHint": false,
-     "destructiveHint": true,
-     "idempotentHint": true,
-     "openWorldHint": false
-    },
-    "fields": [
-     "archived[]",
-     "failed[].id"
     ],
     "outputSource": "derived"
    },
@@ -22249,64 +21961,6 @@
    "toolKind": "approved_act"
   },
   {
-   "key": "scheduling.assignSessionCoach",
-   "kind": "action",
-   "source": "generated",
-   "module": "scheduling",
-   "class": "assignSessionCoach",
-   "permission": "events.manage",
-   "permissions": [
-    "events.manage"
-   ],
-   "risk": "L2",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "Put a coach on a session, also one that has already started: the cover coach who runs it is then the on-duty coach for its children (medical card and emergency plan, inside the window, every read audited as before).",
-   "descriptionSource": "handler",
-   "input": {
-    "type": "object",
-    "properties": {
-     "eventId": {
-      "type": "string"
-     },
-     "staffId": {
-      "type": "string"
-     }
-    },
-    "required": [
-     "eventId",
-     "staffId"
-    ],
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [],
-   "idempotency": "required",
-   "endpoint": {
-    "method": "POST",
-    "path": "/schedule/sessions/:eventId/coaches"
-   },
-   "tool": {
-    "name": "scheduling_assign_session_coach",
-    "default": false,
-    "hints": {
-     "readOnlyHint": false,
-     "destructiveHint": false,
-     "idempotentHint": true,
-     "openWorldHint": false
-    },
-    "fields": [
-     "added",
-     "coachStaffIds[]",
-     "eventId"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "approved_act"
-  },
-  {
    "key": "scheduling.bookSession",
    "kind": "action",
    "source": "generated",
@@ -22566,58 +22220,6 @@
      "waitingForPayment.attended",
      "waitingForPayment.currency",
      "waitingForPayment.invoiceId"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "approved_act"
-  },
-  {
-   "key": "scheduling.chaseRsvps",
-   "kind": "action",
-   "source": "generated",
-   "module": "scheduling",
-   "class": "chaseRsvps",
-   "permission": "rsvp.chase",
-   "permissions": [
-    "rsvp.chase"
-   ],
-   "risk": "L2",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "Remind families with a pending invitation (once per 24h). `rsvp.chase` on the team.",
-   "descriptionSource": "handler",
-   "input": {
-    "type": "object",
-    "properties": {
-     "id": {
-      "type": "string"
-     }
-    },
-    "required": [
-     "id"
-    ],
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [],
-   "idempotency": "required",
-   "endpoint": {
-    "method": "POST",
-    "path": "/events/:id/chase"
-   },
-   "tool": {
-    "name": "scheduling_chase_rsvps",
-    "default": false,
-    "hints": {
-     "readOnlyHint": false,
-     "destructiveHint": false,
-     "idempotentHint": true,
-     "openWorldHint": false
-    },
-    "fields": [
-     "chased"
     ],
     "outputSource": "derived"
    },
@@ -22936,8 +22538,8 @@
    "actors": [
     "user"
    ],
-   "description": "A coach's busy blocks (synced calendars — times only, never titles — plus their scheduled sessions) and the free windows between them. Console staff only.",
-   "descriptionSource": "handler",
+   "description": "Reads scheduling free busy for the signed-in member (GET /schedule/free-busy).",
+   "descriptionSource": "derived",
    "input": {
     "type": "object",
     "properties": {
@@ -23583,7 +23185,7 @@
    "actors": [
     "user"
    ],
-   "description": "Resources (spaces + coach lanes) under the caller's grants.",
+   "description": "Remind families with a pending invitation (once per 24h). `rsvp.chase` on the team.",
    "descriptionSource": "handler",
    "input": {
     "type": "object",
@@ -23626,76 +23228,6 @@
     "outputSource": "derived"
    },
    "toolKind": "read"
-  },
-  {
-   "key": "scheduling.respondRsvp",
-   "kind": "action",
-   "source": "generated",
-   "module": "scheduling",
-   "class": "respondRsvp",
-   "permission": "rsvp.respond",
-   "permissions": [
-    "rsvp.respond"
-   ],
-   "risk": "L1",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "Answer an invitation: guardians for their children (`rsvp.respond`, own-children), athletes for themselves (self). PENDING → CONFIRMED / DECLINED; CONFIRMED → CANCELLED (reason) or DECLINED; DECLINED / CANCELLED → CONFIRMED. A stale `expectedVersion` is `aborted`.",
-   "descriptionSource": "handler",
-   "input": {
-    "type": "object",
-    "properties": {
-     "id": {
-      "type": "string"
-     },
-     "athleteId": {
-      "type": "string"
-     },
-     "status": {
-      "type": "string"
-     },
-     "note": {
-      "type": "string"
-     },
-     "expectedVersion": {
-      "type": "number"
-     }
-    },
-    "required": [
-     "id",
-     "athleteId",
-     "status"
-    ],
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [],
-   "idempotency": "required",
-   "endpoint": {
-    "method": "POST",
-    "path": "/events/:id/rsvp"
-   },
-   "tool": {
-    "name": "scheduling_respond_rsvp",
-    "default": false,
-    "hints": {
-     "readOnlyHint": false,
-     "destructiveHint": false,
-     "idempotentHint": true,
-     "openWorldHint": false
-    },
-    "fields": [
-     "athleteId",
-     "eventId",
-     "respondedAt",
-     "status",
-     "version"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "approved_act"
   },
   {
    "key": "scheduling.savePrivateAvailability",
@@ -23879,128 +23411,6 @@
      "hourlyRate.amountMinor",
      "hourlyRate.currency",
      "sports[]",
-     "staffId"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "approved_act"
-  },
-  {
-   "key": "scheduling.saveResource",
-   "kind": "action",
-   "source": "generated",
-   "module": "scheduling",
-   "class": "saveResource",
-   "permission": "events.manage",
-   "permissions": [
-    "events.manage",
-    "facilities.manage"
-   ],
-   "risk": "L2",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "Create or update a resource on a branch. `facilities.manage` or `events.manage` there.",
-   "descriptionSource": "handler",
-   "input": {
-    "type": "object",
-    "properties": {
-     "id": {
-      "type": "string"
-     },
-     "version": {
-      "type": "number"
-     },
-     "kind": {
-      "type": "string"
-     },
-     "name": {
-      "type": "string"
-     },
-     "branchScopeId": {
-      "type": "string"
-     },
-     "parentId": {
-      "type": [
-       "string",
-       "null"
-      ]
-     },
-     "capacity": {
-      "type": [
-       "number",
-       "null"
-      ]
-     },
-     "shared": {
-      "type": "boolean"
-     },
-     "staffId": {
-      "type": [
-       "string",
-       "null"
-      ]
-     },
-     "sportKeys": {
-      "type": "array",
-      "items": {
-       "type": "string"
-      }
-     },
-     "location": {
-      "type": [
-       "object",
-       "null"
-      ],
-      "properties": {
-       "lat": {
-        "type": "number"
-       },
-       "lng": {
-        "type": "number"
-       }
-      },
-      "required": [
-       "lat",
-       "lng"
-      ]
-     }
-    },
-    "required": [
-     "kind",
-     "name",
-     "branchScopeId"
-    ],
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [],
-   "idempotency": "required",
-   "endpoint": {
-    "method": "POST",
-    "path": "/schedule/resources"
-   },
-   "tool": {
-    "name": "scheduling_save_resource",
-    "default": false,
-    "hints": {
-     "readOnlyHint": false,
-     "destructiveHint": false,
-     "idempotentHint": true,
-     "openWorldHint": false
-    },
-    "fields": [
-     "branchScopeId",
-     "capacity",
-     "id",
-     "kind",
-     "location.lat",
-     "location.lng",
-     "order",
-     "parentId",
-     "shared",
-     "sportKeys[]",
      "staffId"
     ],
     "outputSource": "derived"
@@ -24285,7 +23695,7 @@
    "actors": [
     "user"
    ],
-   "description": "Set the zone, season window and term breaks / holidays. `events.manage` academy-wide.",
+   "description": "The academy's zone, season window and breaks.",
    "descriptionSource": "handler",
    "input": {
     "type": "object",

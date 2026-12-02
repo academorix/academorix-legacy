@@ -132,7 +132,7 @@ export interface CommunityHomeWire {
 }
 
 export const communityHome = api(
-  { expose: true, auth: true, method: "GET", path: "/community/home" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/community/home" },
   async (): Promise<CommunityHomeWire> =>
     guard(async () => {
       const a = await gatedCaller();
@@ -311,7 +311,7 @@ export async function pinnedOn(em: Em, c: Ctx, scopePath: string, now: Date): Pr
  * keeps one node and everything under it (a space's page), with that space's pins apart.
  */
 export const communityFeed = api(
-  { expose: true, auth: true, method: "GET", path: "/community/feed" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/community/feed" },
   async (q: {
     cursor?: Query<string>;
     limit?: Query<number>;
@@ -378,7 +378,7 @@ export interface AlbumWire {
  * applies its own rules.
  */
 export const communityAlbum = api(
-  { expose: true, auth: true, method: "GET", path: "/community/album" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/community/album" },
   async (q: {
     scopePath: Query<string>;
     cursor?: Query<string>;
@@ -430,7 +430,7 @@ export async function memberPost(em: Em, c: Ctx, postId: string): Promise<Post> 
 }
 
 export const communityPost = api(
-  { expose: true, auth: true, method: "GET", path: "/community/posts/:postId" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/community/posts/:postId" },
   async ({ postId }: { postId: string }): Promise<PostWire> =>
     guard(async () => {
       const a = await gatedCaller();
@@ -454,7 +454,7 @@ export interface StoryGroupWire {
 
 /** The story rail: live stories grouped by audience node; groups with unseen stories first. */
 export const communityStories = api(
-  { expose: true, auth: true, method: "GET", path: "/community/stories" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/community/stories" },
   async (): Promise<{ groups: StoryGroupWire[] }> =>
     guard(async () => {
       const a = await gatedCaller();
@@ -504,7 +504,7 @@ export interface TaggableWire {
  * Guardians and athletes: their own only.
  */
 export const communityTaggable = api(
-  { expose: true, auth: true, method: "GET", path: "/community/taggable" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/community/taggable" },
   async (q: { scopePath: Query<string> }): Promise<{ athletes: TaggableWire[] }> =>
     guard(async () => {
       const a = await gatedCaller();
@@ -595,7 +595,7 @@ async function mediaFor(
 }
 
 export const createPost = api(
-  { expose: true, auth: true, method: "POST", path: "/community/posts" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/community/posts" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     /** `post` (default) or `story` (one photo or clip, gone after 24 hours). */
@@ -737,7 +737,7 @@ export const createPost = api(
               holdReason: publish.holdReason,
               authorUserId: a.userID as never,
               authorKind: c.actor.kind,
-              authorName: storedAuthorName(c),
+              authorName: await storedAuthorName(c),
               authorMinor: c.actor.minor,
               body,
               media,
@@ -858,7 +858,7 @@ async function ownPost(em: Em, c: Ctx, postId: string): Promise<Post> {
  * remaining tagged athlete has consent.
  */
 export const updatePost = api(
-  { expose: true, auth: true, method: "PATCH", path: "/community/posts/:postId" },
+  { expose: true, sensitive: true, auth: true, method: "PATCH", path: "/community/posts/:postId" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     postId: string;
@@ -1084,7 +1084,7 @@ export async function removePost(
 
 /** The author deletes their post: it disappears for everyone; the record is kept for retention. */
 export const deletePost = api(
-  { expose: true, auth: true, method: "DELETE", path: "/community/posts/:postId" },
+  { expose: true, sensitive: true, auth: true, method: "DELETE", path: "/community/posts/:postId" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     postId: string;
@@ -1130,7 +1130,13 @@ export const deletePost = api(
 
 /** Mark a story seen. Counted for the poster; who saw it is never shown. */
 export const viewStory = api(
-  { expose: true, auth: true, method: "PUT", path: "/community/stories/:postId/view" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/community/stories/:postId/view",
+  },
   async ({ postId }: { postId: string }): Promise<{ seen: true }> =>
     guard(async () => {
       const a = await gatedCaller();

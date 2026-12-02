@@ -337,7 +337,6 @@ describe("app requests: refusals and validation", () => {
       ...W.owner,
       actingFor: {
         operatorUserID: W.operator.userID,
-        operatorName: "Sam Support",
         grantID: "sag_x",
         grantScope: "academy",
         sessionID: "ims_x",

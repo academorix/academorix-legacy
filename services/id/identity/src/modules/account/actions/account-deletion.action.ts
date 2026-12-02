@@ -8,6 +8,8 @@ import { db } from "../../../infra/database";
 import { authAs } from "../../../../../../platform/service-kit/synthetic-auth";
 import { idempotencyStore } from "../../../infra/cache";
 import { accountDeletionRequested } from "../../../infra/topics";
+import { forgetAccountClosed } from "../../identity/actions/account-closed";
+import { endAccountAccess } from "../../identity/actions/account-deletion-access";
 import { sendDeletionMail } from "../services/account-deletion-mail.service";
 import { activeMembershipsOf } from "../../identity/services/membership-store.service";
 import { revokeTokensBefore } from "../../identity/actions/token-revocation";
@@ -55,8 +57,9 @@ export type DeletionMark = "requested" | "already_requested" | "owner_must_trans
  * The one way an account is marked for deletion, for every door (the app and console
  * `requestDeletion`, the website's emailed link `confirmWebDeletion`): a sole owner is refused,
  * a repeat changes nothing; otherwise `deletion_requested_at = now()`, every session of the account
- * is deleted (sign-in is refused from now on, `account-deleted-check.ts`), `account-deletion-requested`
- * is published and the member is told once by email. The account data is erased within 30 days
+ * is deleted (sign-in is refused from now on, `account-deleted-check.ts`), the person's access to
+ * every academy ends (ACA-2769, account-deletion-access.ts: memberships, grants, API keys, invites,
+ * feeds), `account-deletion-requested` is published and the member is told once by email. The account data is erased within 30 days
  * (`account-erase-job.ts`). `userID` is a public id (`usr_…`) the caller proved: the session's
  * user, or the user an emailed single-use link was minted for. Never a client-supplied id.
  */
@@ -79,12 +82,19 @@ export async function markDeletionRequested(userID: string): Promise<DeletionMar
     WHERE id = ${userUuid} AND "deletion_requested_at" IS NULL
     RETURNING id`;
   if (!claimed) return "already_requested";
+  // ACA-2769: from here the authHandler refuses every credential of the account, whatever the
+  // revoked-before switch says (account-closed.ts); other instances see it within 5 s.
+  forgetAccountClosed(userUuid);
 
   // ACA-2919: every token issued before the request is refused within 5 s, a JWT included.
   await revokeTokensBefore({ userId: userID, cause: "account_deleted" });
   await db.exec`
     DELETE FROM "session"
     WHERE "userId" = ${userUuid}`;
+  // ACA-2769: every membership ends and every API key the person made is revoked, in every academy.
+  // Never fails the request (it is saved already): a failed academy is logged and the erase job runs
+  // it again; meanwhile their keys are refused at the door (api-key-lookup.ts) and sign-in is closed.
+  await endAccountAccess(userID);
 
   await accountDeletionRequested.publish({
     version: 1,
@@ -111,7 +121,7 @@ export async function markDeletionRequested(userID: string): Promise<DeletionMar
  * or one who has handed it over, may delete their account.
  */
 export const requestDeletion = api(
-  { expose: true, auth: true, method: "POST", path: "/identity/me/deletion" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/identity/me/deletion" },
   async (req: { idempotencyKey: Header<"Idempotency-Key"> }): Promise<void> =>
     guard(async () => {
       const a = caller();

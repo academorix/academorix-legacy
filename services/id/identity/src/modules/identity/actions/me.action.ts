@@ -16,6 +16,7 @@ import { db } from "../../../infra/database";
 import { activeMembershipsOf } from "../services/membership-store.service";
 import type { MemberAvatarWire } from "./profile.action";
 import { verifiedIdentitiesOf } from "./uae-pass-verification.action";
+import { callerName } from "./caller-names";
 
 /*
  * `GET /identity/me` — the bootstrap payload the apps' `me()` maps to (`Me` in
@@ -113,6 +114,7 @@ export interface MeWire {
 export const me = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/identity/me",
@@ -141,7 +143,7 @@ export const me = api(
       // An old face id (migration 24) reads as its parts; anything off the allow-list is dropped.
       const avatar = avatarConfigWire(storedAvatar(user?.avatar, user?.avatarChoice));
       const verified = await verifiedIdentitiesOf([internalUserId]);
-      const [first, ...rest] = (user?.name ?? a.displayName).trim().split(/\s+/);
+      const [first, ...rest] = (user?.name ?? (await callerName(a))).trim().split(/\s+/);
       // An official's session (authority principal) sees no academy, not even the list.
       const rows = a.principal === "authority" ? [] : await activeMembershipsOf(a.userID);
       const summaries = rows.length

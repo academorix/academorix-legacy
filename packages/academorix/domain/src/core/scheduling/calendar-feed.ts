@@ -30,12 +30,31 @@ export interface CalendarFeed {
   /** The token's last 4 characters, so a person can tell two links apart. */
   tokenHint: string;
   lastFetchedAt: Iso | null;
+  /**
+   * The feed was fetched on its old path-form URL lately (trace leak f2): the app asks the family to
+   * "Update your calendar link" before the old form stops on 2027-01-31.
+   */
+  oldLink?: boolean;
 }
 
 export const feedIsActive = (f: Pick<CalendarFeed, "revokedAt">) => f.revokedAt === null;
 
-/** `https://cal.academorix.app/feeds/cal_…/<token>.ics` — the token lives in the path, never a query string. */
+/** The query parameter of a feed URL that carries its token. */
+export const FEED_TOKEN_PARAM = "t";
+
+/**
+ * `https://cal.academorix.app/feeds/cal_….ics?t=<token>` — the token rides the QUERY of the feed's
+ * sensitive endpoint, never a path segment (ACA-2952 trace leak f2, CTO 1 Dec 2026: Encore records
+ * the URL path of every request, and keeps no query on a sensitive endpoint). Calendar apps can
+ * only GET a URL, so the query is the one place left. The old path form
+ * (`/feeds/cal_…/<token>.ics`, `legacyFeedUrl`) keeps serving until 2027-01-31.
+ */
 export function feedUrl(baseUrl: string, feedId: Id<"calendarFeed">, token: string): string {
+  return `${baseUrl.replace(/\/$/, "")}/feeds/${feedId}.ics?${FEED_TOKEN_PARAM}=${encodeURIComponent(token)}`;
+}
+
+/** The old path form of a feed URL (subscriptions made before trace leak f2); served to 2027-01-31. */
+export function legacyFeedUrl(baseUrl: string, feedId: Id<"calendarFeed">, token: string): string {
   return `${baseUrl.replace(/\/$/, "")}/feeds/${feedId}/${token}.ics`;
 }
 

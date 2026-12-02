@@ -88,7 +88,7 @@ export interface ImportBatchWire {
 
 /** The athlete imports of this academy, newest first (the first 50), for the owner's "Undo this import". */
 export const listAthleteImports = api(
-  { expose: true, auth: true, method: "GET", path: "/people/imports" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/people/imports" },
   async (): Promise<{ items: ImportBatchWire[] }> =>
     guard(async () => {
       const a = owner();
@@ -269,7 +269,13 @@ export interface ImportUndoPreviewWire {
 
 /** What an undo of this athlete import would do: read it before confirming. Changes nothing. */
 export const undoAthleteImportPreview = api(
-  { expose: true, auth: true, method: "GET", path: "/people/imports/:batchId/undo-preview" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/people/imports/:batchId/undo-preview",
+  },
   async (req: { batchId: string }): Promise<ImportUndoPreviewWire> =>
     guard(async () => {
       const a = owner();
@@ -307,7 +313,13 @@ const isRefusal = (e: unknown): boolean =>
   e instanceof APIError && (e.code === ErrCode.PermissionDenied || e.code === ErrCode.NotFound);
 
 export const undoAthleteImport = api(
-  { expose: true, auth: true, method: "POST", path: "/people/imports/:batchId/undo" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/people/imports/:batchId/undo",
+  },
   async (req: UndoAthleteImportRequest): Promise<UndoAthleteImportResult> =>
     guard(async () => {
       const a = owner();

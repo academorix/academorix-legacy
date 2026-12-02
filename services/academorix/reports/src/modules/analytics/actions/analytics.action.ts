@@ -395,7 +395,7 @@ const funnelOf = (x: Scope, r: RangeWire) => funnelData(funnel(x.s, x.f, r));
 
 /** The academy overview: `reports.view`; money parts need `reports.finance`. */
 export const analyticsOverview = api(
-  { expose: true, auth: true, method: "GET", path: "/reports/analytics/overview" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/reports/analytics/overview" },
   async (q: ViewQuery): Promise<AnalyticsOverviewWire> =>
     guard(() =>
       inTenant(async (em, a) => {
@@ -466,7 +466,13 @@ export const analyticsOverview = api(
 
 /** Attendance: `reports.view`, or a coach (their own teams only — from grants, never `teamId`). */
 export const attendanceStats = api(
-  { expose: true, auth: true, method: "GET", path: "/reports/analytics/attendance" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/reports/analytics/attendance",
+  },
   async (q: ViewQuery): Promise<AttendanceStatsWire> =>
     guard(() =>
       inTenant(async (em, a) => {
@@ -529,7 +535,7 @@ const AGEING = [
 
 /** Finance: `reports.finance`. */
 export const financeStats = api(
-  { expose: true, auth: true, method: "GET", path: "/reports/analytics/finance" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/reports/analytics/finance" },
   async (q: ViewQuery): Promise<FinanceStatsWire> =>
     guard(() =>
       inTenant(async (em, a) => {
@@ -579,7 +585,13 @@ export const financeStats = api(
 
 /** Enrollment & CRM: `reports.view` and the CRM's own permission (`leads.manage`). */
 export const enrollmentStats = api(
-  { expose: true, auth: true, method: "GET", path: "/reports/analytics/enrollment" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/reports/analytics/enrollment",
+  },
   async (q: ViewQuery): Promise<EnrollmentStatsWire> =>
     guard(() =>
       inTenant(async (em, a) => {

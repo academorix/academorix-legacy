@@ -4,7 +4,7 @@ import { scheduling } from "~encore/clients";
 
 import { clearStaff } from "../../../../../../care/safety/src/__tests__/testing";
 import { authAs, grant, idem } from "#lib/testing";
-import { renderFeedIcs } from "../actions/feeds.action";
+import { FEED_GONE, renderFeedIcs } from "../actions/feeds.action";
 import { gate } from "../functions/gate.function";
 import {
   at,
@@ -552,7 +552,8 @@ describe("ICS feeds", () => {
     expect(await renderFeedIcs(created.feed.id, "wrong.ics", scheduleGate)).toBeNull();
 
     await scheduling.revokeCalendarFeed({ id: created.feed.id }, as);
-    expect(await renderFeedIcs(created.feed.id, `${token}.ics`, scheduleGate)).toBeNull();
+    // The right token on a revoked link: 410, so the calendar app stops polling (ACA-3064).
+    expect(await renderFeedIcs(created.feed.id, `${token}.ics`, scheduleGate)).toBe(FEED_GONE);
   });
 
   it("a new link for the same owner replaces the old one", async () => {
@@ -563,7 +564,7 @@ describe("ICS feeds", () => {
     const feeds = (await scheduling.calendarFeeds(as)).feeds;
     expect(feeds.find((f) => f.id === a.feed.id)!.active).toBe(false);
     expect(feeds.find((f) => f.id === b.feed.id)!.active).toBe(true);
-    expect(await renderFeedIcs(a.feed.id, `${tokenOf(a.url)}.ics`, scheduleGate)).toBeNull();
+    expect(await renderFeedIcs(a.feed.id, `${tokenOf(a.url)}.ics`, scheduleGate)).toBe(FEED_GONE);
   });
 
   it("a team feed needs teams.view on that team: a branch elsewhere or a coach of another team is refused (CTO 28 Nov)", async () => {

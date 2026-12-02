@@ -248,7 +248,7 @@ const auditEvent = (
 
 /** A match's events for the review timeline (any state the coach can read; edits need `review`). */
 export const videoEvents = api(
-  { expose: true, auth: true, method: "GET", path: "/video/matches/:id/events" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/video/matches/:id/events" },
   async ({ id }: { id: string }): Promise<VideoEventsWire> =>
     guard(async () => {
       const a = await caller();
@@ -293,7 +293,7 @@ export const videoEvents = api(
 
 /** Add an event the run missed. */
 export const addVideoEvent = api(
-  { expose: true, auth: true, method: "POST", path: "/video/matches/:id/events" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/video/matches/:id/events" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;
@@ -366,7 +366,13 @@ export const addVideoEvent = api(
 
 /** Correct an event: its kind, time, track or position. At least one field. */
 export const updateVideoEvent = api(
-  { expose: true, auth: true, method: "PATCH", path: "/video/matches/:id/events/:eventId" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PATCH",
+    path: "/video/matches/:id/events/:eventId",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;
@@ -452,7 +458,13 @@ export const updateVideoEvent = api(
 
 /** Remove an event that was not real. It stays 30 days, hidden from every read and count, so it can come back. */
 export const removeVideoEvent = api(
-  { expose: true, auth: true, method: "DELETE", path: "/video/matches/:id/events/:eventId" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "DELETE",
+    path: "/video/matches/:id/events/:eventId",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;
@@ -485,7 +497,13 @@ export const removeVideoEvent = api(
 
 /** Bring back an event removed in the last 30 days (the Undo of a removal). */
 export const restoreVideoEvent = api(
-  { expose: true, auth: true, method: "POST", path: "/video/matches/:id/events/:eventId/restore" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/video/matches/:id/events/:eventId/restore",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;

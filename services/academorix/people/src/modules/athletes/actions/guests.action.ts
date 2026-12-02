@@ -101,7 +101,7 @@ export function guestWindow(validUntil: string | null | undefined, today: string
 }
 
 export const registerGuestAthlete = api(
-  { expose: true, auth: true, method: "POST", path: "/people/athletes/guest" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/people/athletes/guest" },
   async (req: RegisterGuestRequest): Promise<RegisterGuestResultWire> =>
     guard(async () => {
       const a = tenantCaller();

@@ -9,7 +9,11 @@
  *   - `left`           the person left the academy themself ("Leave this academy");
  *   - `deprovisioned`  the organization's directory took the person away (SCIM `active:false`,
  *                      SCIM DELETE, or the last mapped single sign-on group removed) and they hold no
- *                      grant the academy gave directly.
+ *                      grant the academy gave directly;
+ *   - `account_deleted` the person asked for their account to be deleted, or the erase job erased
+ *                      it (ACA-2769, account-deletion-access.ts): every membership they hold ends,
+ *                      recorded as ended by the academy (`academy`), so an organization's sync never
+ *                      makes it active again.
  *
  * Who ended it (`memberships.ended_via`, migration 48):
  *   - `academy`        the academy itself: "Remove from academy" or "Leave this academy". An
@@ -23,11 +27,16 @@
 import { toPublicId, tryFromPublicId } from "@academorix/db";
 import { notificationIntent, type NotificationIntent } from "@academorix/domain";
 
-/** Why a membership ended; also the `memberships.end_cause` column (migration 47). */
-export type EndCause = "removed" | "left" | "deprovisioned";
+/** Why a membership ended; also the `memberships.end_cause` column (migrations 47 and 59). */
+export type EndCause = "removed" | "left" | "deprovisioned" | "account_deleted";
 
 /** Every cause, in the order the migration's CHECK lists them. */
-export const END_CAUSES: readonly EndCause[] = ["removed", "left", "deprovisioned"];
+export const END_CAUSES = [
+  "removed",
+  "left",
+  "deprovisioned",
+  "account_deleted",
+] as const satisfies readonly EndCause[];
 
 /** Who ended a membership; also the `memberships.ended_via` column (migration 48). */
 export type EndVia = "academy" | "organization";
@@ -65,18 +74,95 @@ export function heldByAcademy(m: HeldFacts): boolean {
   return (m.status === "removed" || m.status === "left") && m.endedVia === "academy";
 }
 
-/** The membership status an ended membership takes: `left` for a person who left, else `removed`. */
+/** An ended membership as the family-return rule sees it. */
+export interface FamilyReturnFacts extends HeldFacts {
+  /** `memberships.ended_at`, or null for a membership that never ended. */
+  endedAt: Date | null;
+}
+
+/**
+ * Whether a family-only `addMembership` (people's guardian path: a link made effective, a waitlist
+ * place, a verified address) must leave an ended membership ended (ACA-2769 b1, SAFEGUARDING). A
+ * guardian removed from an academy (or who left it, or whose organization took them away) never
+ * comes back as family because staff linked them to a sibling, an import named them or a
+ * registration found their address. people asks for the return with `readmittedAt`, the time the
+ * person accepted a fresh invite that staff confirmed after seeing the earlier end; it counts only
+ * when it is later than this end, so a readmission before an earlier removal never covers a later
+ * one. Any other caller (a staff invite, an own login, onboarding) is judged as before; an
+ * organization's sync by `heldByAcademy`.
+ */
+export function familyReturnHeld(
+  m: FamilyReturnFacts,
+  personas: readonly string[],
+  readmittedAt: Date | null,
+): boolean {
+  if (m.status !== "removed" && m.status !== "left") return false;
+  if (personas.length === 0 || !personas.every((p) => p === "family")) return false;
+  if (readmittedAt && m.endedAt && readmittedAt.getTime() > m.endedAt.getTime()) return false;
+  return true;
+}
+
+/**
+ * The membership status an ended membership takes: `left` for a person who left or deleted their
+ * account (their own choice), else `removed`.
+ */
 export function endedStatusOf(cause: EndCause): "removed" | "left" {
-  return cause === "left" ? "left" : "removed";
+  return cause === "left" || cause === "account_deleted" ? "left" : "removed";
 }
 
 /** The audit action recorded for each cause (packages/figentra/audit actions.ts). */
 export function auditActionOf(
   cause: EndCause,
-): "academy_member.removed" | "academy_member.left" | "academy_member.deprovisioned" {
+):
+  | "academy_member.removed"
+  | "academy_member.left"
+  | "academy_member.deprovisioned"
+  | "academy_member.account_deleted" {
   if (cause === "left") return "academy_member.left";
+  if (cause === "account_deleted") return "academy_member.account_deleted";
   if (cause === "deprovisioned") return "academy_member.deprovisioned";
   return "academy_member.removed";
+}
+
+/**
+ * The steps of ending access that follow the membership (ACA-2769 cv, adversarial verify): every
+ * step is tried even when an earlier one failed. Before this, one service failing (people's
+ * guardian links, say) skipped everything after it: the person's open invites, calendar feeds and
+ * live pickup codes stayed live, and the membership's audit entry was never written, because a
+ * repeat finds the membership ended and has nothing left to audit. `run` answers `none` for a step
+ * that failed and remembers it; `rethrow` throws the first failure once every step has run, so the
+ * caller still answers an error (a removal is retried; an account deletion counts the academy as
+ * failed and the erase job runs it again).
+ */
+export interface EndSteps {
+  /** Run one step; a failure is remembered and `none` answered instead. */
+  run<T>(step: string, fn: () => Promise<T>, none: T): Promise<T>;
+  /** The names of the steps that failed, in the order they ran. */
+  readonly failed: readonly string[];
+  /** Throw the first failure, when a step failed. */
+  rethrow(): void;
+}
+
+/** A fresh {@link EndSteps}; `onFail` hears each failure as it happens (a log line). */
+export function endSteps(onFail: (step: string, error: unknown) => void = () => {}): EndSteps {
+  const failed: string[] = [];
+  const errors: unknown[] = [];
+  return {
+    failed,
+    async run<T>(step: string, fn: () => Promise<T>, none: T): Promise<T> {
+      try {
+        return await fn();
+      } catch (e) {
+        failed.push(step);
+        errors.push(e);
+        onFail(step, e);
+        return none;
+      }
+    },
+    rethrow(): void {
+      if (errors.length) throw errors[0];
+    },
+  };
 }
 
 /** The stable codes of the refusals below (`@academorix/domain` error-codes-platform.ts). */

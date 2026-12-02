@@ -5,6 +5,8 @@
 // Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md
 import { fromPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
 import { type FootbarClient } from "@academorix/footbar";
+import type { IncomingMessage, ServerResponse } from "node:http";
+
 import { api } from "encore.dev/api";
 import { error, warn, info } from "encore.dev/log";
 
@@ -41,10 +43,13 @@ import {
 } from "../events/wearable-events.event";
 import { advisoryLock, budget, clientFor, tokenStore } from "../services/footbar-client.service";
 import { familyConsented } from "../services/family-consent.service";
+import { gate } from "../functions/gate.function";
 import {
   consentAnswerFrom,
   consentQuestions,
   deliveryOutcome,
+  moduleAnswerFrom,
+  moduleQuestions,
   planFanout,
   type AcademyResult,
   type AcademyStep,
@@ -53,6 +58,7 @@ import {
 import {
   runIntake,
   webhookPathToken,
+  webhookQueryToken,
   WEBHOOK_DEDUPE_TTL_DAYS,
   WEBHOOK_MISS_RULE,
   WEBHOOK_RATE_RULE,
@@ -67,6 +73,7 @@ import {
   type RevokeClaimOutcome,
   type RevokeProbeAnswer,
 } from "../functions/revoke-check.function";
+import { legacyOpen } from "../../../../../../platform/service-kit/legacy-window";
 import { getOrm } from "../../../database/orm";
 import { importSession, schedulingEvents, type EventSource } from "../services/sessions.service";
 
@@ -194,7 +201,86 @@ async function readBody(req: AsyncIterable<Buffer | string>): Promise<string> {
   return Buffer.concat(chunks).toString("utf8");
 }
 
-/** `POST /integrations/footbar/webhook/:token` — PUBLIC by necessity (Footbar → us), unsigned. */
+/** Reads the token of one delivery: the query form, or the legacy path form inside its window. */
+type TokenOf = (url: string | undefined, authV2: boolean) => string;
+
+/** One delivery (both URL forms share it): limits, token, intake, answer. */
+async function serveFootbarWebhook(
+  req: IncomingMessage,
+  resp: ServerResponse,
+  tokenOf: TokenOf,
+): Promise<void> {
+  let r: IntakeResult;
+  const authV2 = await webhookAuthV2On();
+  // Rate limits (flag on): per client network; the miss-only rule refuses a token guesser.
+  const ip = authV2 ? clientIpFrom(req.headers) : "unknown";
+  const network = authV2 && !skipIp(ip) ? limitNetworkOf(ip) : null;
+  if (network) {
+    if (await spent(publicLimits, WEBHOOK_MISS_RULE, network)) {
+      info("footbar webhook refused", { outcome: "rate_limited_misses" });
+      writeRateLimited(resp, secondsLeft(WEBHOOK_MISS_RULE));
+      return;
+    }
+    const d = await consume(publicLimits, WEBHOOK_RATE_RULE, network);
+    if (!d.allowed) {
+      info("footbar webhook refused", { outcome: "rate_limited" });
+      writeRateLimited(resp, d.retryAfter);
+      return;
+    }
+  }
+  try {
+    const token = tokenOf(req.url, authV2);
+    // Flag on: a body we can't read (too large) is checked as an empty one AFTER the token, so
+    // a wrong token still answers 404 (and counts as a miss) whatever the body; flag off, the
+    // read error answers 200 as before.
+    const body = authV2 ? await readBody(req).catch(() => "") : await readBody(req);
+    r = await acceptFootbarWebhook(token, footbarWebhookToken(), body, { authV2, network });
+  } catch (e) {
+    error("footbar webhook intake failed", {
+      error: e instanceof Error ? e.name : "unknown",
+    });
+    r = { status: 200, outcome: "ignored" };
+  }
+  if (network && r.outcome === "not_found")
+    await countMiss(publicLimits, WEBHOOK_MISS_RULE, network);
+  if (r.outcome !== "queued" && r.outcome !== "duplicate")
+    info("footbar webhook not queued", { outcome: r.outcome, reason: r.reason ?? null });
+  if (r.token === "previous")
+    info("footbar webhook on the previous path token: finish the rotation", {});
+  resp.statusCode = r.status;
+  resp.setHeader("content-type", "application/json");
+  resp.end(JSON.stringify({ ok: r.status === 200 }));
+}
+
+/**
+ * `POST /integrations/footbar/webhook?token=<token>` — PUBLIC by necessity (Footbar → us), open on
+ * purpose in flags.gates.ts (ACA-3064): the token is checked (404 otherwise); an academy with
+ * `wearables` off imports nothing from the delivery (processFootbarWebhook). Unsigned
+ * (Footbar offers no signature and publishes no source ranges; checked 1 Dec 2026). The URL secret
+ * rides the QUERY of this sensitive raw endpoint, never a path segment (ACA-2952 trace leak f2):
+ * Encore records the path (`/integrations/footbar/webhook`) and keeps no query on a sensitive
+ * endpoint (webhookQueryToken). The callback registered with Footbar is
+ * `{API}/integrations/footbar/webhook?token=<FootbarWebhookPathToken>`.
+ */
+export const footbarWebhookByQuery = api.raw(
+  {
+    expose: true,
+    auth: false,
+    method: "POST",
+    path: "/integrations/footbar/webhook",
+    sensitive: true,
+  },
+  (req, resp) => serveFootbarWebhook(req, resp, (url) => webhookQueryToken(url)),
+);
+
+/**
+ * `POST /integrations/footbar/webhook/:token` — LEGACY (trace leak f2): the callback registered with
+ * Footbar before the query form. It keeps taking deliveries (an ack only, never data) through
+ * 2026-12-15 (lib/legacy-window.ts `footbarWebhook`), by which time a person re-registers the
+ * callback in the Footbar developer portal (services/academorix/wearables/README.md); after it every
+ * delivery on this path is 410 and the route is deleted. The path it is called on is recorded by
+ * Encore: its trace sampling is 0% for the window (apps/academorix/docs/src/internal/runbooks/trace-leak-legacy-rows.md).
+ */
 export const footbarWebhook = api.raw(
   {
     expose: true,
@@ -204,52 +290,22 @@ export const footbarWebhook = api.raw(
     sensitive: true,
   },
   async (req, resp) => {
-    let r: IntakeResult;
-    const authV2 = await webhookAuthV2On();
-    // Rate limits (flag on): per client network; the miss-only rule refuses a token guesser.
-    const ip = authV2 ? clientIpFrom(req.headers) : "unknown";
-    const network = authV2 && !skipIp(ip) ? limitNetworkOf(ip) : null;
-    if (network) {
-      if (await spent(publicLimits, WEBHOOK_MISS_RULE, network)) {
-        info("footbar webhook refused", { outcome: "rate_limited_misses" });
-        writeRateLimited(resp, secondsLeft(WEBHOOK_MISS_RULE));
-        return;
-      }
-      const d = await consume(publicLimits, WEBHOOK_RATE_RULE, network);
-      if (!d.allowed) {
-        info("footbar webhook refused", { outcome: "rate_limited" });
-        writeRateLimited(resp, d.retryAfter);
-        return;
-      }
+    if (!legacyOpen("footbarWebhook")) {
+      resp.statusCode = 410;
+      resp.setHeader("content-type", "application/json");
+      resp.end(JSON.stringify({ ok: false }));
+      return;
     }
-    try {
-      const token = webhookPathToken(req.url, authV2);
-      // Flag on: a body we can't read (too large) is checked as an empty one AFTER the token, so
-      // a wrong token still answers 404 (and counts as a miss) whatever the body; flag off, the
-      // read error answers 200 as before.
-      const body = authV2 ? await readBody(req).catch(() => "") : await readBody(req);
-      r = await acceptFootbarWebhook(token, footbarWebhookToken(), body, { authV2, network });
-    } catch (e) {
-      error("footbar webhook intake failed", {
-        error: e instanceof Error ? e.name : "unknown",
-      });
-      r = { status: 200, outcome: "ignored" };
-    }
-    if (network && r.outcome === "not_found")
-      await countMiss(publicLimits, WEBHOOK_MISS_RULE, network);
-    if (r.outcome !== "queued" && r.outcome !== "duplicate")
-      info("footbar webhook not queued", { outcome: r.outcome, reason: r.reason ?? null });
-    if (r.token === "previous")
-      info("footbar webhook on the previous path token: finish the rotation", {});
-    resp.statusCode = r.status;
-    resp.setHeader("content-type", "application/json");
-    resp.end(JSON.stringify({ ok: r.status === 200 }));
+    await serveFootbarWebhook(req, resp, webhookPathToken);
   },
 );
 
 // --- the worker --------------------------------------------------------------------------------------
 
 export type WorkerClient = (tenantId: string, connectionId: string) => FootbarClient;
+
+/** Is `wearables` on for this academy (its own answer)? Tests pass a fake. */
+export type WearablesOn = (tenantId: string) => Promise<boolean>;
 
 /** One academy's result, for tests (each connection holding the Footbar user reports once). */
 export type AcademyReport = (tenantId: string, result: AcademyResult) => void;
@@ -268,6 +324,8 @@ export interface WorkerDeps {
   probe?: RevokeProbe;
   /** Each revoke claim's outcome (flag on), for tests. */
   onRevokeClaim?: (tenantId: string, connectionId: string, outcome: RevokeClaimOutcome) => void;
+  /** The academy's `wearables` answer; omitted = the module gate's (moduleOnForAcademy). */
+  moduleOn?: WearablesOn;
 }
 
 /** The delivery outcome while a revoke check waits for Footbar; the handler then throws (retry). */
@@ -299,12 +357,19 @@ export async function processFootbarWebhook(
     );
     targets.push({ tenantId, connectionId, connection: row, row });
   }
+  // The webhook is open on purpose (ACA-3064): an academy with `wearables` off is accepted and
+  // dropped (Footbar had its 2xx); nothing is fetched or imported there, and no consent is asked.
+  const wearablesOn = deps.moduleOn ?? ((t: string) => gate.moduleOnForAcademy("wearables", t));
+  const on = new Set<string>();
+  for (const tenantId of moduleQuestions(msg, targets))
+    if (await wearablesOn(tenantId)) on.add(tenantId);
+  const moduleOn = moduleAnswerFrom(on);
   // No family consent (owner decision of 27 Nov 2026): the session is not fetched or imported.
   // Asked for every academy before any import; each academy answers for its own children only.
   const allowed = new Map<string, Set<string>>();
-  for (const [tenantId, athleteIds] of consentQuestions(msg, targets))
+  for (const [tenantId, athleteIds] of consentQuestions(msg, targets, moduleOn))
     allowed.set(tenantId, await familyConsented(tenantId, athleteIds));
-  const steps = planFanout(msg, targets, consentAnswerFrom(allowed));
+  const steps = planFanout(msg, targets, consentAnswerFrom(allowed), moduleOn);
   // A revoke is checked with Footbar first when the flag is on (ACA-2981).
   const authV2 = steps.includes("revoke") ? (deps.authV2 ?? (await webhookAuthV2On())) : false;
 
@@ -341,6 +406,7 @@ async function runStep(
 ): Promise<AcademyResult> {
   const { tenantId, connectionId, row } = t;
   if (step === "skipped_family_consent") return step;
+  if (step === "skipped_module_off") return "none";
   if (step === "none" || !row) return "none";
   const orm = await getOrm();
   if (step === "revoke") {

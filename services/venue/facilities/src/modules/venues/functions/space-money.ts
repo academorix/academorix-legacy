@@ -320,7 +320,7 @@ function suggestionWire(
 
 /** Use and hire income of every space the caller manages over [from, to] (local dates, at most 366 days). */
 export const spaceUse = api(
-  { expose: true, auth: true, method: "GET", path: "/facilities/space-money/use" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/facilities/space-money/use" },
   async (q: {
     from: Query<"from">;
     to: Query<"to">;
@@ -403,7 +403,13 @@ export const spaceUse = api(
 
 /** The price suggestions of the spaces the caller manages, newest first: live ones (default) or all. */
 export const priceSuggestions = api(
-  { expose: true, auth: true, method: "GET", path: "/facilities/space-money/suggestions" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/facilities/space-money/suggestions",
+  },
   async (q: {
     /** live (open or proposed, the default) | all */
     show?: Query<"show">;
@@ -503,7 +509,13 @@ async function notesFor(
  * about any price changes here.
  */
 export const runPriceSuggestions = api(
-  { expose: true, auth: true, method: "POST", path: "/facilities/space-money/suggestions/run" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/facilities/space-money/suggestions/run",
+  },
   async (req: RunPriceSuggestionsRequest): Promise<RunPriceSuggestionsWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -701,6 +713,7 @@ export interface ProposePriceChangeRequest {
 export const proposePriceChange = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/facilities/space-money/suggestions/:suggestionId/propose",
@@ -803,6 +816,7 @@ export interface DecidePriceChangeRequest {
 export const approvePriceChange = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/facilities/space-money/suggestions/:suggestionId/approve",
@@ -931,6 +945,7 @@ export interface ClosePriceSuggestionRequest {
 export const rejectPriceChange = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/facilities/space-money/suggestions/:suggestionId/reject",
@@ -1005,6 +1020,7 @@ export const rejectPriceChange = api(
 export const withdrawPriceChange = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/facilities/space-money/suggestions/:suggestionId/withdraw",
@@ -1072,6 +1088,7 @@ export const withdrawPriceChange = api(
 export const dismissPriceSuggestion = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/facilities/space-money/suggestions/:suggestionId/dismiss",

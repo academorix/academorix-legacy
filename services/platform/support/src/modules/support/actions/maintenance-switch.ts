@@ -15,6 +15,7 @@ import {
 } from "./maintenance-switch-rule";
 import { logOperatorAction, operatorFor } from "./operator-console.action";
 import { validReason } from "../functions/policy.function";
+import { callerName } from "./caller-name";
 
 /*
  * Maintenance mode (ACA-2928): the API's half of the Ops switch. The switch is a KV record at the
@@ -46,7 +47,13 @@ export interface MaintenanceDecisionWire {
 }
 
 export const operatorMaintenanceSwitch = api(
-  { expose: true, auth: true, method: "POST", path: "/support/operator/maintenance-switch" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/support/operator/maintenance-switch",
+  },
   async (
     req: Idem & { on: boolean; until?: string | null; reason: string },
   ): Promise<MaintenanceDecisionWire> =>
@@ -69,7 +76,7 @@ export const operatorMaintenanceSwitch = api(
             on,
             until,
             reason,
-            byName: a.displayName || a.userID,
+            byName: (await callerName(a)) || a.userID,
             at: new Date().toISOString(),
           };
           await logOperatorAction(
@@ -89,6 +96,7 @@ export const operatorMaintenanceSwitch = api(
 export const operatorMaintenanceJournal = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/support/operator/maintenance-switch/journal",

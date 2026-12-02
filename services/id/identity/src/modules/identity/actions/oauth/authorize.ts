@@ -44,6 +44,7 @@ import {
 import { emailOf, governingRealms, sessionFactsOf, ssoStartUrl } from "./realms";
 import { auditGrant, academyRegionProblem, oauthDeps } from "./standing";
 import { createGrant, getClient, grantsOfUser, insertCode, randomSecret } from "./store";
+import { sessionIdOf } from "../session-ref";
 
 /*
  * The consent screen's two calls (ACA-2714). The page on the sign-in host
@@ -151,7 +152,7 @@ async function assertDecider(
   a: AuthData,
   origin: string | undefined,
 ): Promise<AuthData & { tenantID: string }> {
-  const sessionID = a.sessionID;
+  const sessionID = sessionIdOf(a);
   const verdict = consentDecider({
     method: a.method,
     sessionID,
@@ -357,7 +358,7 @@ async function evaluate(
     email = await emailOf(userUuid);
     [realms, session] = await Promise.all([
       governingRealms({ uuid: userUuid, publicId: a.userID, email }, a.tenantID),
-      sessionFactsOf(a.sessionID ?? "", userUuid),
+      sessionFactsOf(sessionIdOf(a) ?? "", userUuid),
     ]);
   } catch {
     throw coded.failedPrecondition(

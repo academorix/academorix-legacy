@@ -75,6 +75,7 @@ import {
 } from "../../feed/services/views.service";
 import { videoCleanupProvider } from "../../live/services/registry.service";
 import { gatedCaller } from "../../access/services/gate.service";
+import { callerName } from "../../feed/services/caller-name";
 
 /*
  * The audit catalogue's name for each moderator decision (`<noun>.<past tense>`): the audit
@@ -132,7 +133,7 @@ function concernAthlete(c: Ctx, tagged: readonly string[]): string | null {
 }
 
 export const reportContent = api(
-  { expose: true, auth: true, method: "POST", path: "/community/reports" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/community/reports" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     /** `post` (a post or story), `comment` or `live`. */
@@ -621,7 +622,13 @@ async function resolveReports(
 }
 
 export const decideModeration = api(
-  { expose: true, auth: true, method: "POST", path: "/community/moderation/decisions" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/community/moderation/decisions",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     targetType: string;
@@ -909,7 +916,7 @@ export const decideModeration = api(
               action,
               reason,
               actorUserId: a.userID as never,
-              actorName: a.displayName,
+              actorName: await callerName(a),
               at: new Date(),
               closesReview,
             });

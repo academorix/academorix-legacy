@@ -203,7 +203,7 @@ async function sessionMade(
     UPDATE "session" SET "signInMethod" = ${facts.method ?? "password"},
       "secondFactor" = ${facts.secondFactor ?? null}, "secondFactorAt" = ${factorAt},
       "providerMfa" = ${facts.providerMfa === true}, "createdAt" = ${created}
-    WHERE id = ${a.sessionID ?? ""}`;
+    WHERE id = ${a.sessionRef ?? ""}`;
 }
 
 /** Allow with these scopes; the code exchanged for tokens. */
@@ -663,7 +663,6 @@ describe("T2 and T5: a write the policy marks needs a fresh factor at the press"
       ...oa,
       actingFor: {
         operatorUserID: "usr_op",
-        operatorName: "Op",
         grantID: "sag_x",
         grantScope: "account",
         sessionID: "ims_x",

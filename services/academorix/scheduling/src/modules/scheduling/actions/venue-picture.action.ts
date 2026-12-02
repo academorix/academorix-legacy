@@ -93,7 +93,13 @@ async function requirePictureFile(fileId: string, resourceId: string): Promise<v
  * or a coach lane takes none. Audited as `resource.picture_saved` with ids only.
  */
 export const setVenuePicture = api(
-  { expose: true, auth: true, method: "PUT", path: "/schedule/resources/:id/picture" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/schedule/resources/:id/picture",
+  },
   async (req: SetVenuePictureRequest): Promise<VenuePictureResult> =>
     guard(async () => {
       const a = tenantCaller();

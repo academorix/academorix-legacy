@@ -44,6 +44,14 @@
   athlete is not covered; `boost-consent.ts` pauses a running advert at once on a consent taken back
   (`consent_withdrawn`). Meta copies the picture through a five-minute signed link of the EXIF-free
   copy; a boost's picture counts as a use, so the 30-day purge keeps it while the boost can run.
+- TikTok advert music (ACA-2923, CTO 30 Nov): a TikTok advert's music comes from TikTok's
+  Commercial Music Library only. `tiktok-ads-music.ts` is the only writer of TikTok's `music_id`
+  and writes it only for a track the server's own lookup found in the library; any other library,
+  a malformed id or any other source beside it (a link, a file, an upload) is refused
+  (`tiktokCarouselMusic` throws `TikTokMusicRefused`; an endpoint answers `invalid_argument` with
+  the refusal). `tiktok-ads-music.test.ts` checks the rule and that no other file names
+  `music_id`. The TikTok channel stays off (Coming, ACA-2846) until a sandbox check of the
+  carousel format.
 - Boost approval (ACA-1521 round 2, `boost-approval.ts`, domain `judgeBoostApproval`): the member
   who made or sent a boost approves it only after a step-up (`lib/step-up.ts`, the existing
   mechanism: a fresh second factor on the session, never in a support session), and each step-up

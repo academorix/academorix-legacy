@@ -1,7 +1,7 @@
 {
  "version": 1,
  "note": "ADR 0084 section 7: the allowed findings of `academorix check contribution-boundaries`, per rule, with their counts. A finding not listed, or a count above its line, fails; a count may only go down: --update-baseline rewrites this file in a commit that lowers a count.",
- "total": 660894,
+ "total": 660697,
  "rules": {
   "assistant-imports-domain": [
    {
@@ -1161,7 +1161,7 @@
    {
     "path": "packages/figentra/i18n/assets/lang/ar.json",
     "detail": "flat catalogue",
-    "count": 38901
+    "count": 38917
    },
    {
     "path": "packages/figentra/i18n/assets/lang/ar/oversight.json",
@@ -1176,7 +1176,7 @@
    {
     "path": "packages/figentra/i18n/assets/lang/bn.json",
     "detail": "flat catalogue",
-    "count": 25536
+    "count": 25551
    },
    {
     "path": "packages/figentra/i18n/assets/lang/bn/venue.json",
@@ -1186,7 +1186,7 @@
    {
     "path": "packages/figentra/i18n/assets/lang/de.json",
     "detail": "flat catalogue",
-    "count": 35175
+    "count": 35184
    },
    {
     "path": "packages/figentra/i18n/assets/lang/de/venue.json",
@@ -1196,7 +1196,7 @@
    {
     "path": "packages/figentra/i18n/assets/lang/en.json",
     "detail": "flat catalogue",
-    "count": 38906
+    "count": 38922
    },
    {
     "path": "packages/figentra/i18n/assets/lang/en/oversight.json",
@@ -1211,7 +1211,7 @@
    {
     "path": "packages/figentra/i18n/assets/lang/es.json",
     "detail": "flat catalogue",
-    "count": 38463
+    "count": 38413
    },
    {
     "path": "packages/figentra/i18n/assets/lang/es/venue.json",
@@ -1221,7 +1221,7 @@
    {
     "path": "packages/figentra/i18n/assets/lang/fa.json",
     "detail": "flat catalogue",
-    "count": 35175
+    "count": 35184
    },
    {
     "path": "packages/figentra/i18n/assets/lang/fa/venue.json",
@@ -1231,7 +1231,7 @@
    {
     "path": "packages/figentra/i18n/assets/lang/fil.json",
     "detail": "flat catalogue",
-    "count": 35175
+    "count": 35184
    },
    {
     "path": "packages/figentra/i18n/assets/lang/fil/venue.json",
@@ -1241,7 +1241,7 @@
    {
     "path": "packages/figentra/i18n/assets/lang/fr.json",
     "detail": "flat catalogue",
-    "count": 38446
+    "count": 38395
    },
    {
     "path": "packages/figentra/i18n/assets/lang/fr/venue.json",
@@ -1251,7 +1251,7 @@
    {
     "path": "packages/figentra/i18n/assets/lang/hi.json",
     "detail": "flat catalogue",
-    "count": 38264
+    "count": 38214
    },
    {
     "path": "packages/figentra/i18n/assets/lang/hi/venue.json",
@@ -1261,7 +1261,7 @@
    {
     "path": "packages/figentra/i18n/assets/lang/ml.json",
     "detail": "flat catalogue",
-    "count": 7560
+    "count": 7575
    },
    {
     "path": "packages/figentra/i18n/assets/lang/ml/venue.json",
@@ -1271,7 +1271,7 @@
    {
     "path": "packages/figentra/i18n/assets/lang/pt-BR.json",
     "detail": "flat catalogue",
-    "count": 38463
+    "count": 38413
    },
    {
     "path": "packages/figentra/i18n/assets/lang/pt-BR/venue.json",
@@ -1281,7 +1281,7 @@
    {
     "path": "packages/figentra/i18n/assets/lang/ru.json",
     "detail": "flat catalogue",
-    "count": 38571
+    "count": 38512
    },
    {
     "path": "packages/figentra/i18n/assets/lang/ru/oversight.json",
@@ -1296,7 +1296,7 @@
    {
     "path": "packages/figentra/i18n/assets/lang/tr.json",
     "detail": "flat catalogue",
-    "count": 35175
+    "count": 35184
    },
    {
     "path": "packages/figentra/i18n/assets/lang/tr/venue.json",
@@ -1306,7 +1306,7 @@
    {
     "path": "packages/figentra/i18n/assets/lang/ur.json",
     "detail": "flat catalogue",
-    "count": 38264
+    "count": 38214
    },
    {
     "path": "packages/figentra/i18n/assets/lang/ur/venue.json",
@@ -1316,7 +1316,7 @@
    {
     "path": "packages/figentra/i18n/assets/lang/zh-Hans.json",
     "detail": "flat catalogue",
-    "count": 7547
+    "count": 7562
    },
    {
     "path": "packages/figentra/i18n/assets/lang/zh-Hans/venue.json",

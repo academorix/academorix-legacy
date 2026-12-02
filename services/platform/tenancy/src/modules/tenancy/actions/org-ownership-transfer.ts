@@ -322,7 +322,13 @@ async function auditAcademies(
  * make an offer now (an owner, with none open).
  */
 export const organizationOwnershipView = api(
-  { expose: true, auth: true, method: "GET", path: "/organizations/:id/ownership" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/organizations/:id/ownership",
+  },
   async ({ id }: { id: string }): Promise<OwnershipViewWire> =>
     guard(async () => {
       await requireOwnershipTransfer();
@@ -350,7 +356,13 @@ export const organizationOwnershipView = api(
  * address. An owner only; anyone else is refused before anything about a person is read.
  */
 export const organizationOwnershipCandidates = api(
-  { expose: true, auth: true, method: "GET", path: "/organizations/:id/ownership/candidates" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/organizations/:id/ownership/candidates",
+  },
   async ({ id }: { id: string }): Promise<{ candidates: OwnershipCandidateWire[] }> =>
     guard(async () => {
       await requireOwnershipTransfer();
@@ -388,7 +400,13 @@ interface OfferRequest {
  * second factor; the admin is told, the owner gets a security mail on their own account.
  */
 export const offerOrganizationOwnership = api(
-  { expose: true, auth: true, method: "POST", path: "/organizations/:id/ownership/transfers" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/organizations/:id/ownership/transfers",
+  },
   async (req: OfferRequest): Promise<OwnershipTransferWire> =>
     guard(async () => {
       await requireOwnershipTransfer();
@@ -579,6 +597,7 @@ async function decide(
 export const acceptOrganizationOwnership = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/organizations/:id/ownership/transfers/:transferId/accept",
@@ -670,6 +689,7 @@ function closeOffer(
 export const declineOrganizationOwnership = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/organizations/:id/ownership/transfers/:transferId/decline",
@@ -681,6 +701,7 @@ export const declineOrganizationOwnership = api(
 export const cancelOrganizationOwnership = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/organizations/:id/ownership/transfers/:transferId/cancel",

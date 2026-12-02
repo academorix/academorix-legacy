@@ -120,7 +120,7 @@ export async function activityNames(em: EntityManager, rows: readonly ActivityRa
 
 /** `GET /commerce/admin/wallets` — every payer with wallet activity, biggest balance first. */
 export const adminWallets = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/admin/wallets" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/commerce/admin/wallets" },
   async (): Promise<{ wallets: WalletRowWire[] }> =>
     guard(async () => {
       const a = me();
@@ -173,7 +173,13 @@ export const adminWallets = api(
 
 /** `GET /commerce/admin/wallet-activity` — credit in and out, newest first (one payer or all). */
 export const adminWalletActivity = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/admin/wallet-activity" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/commerce/admin/wallet-activity",
+  },
   async (req: {
     payerUserId?: Query<"payerUserId">;
   }): Promise<{ activity: WalletActivityRowWire[] }> =>
@@ -195,7 +201,13 @@ export const adminWalletActivity = api(
 
 /** `GET /commerce/admin/wallets/:payerUserId` — one payer's wallet (lots + history) and who they are. */
 export const adminWallet = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/admin/wallets/:payerUserId" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/commerce/admin/wallets/:payerUserId",
+  },
   async (req: {
     payerUserId: string;
     currency?: Query<"currency">;

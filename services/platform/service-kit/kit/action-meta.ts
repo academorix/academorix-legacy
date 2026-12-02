@@ -1,4 +1,4 @@
-import type { ModuleKey } from "@academorix/api";
+import type { ActionAiDeclaration, ModuleKey } from "@academorix/api";
 import type { ActionRisk, AddOnId } from "@academorix/domain";
 
 import type { ExportRef } from "./declaration";
@@ -89,4 +89,10 @@ export interface ActionMeta {
   /** Its effect tags; the MCP manifest adds the ones it can derive (`irreversible` makes a tool destructive). */
   effects?: readonly ActionEffect[];
   tool?: ActionToolMeta;
+  /**
+   * The AI declaration of ADR 0084 section 4.1 (`ActionMeta.tool` grown into `meta.ai`): the
+   * assistant registry is generated from it by `academorix gen contributions`. Literals only;
+   * `default` is always false, and gen refuses a block the never-tool lists refuse.
+   */
+  ai?: ActionAiDeclaration;
 }

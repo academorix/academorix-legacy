@@ -2,6 +2,15 @@
 
 ## 0.0.1
 
+- ACA-2994: a check says when the retrieval eval must run again. `eval:retrieval` now records what
+  it measured in `eval/last-eval.json` (the corpus manifest: pages and chunks per locale, a content
+  hash, the query set's hash; and the scores), and `eval:due` (`pnpm academorix check
+  public-help-eval` from the root) builds the same manifest from the current corpus and fails with
+  the one eval command when a locale is added or removed, the pages or chunks move by more than 20%,
+  one locale's pages by more than 30%, or the query set changes. No run of 1 Dec recorded a
+  manifest, so the committed file is a baseline from the corpus marked "eval not yet recorded"
+  until the CTO's next run replaces it. `corpus:build` writes the same manifest into its
+  `manifest.json`.
 - ACA-2997: source links are titled in the language of the page they point at. `published:pages`
   now also writes each Help Centre article's title (from its own language file) and the landing
   pages' titles per language (from the landing's dictionaries), and `localizeSources` uses them,

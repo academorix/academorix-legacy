@@ -8,14 +8,18 @@
  *
  *   pnpm --filter @academorix/public-help-worker corpus:build -- --out <empty folder>
  *
- * Writes `<out>/<key>` for every object and `<out>/manifest.json` (keys, URLs, refusals); uploads
- * nothing. The upload to R2 is an apply step (README.md). Needs no secret and no network.
+ * Writes `<out>/<key>` for every object and `<out>/manifest.json` (keys, URLs, refusals, and the
+ * eval manifest: pages and chunks per locale, a content hash, the query set's hash, the same one
+ * `eval:due` compares with eval/last-eval.json, ACA-2994); uploads nothing. The upload to R2 is an apply step (README.md). Needs no secret and no network.
  */
 import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { corpusManifest } from "../eval/manifest";
+import { evalQueries } from "../eval/queries";
 import { buildCorpus } from "../src/corpus";
+import { PUBLIC_LOCALES } from "../src/locales";
 import { collectPublicPages } from "./corpus-pages";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -54,6 +58,7 @@ writeFileSync(
         bytes: Buffer.byteLength(body),
       })),
       refused: corpus.refused,
+      evalManifest: corpusManifest(corpus.objects, evalQueries(PUBLIC_LOCALES)),
     },
     null,
     2,

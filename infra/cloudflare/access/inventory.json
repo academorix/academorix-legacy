@@ -183,7 +183,7 @@
       "today": "runbook",
       "scope": "figentra",
       "app": "desk",
-      "note": "The same runbook: agents (staff), super admin (named admins, MFA, Zoho only), the widget Bypass only once the widget is switched on."
+      "note": "The same runbook: agents (staff), super admin (named admins, MFA; off until a Zoho provider exists), the widget Bypass only once the widget is switched on."
     },
     {
       "host": "crm.figentra.com",

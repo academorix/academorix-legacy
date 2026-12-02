@@ -47,3 +47,18 @@ To lift the fallback for one newer language, once a native reader has reviewed i
 ## PII
 
 none | — | —
+
+## Strings split core / rest (ACA-3042, shared by the console and Oversight)
+
+An app that ships all fifteen catalogues in its first load adds ~500 KiB gzip to every member's download. The split lives
+here so each app reuses one mechanism:
+
+- `@academorix/i18n/strings` (runtime, `src/core/strings/`): `createStringsStore` (per-language, per-namespace loads; `withStrings`
+  for a lazy module; `ensureLanguage` = the language overlay, core first then the rest; `loadEverything`; `complete`) and
+  `<StringsGate store namespaces>` (suspends a screen behind the route's skeleton until its part is in).
+- `@academorix/i18n/strings/split` (build, pure): `namespaceIds`, `splitCatalog`, `loadersModule`, `rewriteImports`, `preloadFiles`.
+- The app decides what is core (`shell`) and which route namespace a key belongs to by scanning its own sources, serves
+  `virtual:<app>-ns/<ns>-<lang>` modules and wires the plugin (the console: `apps/academorix/console/src/build/catalog-namespaces.plugin.ts`).
+- Rules (ui.md 5g.13): a lazy screen suspends with the standard skeleton until its part loads; no raw key, no shift. The app passes
+  `missingText` to `I18nProvider`: a key no loaded namespace holds shows nothing and asks for every namespace; once all are in a
+  missing key shows as before. The union of an app's namespaces is its catalogue, key for key, in every language.

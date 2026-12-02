@@ -16,14 +16,12 @@ import {
   type MarketingLocale,
   type PersonalisationField,
 } from "@academorix/domain";
-import ar from "@academorix/i18n/locales/ar.json";
-import en from "@academorix/i18n/locales/en.json";
-import ru from "@academorix/i18n/locales/ru.json";
 import { Bell, CircleExclamation } from "@gravity-ui/icons";
 import { Button, Description, Input, Label, Switch, Tabs, TextField } from "@heroui/react";
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import { useT } from "@/components/i18n/i18n";
+import { SOURCE_CATALOG, strings } from "@/functions/strings.function";
 
 import { useChannelLabel, useFormatNumber } from "./shared";
 import { Notice } from "@/components/platform";
@@ -343,12 +341,19 @@ function FieldNote({ count, max }: { count: number; max: number }) {
 
 // --- previews ------------------------------------------------------------------------------------
 
-/** A catalog line in the MESSAGE's language (not the UI's): previews show what recipients get. */
-// The catalogs straight from the package (not ACADEMORIX_CATALOGS): this lazy chunk carries
-// them, the console's entry chunk loads only English (lib/i18n.tsx).
-const CATALOGS = { en, ar, ru } as const;
-function messageLine(locale: MarketingLocale, key: keyof typeof en) {
-  return (CATALOGS[locale] as Record<string, string>)[key] ?? en[key];
+type MessageLineKey = "marketing.preview.emailFooter" | "marketing.preview.unsubscribe";
+
+/**
+ * Catalog lines in the MESSAGE's language (not the UI's): previews show what recipients get. The
+ * strings this screen loaded for English (functions/strings.function.ts) are fetched in that
+ * language too; until they are in, the line shows in English (every key's fallback).
+ */
+function useMessageLine(locale: MarketingLocale): (key: MessageLineKey) => string {
+  useSyncExternalStore(strings.subscribe, strings.version, strings.version);
+  useEffect(() => {
+    void strings.ensure(strings.loaded(SOURCE_CATALOG), [locale]);
+  }, [locale]);
+  return (key) => strings.catalog(locale)[key] ?? strings.catalog(SOURCE_CATALOG)[key] ?? "";
 }
 
 export function ChannelPreviews({
@@ -366,6 +371,7 @@ export function ChannelPreviews({
 }) {
   const t = useT();
   const channel = useChannelLabel();
+  const messageLine = useMessageLine(locale);
   const examples = useMemo(() => {
     const v: Partial<Record<PersonalisationField, string>> = {};
     for (const f of PERSONALISATION_FIELDS)
@@ -423,12 +429,12 @@ export function ChannelPreviews({
                 <EmailFrame
                   academy={academyName}
                   body={fill(copy.body)}
-                  footer={messageLine(locale, "marketing.preview.emailFooter").replace(
+                  footer={messageLine("marketing.preview.emailFooter").replace(
                     "{academy}",
                     academyName,
                   )}
                   subject={fill(copy.subject) || t("marketing.preview.noSubject")}
-                  unsubscribe={messageLine(locale, "marketing.preview.unsubscribe")}
+                  unsubscribe={messageLine("marketing.preview.unsubscribe")}
                 />
               ) : c === "push" ? (
                 <div className="flex gap-3 rounded-2xl bg-surface-secondary p-3 shadow-sm">

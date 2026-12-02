@@ -1,5 +1,4 @@
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
-import en from "@academorix/i18n/locales/en.json";
 import { kindOf } from "@academorix/venue";
 import { useCallback } from "react";
 
@@ -14,7 +13,7 @@ export function useKindLabel(): (kindKey: string) => string {
   return useCallback(
     (kindKey: string) => {
       const key = `console.venueEditor.kind.${kindKey}`;
-      return key in en ? t(key as AcademorixMessageKey) : kindOf(kindKey).label;
+      return t.has(key) ? t(key as AcademorixMessageKey) : kindOf(kindKey).label;
     },
     [t],
   );

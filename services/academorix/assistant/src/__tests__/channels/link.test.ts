@@ -380,7 +380,17 @@ describe("the academy comes from the session, never the chat (rule 10, threat TI
     expect(await outcomeOf(assistant.revokeChannelLink({ id }, { authData: A.coach }))).toBe(
       "assistant_channel_link_not_found",
     );
-    expect((await assistant.channelLinks({ authData: B.owner })).links).toEqual([]);
+    // ACA-3108: B.owner linked a chat of their own in B in the test above, so their list is not
+    // empty; what matters is that A's link is never in it, nor in A's coach's (same academy).
+    const ids = async (who: AuthData) =>
+      (await assistant.channelLinks({ authData: who })).links.map((l) => l.id);
+    expect(id).not.toBe("");
+    expect(await ids(B.owner)).not.toContain(id);
+    expect(await ids(A.coach)).not.toContain(id);
+    expect(await ids(A.owner)).toContain(id);
+    // A member of B who linked nothing lists nothing.
+    const freshInB = authAs({ tenantID: B.tenantId, grants: [grant("owner", B.rootPath)] });
+    expect((await assistant.channelLinks({ authData: freshInB })).links).toEqual([]);
     expect(
       await outcomeOf(assistant.moveChannelLink({ channel: "telegram" }, { authData: B.coach })),
     ).toBe("assistant_channel_link_not_found");
@@ -655,6 +665,28 @@ describe("tenant isolation (security-tenancy-isolation-test)", () => {
     expect((await assistant.channelLinks({ authData: A.guardian })).links.length).toBe(
       aLinks.links.length,
     );
+  });
+
+  it("ACA-3108: the same person signed in to another academy lists, revokes and steps up none of this academy's links", async () => {
+    open();
+    const sender = tgSender();
+    const who = authAs({ tenantID: A.tenantId, grants: [grant("owner", A.rootPath)] });
+    await linkChat("telegram", sender, who);
+    const [row] = await linkRows(A.tenantId, who.userID);
+    const id = row?.id ?? "";
+    expect(id).not.toBe("");
+    // Same user id, B's session: the academy is the session's, so A's link is invisible there.
+    const sameInB = authAs({
+      tenantID: B.tenantId,
+      userID: who.userID,
+      grants: [grant("owner", B.rootPath)],
+    });
+    expect((await assistant.channelLinks({ authData: sameInB })).links).toEqual([]);
+    expect(await outcomeOf(assistant.revokeChannelLink({ id }, { authData: sameInB }))).toBe(
+      "assistant_channel_link_not_found",
+    );
+    // A's link is still live for its owner in A.
+    expect((await assistant.channelLinks({ authData: who })).links.map((l) => l.id)).toEqual([id]);
   });
 
   it("an unwrapped query (no tenant set) reads zero links: RLS fails closed", async () => {

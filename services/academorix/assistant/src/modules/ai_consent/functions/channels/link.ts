@@ -831,7 +831,12 @@ async function liveLinkHere(
   now: number,
 ): Promise<LinkRow | null> {
   const rows = await withTenant(await getOrm(), { tenantID: a.tenantID }, (em) =>
-    em.find(AssistantChannelLinkRow, { userId: a.userID, channel, revokedAt: null }),
+    em.find(AssistantChannelLinkRow, {
+      tenantId: a.tenantID,
+      userId: a.userID,
+      channel,
+      revokedAt: null,
+    }),
   );
   return (
     rows.find((r) =>
@@ -949,11 +954,16 @@ export const confirmChannelLinkRequest = api(
     }),
 );
 
+/**
+ * The caller's own live links in the session's academy. ACA-3108: the query itself names the
+ * owner (the session's user) and the academy (the session's tenant, from AuthData), on top of RLS:
+ * another member's or another academy's link is never read, so it can't be listed.
+ */
 async function linksView(a: Caller, now: number): Promise<ChannelLinks> {
   const rows = await withTenant(await getOrm(), { tenantID: a.tenantID }, (em) =>
     em.find(
       AssistantChannelLinkRow,
-      { userId: a.userID, revokedAt: null },
+      { tenantId: a.tenantID, userId: a.userID, revokedAt: null },
       { orderBy: { createdAt: "desc" } },
     ),
   );
@@ -999,6 +1009,7 @@ export const revokeChannelLink = api(
       const out = await withTenant(await getOrm(), { tenantID: a.tenantID }, async (em) => {
         const link = await em.findOne(AssistantChannelLinkRow, {
           id: req.id,
+          tenantId: a.tenantID,
           userId: a.userID,
           revokedAt: null,
         });
@@ -1057,6 +1068,7 @@ export const moveChannelLink = api(
         if (tenantID === a.tenantID) continue;
         const row = await withTenant(orm, { tenantID }, async (em) => {
           const rows = await em.find(AssistantChannelLinkRow, {
+            tenantId: tenantID,
             userId: a.userID,
             channel,
             revokedAt: null,
@@ -1198,7 +1210,7 @@ export const confirmChannelStepUp = api(
       const n = await withTenant(await getOrm(), { tenantID: a.tenantID }, (em) =>
         em.nativeUpdate(
           AssistantChannelLinkRow,
-          { id: r.linkId, userId: a.userID, revokedAt: null },
+          { id: r.linkId, tenantId: a.tenantID, userId: a.userID, revokedAt: null },
           { steppedUpAt: at, lastUsedAt: at },
         ),
       );

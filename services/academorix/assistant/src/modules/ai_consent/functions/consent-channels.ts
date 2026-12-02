@@ -418,6 +418,7 @@ export async function unlinkIn(
   },
 ): Promise<{ links: number; withdrew: boolean }> {
   const links = await em.find(AssistantChannelLinkRow, {
+    tenantId: x.tenantId,
     userId: x.userId,
     channel: x.channel,
     revokedAt: null,

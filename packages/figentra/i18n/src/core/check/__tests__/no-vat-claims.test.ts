@@ -1136,10 +1136,10 @@ describe("the landing's VAT words (ACA-3112)", () => {
     "apps/academorix/landing/src/constants/marketing/content/docs/land/pricing.constant.ts";
 
   it("every language's old landing claim fails the walk, and its new words pass", () => {
-    expect([...Object.keys(OLD_LANDING)].sort()).toEqual(
-      [...Object.keys(LANDING_NO_VAT_CLAIM_BY_LANGUAGE)].sort(),
+    expect(Object.keys(OLD_LANDING).sort()).toEqual(
+      Object.keys(LANDING_NO_VAT_CLAIM_BY_LANGUAGE).sort(),
     );
-    expect([...Object.keys(NEW_LANDING)].sort()).toEqual([...Object.keys(OLD_LANDING)].sort());
+    expect(Object.keys(NEW_LANDING).sort()).toEqual(Object.keys(OLD_LANDING).sort());
     for (const [language, words] of Object.entries(OLD_LANDING))
       for (const word of words)
         expect(claimLines(SOURCE, word), `${language}: ${word}`).toEqual([`${SOURCE}:1`]);

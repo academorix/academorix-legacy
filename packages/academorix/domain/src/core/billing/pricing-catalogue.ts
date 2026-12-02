@@ -363,8 +363,9 @@ export interface AddOnDefinition {
   /**
    * Whether it can be bought today. Owner decision (2026-11-16, ACA-1542): every add-on is `live`,
    * so `live` is the default of `addOn()`. `soon` / `after_launch` are Coming: shown, never sold
-   * (add-on-availability.ts reads them for every surface; it must be named in `COMING_ADD_ONS` in
-   * the catalogue test, with the reason). The Ads connector is `soon` (CTO 28 Nov: off sale until it
+   * (add-on-availability.ts reads them for every surface; each one must be named, with the reason, in the
+   * test-local `COMING_ADD_ONS` table of `__tests__/pricing-catalogue.test.ts`, or that test fails). The
+   * Ads connector is `soon` (CTO 28 Nov: off sale until it
    * connects something); so are Shop, Showcase, Workforce and Video analysis (ACA-754: amounts wait
    * for the owner). `unlisted` stays for an add-on that must never be shown; none is today (the
    * SMS sender IDs are Live at "price on request", D4: no quote yet, so no invented amount).
@@ -719,7 +720,8 @@ export const ADD_ONS: Readonly<Record<AddOnId, AddOnDefinition>> = {
   // no price is set without the owner's "prices yes"). Each is `soon` (Coming: shown, never sold)
   // and `AWAITING_PRICE` on every plan, so no checkout, Stripe price or plan bundle exists for it,
   // and no minimum plan is set. The amounts, plan inclusion and minimum plan wait for the owner;
-  // putting one on sale is its prices here, `live`, and dropping its COMING_ADD_ONS line.
+  // putting one on sale is its prices here, `live`, and dropping its line from the test-local
+  // `COMING_ADD_ONS` table in `__tests__/pricing-catalogue.test.ts`.
   shop: addOn({
     id: "shop",
     name: "Shop",

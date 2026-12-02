@@ -69,7 +69,7 @@ const FOUNDING: PageDoc = {
       card: {
         badge: "Founding offer",
         free: "months free on {plan}",
-        after: "Then {list} a month, no VAT charged",
+        after: "Then {list} a month, excluding VAT",
         terms: [
           {
             icon: "clock",
@@ -136,7 +136,7 @@ const FOUNDING: PageDoc = {
         {
           icon: "tag",
           title: "{months} months of {plan} free",
-          body: "Nothing is charged during the free months. Then {plan} is at its list price of {list} a month. No VAT charged.",
+          body: "Nothing is charged during the free months. Then {plan} is at its list price of {list} a month. Prices exclude VAT.",
         },
         {
           icon: "layers",
@@ -202,7 +202,7 @@ const FOUNDING: PageDoc = {
           icon: "calendar",
           label: "After {months} months",
           value: "{plan} moves to its list price of {list} a month.",
-          body: "No VAT charged. We ask for a card {noticeDays} days before the first charge. Without one, nothing is charged and the academy turns read-only.",
+          body: "Prices exclude VAT. We ask for a card {noticeDays} days before the first charge. Without one, nothing is charged and the academy turns read-only.",
         },
         {
           icon: "wallet",
@@ -348,7 +348,7 @@ const FOUNDING: PageDoc = {
       body: "Book a 30-minute demo with our team, or create your academy now: while places remain, it is a founding academy.",
       primary: { label: "Book a demo", href: DEMO_HREF, variant: "primary" },
       secondary: { label: TRIAL_LABEL, href: START_TRIAL_HREF },
-      fine: "The trial needs no card. No VAT on Academorix prices.",
+      fine: "The trial needs no card. Prices exclude VAT; VAT is added where the law requires it.",
     },
   ],
 };

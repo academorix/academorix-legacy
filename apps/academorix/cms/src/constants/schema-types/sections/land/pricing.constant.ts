@@ -195,7 +195,7 @@ export const estimatorLand = obj(
     str("extraAthletes", { description: '"Extra athletes".' }),
     str("vat", { description: '"VAT".' }),
     str("vatValue", { description: '"None charged".' }),
-    str("total", { description: '"A month, no VAT charged".' }),
+    str("total", { description: '"A month, excluding VAT".' }),
   ],
   { title: "2026-11 design", collapsed: true },
 );
@@ -391,7 +391,7 @@ export const pricingBestPrice = defineSection(
       "example",
       [
         str("title", { required: true, description: '"An example month on Pro".' }),
-        str("note", { description: '"No VAT charged".' }),
+        str("note", { description: '"Prices exclude VAT".' }),
         objList(
           "rows",
           "pricingBestPriceRow",
@@ -482,7 +482,7 @@ export const pricingHero = defineSection(
           "bill",
           [
             str("title", { required: true }),
-            str("sub", { required: true, description: '"{billing}, {currency}, no VAT charged".' }),
+            str("sub", { required: true, description: '"{billing}, {currency}, excluding VAT".' }),
             str("planLine", { required: true, description: '"{plan} plan".' }),
             str("athletesLine", {
               required: true,

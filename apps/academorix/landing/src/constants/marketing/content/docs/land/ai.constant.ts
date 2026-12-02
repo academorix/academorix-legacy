@@ -953,7 +953,7 @@ export const DOCS: AnyDoc[] = [
         body: "We show you the Assistant on a practice academy set up with your sports, then answer your questions.",
         primary: { label: "Book a demo", href: DEMO_HREF, variant: "primary" },
         secondary: { label: `Start ${TRIAL_DAYS_TOKEN}-day free trial`, href: START_TRIAL_HREF },
-        fine: "The trial needs no card. No VAT charged on Academorix prices.",
+        fine: "The trial needs no card. Prices exclude VAT; VAT is added where the law requires it.",
       },
     ],
   },

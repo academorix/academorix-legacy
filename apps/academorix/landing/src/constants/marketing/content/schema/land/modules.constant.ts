@@ -307,7 +307,7 @@ export interface ModulePlansSection extends SectionBase {
     /** "2 branches". */
     count: string;
     body: string;
-    /** "AED 449.00 a month · no VAT", written from the price book. */
+    /** "AED 449.00 a month · excluding VAT", written from the price book. */
     price: string;
     highlight?: boolean;
   }[];

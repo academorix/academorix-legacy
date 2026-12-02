@@ -196,7 +196,6 @@ describe("academy website hosts (ADR-0021 §4, ACA-2095: academorix.site; ACA-21
     expect([...ALL_SITE_APEXES].sort()).toEqual(
       [
         "-sites-staging.academorix.com",
-        "academorix.online",
         "academorix.site",
         "sites-staging.academorix.com",
         "sites.academorix.com",
@@ -226,7 +225,7 @@ describe("academy website hosts (ADR-0021 §4, ACA-2095: academorix.site; ACA-21
     const staging = configFor("staging", API, "staging").sites;
     expect(staging).toMatchObject({
       apex: "-sites-staging.academorix.com",
-      formerApexes: ["academorix.online", "sites-staging.academorix.com"],
+      formerApexes: ["sites-staging.academorix.com"],
     });
     // The two never share an apex: a staging site can't answer on a production host.
     expect(prod.apex.endsWith(staging.apex) || staging.apex.endsWith(prod.apex)).toBe(false);
@@ -235,8 +234,8 @@ describe("academy website hosts (ADR-0021 §4, ACA-2095: academorix.site; ACA-21
   it("no academy can take the label of a former apex under academorix.com (ACA-2095)", () => {
     // `<slug>.academorix.com` is a workspace host, and `<label>.academorix.com` for a former
     // apex still answers its academies' redirects: that label is ours in every environment.
-    // Staging's `academorix.online` (a former apex since ACA-2171) is a domain of its own: it
-    // shares no label with a workspace host, so only the formers under academorix.com apply.
+    // Only the formers under academorix.com apply (academorix.online is no site apex since
+    // ACA-3137 FLAG 1: it is staging-aws's platform domain).
     for (const env of ["production", "staging"] as const) {
       const api = env === "production" ? "https://api.academorix.com/" : API;
       const formers = configFor(env, api, env).sites.formerApexes.filter((f) =>
@@ -256,10 +255,14 @@ describe("academy website hosts (ADR-0021 §4, ACA-2095: academorix.site; ACA-21
     expect(siteSlugHost("falcons", staging.apex)).toBe("falcons-sites-staging.academorix.com");
     // One label under academorix.com: the Universal SSL `*.academorix.com` certificate covers it.
     expect(siteSlugHost("falcons", staging.apex)!.split(".")).toHaveLength(3);
-    // The .online previews and the two-level hosts are former: they redirect to it, never the reverse.
+    // The two-level hosts are former: they redirect to it, never the reverse.
     expect(staging.apex.includes("academorix.online")).toBe(false);
-    for (const old of ["falcons.academorix.online", "falcons.sites-staging.academorix.com"])
-      expect(isFormerSiteHost(old, staging.formerApexes), old).toBe(true);
+    expect(isFormerSiteHost("falcons.sites-staging.academorix.com", staging.formerApexes)).toBe(
+      true,
+    );
+    // ACA-3137 FLAG 1: academorix.online is staging-aws's platform domain, never a site apex of
+    // staging's: `<slug>.academorix.online` is a staging-aws workspace host, not a former site host.
+    expect(isFormerSiteHost("falcons.academorix.online", staging.formerApexes)).toBe(false);
     expect(isFormerSiteHost("falcons-sites-staging.academorix.com", staging.formerApexes)).toBe(
       false,
     );
@@ -352,7 +355,7 @@ describe("host sets (owner direction 2026-11-13, apps/academorix/docs/src/intern
       cloudflareZoneId: "",
       sites: {
         apex: "-sites-staging.academorix.com",
-        formerApexes: ["academorix.online", "sites-staging.academorix.com"],
+        formerApexes: ["sites-staging.academorix.com"],
         domainTarget: "",
         purgeOrigin: "",
         localApex: "",

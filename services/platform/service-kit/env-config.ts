@@ -707,8 +707,10 @@ export function cfAccessConfig(key: CfAccessEnvKey): CfAccessConfig {
  * a public site shares no cookie or wildcard with the signed-in console. Staging's primary host is
  * `<slug>-sites-staging.academorix.com` (ACA-2171, CTO 27 Nov), a join apex (leading "-": the
  * slug and the suffix share one DNS label, so the Universal SSL `*.academorix.com` certificate
- * covers it; platform/service-kit/site-hosts.ts); its 25 Nov `<slug>.academorix.online` is now a former apex. The
- * interim hosts of 2026-11-11 under `academorix.com` (`<slug>.sites.academorix.com`,
+ * covers it; platform/service-kit/site-hosts.ts). Its 25 Nov `<slug>.academorix.online` previews are no
+ * site apex any more (ACA-3137 FLAG 1, CTO 3 Dec): academorix.online is staging-aws's platform domain
+ * (console., auth., `<slug>.` workspace hosts), and its academy websites live under
+ * `sites.academorix.online`, which stays a site apex. The interim hosts of 2026-11-11 under `academorix.com` (`<slug>.sites.academorix.com`,
  * `<slug>.sites-staging.academorix.com`) are `formerApexes` too: they still find the academy and
  * answer a permanent redirect to the primary host. The labels `sites` and `sites-staging` and
  * every `-staging` label stay reserved workspace slugs, and `apps/sites/sites` still drops Cookie /
@@ -731,14 +733,17 @@ const SITES = {
   // routes an academy's own domain to the sites Worker; today it would reach the console.
   // ACA-2171 (CTO 27 Nov): the staging primary host is `<slug>-sites-staging.academorix.com` (one
   // label under academorix.com, Universal SSL; the staging edge owns `*-sites-staging.academorix.com/*`
-  // and hands it to the staging sites Worker). Nothing redirects to `.online` any more: the 25 Nov
-  // previews `<slug>.academorix.online` and the never-certified two-level
-  // `<slug>.sites-staging.academorix.com` still find their academy and answer a permanent redirect
-  // to the primary host until they retire. Both stay site apexes (ALL_SITE_APEXES), so no host
-  // under them is ever a trusted origin.
+  // and hands it to the staging sites Worker). The never-certified two-level
+  // `<slug>.sites-staging.academorix.com` still finds its academy and answers a permanent redirect
+  // to the primary host until it retires; it stays a site apex (ALL_SITE_APEXES), so no host under
+  // it is ever a trusted origin. ACA-3137 FLAG 1 (CTO 3 Dec): the 25 Nov `<slug>.academorix.online`
+  // previews are NOT a former apex any more. academorix.online is staging-aws's own platform domain
+  // (console., auth., `<slug>.` workspace hosts, trusted by its `https://*.academorix.online`);
+  // as a site apex it made every one of those hosts a site host, so staging-aws sign-in refused its
+  // own console. Its academy websites stay refused under `sites.academorix.online` (stagingAws).
   staging: {
     apex: "-sites-staging.academorix.com",
-    formerApexes: ["academorix.online", "sites-staging.academorix.com"],
+    formerApexes: ["sites-staging.academorix.com"],
     domainTarget: "",
     purgeOrigin: "",
     localApex: "",

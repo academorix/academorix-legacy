@@ -99,7 +99,7 @@ const actions = (s: Statement) => list(s.Action);
 function synth(extra: Json = {}) {
   const cdkJson = JSON.parse(read("cdk.json")) as { context: Json };
   const app = new App({
-    context: { ...cdkJson.context, account: ACCOUNT, ...extra },
+    context: { ...cdkJson.context, account: ACCOUNT, region: "me-central-1", ...extra },
     outdir: mkdtempSync(join(tmpdir(), "selfhost-iam-")),
   });
   buildSelfhostApp(
@@ -249,10 +249,10 @@ const matches = (patterns: string[], action: string) => patterns.some((p) => glo
 /** The assistant's inbound address in the mail-ingress contexts (a test name, never a real mailbox). */
 const MAIL_ADDRESS = "ai@mail.academorix.test";
 const configs: [string, Json, SelfhostRegion][] = [
-  ["default context", {}, "me-central-1"],
+  ["-c region=me-central-1", { region: "me-central-1" }, "me-central-1"],
   [
-    "betterStackLogs + betterStackAlarms",
-    { betterStackLogs: "true", betterStackAlarms: "true" },
+    "-c region=me-central-1 + betterStackLogs + betterStackAlarms",
+    { region: "me-central-1", betterStackLogs: "true", betterStackAlarms: "true" },
     "me-central-1",
   ],
   ["-c region=me-south-1", { region: "me-south-1" }, "me-south-1"],
@@ -281,7 +281,11 @@ const configs: [string, Json, SelfhostRegion][] = [
     { region: "eu-west-3", interimEu: "true", betterStackLogs: "true", betterStackAlarms: "true" },
     "eu-west-3",
   ],
-  ["mail ingress", { mailInboundAddress: MAIL_ADDRESS }, "me-central-1"],
+  [
+    "-c region=me-central-1 + mail ingress",
+    { region: "me-central-1", mailInboundAddress: MAIL_ADDRESS },
+    "me-central-1",
+  ],
   [
     "-c region=me-south-1 + mail ingress",
     { region: "me-south-1", mailInboundAddress: MAIL_ADDRESS },
@@ -618,7 +622,7 @@ for (const [name, extra, REGION] of configs.filter(
     it("requires IMDSv2 with a hop limit of 2, so the app container takes the role keyless", () => {
       const cdkJson = JSON.parse(read("cdk.json")) as { context: Json };
       const app = new App({
-        context: { ...cdkJson.context, account: ACCOUNT, ...extra },
+        context: { ...cdkJson.context, account: ACCOUNT, region: "me-central-1", ...extra },
         outdir: mkdtempSync(join(tmpdir(), "selfhost-imds-")),
       });
       buildSelfhostApp(
@@ -809,8 +813,9 @@ describe("bootstrap wiring", () => {
       }
     });
 
-  it("takes the region as an argument or SELFHOST_REGION (default me-central-1), keeps one qualifier", () => {
-    assert.match(script, /^REGION="\$\{POSITIONAL\[0\]:-\$\{SELFHOST_REGION:-me-central-1\}\}"$/m);
+  it("takes the region as an argument or SELFHOST_REGION (required, no default), keeps one qualifier", () => {
+    assert.match(script, /^REGION="\$\{POSITIONAL\[0\]:-\$\{SELFHOST_REGION:-\}\}"$/m);
+    assert.doesNotMatch(script, /SELFHOST_REGION:-me-/);
     assert.match(script, /^ {2}me-central-1 \| me-south-1\)$/m);
     assert.match(script, /^ {2}eu-south-1 \| eu-west-3\)$/m);
     assert.match(script, /^ {4}CTX_INTERIM=\(-c interimEu=true\)$/m);
@@ -851,6 +856,54 @@ describe("bootstrap wiring", () => {
     assert.equal(readFileSync(calls, "utf8"), "aws\n", "stopped at the first aws call");
   });
 
+  it("refuses a run without a region before any AWS call: there is no default (ACA-3987)", () => {
+    const dir = mkdtempSync(join(tmpdir(), "selfhost-bootstrap-noregion-"));
+    const calls = join(dir, "calls");
+    writeFileSync(calls, "");
+    for (const tool of ["aws", "pnpm"]) {
+      writeFileSync(join(dir, tool), `#!/usr/bin/env bash\necho ${tool} >> "${calls}"\nexit 99\n`);
+      chmodSync(join(dir, tool), 0o755);
+    }
+    const path = fileURLToPath(new URL("bootstrap/bootstrap.sh", ROOT));
+    const env = { PATH: `${dir}:/usr/bin:/bin`, OWNER_YES_FIG88: "test-only", ACCOUNT };
+    for (const [args, extra] of [
+      [[], {}],
+      [[], { SELFHOST_REGION: "" }],
+      [[""], {}],
+      [["--interim-eu"], {}],
+      [[], { INTERIM_EU: "1" }],
+      [["--move-back"], {}],
+      [["--prepare-move-back"], {}],
+    ] as [string[], Record<string, string>][]) {
+      const r = spawnSync("bash", [path, ...args], { encoding: "utf8", env: { ...env, ...extra } });
+      const where = `${JSON.stringify(args)} ${JSON.stringify(extra)}`;
+      assert.equal(r.status, 2, `${where}: ${r.stderr}`);
+      assert.match(
+        r.stderr,
+        /refused: the region is required, there is no default \(ACA-3987\)/,
+        where,
+      );
+      assert.doesNotMatch(r.stderr, /WARNING: Interim EU hosting/, where);
+    }
+    assert.equal(readFileSync(calls, "utf8"), "", "no aws or pnpm call");
+    // Each known region passes the region check and stops at the (fake) account check.
+    for (const [args, extra] of [
+      [["me-central-1"], {}],
+      [[], { SELFHOST_REGION: "me-south-1" }],
+      [["eu-south-1", "--interim-eu"], {}],
+      [["eu-west-3", "--interim-eu"], {}],
+    ] as [string[], Record<string, string>][]) {
+      writeFileSync(calls, "");
+      const r = spawnSync("bash", [path, ...args], { encoding: "utf8", env: { ...env, ...extra } });
+      assert.notEqual(r.status, 2, r.stderr);
+      assert.equal(
+        readFileSync(calls, "utf8"),
+        "aws\n",
+        `${args.join(" ")}: stopped at the first aws call`,
+      );
+    }
+  });
+
   it("admits eu-south-1 and eu-west-3 only with --interim-eu / INTERIM_EU=1, loudly, and the flag only with them", () => {
     const dir = mkdtempSync(join(tmpdir(), "selfhost-bootstrap-eu-"));
     const calls = join(dir, "calls");
@@ -869,7 +922,7 @@ describe("bootstrap wiring", () => {
         {},
         /only for an interim EU region \(eu-south-1, eu-west-3\)/,
       ],
-      [["--interim-eu"], {}, /me-central-1 is a GCC region/],
+      [["--interim-eu"], {}, /the region is required, there is no default/],
       [["me-central-1"], { INTERIM_EU: "1" }, /only for an interim EU region/],
       [["eu-west-1", "--interim-eu"], {}, /not a GCC region/],
       [["eu-central-1", "--interim-eu"], {}, /not a GCC region/],
@@ -998,7 +1051,6 @@ describe("bootstrap wiring", () => {
 
   it("applies the DEFAULT pair without --interim-eu: no eu-* region in what it applies", () => {
     for (const [args, extra] of [
-      [[], {}],
       [["me-central-1"], {}],
       [["me-south-1"], {}],
       [[], { SELFHOST_REGION: "me-south-1" }],
@@ -1089,7 +1141,7 @@ describe("bootstrap wiring", () => {
         // Found by its qualifier whatever the stack is called.
         { "eu-west-3": ["SomeOtherName\tacashp"] },
       ] as EuStacks[])
-        for (const args of [[], ["me-central-1"], ["me-south-1"]])
+        for (const args of [["me-central-1"], ["me-south-1"]])
           refused(
             args,
             eu,

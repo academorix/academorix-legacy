@@ -30,7 +30,7 @@ function synth(extra: Record<string, unknown> = {}) {
     context: Record<string, unknown>;
   };
   const app = new App({
-    context: { ...cdkJson.context, account: "000000000000", ...extra },
+    context: { ...cdkJson.context, account: "000000000000", region: "me-central-1", ...extra },
     outdir: mkdtempSync(join(tmpdir(), "selfhost-teardown-")),
   });
   const warned: string[] = [];
@@ -81,7 +81,7 @@ describe("EU teardown switch: accepted only for an interim EU region at the move
   });
 
   it("is off by default and with euTeardown=false / moveBack=false", () => {
-    assert.equal(configFromContext(ctx({})).euTeardown, false);
+    assert.equal(configFromContext(ctx({ region: "me-central-1" })).euTeardown, false);
     assert.equal(configFromContext(ctx({ region: "eu-south-1", ...EU })).euTeardown, false);
     assert.equal(
       configFromContext(
@@ -92,7 +92,7 @@ describe("EU teardown switch: accepted only for an interim EU region at the move
   });
 
   it("refuses it in every GCC region, with or without moveBack", () => {
-    for (const region of [undefined, "me-central-1", "me-south-1"])
+    for (const region of ["me-central-1", "me-south-1"])
       for (const moveBack of [undefined, "true"])
         assert.throws(
           () => configFromContext(ctx({ region, euTeardown: "true", moveBack })),
@@ -112,7 +112,11 @@ describe("EU teardown switch: accepted only for an interim EU region at the move
   });
 
   it("refuses moveBack alone, in an EU region and in a GCC region", () => {
-    for (const o of [{ region: "eu-south-1", ...EU }, { region: "me-south-1" }, {}])
+    for (const o of [
+      { region: "eu-south-1", ...EU },
+      { region: "me-south-1" },
+      { region: "me-central-1" },
+    ])
       assert.throws(
         () => configFromContext(ctx({ ...o, moveBack: "true" })),
         /moveBack: -c moveBack=true only goes with -c euTeardown=true/,
@@ -137,7 +141,7 @@ describe("EU teardown switch: accepted only for an interim EU region at the move
 
 describe("synths without the teardown keep every protection", () => {
   const cases = [
-    { label: "default (me-central-1)", extra: {} },
+    { label: "me-central-1", extra: { region: "me-central-1" } },
     { label: "me-south-1", extra: { region: "me-south-1" } },
     { label: "interim eu-south-1", extra: { region: "eu-south-1", ...EU } },
   ];

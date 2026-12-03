@@ -18,8 +18,8 @@ export type GccRegion = "me-central-1" | "me-south-1";
 /**
  * Every region the stacks, the bootstrap policies and the secret sync accept. Production runs in
  * me-south-1 while AWS reports me-central-1 unable to reliably support customer applications (AWS
- * notice, 3 Dec; owner FIG-88); the default stays me-central-1 so a synth without `-c region` is
- * unchanged.
+ * notice, 3 Dec; owner FIG-88). There is no default region (ACA-3987): every synth, deploy and
+ * bootstrap names its region, {@link parseRegion} refuses one without it.
  */
 export const GCC_REGIONS = ["me-central-1", "me-south-1"] as const satisfies readonly GccRegion[];
 
@@ -54,8 +54,11 @@ export const SELFHOST_REGIONS = [
   ...INTERIM_REGIONS,
 ] as const satisfies readonly SelfhostRegion[];
 
-/** The region when `-c region=` is not given. */
-export const DEFAULT_REGION: GccRegion = "me-central-1";
+/**
+ * The refusal when no region is given (ACA-3987, CTO 3 Dec): the self-host region is REQUIRED. There
+ * is no default, so a synth, a deploy or a bootstrap never lands in a region nobody named.
+ */
+export const REGION_REQUIRED = `region: -c region=<region> is required, there is no default (ACA-3987). Name one of ${GCC_REGIONS.join(", ")} (GCC), or ${INTERIM_REGIONS.join(", ")} with -c interimEu=true`;
 
 /** True for an interim EU region (outside the GCC). */
 export const isInterimRegion = (r: SelfhostRegion): r is InterimRegion =>
@@ -73,14 +76,16 @@ export const interimEuWarning = (region: InterimRegion): string =>
   `Interim EU hosting (${region}): personal data is served from the EU under the owner-signed interim package (FIG-88, 3 Dec). Moving back to a GCC region is a new deploy, never a copy (RUNBOOK-PROD.md section 1a).`;
 
 /**
- * Reads `-c region=` (default {@link DEFAULT_REGION}).
+ * Reads `-c region=`, which is required (ACA-3987): no default region.
  * @param v - the raw context value.
  * @param interimEu - `-c interimEu=true`: admits an interim EU region (and only those regions).
- * @throws when the value is neither a GCC region nor, with `interimEu`, an interim EU region
- *   (residency rule: personal data stays in the GCC), or when `interimEu` is set for a GCC region.
+ * @throws {@link REGION_REQUIRED} when the value is missing, empty or blank; when it is neither a
+ *   GCC region nor, with `interimEu`, an interim EU region (residency rule: personal data stays in
+ *   the GCC); or when `interimEu` is set for a GCC region.
  */
 export function parseRegion(v: unknown, interimEu = false): SelfhostRegion {
-  const r = v === undefined || v === "" ? DEFAULT_REGION : String(v).trim();
+  const r = v === undefined || v === null ? "" : String(v).trim();
+  if (r === "") throw new Error(REGION_REQUIRED);
   const gcc = GCC_REGIONS.find((g) => g === r);
   if (gcc !== undefined) {
     if (interimEu)
@@ -407,7 +412,7 @@ export function parsePgMajor(v: unknown): string {
 export interface SelfhostConfig {
   account: string;
   /**
-   * The region of every stack (`-c region=`, default me-central-1; GCC only). Production runs in
+   * The region of every stack (`-c region=`, required, no default; GCC only). Production runs in
    * me-south-1 while me-central-1 is impaired (RUNBOOK-PROD.md §1), or in an interim EU region
    * (eu-south-1 Milan first, eu-west-3 Paris as fallback) with `-c interimEu=true` (§1a).
    */

@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # Academorix file contract:
-# Purpose: the CDK bootstrap of the production-selfhost app in the KS account, in one region: a GCC region (me-central-1 by default, me-south-1) or, only with --interim-eu, an interim EU region: eu-south-1 Milan (preferred) or eu-west-3 Paris (fallback) (ACA-3137 part B, CTO rulings 2 Dec, owner FIG-88 3 Dec): its own qualifier `acashp` and toolkit stack, with CloudFormation limited to the execution policy `academorix-selfhost-cdk-execution` and bounded by the selfhost permissions boundary `academorix-selfhost-boundary`. Two document pairs (CTO, 3 Dec): the DEFAULT pair bootstrap/selfhost-boundary.json + bootstrap/cdk-execution-policy.json (GCC only), and the EU-interim pair bootstrap/selfhost-boundary-eu-interim.json + bootstrap/cdk-execution-policy-eu-interim.json (GCC plus eu-south-1, eu-west-3), applied only with --interim-eu, or with --prepare-move-back in a GCC region at the move back.
+# Purpose: the CDK bootstrap of the production-selfhost app in the KS account, in one region: a GCC region (me-central-1, me-south-1; required, no default) or, only with --interim-eu, an interim EU region: eu-south-1 Milan (preferred) or eu-west-3 Paris (fallback) (ACA-3137 part B, CTO rulings 2 Dec, owner FIG-88 3 Dec): its own qualifier `acashp` and toolkit stack, with CloudFormation limited to the execution policy `academorix-selfhost-cdk-execution` and bounded by the selfhost permissions boundary `academorix-selfhost-boundary`. Two document pairs (CTO, 3 Dec): the DEFAULT pair bootstrap/selfhost-boundary.json + bootstrap/cdk-execution-policy.json (GCC only), and the EU-interim pair bootstrap/selfhost-boundary-eu-interim.json + bootstrap/cdk-execution-policy-eu-interim.json (GCC plus eu-south-1, eu-west-3), applied only with --interim-eu, or with --prepare-move-back in a GCC region at the move back.
 # Boundary: PREPARED ONLY - AWAITING THE OWNER'S YES (RUNBOOK-PROD.md section 2). No agent runs it. It refuses to run without OWNER_YES_FIG88 (the FIG-88 entry recording the owner's yes) and an explicit ACCOUNT. infra/platform's bootstrap files and its boundary `academorix-cdk-boundary` are not touched.
 # Runtime: bash (a person with admin credentials for the KS account; the CTO, after the owner's yes)
 # Governing contract: infra/selfhost/RUNBOOK-PROD.md
 #
-#   OWNER_YES_FIG88=<entry> ACCOUNT=<KS account id> bash infra/selfhost/bootstrap/bootstrap.sh [region] [--interim-eu | --prepare-move-back | --move-back]
+#   OWNER_YES_FIG88=<entry> ACCOUNT=<KS account id> bash infra/selfhost/bootstrap/bootstrap.sh <region> [--interim-eu | --prepare-move-back | --move-back]
 #
-# The region is the first argument, else SELFHOST_REGION, else me-central-1. A GCC region is
+# The region is REQUIRED (ACA-3987): the first argument, else SELFHOST_REGION. There is no default:
+# without either the run is refused (exit 2) before any AWS call. A GCC region is
 # accepted (me-central-1 or me-south-1; residency rule). eu-south-1 (Milan, the owner's choice) and
 # eu-west-3 (Paris, the fallback) are the owner's INTERIM EU regions (FIG-88, 3 Dec: me-south-1
 # unreachable, me-central-1 impaired): they are outside the GCC and are accepted only with
@@ -72,7 +73,7 @@ set -euo pipefail
 INTERIM="${INTERIM_EU:-}"
 MOVE_BACK=""
 PREPARE=""
-USAGE="usage: bootstrap.sh [region] [--interim-eu | --prepare-move-back | --move-back]"
+USAGE="usage: bootstrap.sh <region> [--interim-eu | --prepare-move-back | --move-back]"
 POSITIONAL=()
 for arg in "$@"; do
   case "$arg" in
@@ -87,7 +88,11 @@ for arg in "$@"; do
   esac
 done
 [ "${#POSITIONAL[@]}" -le 1 ] || { echo "refused: one region at most ($USAGE)" >&2; exit 2; }
-REGION="${POSITIONAL[0]:-${SELFHOST_REGION:-me-central-1}}"
+REGION="${POSITIONAL[0]:-${SELFHOST_REGION:-}}"
+if [ -z "$REGION" ]; then
+  echo "refused: the region is required, there is no default (ACA-3987). Pass it as the first argument or SELFHOST_REGION: me-central-1 or me-south-1 (GCC), or eu-south-1 / eu-west-3 with --interim-eu ($USAGE)" >&2
+  exit 2
+fi
 case "$INTERIM" in "" | 0) INTERIM="" ;; 1) ;; *) echo "refused: INTERIM_EU must be 1 or unset" >&2; exit 2 ;; esac
 if [ -n "$MOVE_BACK" ] && [ -n "$INTERIM" ]; then
   echo "refused: --move-back re-applies the GCC-only pair in a GCC region (me-central-1 or me-south-1); it never goes with --interim-eu / INTERIM_EU=1." >&2

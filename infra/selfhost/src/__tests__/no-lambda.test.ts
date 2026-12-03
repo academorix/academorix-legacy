@@ -24,7 +24,7 @@ function templates(extra: Record<string, unknown>) {
     context: Record<string, unknown>;
   };
   const app = new App({
-    context: { ...cdkJson.context, account: "000000000000", ...extra },
+    context: { ...cdkJson.context, account: "000000000000", region: "me-central-1", ...extra },
     outdir: mkdtempSync(join(tmpdir(), "selfhost-nolambda-")),
   });
   buildSelfhostApp(app, (k) => app.node.tryGetContext(k) as unknown);

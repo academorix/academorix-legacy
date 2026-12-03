@@ -421,8 +421,8 @@ After the move back:
 
    ```bash
    pnpm --filter @academorix/infra-selfhost exec cdk synth -c account=<KS account id> -c region=me-south-1
-   # the default region, unchanged:
-   pnpm --filter @academorix/infra-selfhost exec cdk synth -c account=<KS account id>
+   # the region is required, there is no default (ACA-3987): every cdk command names it
+   pnpm --filter @academorix/infra-selfhost exec cdk synth -c account=<KS account id> -c region=me-central-1
    ```
 
    Add `-c azs=`, `-c instanceType=`, `-c rdsInstanceType=`, `-c cacheNodeType=` or `-c pgMajor=`
@@ -434,7 +434,7 @@ After the move back:
    (`account:EnableRegion` is denied by the selfhost boundary, so no stack can).
 
 2. **Bootstrap: PREPARED, AWAITING THE OWNER'S YES.** Selfhost has its own CDK bootstrap in the
-   KS account, per region (`bootstrap.sh me-south-1` for production; default me-central-1), so
+   KS account, per region (`bootstrap.sh me-south-1` for production; the region is required, no default), so
    CloudFormation runs these stacks with a narrower policy than
    `infra/platform`'s. `infra/platform`'s bootstrap files are not changed.
    - `bootstrap/selfhost-boundary.json` (IAM policy `academorix-selfhost-boundary`, IAM rulings
@@ -466,7 +466,7 @@ After the move back:
      the edge reader user `academorix-shp-brand-assets-reader` with the boundary and no policy or
      key (the boundary denies `iam:CreateUser` to CloudFormation; the Data stack only attaches its
      read policy by name), and runs `cdk bootstrap` in the region it is given (first argument or
-     `SELFHOST_REGION`, default me-central-1; anything outside the GCC is refused before any AWS
+     `SELFHOST_REGION`, required: without one it is refused, no default; anything outside the GCC is refused before any AWS
      call, except `eu-south-1 --interim-eu` / `eu-west-3 --interim-eu` for the interim EU regions, §1a) with qualifier `acashp`, toolkit stack
      `CDKToolkit-AcademorixSelfhost` and `--custom-permissions-boundary academorix-selfhost-boundary`.
      `cdk.json` already sets

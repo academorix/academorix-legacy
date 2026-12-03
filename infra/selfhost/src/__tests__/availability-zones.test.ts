@@ -12,7 +12,7 @@ import { describe, it } from "node:test";
 import { App } from "aws-cdk-lib";
 
 import { buildSelfhostApp } from "../app.ts";
-import { DEFAULT_REGION, parseAzs, parseRegion, stackIds } from "../config.ts";
+import { parseAzs, parseRegion, REGION_REQUIRED, stackIds } from "../config.ts";
 
 const ROOT = new URL("../../", import.meta.url);
 
@@ -59,16 +59,16 @@ function hostAzs(resources: (id: string) => Record<string, Resource>) {
     .map(([, r]) => r.Properties?.AvailabilityZone);
 }
 
-describe("production-selfhost availability zones, me-central-1 (default region)", () => {
+describe("production-selfhost availability zones, me-central-1", () => {
   const R = "me-central-1";
 
-  it("is the default region", () => {
-    assert.equal(DEFAULT_REGION, R);
-    assert.equal(parseRegion(undefined), R);
+  it("is no default region: the region is required (ACA-3987)", () => {
+    assert.throws(() => parseRegion(undefined), { message: REGION_REQUIRED });
+    assert.equal(parseRegion(R), R);
   });
 
   it("spans me-central-1a and me-central-1c by default, never 1b", () => {
-    const { assembly, resources } = synth();
+    const { assembly, resources } = synth({ region: R });
     assert.equal(assembly.getStackByName(stackIds.data).environment.region, R);
     const azs = subnetAzs(resources(stackIds.data));
     assert.deepEqual([...azs].sort(), [`${R}a`, `${R}c`]);
@@ -76,16 +76,16 @@ describe("production-selfhost availability zones, me-central-1 (default region)"
   });
 
   it("puts the app host in a private subnet of the first AZ", () => {
-    assert.deepEqual(hostAzs(synth().resources), [`${R}a`]);
+    assert.deepEqual(hostAzs(synth({ region: R }).resources), [`${R}a`]);
   });
 
   it("follows -c azs=a,b when given", () => {
-    const { resources } = synth({ azs: "a,b" });
+    const { resources } = synth({ region: R, azs: "a,b" });
     assert.deepEqual([...subnetAzs(resources(stackIds.data))].sort(), [`${R}a`, `${R}b`]);
   });
 
   it("records a, b and c as the region's AZs in context", () => {
-    const { app } = synth();
+    const { app } = synth({ region: R });
     assert.deepEqual(
       app.node.tryGetContext(`availability-zones:account=000000000000:region=${R}`),
       [`${R}a`, `${R}b`, `${R}c`],

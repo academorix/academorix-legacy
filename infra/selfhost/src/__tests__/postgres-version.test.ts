@@ -22,7 +22,7 @@ const read = (path: string) => readFileSync(new URL(path, ROOT), "utf8");
 function synthResources(extra: Record<string, unknown> = {}) {
   const cdkJson = JSON.parse(read("cdk.json")) as { context: Record<string, unknown> };
   const app = new App({
-    context: { ...cdkJson.context, account: "000000000000", ...extra },
+    context: { ...cdkJson.context, account: "000000000000", region: "me-central-1", ...extra },
     outdir: mkdtempSync(join(tmpdir(), "selfhost-pg-")),
   });
   buildSelfhostApp(app, (k) => app.node.tryGetContext(k) as unknown);

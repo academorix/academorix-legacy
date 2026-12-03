@@ -4,6 +4,7 @@ import {
   cleanReadNote,
   readReason,
   readReasonOutcome,
+  readReasonRequiredFrom,
 } from "../functions/read-reason.function";
 
 describe("readReason (F-11)", () => {
@@ -59,8 +60,37 @@ describe("readReasonOutcome (ACA-3500)", () => {
     expect(await readReasonOutcome(undefined, true, off)).toEqual({ ok: true, picked: null });
   });
 
+  it("asks for the reason when the flag cannot be read (fail closed)", async () => {
+    const broken = async (): Promise<boolean> => {
+      throw new Error("config unreachable");
+    };
+    expect(await readReasonOutcome(undefined, true, broken)).toEqual({
+      ok: false,
+      refusal: "required",
+    });
+    // a listed code still opens, and a read that needs none never reads the flag
+    expect(await readReasonOutcome("emergency", true, broken)).toEqual({
+      ok: true,
+      picked: "emergency",
+    });
+    expect(await readReasonOutcome(undefined, false, broken)).toEqual({ ok: true, picked: null });
+  });
+
   it("drops a code on a read that needs none (guardian, on-duty coach)", async () => {
     expect(await readReasonOutcome("emergency", false, never)).toEqual({ ok: true, picked: null });
     expect(await readReasonOutcome(undefined, false, never)).toEqual({ ok: true, picked: null });
+  });
+});
+
+describe("readReasonRequiredFrom (ACA-3500, fail closed)", () => {
+  it("follows the store when it was read", () => {
+    expect(readReasonRequiredFrom({ on: true, source: "store" })).toBe(true);
+    expect(readReasonRequiredFrom({ on: false, source: "store" })).toBe(false);
+  });
+
+  it("asks for the reason when the store could not be read", () => {
+    expect(readReasonRequiredFrom("unreadable")).toBe(true);
+    expect(readReasonRequiredFrom({ on: false, source: "defaults" })).toBe(true);
+    expect(readReasonRequiredFrom({ on: true, source: "defaults" })).toBe(true);
   });
 });

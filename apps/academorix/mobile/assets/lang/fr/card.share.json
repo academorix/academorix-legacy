@@ -1,0 +1,15 @@
+{
+  "sheet": {
+    "title": "Partager la carte de {name}",
+    "body": "Une image à enregistrer ou à envoyer. Le partage reste votre choix.",
+    "bodyText": "Un message à envoyer. Le partage reste votre choix.",
+    "shareImage": "Partager l'image",
+    "shareMessage": "Partager le message",
+    "previewA11y": "L'image qui quitte votre téléphone : la carte de {name}, avec un personnage dessiné."
+  },
+  "checks": {
+    "firstName": "Prénom uniquement. Aucun nom d'équipe ni d'académie.",
+    "drawn": "Un personnage dessiné, pas une photo.",
+    "link": "Un lien public qui cesse de fonctionner tout seul."
+  }
+}

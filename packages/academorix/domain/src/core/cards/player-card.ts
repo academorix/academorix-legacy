@@ -541,6 +541,20 @@ export function cardPortrait(input: {
   return { kind: "silhouette", reason: "no_photo" };
 }
 
+/**
+ * The portrait a SHARED card may carry (ACA-3607): the drawn character only, never a photo. The
+ * stylised avatar stays (a drawn render, never a photo likeness: `checkAvatarResult`); a cut-out or
+ * a photo (both are the child's real picture) becomes the drawn silhouette. The card on screen keeps
+ * its portrait; only what leaves the phone is narrowed.
+ *
+ * @param portrait - the consent-checked portrait the card shows on screen.
+ * @returns the portrait the share picture draws.
+ */
+export function sharePortrait(portrait: CardPortrait): CardPortrait {
+  if (portrait.kind === "avatar" || portrait.kind === "silhouette") return portrait;
+  return { kind: "silhouette", reason: "no_photo" };
+}
+
 // --- evolution ---------------------------------------------------------------------------
 
 export interface CardEvolution {

@@ -203,6 +203,26 @@
     "mobile": {
       "namespaces": [
         {
+          "id": "academorix.card.share",
+          "files": {
+            "ar": "apps/academorix/mobile/assets/lang/ar/card.share.json",
+            "bn": "apps/academorix/mobile/assets/lang/bn/card.share.json",
+            "de": "apps/academorix/mobile/assets/lang/de/card.share.json",
+            "en": "apps/academorix/mobile/assets/lang/en/card.share.json",
+            "es": "apps/academorix/mobile/assets/lang/es/card.share.json",
+            "fa": "apps/academorix/mobile/assets/lang/fa/card.share.json",
+            "fil": "apps/academorix/mobile/assets/lang/fil/card.share.json",
+            "fr": "apps/academorix/mobile/assets/lang/fr/card.share.json",
+            "hi": "apps/academorix/mobile/assets/lang/hi/card.share.json",
+            "ml": "apps/academorix/mobile/assets/lang/ml/card.share.json",
+            "pt-BR": "apps/academorix/mobile/assets/lang/pt-BR/card.share.json",
+            "ru": "apps/academorix/mobile/assets/lang/ru/card.share.json",
+            "tr": "apps/academorix/mobile/assets/lang/tr/card.share.json",
+            "ur": "apps/academorix/mobile/assets/lang/ur/card.share.json",
+            "zh-Hans": "apps/academorix/mobile/assets/lang/zh-Hans/card.share.json"
+          }
+        },
+        {
           "id": "academorix.errors",
           "files": {
             "ar": "packages/academorix/domain/assets/lang/ar/errors.json",
@@ -220,6 +240,26 @@
             "tr": "packages/academorix/domain/assets/lang/tr/errors.json",
             "ur": "packages/academorix/domain/assets/lang/ur/errors.json",
             "zh-Hans": "packages/academorix/domain/assets/lang/zh-Hans/errors.json"
+          }
+        },
+        {
+          "id": "academorix.medical",
+          "files": {
+            "ar": "apps/academorix/mobile/assets/lang/ar/medical.json",
+            "bn": "apps/academorix/mobile/assets/lang/bn/medical.json",
+            "de": "apps/academorix/mobile/assets/lang/de/medical.json",
+            "en": "apps/academorix/mobile/assets/lang/en/medical.json",
+            "es": "apps/academorix/mobile/assets/lang/es/medical.json",
+            "fa": "apps/academorix/mobile/assets/lang/fa/medical.json",
+            "fil": "apps/academorix/mobile/assets/lang/fil/medical.json",
+            "fr": "apps/academorix/mobile/assets/lang/fr/medical.json",
+            "hi": "apps/academorix/mobile/assets/lang/hi/medical.json",
+            "ml": "apps/academorix/mobile/assets/lang/ml/medical.json",
+            "pt-BR": "apps/academorix/mobile/assets/lang/pt-BR/medical.json",
+            "ru": "apps/academorix/mobile/assets/lang/ru/medical.json",
+            "tr": "apps/academorix/mobile/assets/lang/tr/medical.json",
+            "ur": "apps/academorix/mobile/assets/lang/ur/medical.json",
+            "zh-Hans": "apps/academorix/mobile/assets/lang/zh-Hans/medical.json"
           }
         },
         {

@@ -2,6 +2,7 @@ import { cardShareDecision } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
 import {
+  cardShareChecks,
   shareGate,
   shareLocale,
   shareMessage,
@@ -91,5 +92,31 @@ describe("shortPublicName", () => {
     expect(shortPublicName({ minor: false, viewerIsSubject: true })).toBe(false);
     expect(shortPublicName({ minor: false, viewerIsSubject: false })).toBe(true);
     expect(shortPublicName({ minor: true, viewerIsSubject: false })).toBe(true);
+  });
+});
+
+describe("cardShareChecks (ACA-3607)", () => {
+  it("a guardian sharing a child's card: first name only, drawn character, a link", () => {
+    const decision = cardShareDecision({ age: 9, guardianConsent: true });
+    const gate = shareGate({ decision, viewerIsSubject: false });
+    if (gate.kind !== "allowed") throw new Error("expected allowed");
+    const short = shortPublicName({ minor: decision.minor, viewerIsSubject: false });
+    expect(cardShareChecks({ gate, short })).toEqual(["firstName", "drawn", "link"]);
+  });
+
+  it("an adult's own card keeps the name check off; no consent means no picture", () => {
+    const decision = cardShareDecision({ age: 30, guardianConsent: false });
+    const gate = shareGate({ decision, viewerIsSubject: true });
+    if (gate.kind !== "allowed") throw new Error("expected allowed");
+    const short = shortPublicName({ minor: false, viewerIsSubject: true });
+    expect(cardShareChecks({ gate, short })).toEqual(["noPicture"]);
+  });
+
+  it("someone else's adult card is shortened too", () => {
+    const decision = cardShareDecision({ age: 25, guardianConsent: true });
+    const gate = shareGate({ decision, viewerIsSubject: false });
+    if (gate.kind !== "allowed") throw new Error("expected allowed");
+    const short = shortPublicName({ minor: false, viewerIsSubject: false });
+    expect(cardShareChecks({ gate, short })).toEqual(["firstName", "drawn", "link"]);
   });
 });

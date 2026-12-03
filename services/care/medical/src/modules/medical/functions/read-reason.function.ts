@@ -34,7 +34,8 @@ export function readReason(basis: string, note: string | undefined): string {
  * not one of the listed reasons is refused for everyone ("unknown"). A read that needs a reason
  * (`medicalReadReasonNeeded`: medical staff, someone else's child) keeps the code it sent; without
  * one it is refused ("required") only while the flag says so, and answered as before otherwise. A
- * read that needs none logs its own basis, so a code it sent is dropped.
+ * read that needs none logs its own basis, so a code it sent is dropped. The flag fails closed
+ * (CTO 3 Dec): when `required` cannot answer (it throws), the reason is asked for.
  *
  * @param code - the `reasonCode` the client sent, if any.
  * @param needed - whether this read needs a reason.
@@ -49,7 +50,27 @@ export async function readReasonOutcome(
   if (sent !== "" && !isMedicalReadReason(sent)) return { ok: false, refusal: "unknown" };
   if (!needed) return { ok: true, picked: null };
   if (isMedicalReadReason(sent)) return { ok: true, picked: sent };
-  return (await required()) ? { ok: false, refusal: "required" } : { ok: true, picked: null };
+  let ask: boolean;
+  try {
+    ask = await required();
+  } catch {
+    ask = true;
+  }
+  return ask ? { ok: false, refusal: "required" } : { ok: true, picked: null };
+}
+
+/**
+ * ACA-3500, fail closed (CTO 3 Dec): whether `care.medicalReadReason` asks for a reason, from the
+ * flag store's answer. Only a store that was read and says off lets a read without a reason through;
+ * a store that could not be read (the call failed, or config served its catalogue defaults) asks.
+ *
+ * @param read - config's `platformCapabilityFlag` answer, or "unreadable" when the call failed.
+ */
+export function readReasonRequiredFrom(
+  read: { on: boolean; source: "store" | "defaults" } | "unreadable",
+): boolean {
+  if (read === "unreadable" || read.source !== "store") return true;
+  return read.on === true;
 }
 
 /** The reason a read carries, or why it is refused (`readReasonOutcome`). */

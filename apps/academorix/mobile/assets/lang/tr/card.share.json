@@ -1,0 +1,15 @@
+{
+  "sheet": {
+    "title": "{name} kartını paylaşın",
+    "body": "Kaydedebileceğiniz ya da gönderebileceğiniz bir görsel. Paylaşıp paylaşmamak size kalmış.",
+    "bodyText": "Gönderebileceğiniz bir mesaj. Paylaşıp paylaşmamak size kalmış.",
+    "shareImage": "Görseli paylaşın",
+    "shareMessage": "Mesajı paylaşın",
+    "previewA11y": "Telefonunuzdan çıkacak görsel: çizilmiş bir karakterle {name} kartı."
+  },
+  "checks": {
+    "firstName": "Yalnızca ilk ad. Takım ya da akademi adı yok.",
+    "drawn": "Çizilmiş bir karakter, fotoğraf değil.",
+    "link": "Kendiliğinden çalışmayı bırakan herkese açık bir bağlantı."
+  }
+}

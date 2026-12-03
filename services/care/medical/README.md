@@ -26,8 +26,9 @@ to it; other services get status words and an alert flag through events / `statu
   With the flag on, such a read without a code is refused `medical_read_reason_required` before
   anything is read or logged, and the phone asks for the reason on that refusal; a code that is
   not listed is `medical_read_reason_unknown` for everyone. The answer's `readReason` is the code
-  logged (null for any other read and for a write's answer). Off, or the flag store unreadable,
-  and a read without a code is answered as before. The console sends a code from ACA-3465; then
+  logged (null for any other read and for a write's answer). Off (as read from the store), a read
+  without a code is answered as before. A flag store that cannot be read fails closed: the reason
+  is asked for (`readReasonRequiredFrom`, CTO 3 Dec). The console sends a code from ACA-3465; then
   an operator turns the flag on in staging, and in production after the staging run.
 - **Clinical notes** sit behind a RESTRICTIVE RLS policy (`app.medical_clinical = 'on'`, set
   only after `medical.profile.read`), so owner / admin — who never hold a restricted key — can't

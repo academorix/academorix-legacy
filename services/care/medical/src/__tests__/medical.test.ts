@@ -105,6 +105,11 @@ describe("the medical card", () => {
     // D6: no Medical sharing decision yet (opt-in), so emergency information only.
     expect(open.card?.allergies[0]?.name).toBe("Peanuts");
     expect(open.card?.emergencyContacts[0]?.name).toBe("Sara Parent");
+    // ACA-3195: the on-duty coach's screen shows the number masked; the call button dials `phone`.
+    expect(open.card?.emergencyContacts[0]).toMatchObject({
+      phone: "+971 50 111 2222",
+      phoneMasked: "+971 50 ••• ••22",
+    });
     expect(open.card?.conditions).toEqual([]);
     const u12Coach = authAs({ tenantID: w.tenantId, grants: [grant("coach", w.u12.path)] });
     expect(await code(medical.medicalCard({ athleteId: adam }, { authData: u12Coach }))).toBe(
@@ -460,6 +465,9 @@ describe("the medical card", () => {
     );
     expect(grantedProfile.cardScope).toBe("full");
     expect(grantedProfile.profile?.card.conditions[0]?.name).toBe("Asthma");
+    // ACA-3195: consent widens the card, never unmasks the numbers on the on-duty read.
+    expect(grantedProfile.profile?.card.emergencyContacts[0]?.phoneMasked).toBe("+971 50 ••• ••22");
+    expect(granted.card?.emergencyContacts[0]?.phoneMasked).toBe("+971 50 ••• ••22");
     expect(grantedProfile.profile?.immunisations).toEqual([]);
     expect(grantedProfile.profile?.clinicalNotes).toBe("");
 
@@ -468,6 +476,8 @@ describe("the medical card", () => {
     const own = await medical.medicalCard({ athleteId: adam }, { authData: w.guardian });
     expect(own.cardScope).toBe("full");
     expect(own.card?.conditions[0]?.name).toBe("Asthma");
+    // ACA-3195: the guardian's own read is never masked.
+    expect(own.card?.emergencyContacts[0]?.phoneMasked).toBeUndefined();
   });
 });
 

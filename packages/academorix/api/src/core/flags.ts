@@ -1209,8 +1209,9 @@ export const CAPABILITY_FLAGS = {
    * (`GET /medical/profiles/:athleteId`) is refused with `medical_read_reason_required` until the reader
    * picks a listed reason (`reasonCode`); the audit log and the family's Who viewed then carry the
    * server's words for it after the basis ("Medical staff · Pre-session check"). The phone asks on that
-   * refusal (board MobileSafetyMedical frame 10). Off, or a store that cannot be read, and a read without
-   * a reason is answered as before (a picked reason is still logged). Off everywhere at first: the console
+   * refusal (board MobileSafetyMedical frame 10). Off, and a read without a reason is answered as before
+   * (a picked reason is still logged); a store that cannot be read fails closed and asks for the reason
+   * (CTO 3 Dec). Off everywhere at first: the console
    * medical page sends no reason code until ACA-3465, so an operator turns it on in staging after that
    * lands, then in production after the staging run. Global only.
    */

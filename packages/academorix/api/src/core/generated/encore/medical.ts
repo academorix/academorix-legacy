@@ -395,6 +395,11 @@ export namespace medical {
         name: string
         relationship: string
         phone: string
+        /**
+         * ACA-3195: the number as the on-duty coach's screen shows it ("+971 50 ••• ••11"); set on an
+         * on-duty read only. `phone` stays for the call button.
+         */
+        phoneMasked?: string
     }
 
     export interface EmergencyPlanWire {

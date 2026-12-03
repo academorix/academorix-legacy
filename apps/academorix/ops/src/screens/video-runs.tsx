@@ -351,7 +351,7 @@ function RunsBody({
     },
     {
       id: "gpu",
-      // GPU seconds, or CPU seconds for the Doha job (the runner column says which).
+      // GPU seconds, or CPU seconds for the CPU job (the runner column says which).
       header: t("ops.video.runs.col.computeSeconds"),
       align: "end",
       cell: (r) => <span className="tabular-nums">{format.number(r.gpuSeconds)}</span>,

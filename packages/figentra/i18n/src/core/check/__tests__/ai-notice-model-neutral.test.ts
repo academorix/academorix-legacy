@@ -49,22 +49,23 @@ const MODEL_CLAUSE: Record<Lang, readonly [string, string]> = {
 
 /**
  * The interim EU hosting change (ACA-3137 e3), per carrying language: each pair is the r6 words and
- * the words that replace them, nothing else. The new hosting words are the package's (part 4 row 8:
- * "The data itself is hosted on Amazon Web Services in Milan, Italy, for now" / «وتُستضاف البيانات
- * نفسها حالياً على Amazon Web Services في ميلانو، إيطاليا»).
+ * the words that replace them, nothing else. The new hosting words are the package's sentence, verbatim
+ * (part 4 row 8: "The data itself is hosted on Amazon Web Services in Milan, Italy, for now." /
+ * «وتُستضاف البيانات نفسها حالياً على Amazon Web Services في ميلانو، إيطاليا.»; CTO ruling of 3 Dec 2026,
+ * RULING-e5 items 2(b) and 6: the e3 reword waits for the owner's signature).
  */
 const HOSTING_SWAP: Record<Carried, readonly (readonly [string, string])[]> = {
   en: [
     [
       "your data is hosted on Google Cloud in Doha, Qatar.",
-      "your data is hosted on Amazon Web Services in Milan, Italy, for now.",
+      "The data itself is hosted on Amazon Web Services in Milan, Italy, for now.",
     ],
     ["are processed outside Qatar by", "are processed by"],
   ],
   ar: [
     [
       "تُستضاف بياناتك على Google Cloud في الدوحة، قطر.",
-      "تُستضاف بياناتك حالياً على Amazon Web Services في ميلانو، إيطاليا.",
+      "وتُستضاف البيانات نفسها حالياً على Amazon Web Services في ميلانو، إيطاليا.",
     ],
     ["يحتاجها خارج قطر لدى", "يحتاجها لدى"],
   ],
@@ -100,7 +101,7 @@ const r6 = (lang: Lang): string => {
  */
 const KEPT: Record<Lang, readonly string[]> = {
   en: [
-    "To whom: your data is hosted on ",
+    "To whom: ",
     "by Academorix's sub-processors:",
     "Anthropic (the Claude API) in the United States,",
     "Amazon Bedrock (AWS",
@@ -108,7 +109,7 @@ const KEPT: Record<Lang, readonly string[]> = {
     "It is not used to train AI models.",
   ],
   ar: [
-    "إلى من: تُستضاف بياناتك ",
+    "إلى من: ",
     "لدى معالجين فرعيين لـ Academorix:",
     "Anthropic (واجهة Claude البرمجية) في الولايات المتحدة،",
     "Amazon Bedrock (من AWS",

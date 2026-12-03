@@ -445,7 +445,7 @@ export const INTERIM_REGION_REGISTRY: readonly InterimRegion[] = [
       // A place, not a legal sentence.
       note: {
         en: "Data stored in Milan, Italy (temporary)",
-        ar: "البيانات مخزّنة في ميلانو، إيطاليا (مؤقتًا)",
+        ar: "البيانات مخزّنة في ميلانو، إيطاليا (مؤقتاً)",
         ru: "Данные хранятся в Милане, Италия (временно)",
       },
       stored: {
@@ -480,7 +480,7 @@ export const INTERIM_REGION_REGISTRY: readonly InterimRegion[] = [
       // A place, not a legal sentence.
       note: {
         en: "Data stored in Paris, France (temporary)",
-        ar: "البيانات مخزّنة في باريس، فرنسا (مؤقتًا)",
+        ar: "البيانات مخزّنة في باريس، فرنسا (مؤقتاً)",
         ru: "Данные хранятся в Париже, Франция (временно)",
       },
       stored: {

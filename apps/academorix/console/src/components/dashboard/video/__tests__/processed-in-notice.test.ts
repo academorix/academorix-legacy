@@ -179,7 +179,7 @@ describe("the disclosure's words", () => {
     assert.equal(en["console.video.processedIn.us"], "Analysed on secure servers in the US");
     assert.match(
       en["console.video.processedIn.body"] ?? "",
-      /stays stored in Milan, Italy, for now/,
+      /Video is hosted on Amazon Web Services in Milan, Italy, for now\. It returns to the Gulf when service there resumes\./,
     );
   });
 
@@ -230,10 +230,14 @@ describe("the disclosure's words", () => {
         assert.ok(c[k], `${lang}: ${k}`);
         assert.notEqual(c[k], en[k], `${lang}: ${k} is translated`);
       }
-      if (lang === "ar")
-        assert.match(c[METERING] ?? "", /الدوحة/, `${lang}: the metering text names Doha`);
+      if (lang === "ar") {
+        assert.match(c[METERING] ?? "", /ميلانو/, `${lang}: the metering text names Milan`);
+        assert.doesNotMatch(c[METERING] ?? "", /الدوحة|me-central1/, lang);
+      }
     }
-    assert.match(en[METERING] ?? "", /\bDoha\b/);
+    // CTO ruling for ACA-3996 (3 Dec 2026): the CPU job is in Milan, waiting for capacity.
+    assert.match(en[METERING] ?? "", /\bMilan, waiting for capacity\b/);
+    assert.doesNotMatch(en[METERING] ?? "", /\bDoha\b|me-central1|Google/);
   });
 
   it("titles stay translated in the full newer catalogues (they name no place)", () => {
@@ -279,7 +283,11 @@ describe("the disclosure's words", () => {
       const body = shown(lang, BODY);
       assert.equal(body, en[BODY], `${lang}: the body is the English line`);
       assert.notEqual(body, BODY, `${lang}: the body is a sentence, never the raw key`);
-      assert.match(body, /stays stored in Milan, Italy, for now/, lang);
+      assert.match(
+        body,
+        /Video is hosted on Amazon Web Services in Milan, Italy, for now\. It returns to the Gulf when service there resumes\./,
+        lang,
+      );
     }
   });
 });

@@ -305,8 +305,9 @@ describe("member-facing hosting labels name the place only, never the provider (
     expect(`${en["dataRegion.personalDataHostedIn"]} ${place}`).toBe(
       "Personal data hosted in Milan, Italy",
     );
+    // Signed row 4, verbatim (RULING-e5 2(b)); it names the place alone, never the provider.
     expect(en["console.settings.privacy.regionHelper"]).toContain(
-      "is hosted in Milan, Italy, for now.",
+      "Your data is stored in Milan, Italy, for now. It returns to the Gulf when service there resumes.",
     );
     expect(CATALOGS.ar["console.settings.privacy.regionHelper"]).toContain("في ميلانو، إيطاليا");
     // ru has no native review recorded (CTO ruling 29 Nov): it shows the English. Once a review is
@@ -737,7 +738,7 @@ describe("the hosting wording follows residency.hostingAwsUae (ACA-3074, ACA-310
     const place = uae ? dataRegionHosting(uae, "en")?.name : undefined;
     expect(place).toMatch(MEMBER_PLACE[RESIDENCY]);
     const helper = String(en["console.settings.privacy.regionHelper"]);
-    const said = /\bis hosted in ([^.]+)\./.exec(helper)?.[1];
+    const said = /\bis (?:hosted|stored) in ([^.]+)\./.exec(helper)?.[1];
     expect(said, helper).toMatch(MEMBER_PLACE[RESIDENCY]);
   });
 });

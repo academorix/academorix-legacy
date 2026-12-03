@@ -137,5 +137,8 @@ Italy, the academy gets an update.
 - Part 2's `[KSA region]`: no region is named yet, so the Saudi Arabia line names none.
 - Part 4 row 5's bracketed video analysis place: left out (Google Cloud, which ran it in the Netherlands, is retired;
   where analysis runs is the F5 variant A or B the CTO picks).
-- The academy AI notice's "To whom" line (`console.assistant.notice.to`, `AI_NOTICE_VERSION`): not in the package;
-  rewording it needs a new notice version, which reads every academy's AI as off until an owner accepts again.
+- The academy AI notice's "To whom" line (`console.assistant.notice.to`, `AI_NOTICE_VERSION`): not in the package.
+  Applied since wave e3 (CTO ruling, 3 Dec 2026) under the new notice version `2026-12-03.1`, which reads every
+  academy's AI as off until an owner accepts again. Since wave e5 (CTO ruling, 3 Dec 2026) its hosting sentence is
+  part 4 row 8's, word for word ("The data itself is hosted on Amazon Web Services in Milan, Italy, for now."); the
+  e3 rewording waits for the owner's signature.

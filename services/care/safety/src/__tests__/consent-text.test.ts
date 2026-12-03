@@ -111,8 +111,8 @@ describe("the academy AI notice (A1, A9)", () => {
   it("says where the data is stored and both places it can be processed", () => {
     const to = en["console.assistant.notice.to"]!;
     for (const item of [
-      "hosted on Google Cloud in Doha, Qatar",
-      "outside Qatar",
+      // signed row 8, verbatim (ACA-3137, RULING-e5)
+      "The data itself is hosted on Amazon Web Services in Milan, Italy, for now.",
       "Anthropic (the Claude API) in the United States",
       "Amazon Bedrock",
       "in the EU (Sweden)",

@@ -120,6 +120,8 @@ const INTERIM_EU: Record<Lang, readonly (readonly [string, string])[]> = {
       "itself is hosted on Google Cloud in Doha, Qatar.",
       "itself is hosted on Amazon Web Services in Milan, Italy, for now.",
     ],
+    // The athlete's own text takes the signed sentence verbatim (RULING-e5 2(b)): "The data itself".
+    ["Your data itself is hosted on Amazon", "The data itself is hosted on Amazon"],
   ],
   ar: [
     ["خارج قطر: واجهة", "الذي يعالجها في السويد والولايات المتحدة: واجهة"],
@@ -127,6 +129,7 @@ const INTERIM_EU: Record<Lang, readonly (readonly [string, string])[]> = {
       "نفسها على Google Cloud في الدوحة، قطر.",
       "نفسها حالياً على Amazon Web Services في ميلانو، إيطاليا.",
     ],
+    ["وتُستضاف بياناتك نفسها حالياً", "وتُستضاف البيانات نفسها حالياً"],
   ],
   ru: [],
 };

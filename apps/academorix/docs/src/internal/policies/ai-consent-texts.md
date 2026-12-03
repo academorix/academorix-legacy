@@ -358,8 +358,12 @@ changed here (its location words moved to `2026-12-03.1` with the package, row 8
   a request, the facts it needs are processed outside Qatar by Academorix's sub-processors: Anthropic
   (the Claude API) in the United States, or Amazon Bedrock (AWS) in the EU (Sweden). It is not used to
   train AI models.
-- English (new, `2026-12-03.1`): To whom: your data is hosted on Amazon Web Services in Milan, Italy, for now. To answer a request, the facts it needs are processed by Academorix's sub-processors: Anthropic (the Claude API) in the United States, or Amazon Bedrock (AWS) in the EU (Sweden). It is not used to train AI models.
-- Arabic (new, `2026-12-03.1`): إلى من: تُستضاف بياناتك حالياً على Amazon Web Services في ميلانو، إيطاليا. وللإجابة عن الطلب، تُعالَج الحقائق التي يحتاجها لدى معالجين فرعيين لأكاديموريكس: Anthropic (واجهة Claude البرمجية) في الولايات المتحدة، أو Amazon Bedrock (من AWS) في الاتحاد الأوروبي (السويد). ولا تُستخدم لتدريب نماذج الذكاء الاصطناعي.
+- Wave e5 (CTO ruling of 3 Dec 2026, RULING-e5 items 2(b) and 6): the e3 words ("your data is hosted …")
+  are not the signed sentence, so until the owner signs them the line carries the package's row 8 sentence
+  word for word: "The data itself is hosted on Amazon Web Services in Milan, Italy, for now." The version stays
+  `2026-12-03.1`: the text still differs from `2026-11-30.1`, so every academy accepts it again.
+- English (new, `2026-12-03.1`): To whom: The data itself is hosted on Amazon Web Services in Milan, Italy, for now. To answer a request, the facts it needs are processed by Academorix's sub-processors: Anthropic (the Claude API) in the United States, or Amazon Bedrock (AWS) in the EU (Sweden). It is not used to train AI models.
+- Arabic (new, `2026-12-03.1`): إلى من: وتُستضاف البيانات نفسها حالياً على Amazon Web Services في ميلانو، إيطاليا. وللإجابة عن الطلب، تُعالَج الحقائق التي يحتاجها لدى معالجين فرعيين لأكاديموريكس: Anthropic (واجهة Claude البرمجية) في الولايات المتحدة، أو Amazon Bedrock (من AWS) في الاتحاد الأوروبي (السويد). ولا تُستخدم لتدريب نماذج الذكاء الاصطناعي.
 - Russian: not carried; Russian readers get the English (CTO ruling 29 Nov, ACA-2630).
 
 **A2, the guardian's description**
@@ -1063,7 +1067,12 @@ becomes "in the same way", by the package's rule. The academy AI notice's "To wh
 (`console.assistant.notice.to`) is not in the package; by the CTO ruling of 3 Dec 2026 it takes the
 same words in a new notice version, `AI_NOTICE_VERSION` `2026-12-03.1` (A9, "interim EU hosting"). Display lines that name the place without a version (the highlights
 privacy note, the trial upload help, the skills how-notes, the video "processed in" notice, the
-settings region helper) take the same words.
+settings region helper) take the same words. Wave e5 (CTO ruling of 3 Dec 2026, RULING-e5 item 2(b)):
+until the owner signs the e1-e4 rewordings, each of these lines carries its nearest signed sentence word
+for word: the academy notice and the adult athlete's own AI text, row 8 ("The data itself is hosted on
+Amazon Web Services in Milan, Italy, for now."); the video "processed in" notice and the highlights
+privacy note, row 1; the trial upload help, row 3; the settings region helper, row 4 (it names no
+provider, as a member label must).
 
 ### First-use family consent, version `1.0.5+2026-12-03.1` (signed interim EU hosting package, 3 Dec 2026)
 

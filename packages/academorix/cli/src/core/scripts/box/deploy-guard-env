@@ -12,7 +12,7 @@
 #    identity, and its INFISICAL_PROJECT_ID is the id of the Infisical project academorix-box-deploy (not
 #    academorix-legacy, where the app's own secrets live).
 # 2. Logs in (Universal Auth: a short-lived token) and reads DEPLOY_GUARD_TOKEN from Infisical
-#    <staging|prod>:/box/deploy in the project academorix-box-deploy (staging-gcp's token is `staging`, production-gcp's
+#    <staging|prod>:/box/deploy in the project academorix-box-deploy (staging-aws's token is `staging`, production-aws's
 #    is `prod`). That folder holds three names: ENCORE_CLIENT_ID and ENCORE_CLIENT_SECRET, which only
 #    packages/academorix/cli/src/core/scripts/box/encore-login reads, and DEPLOY_GUARD_TOKEN, which only this script reads (it asks for that one name and
 #    never lists the folder). packages/academorix/cli/src/config/secrets/manifest.yaml has a runtime row for each, with project:

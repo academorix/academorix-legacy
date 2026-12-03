@@ -236,7 +236,7 @@ export function compareRoute() {
               {/* a keyboard stop with a name, so the sideways scroll on a phone is reachable (ACA-2264) */}
               <div
                 aria-labelledby="compare-caption"
-                className="ld-scroll-x overflow-x-auto rounded-(--radius-lg) bg-surface shadow-(--surface-shadow)"
+                className="ld-scroll-x ld-scroll-cue overflow-x-auto rounded-(--radius-lg) bg-surface shadow-(--surface-shadow)"
                 role="region"
                 tabIndex={0}
               >

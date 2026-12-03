@@ -62,7 +62,7 @@ const read = (over: Partial<Parameters<typeof openingKey>[0]> = {}) =>
     target: "medical_card",
     eventId: null,
     basis: "medical_staff",
-    reasonCode: "emergency",
+    reasonKind: "emergency",
     ...over,
   });
 
@@ -168,8 +168,8 @@ describe("recordMedicalRead (ACA-3500 f3)", () => {
     await recordMedicalRead(t, marks, read({ athleteId: "ath_2" }), true, now());
     await recordMedicalRead(t, marks, read({ target: "medical_profile" }), true, now());
     await recordMedicalRead(t, marks, read({ eventId: "evt_1" }), true, now());
-    await recordMedicalRead(t, marks, read({ reasonCode: "treatment" }), true, now());
-    await recordMedicalRead(t, marks, read({ basis: "on_duty", reasonCode: null }), true, now());
+    await recordMedicalRead(t, marks, read({ reasonKind: "treatment" }), true, now());
+    await recordMedicalRead(t, marks, read({ basis: "on_duty", reasonKind: null }), true, now());
     expect(rows).toEqual({ audit: 7, family: 7 });
   });
 
@@ -177,7 +177,7 @@ describe("recordMedicalRead (ACA-3500 f3)", () => {
     const { marks, wait, now } = fakeMarks();
     const { rows, trail: t } = trail();
     const duty = (eventId: string) =>
-      read({ actorUserId: "usr_coach", basis: "on_duty", reasonCode: null, eventId });
+      read({ actorUserId: "usr_coach", basis: "on_duty", reasonKind: null, eventId });
     for (let i = 0; i < 5; i++) {
       await recordMedicalRead(t, marks, duty("evt_a"), true, now());
       wait(60_000);
@@ -240,7 +240,7 @@ describe("recordMedicalRead (ACA-3500 f3)", () => {
   });
 
   it("the key holds ids and fixed words only", () => {
-    expect(read({ eventId: null, reasonCode: null })).toEqual({
+    expect(read({ eventId: null, reasonKind: null })).toEqual({
       tenant: "ten_1",
       actor: "usr_staff",
       athlete: "ath_1",

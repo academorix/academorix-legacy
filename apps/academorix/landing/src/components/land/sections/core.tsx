@@ -438,7 +438,7 @@ export function Table({ section }: SectionProps<TableSection>) {
       {/* a keyboard stop with a name, so the sideways scroll on a phone is reachable (ACA-2264) */}
       <div
         aria-label={section.caption}
-        className="ld-scroll-x overflow-x-auto rounded-(--radius-lg) bg-surface shadow-(--surface-shadow)"
+        className="ld-scroll-x ld-scroll-cue overflow-x-auto rounded-(--radius-lg) bg-surface shadow-(--surface-shadow)"
         role="region"
         tabIndex={0}
       >
@@ -508,7 +508,7 @@ export function Comparison({ section, site }: SectionProps<ComparisonSection>) {
       {/* a keyboard stop with a name, so the sideways scroll on a phone is reachable (ACA-2264) */}
       <div
         aria-label={section.title}
-        className="ld-scroll-x overflow-x-auto rounded-(--radius-lg) bg-surface shadow-(--surface-shadow)"
+        className="ld-scroll-x ld-scroll-cue overflow-x-auto rounded-(--radius-lg) bg-surface shadow-(--surface-shadow)"
         role="region"
         tabIndex={0}
       >

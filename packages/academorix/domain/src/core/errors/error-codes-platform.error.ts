@@ -586,6 +586,9 @@ export const PLATFORM_ERROR_CODES = [
   "support_operator_invite_is_off",
   "support_operator_invite_needs_email_and_name",
   "support_operator_already_on_roster",
+  // support sessions from Ops (ACA-2638): start / continue / export while support.opsSessions is off
+  "support_ops_sessions_off",
+  "support_session_minutes_invalid",
   "support_account_not_found",
   "support_trail_entry_invalid",
   "support_access_is_not_active",

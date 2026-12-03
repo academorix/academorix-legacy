@@ -849,6 +849,7 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "planner_plan_changed_while_you_were_editing",
   "planner_plan_is_not_a_draft",
   "planner_plan_not_found",
+  "planner_site_plan_not_found",
   "planner_venue_not_found",
   // workforce (duty rota, swaps, availability, leave, clocking)
   "workforce_module_off",

@@ -34,7 +34,7 @@ import { activeMembershipsOf } from "../modules/identity/services/membership-sto
 
 const SEED = DEMO_ACCOUNTS.find((a) => a.email === "rami@elite.academy") ?? DEMO_ACCOUNTS.at(-1)!;
 const LOCAL: TestEnvAccess = { kind: "local", accessIdentity: null };
-const STAGING = { name: "staging-gcp", type: "development", cloud: "gcp" };
+const STAGING = { name: "staging-aws", type: "development", cloud: "aws" };
 const PRODUCTION = { name: "production", type: "production", cloud: "aws" };
 const ACCESS_EMAIL = "tester@figentra.com";
 const WEB = "http://localhost:3200";

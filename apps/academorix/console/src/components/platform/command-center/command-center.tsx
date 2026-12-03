@@ -28,9 +28,10 @@ import {
 import { Kbd } from "@heroui/react";
 import { Command as CommandUi } from "@heroui-pro/react/command";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 
 import { useAssistant } from "@/components/dashboard/assistant";
+import { currentNavItem } from "@/components/dashboard/nav";
 import { useDebounced } from "@/components/dashboard/filters";
 import {
   handOffAnnouncementDraft,
@@ -59,7 +60,13 @@ import { handOffAthleteName, handOffTeamName } from "./form-handoff";
 import { parseQuery, type EntityKind, KIND_PREFIX } from "./query";
 import { QUICK_ACTION_HREF, quickActionsFor, type QuickAction } from "./quick-actions";
 import { ALWAYS_MATCH, matchesInput } from "./quick-links";
-import { readRecentItems, rememberFrequent, rememberRecentRecord, stillOpenable } from "./recents";
+import {
+  RECENT_MAX,
+  readRecentItems,
+  rememberFrequent,
+  rememberRecentRecord,
+  stillOpenable,
+} from "./recents";
 import { usePageCommandGroups, type Command, type CommandShortcut } from "./registry";
 import { SHORTCUTS } from "./shortcuts";
 import { ShortcutKbd } from "./shortcut-kbd";
@@ -72,8 +79,10 @@ import { PhoneSheet } from "../shell/phone-sheet";
  * The command center (spec 051 D7, ui.md 5g.3, R1-13): ⌘K / Ctrl+K from anywhere, the one command
  * menu. Typed text puts "Ask the Assistant" first and "See all results" under it, then the
  * records found (grouped by kind, matched words underlined), Navigation, Create, Commands and Help.
- * With nothing typed: the open page's commands, then Recent (the last eight pages and records the
- * person may still open). Typed words can also start a form with them filled in (K1, ACA-703,
+ * With nothing typed: the open page's commands under "On this page · <page>" with their keys, then
+ * Recent (the last eight pages and records the person may still open, "Newest first"), and the foot
+ * line says how many it keeps and that sign-out clears them (ACA-3906). Typed words can also
+ * start a form with them filled in (K1, ACA-703,
  * `palette.actions`): "New athlete: “Sara Ali”", "New team", "Send an announcement", each only
  * where the person may open that form; nothing is saved until they finish it. Everything is a typed `Command` (./registry), so the same list can be
  * offered to the assistant.
@@ -111,6 +120,7 @@ function Shortcut({ shortcut }: { shortcut: CommandShortcut }) {
 export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCenterProps) {
   const sheet = useSheetOverlays();
   const navigate = useNavigate();
+  const { pathname, search } = useLocation();
   const track = useTrack();
   const t = useT();
   const canOpen = useCanOpen();
@@ -165,6 +175,9 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
   // records, dropping any the person may no longer open.
   const [stamp, setStamp] = useState(0);
   const byId = useMemo(() => new Map(commands.map((c) => [c.id, c])), [commands]);
+  // The open page's name (its nav entry, already translated) for the "On this page" heading.
+  const openNav = currentNavItem(pathname, search);
+  const pageTitle = openNav ? byId.get(`nav.${openNav.id}`)?.title : undefined;
   const recents = useMemo<Command[]>(() => {
     if (!isOpen) return [];
     return stillOpenable(readRecentItems(userId), canOpen, (id) => byId.has(`nav.${id}`)).flatMap(
@@ -358,12 +371,24 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
       icon: <AiMark size={16} />,
     },
   };
-  const catHeading = (c: PaletteCategory, title = category[c].title) => (
-    <span className="flex items-center gap-2 text-muted">
+  const catHeading = (c: PaletteCategory, title = category[c].title, aside?: ReactNode) => (
+    <span className="flex w-full items-center gap-2 text-muted">
       {category[c].icon}
       {title}
+      {aside ? <span className="type-small ms-auto font-normal">{aside}</span> : null}
     </span>
   );
+  // The open page's commands (ui.md 5g.3): the innermost group is headed "On this page · <page>",
+  // keeping its own heading beside it when that says more (an athlete's drawer); the rest keep theirs.
+  const genericPageHeading = t("console.actions.pageHeading");
+  const pageHeading = (heading: string, i: number) =>
+    i === 0 && pageTitle
+      ? catHeading(
+          "page-commands",
+          t("console.palette.shell.onPage", { page: pageTitle }),
+          heading && heading !== genericPageHeading ? heading : undefined,
+        )
+      : catHeading("page-commands", heading);
 
   // Rows the live search found (narrowed by the kind chip) plus every built-in command, folded
   // into categories. Typed text turns the assistant command into the "Ask …" row below.
@@ -438,6 +463,17 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
         }))
     : [];
   const noRecords = searching && !entities.isFetching && !entities.isError && hits.length === 0;
+  const status =
+    searching && entities.isFetching
+      ? t("console.palette.searching")
+      : searching && entities.isError
+        ? t("console.palette.searchError")
+        : noRecords
+          ? t("console.palette.noRecords", { text: parsed.term })
+          : null;
+  // With Recent showing: how many it keeps and that sign-out clears them (clearRecents, console-session).
+  const recentFoot =
+    !input && recents.length ? t("console.palette.shell.recentFoot", { count: RECENT_MAX }) : null;
 
   const dialog = (
     <CommandUi.Dialog
@@ -513,23 +549,35 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
           ALWAYS,
         )}
         {group(catHeading("record"), "record", recordCommands, input)}
-        {pageGroups.map((g, i) => group(g.heading, `page${i}`, g.commands))}
+        {pageGroups.map((g, i) => group(pageHeading(g.heading, i), `page${i}`, g.commands))}
         {!input
-          ? group(catHeading("recent"), "recent", recents, `${t("console.palette.recent")} `)
+          ? group(
+              catHeading(
+                "recent",
+                t("console.palette.recent"),
+                t("console.palette.shell.recentOrder"),
+              ),
+              "recent",
+              recents,
+              `${t("console.palette.recent")} `,
+            )
           : null}
         {sections.map((sec) =>
           group(catHeading(sec.category), `cat-${sec.category}`, sec.items, ""),
         )}
       </CommandUi.List>
       <CommandUi.Footer className="flex items-center gap-4 max-sm:pb-[env(safe-area-inset-bottom)]">
-        <span aria-live="polite" className="type-small me-auto text-muted" role="status">
-          {searching && entities.isFetching
-            ? t("console.palette.searching")
-            : searching && entities.isError
-              ? t("console.palette.searchError")
-              : noRecords
-                ? t("console.palette.noRecords", { text: parsed.term })
-                : null}
+        {recentFoot && !status ? (
+          <span className="type-small me-auto text-muted" data-testid="palette-recent-foot">
+            {recentFoot}
+          </span>
+        ) : null}
+        <span
+          aria-live="polite"
+          className={`type-small text-muted ${recentFoot && !status ? "" : "me-auto"}`}
+          role="status"
+        >
+          {status}
         </span>
         <span className="type-small hidden items-center gap-1.5 text-muted sm:flex">
           <Kbd>

@@ -18,6 +18,11 @@
  *   after 3 s, so a page whose script failed is never left blank.
  *
  * The scale is layout, not motion: reduced motion changes nothing here.
+ *
+ * A rule with a floor (`min`, `minBelow`: ./fit-rule) keeps a desktop board readable on a phone
+ * (ACA-2823): when the floor holds the scale above the fitted one, the box gets `data-fit-crop`
+ * (fit.css: its height follows the scaled board, it scrolls sideways with an edge fade) and, unless
+ * it already had one, `tabindex="0"`, so a keyboard can scroll it (axe scrollable-region-focusable).
  */
 import {
   type CSSProperties,
@@ -27,24 +32,9 @@ import {
   useRef,
 } from "react";
 
-export interface FitRule {
-  /** The custom property written on the box (default `--shot-scale`). */
-  prop?: `--${string}`;
-  /** The drawing's board width in px: the scale is the box's width / `w`. */
-  w: number;
-  /** With `h`, the drawing covers the box: the larger of width / `w` and height / `h`. */
-  h?: number;
-  /** The largest scale. */
-  max?: number;
-}
+import { type FitRule, fitCrops, fitScale } from "./fit-rule";
 
-/** The scale of one rule for a box of `width` x `height` (content box, px). */
-export function fitScale(width: number, height: number, rule: FitRule): number {
-  let s = width / rule.w;
-  if (rule.h) s = Math.max(s, height / rule.h);
-  if (rule.max !== undefined) s = Math.min(s, rule.max);
-  return s;
-}
+export { type FitRule, fitCrops, fitScale } from "./fit-rule";
 
 function px(v: string): number {
   return Number.parseFloat(v) || 0;
@@ -67,9 +57,27 @@ export function useFitScale(
     const write = (width: number, height: number) => {
       // Not laid out (display: none, a closed details): keep the last value.
       if (!(width > 0)) return;
+      const viewport = document.documentElement.clientWidth || window.innerWidth;
+      let crop = false;
       for (const rule of list) {
-        const s = fitScale(width, height, rule);
+        const s = fitScale(width, height, rule, viewport);
+        if (fitCrops(width, height, rule, viewport)) crop = true;
         el.style.setProperty(rule.prop ?? "--shot-scale", String(Math.round(s * 1e5) / 1e5));
+      }
+      // A floored scale shows a crop of the board at a readable size: the box scrolls sideways and
+      // takes keyboard focus while it does (a tabindex the box had of its own is kept).
+      if (crop) {
+        el.setAttribute("data-fit-crop", "");
+        if (!el.hasAttribute("tabindex")) {
+          el.setAttribute("tabindex", "0");
+          el.setAttribute("data-fit-tab", "");
+        }
+      } else {
+        el.removeAttribute("data-fit-crop");
+        if (el.hasAttribute("data-fit-tab")) {
+          el.removeAttribute("tabindex");
+          el.removeAttribute("data-fit-tab");
+        }
       }
       // The box width as a plain number, for CSS that scales a part to its own board width:
       // `scale(calc(var(--fit-box-w, 340) / 340))` (phone layouts of a single card).

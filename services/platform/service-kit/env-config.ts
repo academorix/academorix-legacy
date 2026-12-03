@@ -434,17 +434,11 @@ const EMAIL_ASSISTANT_INBOUND: Record<
  * the declared fallback), never set here. An environment without an entry refuses the "cloudrun-gpu"
  * runner, whatever its flags say.
  *
- * `staging-gcp` (ACA-2506), the Encore environment that runs in academorix-staging: from the Terraform
- * config, not from an apply: `project` in `infra/gcp-vision/envs/staging.tfvars`, `local.gpu_job_name` in
- * `gpu.tf` (the job exists once stage 2 of apps/academorix/docs/src/internal/runbooks/gcp-vision.md section 5 is applied). The project
- * number is academorix-staging's, confirmed in GCP 28 Nov (CTO, `gcloud projects describe`); it is also the
- * numeric prefix of its OAuth client ids below (Google names a client `<project number>-…`). Production
- * stays EMPTY until its DPIA and the EU / US processing addendum are signed.
- *
- * ACA-3996 (CTO ruling 3 Dec 2026): EMPTY in every environment. No video job, frame, clip or URL goes
- * to Google Cloud; the `staging-gcp` entry was removed, and the video service refuses any entry put
+ * EMPTY in every environment (ACA-3996, CTO ruling 3 Dec 2026; ACA-3083): the only entry was
+ * `staging-gcp` (academorix-staging, ACA-2506), and Google Cloud is retired (owner, 1 Dec: no GCP
+ * rolls). No video job, frame, clip or URL goes to Google Cloud; the video service refuses any entry put
  * back here (`cloudRunDispatchTarget`, worker-target.function.ts) until the Milan video lane lands its
- * own target.
+ * own target, so the "cloudrun-gpu" runner is refused everywhere and the fake stays in use.
  */
 export interface VideoGpuJobIds {
   /** The GCP project id. */
@@ -703,13 +697,13 @@ const CLOUDFLARE_ZONE_ID = {
  *   - `cfAccess.teamDomain`         the Zero Trust team, `<team>` of `<team>.cloudflareaccess.com`
  *   - `cfAccess.audiences.dev`      AUD tags of the dev console / ops console Access apps
  *   - `cfAccess.audiences.preview`  AUD tags of the preview consoles' Access apps
- *   - `cfAccess.audiences.staging`  AUD tags of the staging (staging-gcp, staging-aws) console / ops apps
+ *   - `cfAccess.audiences.staging`  AUD tags of the staging (staging-aws) console / ops apps
  * Production has no key on purpose: these endpoints never answer there, whatever is presented.
  *
  * Set by the CTO / Idris, 27 Nov (public AUD tags, not secrets):
  *   - staging: Access app "Academorix console dev routes (staging)", covering `/api/dev/*` and
- *     `/api/auth/dev/*` on staging.console.academorix.com. Both staging environments (`staging-gcp`,
- *     `staging-aws`) resolve to this key (`testEnvKind` → "staging").
+ *     `/api/auth/dev/*` on staging.console.academorix.com. The staging environment (`staging-aws`; the retired
+ *     `staging-gcp` resolves to nothing, ACA-3083) resolves to this key (`testEnvKind` → "staging").
  *   - preview: none (CTO, 27 Nov: previews are retiring), so previews have no Dev tools: every
  *     call there fails closed.
  *   - dev: none yet (local only), so a dev call outside a local run fails closed.

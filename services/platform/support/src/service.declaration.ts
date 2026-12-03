@@ -4,7 +4,7 @@ import { defineService } from "../../service-kit/kit/declaration";
  * The declaration of the support service: what packages/academorix/cli/src/core/scripts/gen/gen-service.script.mjs reads (it never runs this
  * file) to write encore.service.ts and the other boilerplate files, and, with one actions/<name>.action.ts or
  * queries/<name>.query.ts file per endpoint, api.ts. Literals only. This file is the source of
- * truth: edit it, then run `pnpm academorix gen service`; 2 of 121 endpoints are generated, 119 stay by hand.
+ * truth: edit it, then run `pnpm academorix gen service`; 2 of 127 endpoints are generated, 125 stay by hand.
  *
  * The endpoints in handWritten stay where they are, with the reason each could not be generated.
  */
@@ -282,6 +282,25 @@ API key (even a write key) can never grant, revoke or open tickets.`,
         export: "operatorTenantRequests",
         file: "./modules/support_access/actions/operator-requests.action",
       },
+      // the first statement is not the session read `const a = tenantCaller()` (a gate or another statement comes first)
+      { export: "operatorSessions", file: "./modules/support_access/actions/ops-sessions.action" },
+      // the first statement is not the session read `const a = tenantCaller()` (a gate or another statement comes first)
+      { export: "operatorSession", file: "./modules/support_access/actions/ops-sessions.action" },
+      // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorWith()
+      {
+        export: "startOperatorSession",
+        file: "./modules/support_access/actions/ops-sessions.action",
+      },
+      // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorWith()
+      {
+        export: "resumeSupportSession",
+        file: "./modules/support_access/actions/ops-sessions.action",
+      },
+      // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorWith()
+      {
+        export: "exportOperatorSessions",
+        file: "./modules/support_access/actions/ops-sessions.action",
+      },
       // the session is read with caller(), which does not need an active academy
       { export: "operatorTenants", file: "./modules/support/actions/operator.action" },
       // the session is read with caller(), which does not need an active academy
@@ -316,6 +335,11 @@ API key (even a write key) can never grant, revoke or open tickets.`,
       { export: "opsBootstrap", file: "./modules/support_access/actions/ops-bootstrap.action" },
       // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorFor()
       { export: "operatorJobs", file: "./modules/ops_monitoring/actions/ops-jobs.action" },
+      // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only; declared on ACA-3951 (gen-service G7 blocked the support service's generation)
+      {
+        export: "opsPlatformAlert",
+        file: "./modules/ops_monitoring/actions/ops-platform-alert.action",
+      },
       // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorFor()
       {
         export: "operatorRetryDeadLetter",

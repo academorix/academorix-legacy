@@ -111,6 +111,13 @@
     },
     {
       "kind": "locale_namespace",
+      "key": "palette.shell",
+      "product": "academorix",
+      "module": "palette",
+      "source": "apps/academorix/console/src/modules/palette/palette.shell.locale.ts"
+    },
+    {
+      "kind": "locale_namespace",
       "key": "people",
       "product": "academorix",
       "module": "people",
@@ -143,6 +150,13 @@
       "product": "academorix",
       "module": "shell",
       "source": "apps/academorix/console/src/modules/shell/shell.drawer.locale.ts"
+    },
+    {
+      "kind": "locale_namespace",
+      "key": "support.operator",
+      "product": "academorix",
+      "module": "support",
+      "source": "apps/academorix/console/src/modules/support/support.operator.locale.ts"
     },
     {
       "kind": "locale_namespace",

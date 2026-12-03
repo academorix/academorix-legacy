@@ -831,6 +831,23 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * Support sessions from Ops (ACA-2638, ACA-3951, board OpsSupport, spec 046): with it on, an
+   * operator with `support` and a fresh second factor may start a session under an open Support
+   * Grant from Ops (30 minutes, 1 hour or 4 hours, never past the grant, with a reason the owner
+   * reads in the audit log), continue it in the console, and export the session log (recorded in
+   * the operator trail with its count). With it off those three are refused; the sessions list and
+   * the preview still read. HIGH (FIG-88): OFF in production until the test track has walked it; on
+   * in development and staging. A missing or unreadable flag reads as off (refused). Global only.
+   */
+  "support.opsSessions": {
+    label: "Support: start sessions and export the log from Ops",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
    * An academy owner or admin resets a staff member's second step (ACA-2767,
    * `services/id/identity/src/modules/identity/actions/staff-factor-reset.ts`): Staff detail, Security, "Reset second step". A kill switch
    * read per request by the identity service: off, or a store that cannot be read, and the endpoint answers not_found
@@ -1264,7 +1281,7 @@ export const CAPABILITY_FLAGS = {
    * Medical read reason (ACA-3500, HIGH: medical data; `services/care/medical/src/modules/medical/services/read-reason-flag.service.ts`,
    * `@academorix/domain` read-reason.ts). With it on, a medical staff read of someone else's child
    * (`GET /medical/profiles/:athleteId`) is refused with `medical_read_reason_required` until the reader
-   * picks a listed reason (`reasonCode`); the audit log and the family's Who viewed then carry the
+   * picks a listed reason (`reasonKind`); the audit log and the family's Who viewed then carry the
    * server's words for it after the basis ("Medical staff · Pre-session check"). The phone asks on that
    * refusal (board MobileSafetyMedical frame 10), the console on its reason prompt (ACA-3465). An access
    * gate (ACA-4005, CTO 3 Dec): GUARDED by default in every environment, production included. No stored

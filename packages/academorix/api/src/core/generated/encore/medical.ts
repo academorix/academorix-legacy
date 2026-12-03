@@ -50,7 +50,7 @@ export namespace medical {
     /**
      * ACA-3500: a listed read reason; only then does the answer carry the profile (`writeAnswer`).
      */
-    reasonCode?: string
+    reasonKind?: string
 }): Promise<MedicalWriteAckWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -63,7 +63,7 @@ export namespace medical {
                 enteredOn:  params.enteredOn,
                 fileId:     params.fileId,
                 kind:       params.kind,
-                reasonCode: params.reasonCode,
+                reasonKind: params.reasonKind,
             }
 
             // Now make the actual call to the API
@@ -73,18 +73,16 @@ export namespace medical {
 
         public async medicalCard(athleteId: string, params: {
     eventId?: string
-    reason?: string
     /**
      * ACA-3500 / ACA-3960: the listed reason a medical staff reader picked, as on the profile read
      * (the card is part of the same record). Required for them with `care.medicalReadReason` on.
      */
-    reasonCode?: string
+    reasonKind?: string
 }): Promise<MedicalCardViewWire> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
                 eventId:    params.eventId,
-                reason:     params.reason,
-                reasonCode: params.reasonCode,
+                reasonKind: params.reasonKind,
             })
 
             // Now make the actual call to the API
@@ -110,17 +108,15 @@ export namespace medical {
          */
         public async medicalProfile(athleteId: string, params: {
     eventId?: string
-    reason?: string
     /**
      * ACA-3500: the listed reason a medical staff reader picked (`@academorix/domain` read-reason).
      */
-    reasonCode?: string
+    reasonKind?: string
 }): Promise<MedicalProfileViewWire> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
                 eventId:    params.eventId,
-                reason:     params.reason,
-                reasonCode: params.reasonCode,
+                reasonKind: params.reasonKind,
             })
 
             // Now make the actual call to the API
@@ -176,7 +172,7 @@ export namespace medical {
     /**
      * ACA-3500: a listed read reason; only then does the answer carry the profile (`writeAnswer`).
      */
-    reasonCode?: string
+    reasonKind?: string
 }): Promise<MedicalWriteAckWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -191,7 +187,7 @@ export namespace medical {
                 issuedOn:     params.issuedOn,
                 kind:         params.kind,
                 outcome:      params.outcome,
-                reasonCode:   params.reasonCode,
+                reasonKind:   params.reasonKind,
                 reference:    params.reference,
                 restrictions: params.restrictions,
             }
@@ -210,7 +206,7 @@ export namespace medical {
     /**
      * ACA-3500: a listed read reason; only then does the answer carry the profile (`writeAnswer`).
      */
-    reasonCode?: string
+    reasonKind?: string
 }): Promise<MedicalWriteAckWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -223,7 +219,7 @@ export namespace medical {
                 incidentId: params.incidentId,
                 label:      params.label,
                 occurredOn: params.occurredOn,
-                reasonCode: params.reasonCode,
+                reasonKind: params.reasonKind,
             }
 
             // Now make the actual call to the API
@@ -310,7 +306,7 @@ export namespace medical {
     /**
      * ACA-3500: a listed read reason; only then does the answer carry the profile (`writeAnswer`).
      */
-    reasonCode?: string
+    reasonKind?: string
 }): Promise<MedicalWriteAckWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -325,7 +321,7 @@ export namespace medical {
                 expectedCardVersion: params.expectedCardVersion,
                 expectedVersion:     params.expectedVersion,
                 immunisations:       params.immunisations,
-                reasonCode:          params.reasonCode,
+                reasonKind:          params.reasonKind,
             }
 
             // Now make the actual call to the API
@@ -615,7 +611,7 @@ export namespace medical {
 
     /**
      * ACA-3500 (rule-4 review): what a medical write answers. Without a picked reason: the ids and the
-     * status words only (never a diagnosis), `view` null. With a listed `reasonCode`: also the profile,
+     * status words only (never a diagnosis), `view` null. With a listed `reasonKind`: also the profile,
      * read and logged with that reason like a profile read.
      */
     export interface MedicalWriteAckWire {

@@ -1,0 +1,5 @@
+{
+  "recentOrder": "Neueste zuerst",
+  "recentFoot": "{count, plural, one {Letzte Seite oder letzter Eintrag, beim Abmelden gelöscht} other {Letzte # Seiten und Einträge, beim Abmelden gelöscht}}",
+  "onPage": "Auf dieser Seite · {page}"
+}

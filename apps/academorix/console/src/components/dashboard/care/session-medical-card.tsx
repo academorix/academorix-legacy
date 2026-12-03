@@ -67,11 +67,10 @@ export function SessionMedicalCardSheet({
 
 function SessionMedicalCard({ target }: { target: MedicalCardTarget }) {
   const t = useT();
-  const [reasonCode, setReasonCode] = useState<MedicalReadReason>();
+  const [reasonKind, setReasonKind] = useState<MedicalReadReason>();
   const q = useMedicalCard(target.athleteId as Id<"athlete">, {
     eventId: target.eventId as Id<"event">,
-    reason: t("console.care.sessionCard.reason"),
-    ...(reasonCode ? { reasonCode } : {}),
+    ...(reasonKind ? { reasonKind } : {}),
   });
   const d = q.data;
   const first = (d?.athleteName ?? target.name).split(" ")[0] ?? target.name;
@@ -113,7 +112,7 @@ function SessionMedicalCard({ target }: { target: MedicalCardTarget }) {
       title={d?.athleteName ?? target.name}
     >
       {q.isError && needsReadReason(q.error) ? (
-        <ReadReasonStep onOpen={setReasonCode} />
+        <ReadReasonStep onOpen={setReasonKind} />
       ) : q.isError ? (
         <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
       ) : !d ? (

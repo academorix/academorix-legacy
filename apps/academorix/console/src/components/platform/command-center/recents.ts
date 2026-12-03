@@ -7,7 +7,9 @@
  * "Frequent" (spec 056 §3) is the same idea: command ids and how often each was run.
  */
 
-const MAX = 8;
+/** How many pages and records Recent keeps (the palette's foot line names it). */
+export const RECENT_MAX = 8;
+const MAX = RECENT_MAX;
 const PREFIX = "academorix.console.recent.";
 const keyFor = (userId: string) => `${PREFIX}${userId}`;
 

@@ -56,7 +56,7 @@
 # APPROVAL consumed issue=#<n>" and a second use of that issue (here or by the deploy tool) is refused (exit 6).
 # Call lists (w3): after a store build of a release profile passes its proof, or an update is published, this tool
 # records the release's call list for the backend gate of packages/academorix/cli/src/core/scripts/box/academorix-deploy: the installed gate's `calls`
-# over the commit's generated client and inventory, as /work/state/deploy/client-calls/<staging|production>-gcp/
+# over the commit's generated client and inventory, as /work/state/deploy/client-calls/<staging|production>-aws/
 # mobile/<app version>/<full sha>.json (the version from EAS, else apps/academorix/mobile/app.json). A failure to record is a
 # loud WARNING, not a failed release (the release is out); the backend gate then cannot see that version.
 #
@@ -602,18 +602,18 @@ record_calls() {
     log "CLIENT CALLS WARNING sha=$full_sha profile=$profile: no app version, not recorded"
     return 0
   fi
-  d="$deploy_state/client-calls/$gate_env-gcp/mobile/$v"
+  d="$deploy_state/client-calls/$gate_env-aws/mobile/$v"
   f="$d/$full_sha.json" part="$d/.$full_sha.json.part"
   if mkdir -p -- "$d" 2>/dev/null &&
     node "$gate_js" calls --client <(hub_git show "$full_sha:$CLIENT_PATH" 2>/dev/null) \
       --inventory <(hub_git show "$full_sha:$INVENTORY_PATH" 2>/dev/null) --name mobile --version "$v" --sha "$full_sha" \
       </dev/null 9>&- >"$part" 2>/dev/null; then
     mv -f -- "$part" "$f"
-    log "CLIENT CALLS recorded sha=$full_sha profile=$profile env=$gate_env-gcp version=$v file=$f"
+    log "CLIENT CALLS recorded sha=$full_sha profile=$profile env=$gate_env-aws version=$v file=$f"
   else
     rm -f -- "$part"
     say "WARNING: the call list of mobile $v at ${full_sha:0:10} was not recorded ($f); the backend gate cannot see this release"
-    log "CLIENT CALLS WARNING sha=$full_sha profile=$profile env=$gate_env-gcp version=$v: not recorded"
+    log "CLIENT CALLS WARNING sha=$full_sha profile=$profile env=$gate_env-aws version=$v: not recorded"
   fi
 }
 

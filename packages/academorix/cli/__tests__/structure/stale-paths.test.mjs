@@ -3,8 +3,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { shimPaths } from "../../src/config/tools-map.config.mjs";
 import {
+  HISTORY_MENTIONS,
   PATH_REGISTRIES,
   isFrozenText,
+  isHistoryMention,
   movedPaths,
   repairStaleReferences,
   shimFindings,
@@ -391,6 +393,50 @@ test("repair: a placement into a folder of its own is followed for the paths bel
       text: "Only apps/oversight/oversight/src/functions/backend.ts imports it; apps/oversight/src/gone.ts is gone.\n",
     },
   ]);
+});
+
+test("stale-path: an old path a file names on purpose (HISTORY_MENTIONS) is neither reported nor repaired there", () => {
+  const files = [
+    ".gitleaks.toml",
+    "README.md",
+    "apps/e2e/run.mjs",
+    "tools/ci/gitleaks-allowlist.test.mjs",
+  ];
+  const texts = {
+    [PATHMAP]: pathmap([
+      { from: "ci/scripts", to: "tools/ci" },
+      { from: "tests/e2e", to: "apps/e2e" },
+    ]),
+    ".gitleaks.toml":
+      "# before Window B it sat at ci/scripts/gitleaks-allowlist.test.mjs\n# and tests/e2e/run.mjs is stale\n",
+    "README.md": "See ci/scripts/gitleaks-allowlist.test.mjs.\n",
+  };
+  assert.deepEqual(
+    find(files, texts).map((x) => [x.path, x.message.replace(/ \(window path map\)$/, "")]),
+    [
+      [".gitleaks.toml", "line 2: `tests/e2e` moved to `apps/e2e`"],
+      ["README.md", "line 1: `ci/scripts` moved to `tools/ci`"],
+    ],
+  );
+  const repaired = repairStaleReferences({ files, read: reader(texts) });
+  assert.deepEqual(
+    repaired.map((r) => r.path),
+    [".gitleaks.toml", "README.md"],
+  );
+  assert.match(repaired[0].text, /ci\/scripts\/gitleaks-allowlist\.test\.mjs/);
+  assert.doesNotMatch(repaired[0].text, /tests\/e2e/);
+  assert.equal(repaired[1].text, "See tools/ci/gitleaks-allowlist.test.mjs.\n");
+});
+
+test("history mentions: only the listed file and that path (or a path below it) are exempt", () => {
+  assert.equal(isHistoryMention(".gitleaks.toml", "ci/scripts"), true);
+  assert.equal(isHistoryMention(".gitleaks.toml", "ci/scripts/x.mjs"), true);
+  assert.equal(isHistoryMention(".gitleaks.toml", "ci/scriptsx"), false);
+  assert.equal(isHistoryMention("README.md", "ci/scripts"), false);
+  assert.equal(isHistoryMention(".github/workflows/release.yml", "tests/e2e"), true);
+  for (const m of HISTORY_MENTIONS) {
+    assert.ok(m.file && m.from && m.why, `${m.file}: file, from and why`);
+  }
 });
 
 test("stale-path: no reader, no scan", () => {

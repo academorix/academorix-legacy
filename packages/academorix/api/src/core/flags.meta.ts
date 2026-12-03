@@ -351,6 +351,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
       "remove from academy and leave an academy: on in development and staging, off in production until the console's removal confirm and leave screens exist (design-first, ACA-2786) and identity.tokenRevocationCheck (ACA-2919) is on in production (CTO FIG-88, 30 Nov); then a kept kill switch",
     removal: "services/id/identity/README.md (Removing someone ends their access)",
   },
+  "support.opsSessions": {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason:
+      "HIGH (ACA-2638, ACA-3951, FIG-88): starting support sessions and exporting the log from Ops ships off in production until the test track walks it",
+    removal: "services/platform/support/AGENTS.md (Support sessions in Ops)",
+  },
   "identity.staffFactorReset": {
     owner: "platform",
     expires: "2027-03-31",

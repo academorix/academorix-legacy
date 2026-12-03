@@ -181,7 +181,7 @@ export const commands = [
     group: "db",
     name: "seed",
     summary:
-      "seed an environment: local (snapshot restore in seconds, else a full load) or staging-gcp / staging-aws (the /ops endpoints); --fresh wipes first; production is refused (ACA-2849)",
+      "seed an environment: local (snapshot restore in seconds, else a full load) or staging-aws (the /ops endpoints); --fresh wipes first; production is refused (ACA-2849)",
     load: () => import("./db/seed.command.mjs"),
   },
   {

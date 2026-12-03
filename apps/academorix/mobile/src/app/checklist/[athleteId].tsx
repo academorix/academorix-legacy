@@ -64,8 +64,8 @@ export default function FamilyChecklistScreen() {
   const consents = useConsentCenter(athleteId);
   // ACA-3500 / ACA-3960: the family is never asked; anyone the server asks (medical staff reading
   // someone else's child) picks a reason before the card is read.
-  const [reasonCode, setReasonCode] = useState<MedicalReadReason>();
-  const medical = useMedicalCard(athleteId, reasonCode ? { reasonCode } : undefined);
+  const [reasonKind, setReasonKind] = useState<MedicalReadReason>();
+  const medical = useMedicalCard(athleteId, reasonKind ? { reasonKind } : undefined);
   const pickup = usePickupOverview(guardian ? athleteId : null);
   const docs = useMyDocuments();
   // U6: an academy that does not collect identity documents never asks an adult athlete for one.
@@ -79,7 +79,7 @@ export default function FamilyChecklistScreen() {
       <>
         <Stack.Screen options={{ title: t("mobile.family.checklist.title") }} />
         <Screen>
-          <MedicalReadReasonPrompt onOpen={setReasonCode} onCancel={() => router.back()} />
+          <MedicalReadReasonPrompt onOpen={setReasonKind} onCancel={() => router.back()} />
         </Screen>
       </>
     );

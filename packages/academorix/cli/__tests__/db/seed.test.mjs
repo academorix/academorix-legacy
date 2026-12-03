@@ -62,7 +62,7 @@ test("the command is registered as `db seed`", () => {
   assert.ok(commands.some((c) => c.group === "db" && c.name === "seed"));
 });
 
-test("production, plain staging and unknown names are refused, none of them planned", () => {
+test("production, plain staging, the retired staging-gcp and unknown names are refused, none of them planned", () => {
   for (const env of ["prod", "production-aws", "production", "production-gcp"]) {
     const p = planSeed([env], {});
     assert.equal(p.kind, "refused", env);
@@ -70,9 +70,12 @@ test("production, plain staging and unknown names are refused, none of them plan
     assert.match(p.message, /never seeded/);
   }
   assert.equal(planSeed(["staging"], {}).code, 1);
+  // ACA-3073: staging-gcp is retired (owner, 1 Dec: no GCP rolls).
+  assert.equal(planSeed(["staging-gcp"], {}).code, 1);
+  assert.match(planSeed(["staging-gcp"], {}).message, /staging-gcp is retired/);
   assert.equal(planSeed(["moon"], {}).code, 2);
   assert.equal(planSeed([], {}).code, 2);
-  assert.equal(planSeed(["local", "staging-gcp"], {}).code, 2);
+  assert.equal(planSeed(["local", "staging-aws"], {}).code, 2);
 });
 
 test("local: the demo world, snapshot on unless --no-snapshot", () => {
@@ -87,7 +90,7 @@ test("local: the demo world, snapshot on unless --no-snapshot", () => {
 });
 
 test("cloud: the arguments seed-env.sh gets for each world", () => {
-  assert.deepEqual(planSeed(["staging-gcp"], {}).argv, ["staging-gcp"]);
+  assert.deepEqual(planSeed(["staging-aws"], {}).argv, ["staging-aws"]);
   assert.deepEqual(planSeed(["staging-aws"], { fresh: true }).argv, ["staging-aws", "--reset"]);
   assert.deepEqual(planSeed(["staging-aws"], { world: "review" }).argv, [
     "staging-aws",
@@ -107,11 +110,11 @@ test("cloud: the arguments seed-env.sh gets for each world", () => {
 });
 
 test("cloud: a wipe never goes with review or testers; --remove and --no-snapshot are scoped", () => {
-  assert.equal(planSeed(["staging-gcp"], { world: "review", fresh: true }).kind, "refused");
-  assert.equal(planSeed(["staging-gcp"], { world: "testers", fresh: true }).kind, "refused");
-  assert.equal(planSeed(["staging-gcp"], { remove: true }).kind, "refused");
-  assert.equal(planSeed(["staging-gcp"], { "no-snapshot": true }).kind, "refused");
-  assert.equal(planSeed(["staging-gcp"], { world: "nope" }).kind, "refused");
+  assert.equal(planSeed(["staging-aws"], { world: "review", fresh: true }).kind, "refused");
+  assert.equal(planSeed(["staging-aws"], { world: "testers", fresh: true }).kind, "refused");
+  assert.equal(planSeed(["staging-aws"], { remove: true }).kind, "refused");
+  assert.equal(planSeed(["staging-aws"], { "no-snapshot": true }).kind, "refused");
+  assert.equal(planSeed(["staging-aws"], { world: "nope" }).kind, "refused");
 });
 
 // --- the key --------------------------------------------------------------------------------------
@@ -468,14 +471,14 @@ test("cloud: a failed run returns its exit code and records no time", async () =
   const out = io();
   const code = await runCloudSeed({
     repoRoot: "/repo",
-    plan: planSeed(["staging-gcp"], {}),
+    plan: planSeed(["staging-aws"], {}),
     io: out,
     env: { ACADEMORIX_SEED_CACHE: cache },
     inherited: async () => 1,
     clock: () => 0,
   });
   assert.equal(code, 1);
-  assert.equal(existsSync(join(cache, "seed-times", "staging-gcp-demo.json")), false);
+  assert.equal(existsSync(join(cache, "seed-times", "staging-aws-demo.json")), false);
 });
 
 test("seed-env.sh knows --world and refuses it with a wipe, testers or local", () => {

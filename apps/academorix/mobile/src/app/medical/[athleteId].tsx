@@ -70,10 +70,10 @@ export default function MedicalProfileScreen() {
     athleteId: Id<"athlete">;
     eventId?: Id<"event">;
   }>();
-  const [reasonCode, setReasonCode] = useState(() => takeReadReason(athleteId));
+  const [reasonKind, setReasonKind] = useState(() => takeReadReason(athleteId));
   const q = useMedicalProfile(athleteId, {
     ...(eventId ? { eventId } : {}),
-    ...(reasonCode ? { reasonCode } : {}),
+    ...(reasonKind ? { reasonKind } : {}),
   });
   return (
     <>
@@ -81,7 +81,7 @@ export default function MedicalProfileScreen() {
       <Stack.Screen options={{ title: "" }} />
       <Screen onRefresh={() => q.refetch()}>
         {needsReadReason(q.error) ? (
-          <MedicalReadReasonPrompt onOpen={setReasonCode} onCancel={() => router.back()} />
+          <MedicalReadReasonPrompt onOpen={setReasonKind} onCancel={() => router.back()} />
         ) : (
           <QueryState query={q} title={t("mobile.queryState.title.medical")}>
             {(p) => <Profile p={p} eventId={eventId} />}

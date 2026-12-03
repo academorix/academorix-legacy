@@ -116,8 +116,8 @@ export const devSignIn = api(
 
 /*
  * `GET /dev/demo-accounts` — the seed's demo accounts, for the Dev tools drawer's seed account
- * list on a local backend AND on the test environments (dev, previews, staging-gcp /
- * staging-aws; owner, 26 Nov). Guard: `testEnvOnly` (platform/service-kit/test-env-only.ts) — Encore's own
+ * list on a local backend AND on the test environments (dev, previews, staging-aws; owner,
+ * 26 Nov; AWS only since ACA-3083). Guard: `testEnvOnly` (platform/service-kit/test-env-only.ts) — Encore's own
  * environment, and outside a local run a valid Cloudflare Access token
  * (`Cf-Access-Jwt-Assertion`, read from the request header, never a body field). Production and
  * a missing / invalid token answer `not_found`. Only accounts the seed actually created in this

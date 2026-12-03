@@ -26,7 +26,7 @@
 #                                                                 production's routes wait for ACA-2088 step 4)
 #   everything  all, sites, then edge                             (staging only: Oversight is deployed before the
 #                                                                  edge, the edge's bindings check needs its Worker)
-#   seed        packages/academorix/cli/src/core/scripts/deploy/seed-env.sh staging-gcp             (staging only)
+#   seed        packages/academorix/cli/src/core/scripts/deploy/seed-env.sh staging-aws             (staging only)
 #   frontends-only     staging: all, sites, then edge, like       (deploy split, ACA-2928: the deploy tool lets it run
 #                      everything; prod: all, then sites (never    WITHOUT a backend deploy once the API gate (w2) passes
 #                      the edge: that is edge-maintenance)         against the deployed backend; quick check required,
@@ -380,7 +380,7 @@ if [ "$DRY" = 1 ]; then
   flog "DRY-RUN: would check out $SHA, install all and run deploy-frontends.sh $FE_ENV ${STEPS[*]} from it; nothing deployed, no key read"
   for s in "${STEPS[@]}"; do
     case "$s" in
-      seed) flog "DRY-RUN seed-env.sh staging-gcp" ;;
+      seed) flog "DRY-RUN seed-env.sh staging-aws" ;;
       *)
         flog "DRY-RUN deploy-frontends $FE_ENV $s"
         while IFS= read -r line; do flog "DRY-RUN   $line"; done < <(cd "$WT" && bash packages/academorix/cli/src/core/scripts/deploy/deploy-frontends.sh "$FE_ENV" "$s" --plan 2>&1)
@@ -395,7 +395,7 @@ if [ "$TARGET" = seed ]; then
   checkout_sha
   load_secrets
   flog "seed-env.sh staging (POST /ops/seed-demo, key on stdin only)"
-  run_logged bash packages/academorix/cli/src/core/scripts/deploy/seed-env.sh staging-gcp
+  run_logged bash packages/academorix/cli/src/core/scripts/deploy/seed-env.sh staging-aws
   flog "seed end rc=$RC"
   exit "$RC"
 fi

@@ -6,13 +6,14 @@
  * Applying a saved mapping when someone signs in, or through SCIM, asks nothing: only the save.
  * Boundary: pure (no Encore, no database); sso.action.ts reads the saved rows and asks the step-up.
  * Governing contract: services/platform/service-kit/step-up-policy.ts; Linear ACA-3565, ACA-4019,
- * ACA-4025, ACA-4029.
+ * ACA-4025, ACA-4029, ACA-4052.
  *
  *   ssoPrivilegedMappingChanges(saved, next)   ->  ["Heads"]   (the groups that now give admin anew)
  *   ssoTrustChanges(savedTrust, nextTrust)     ->  ["issuer"]  (what the connection now trusts anew)
  *   ssoPrivilegedSave(saved, next, trust)      ->  ["Heads"]   (asked when non-empty)
  *   ssoAdminGroups(saved)                      ->  ["Heads"]   (the connection is admin-mapped)
  *   ssoFirstAdminDirectory(saved, next, live)  ->  { verifiedDomains, revokeScimToken, memberships? } | null
+ *   ssoAdminMappingDirectory(saved, next, live) -> the first save's list, or a later save's memberships | null
  *   ssoDirectoryConfirmed(need, sent)          ->  true when the save names exactly that
  *   ssoUnconfirmedMemberships(need, sent)      ->  the stored memberships the save drops
  *
@@ -33,6 +34,14 @@
  *   only the ones they name in the same save (same proof) and the rest are dropped with it, so no
  *   later directory update turns an unconfirmed membership into organization admin. Naming a
  *   membership that is not stored (a stale list) is refused with the current list.
+ * - Every LATER save does the same for the groups it maps to admin anew (ACA-4052, CTO 3 Dec): a
+ *   token from the viewer-only period may have put someone in a group nobody mapped then ("Board"),
+ *   and a later save that maps that group to admin (`ssoPrivilegedMappingChanges`) would otherwise
+ *   make them organization admin at the next directory write with nobody confirming it. The save
+ *   lists the stored memberships of those groups (no domains, no token: the connection is already
+ *   admin-mapped, its token was minted under "Confirm it's you"); the member keeps the ones they
+ *   name and the rest are dropped with the save. A later save that maps nothing anew, or whose new
+ *   admin groups hold no stored membership, lists nothing and is never refused for it.
  *
  * - An organization's groups give admin or viewer (never owner: parseGroupRoles refuses it). Admin
  *   is the organization's own `privilegedRole` (giving organization admin is always asked, ACA-3565
@@ -220,6 +229,20 @@ function sentMemberships(sent: unknown): SsoDirectoryMembership[] | null {
   return out;
 }
 
+/** The stored memberships of `groups`, once each, sorted by group then user id. */
+function storedMembershipsOf(
+  groups: readonly string[],
+  live: SsoLiveDirectory,
+): SsoDirectoryMembership[] {
+  const wanted = new Set(groups);
+  const seen = new Map<string, SsoDirectoryMembership>();
+  for (const m of live.memberships ?? [])
+    if (wanted.has(m.group)) seen.set(membershipKey(m), { group: m.group, userId: m.userId });
+  return [...seen.values()].sort((x, y) =>
+    x.group === y.group ? (x.userId < y.userId ? -1 : 1) : x.group < y.group ? -1 : 1,
+  );
+}
+
 /**
  * Null unless this save is the one that first makes the connection admin-mapped (no admin group
  * saved, one sent): then what it must confirm, even when that is nothing (no domain verified, no
@@ -231,19 +254,38 @@ export function ssoFirstAdminDirectory(
   live: SsoLiveDirectory,
 ): SsoDirectoryConfirmation | null {
   if (ssoAdminGroups(saved).length) return null;
-  const admins = new Set(ssoAdminGroups(next));
-  if (!admins.size) return null;
-  const seen = new Map<string, SsoDirectoryMembership>();
-  for (const m of live.memberships ?? [])
-    if (admins.has(m.group)) seen.set(membershipKey(m), { group: m.group, userId: m.userId });
-  const memberships = [...seen.values()].sort((x, y) =>
-    x.group === y.group ? (x.userId < y.userId ? -1 : 1) : x.group < y.group ? -1 : 1,
-  );
+  const admins = ssoAdminGroups(next);
+  if (!admins.length) return null;
+  const memberships = storedMembershipsOf(admins, live);
   return {
     verifiedDomains: [...new Set(live.verifiedDomains.map(domainKey))].sort(),
     revokeScimToken: live.scimTokenLive,
     ...(memberships.length ? { memberships } : {}),
   };
+}
+
+/**
+ * What an organization save must confirm about the directory (ACA-4029, ACA-4052), for every save,
+ * not only the first:
+ * - the save that first makes the connection admin-mapped: `ssoFirstAdminDirectory` (domains, the
+ *   token it revokes, the stored memberships of every admin group);
+ * - a later save: the stored memberships of the groups `ssoPrivilegedMappingChanges` returns (the
+ *   groups it maps to admin anew, or widens), with no domain and no token to confirm. Null when it
+ *   maps nothing anew or those groups hold no stored membership: nothing to confirm.
+ * `live.memberships` must cover those groups (the caller reads them for
+ * `ssoPrivilegedMappingChanges(saved, next)`, which on a first save is every admin group sent).
+ */
+export function ssoAdminMappingDirectory(
+  saved: readonly SsoGroupMapping[],
+  next: readonly SsoGroupMapping[],
+  live: SsoLiveDirectory,
+): SsoDirectoryConfirmation | null {
+  if (!ssoAdminGroups(saved).length) return ssoFirstAdminDirectory(saved, next, live);
+  const changed = ssoPrivilegedMappingChanges(saved, next);
+  if (!changed.length) return null;
+  const memberships = storedMembershipsOf(changed, live);
+  if (!memberships.length) return null;
+  return { verifiedDomains: [], revokeScimToken: false, memberships };
 }
 
 /**

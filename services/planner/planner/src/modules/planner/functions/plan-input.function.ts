@@ -1,10 +1,19 @@
+import { tryFromPublicId } from "@academorix/db";
 import {
   KINDS,
+  PLOT_SOURCES,
+  TRACE_MAX_POINTS,
+  TRACE_MIN_POINTS,
+  plotFromTrace,
   type Assumptions,
   type BookableHours,
   type DemandEvidence,
+  type LatLng,
   type PlannedSpace,
   type PlanPlot,
+  type PlotSource,
+  type TracedPlot,
+  type TraceProblem,
 } from "@academorix/venue";
 
 import { coded } from "#lib/errors";
@@ -101,7 +110,36 @@ const unknownKeys = (o: Obj, allowed: readonly string[], field: string, p: Probl
     p.add(`${field} has fields a plan does not keep: ${extra.slice(0, 5).join(", ")}`);
 };
 
-/** The plot (metres) the options must fit: `w`, `d` and an optional `bearingDeg` (0 up to 360, clockwise from north). */
+/** The platform/files purpose of an uploaded site plan (ACA-3919). */
+export const SITE_PLAN_PURPOSE = "planner_site_plan";
+/** The most gates a plot may say it has. */
+export const MAX_GATES = 20;
+
+/** What each trace problem says (the engine's stable word, then the sentence; no value echoed). */
+const TRACE_PROBLEM: Record<TraceProblem, string> = {
+  too_few_points: `plot.trace needs at least ${TRACE_MIN_POINTS} corners`,
+  too_many_points: `plot.trace has more than ${TRACE_MAX_POINTS} corners`,
+  not_a_coordinate: "plot.trace corners must be { lat, lng } in degrees",
+  repeated_point: "plot.trace has the same corner twice",
+  sides_cross: "plot.trace sides cross; trace the plot's edge in order",
+  too_small: "plot.trace is too small to be a plot",
+};
+
+/**
+ * The plot (metres) the options must fit: `w`, `d` and an optional `bearingDeg` (0 up to 360, clockwise from north), plus
+ * the plot step's fields (ACA-3919):
+ *
+ *   source          `satellite` (traced on the map), `site_plan` (measured on an uploaded plan) or `typed`; absent = typed
+ *   trace           satellite only: 3 to 64 corners `{ lat, lng }`. The server works out `w`, `d`, `bearingDeg` and
+ *                   `areaSqm` from them (`plotFromTrace`); sizes the client sent alongside are not trusted
+ *   sitePlanFileId  site plan only: the uploaded file (`fil_…`, purpose `planner_site_plan`); `w` and `d` are the sizes the
+ *                   person measured on it
+ *   rented          whether the academy rents the plot
+ *   gates           how many ways in the plot has, 0 to 20
+ *
+ * `areaSqm` may come back as the client read it (a plot echoed from a read); it is always worked out again, never kept as
+ * sent. A trace on a typed or site plan plot, or a file on a typed or traced one, is refused rather than dropped.
+ */
 export function parsePlot(raw: unknown): PlanPlot {
   const p = new Problems();
   if (!isObj(raw)) {
@@ -109,7 +147,73 @@ export function parsePlot(raw: unknown): PlanPlot {
     p.done();
   }
   const o = raw as Obj;
-  unknownKeys(o, ["w", "d", "bearingDeg"], "plot", p);
+  unknownKeys(
+    o,
+    ["w", "d", "bearingDeg", "source", "trace", "areaSqm", "sitePlanFileId", "rented", "gates"],
+    "plot",
+    p,
+  );
+  let source: PlotSource | undefined;
+  if (o.source !== undefined && o.source !== null) {
+    if (typeof o.source !== "string" || !(PLOT_SOURCES as readonly string[]).includes(o.source))
+      p.add("plot.source must be satellite, site_plan or typed");
+    else source = o.source as PlotSource;
+  }
+  const traced = source === "satellite";
+  const fromPlan = source === "site_plan";
+
+  let rented: boolean | undefined;
+  if (o.rented !== undefined && o.rented !== null) {
+    if (typeof o.rented !== "boolean") p.add("plot.rented must be true or false");
+    else rented = o.rented;
+  }
+  let gates: number | undefined;
+  if (o.gates !== undefined && o.gates !== null) {
+    if (!Number.isInteger(o.gates) || (o.gates as number) < 0 || (o.gates as number) > MAX_GATES)
+      p.add(`plot.gates must be a whole number from 0 to ${MAX_GATES}`);
+    else gates = o.gates as number;
+  }
+  const extras = {
+    ...(rented !== undefined ? { rented } : {}),
+    ...(gates !== undefined ? { gates } : {}),
+  };
+
+  if (!traced && o.trace !== undefined && o.trace !== null)
+    p.add("plot.trace is kept only for a plot traced on the satellite view (source satellite)");
+  if (!fromPlan && o.sitePlanFileId !== undefined && o.sitePlanFileId !== null)
+    p.add("plot.sitePlanFileId is kept only for a plot measured on a site plan (source site_plan)");
+
+  if (traced) {
+    // The trace decides the sizes: what the client worked out is not trusted.
+    if (!Array.isArray(o.trace)) {
+      p.add("plot.trace must be a list of corners for a plot traced on the satellite view");
+      p.done();
+    }
+    const corners = o.trace as unknown[];
+    if (corners.some((c) => isObj(c) && Object.keys(c).some((k) => k !== "lat" && k !== "lng")))
+      p.add("plot.trace corners keep lat and lng only");
+    const result = plotFromTrace(corners as LatLng[]);
+    if (!result.ok) {
+      p.add(TRACE_PROBLEM[result.problem]);
+      p.done();
+    }
+    const plot = (result as { ok: true; plot: TracedPlot }).plot;
+    if (plot.w > MAX_METRES) p.add(`plot.trace is longer than ${MAX_METRES} metres`);
+    p.done();
+    return {
+      w: plot.w,
+      d: plot.d,
+      bearingDeg: plot.bearingDeg,
+      source: "satellite",
+      trace: (corners as LatLng[]).map((c) => ({
+        lat: Math.round(c.lat * 1e7) / 1e7,
+        lng: Math.round(c.lng * 1e7) / 1e7,
+      })),
+      areaSqm: plot.areaSqm,
+      ...extras,
+    };
+  }
+
   const w = metres(o.w, "plot.w", p);
   const d = metres(o.d, "plot.d", p);
   let bearingDeg: number | null = null;
@@ -123,8 +227,23 @@ export function parsePlot(raw: unknown): PlanPlot {
       p.add("plot.bearingDeg must be 0 to 360 degrees, clockwise from north");
     else bearingDeg = Math.round(o.bearingDeg * 10) / 10;
   }
+  let sitePlanFileId: string | undefined;
+  if (fromPlan) {
+    if (typeof o.sitePlanFileId !== "string" || !tryFromPublicId("file", o.sitePlanFileId))
+      p.add(
+        "plot.sitePlanFileId must be the uploaded site plan (a file id) for a plot measured on a site plan",
+      );
+    else sitePlanFileId = o.sitePlanFileId;
+  }
   p.done();
-  return { w: w!, d: d!, bearingDeg };
+  return {
+    w: w!,
+    d: d!,
+    bearingDeg,
+    ...(source ? { source } : {}),
+    ...(sitePlanFileId ? { sitePlanFileId } : {}),
+    ...extras,
+  };
 }
 
 function parseSpace(raw: unknown, at: string, p: Problems): PlannedSpace | null {

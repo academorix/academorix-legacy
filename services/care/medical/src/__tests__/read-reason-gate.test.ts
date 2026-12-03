@@ -56,8 +56,9 @@ describe("the medical read reason (ACA-3500)", () => {
     flagOn();
     const audits = vi.spyOn(auditRecorded, "publish");
     const accessed = vi.spyOn(medicalAccessed, "publish");
+    // ACA-4042: a GET read takes the listed reasonKind only; no free-text note rides in the query.
     const v = await medical.medicalProfile(
-      { athleteId: adam, reasonCode: "pre_session_check", reason: "U10 at 16:30" },
+      { athleteId: adam, reasonKind: "pre_session_check" },
       { authData: w.medic },
     );
     expect(v.access.scope).toBe("full");
@@ -65,9 +66,7 @@ describe("the medical read reason (ACA-3500)", () => {
     const viewed = audits.mock.calls
       .map(([m]) => m)
       .filter((m) => m.action === "record.viewed" && m.actor.userId === w.medic.userID);
-    expect(viewed[0]?.reason).toBe(
-      'Medical staff · Pre-session check · note from the reader: "U10 at 16:30" (full)',
-    );
+    expect(viewed[0]?.reason).toBe("Medical staff · Pre-session check (full)");
     const msg = accessed.mock.calls.map(([m]) => m).find((m) => m.actorUserId === w.medic.userID)!;
     expect(msg.reason).toMatch(/^Medical staff · Pre-session check/);
     await onMedicalAccessed(msg);
@@ -84,7 +83,7 @@ describe("the medical read reason (ACA-3500)", () => {
     for (const who of [w.medic, w.guardian])
       expect(
         await code(
-          medical.medicalProfile({ athleteId: adam, reasonCode: "court_order" }, { authData: who }),
+          medical.medicalProfile({ athleteId: adam, reasonKind: "court_order" }, { authData: who }),
         ),
       ).toBe("invalid_argument");
   });
@@ -92,7 +91,7 @@ describe("the medical read reason (ACA-3500)", () => {
   it("guardians are never asked; a code they send is dropped", async () => {
     flagOn();
     const g = await medical.medicalProfile(
-      { athleteId: adam, reasonCode: "emergency" },
+      { athleteId: adam, reasonKind: "emergency" },
       { authData: w.guardian },
     );
     expect(g.access.scope).toBe("full");
@@ -146,7 +145,7 @@ describe("the medical CARD read carries the reason too (ACA-3500 blocker, ACA-39
     const audits = vi.spyOn(auditRecorded, "publish");
     const accessed = vi.spyOn(medicalAccessed, "publish");
     const v = await medical.medicalCard(
-      { athleteId: adam, reasonCode: "emergency" },
+      { athleteId: adam, reasonKind: "emergency" },
       { authData: w.medic },
     );
     expect(v.access.allowed).toBe(true);
@@ -177,7 +176,7 @@ describe("the medical CARD read carries the reason too (ACA-3500 blocker, ACA-39
     for (const who of [w.medic, w.guardian])
       expect(
         await code(
-          medical.medicalCard({ athleteId: adam, reasonCode: "court_order" }, { authData: who }),
+          medical.medicalCard({ athleteId: adam, reasonKind: "court_order" }, { authData: who }),
         ),
       ).toBe("invalid_argument");
   });
@@ -219,7 +218,7 @@ describe("a medical write is never a reasonless read (ACA-3500 rule-4 review)", 
   it("a no-op resave (and its replay) is still no read; with a reason the profile comes back logged", async () => {
     flagOn();
     const open = await medical.medicalProfile(
-      { athleteId: adam, reasonCode: "clearance_review" },
+      { athleteId: adam, reasonKind: "clearance_review" },
       { authData: w.medic },
     );
     const p = open.profile!;
@@ -243,7 +242,7 @@ describe("a medical write is never a reasonless read (ACA-3500 rule-4 review)", 
         ...same,
         idempotencyKey: idem(),
         expectedVersion: p.version + 1,
-        reasonCode: "clearance_review",
+        reasonKind: "clearance_review",
       },
       { authData: w.medic },
     );
@@ -264,14 +263,14 @@ describe("a medical write is never a reasonless read (ACA-3500 rule-4 review)", 
             athleteId: adam,
             label: "Never written",
             occurredOn: "2026-11-30",
-            reasonCode: "court_order",
+            reasonKind: "court_order",
           },
           { authData: w.medic },
         ),
       ),
     ).toBe("invalid_argument");
     const after = await medical.medicalProfile(
-      { athleteId: adam, reasonCode: "injury_follow_up" },
+      { athleteId: adam, reasonKind: "injury_follow_up" },
       { authData: w.medic },
     );
     expect(after.injuries.some((i) => i.label === "Never written")).toBe(false);

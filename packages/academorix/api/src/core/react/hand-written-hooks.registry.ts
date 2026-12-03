@@ -1034,7 +1034,7 @@ export const HAND_WRITTEN_HOOKS: readonly HandWrittenHook[] = [
     "G4",
     "medical.tsx",
     "useMedicalProfile",
-    "`medicalProfile(athleteId, { eventId, reason })`: the duty session and reason are a second argument",
+    "`medicalProfile(athleteId, { eventId, reasonKind })`: the duty session and read reason are a second argument",
   ),
 
   // member-recovery.tsx

@@ -135,6 +135,16 @@ const CAPABILITY_WRITES: [string, Call][] = [
         opts(a),
       ),
   ],
+  ["exportOperatorSessions", (a) => support.exportOperatorSessions(opts(a))],
+  ["resumeSupportSession", (a) => support.resumeSupportSession({ id: "ims_x" }, opts(a))],
+  [
+    "startOperatorSession",
+    (a) =>
+      support.startOperatorSession(
+        { idempotencyKey: idem(), grantId: "x", minutes: 60, reason },
+        opts(a),
+      ),
+  ],
   [
     "setGlobalFlag",
     (a) =>

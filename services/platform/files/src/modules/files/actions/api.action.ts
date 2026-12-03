@@ -89,6 +89,7 @@ import {
   SITE_DOWNLOAD_PURPOSE,
 } from "../functions/site-download-purpose.function";
 import { SITE_IMAGE_PURPOSE } from "../functions/site-image-purpose.function";
+import { SITE_PLAN_PURPOSE } from "../functions/site-plan-purpose.function";
 import { SKILL_CLIP_PURPOSE } from "../../video/functions/skill-clip-purpose.function";
 import { STAFF_PHOTO_PURPOSE } from "./notice-hold";
 import { ORIGINAL } from "./staff-photo-hash";
@@ -253,7 +254,21 @@ const PURPOSES = [
   // service that signs it (`ownedFileUrl`, after its own coach check); never readable through
   // `downloadUrl`, its uploader included.
   MATCH_NOTE_PURPOSE,
+  // planner (ACA-3919, the plot step): a site plan the academy uploads to measure its plot on. A
+  // drawing or a photo of a place (JPEG, PNG, WebP) or a PDF; private, scanned, never public, never a
+  // variant. The planner attaches it to one plan for good (ONE_OWNER_PURPOSES) and signs it through
+  // `ownedFileUrl` for whoever may read that plan (`planning.view` / `planning.plan`); `downloadUrl`
+  // answers its uploader only.
+  SITE_PLAN_PURPOSE,
 ] as const;
+
+/** What a site plan may be (planner, ACA-3919): a picture of the plan or a PDF. */
+const SITE_PLAN_MIMES: readonly string[] = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "application/pdf",
+];
 
 /**
  * Purposes whose original is never signed by `ownedFileUrl`: only a derived variant, so EXIF /
@@ -552,6 +567,12 @@ export const requestUpload = api(
         throw coded.invalidArgument(
           "files_invalid_argument",
           "A website picture must be a JPEG, PNG or WebP image",
+        );
+      // A site plan is a picture (JPEG, PNG, WebP) or a PDF (planner, ACA-3919).
+      if (req.purpose === SITE_PLAN_PURPOSE && !SITE_PLAN_MIMES.includes(req.mime))
+        throw coded.invalidArgument(
+          "files_invalid_argument",
+          "A site plan must be a JPEG, PNG or WebP picture, or a PDF",
         );
       // A website download is a PDF (canvas EditorEmbedBlocks).
       if (req.purpose === SITE_DOWNLOAD_PURPOSE && req.mime !== SITE_DOWNLOAD_MIME)
@@ -1064,6 +1085,9 @@ const ONE_OWNER_PURPOSES: ReadonlySet<string> = new Set([
   // A spoken note belongs to the one match it was kept with (ACA-1430): attached to another match
   // it would stop signing for the first.
   MATCH_NOTE_PURPOSE,
+  // A site plan belongs to the one plan it was measured for (ACA-3919): another plan needs its own
+  // upload, so a plan's readers never see a drawing made for a plan they can't read.
+  SITE_PLAN_PURPOSE,
   // A player card photo or cut-out belongs to the one athlete it was set for (ACA-3979): moved to
   // another athlete it would be signed again for that card's readers, so a coach who left the
   // first child's team could show that child's photo on a card they still coach.

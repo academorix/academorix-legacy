@@ -3,7 +3,7 @@
 # dev, preview and staging all hold the same full demo world. Production is refused in code
 # (services/platform/service-kit/seed/policy.ts); this script refuses it too.
 #
-#   node packages/academorix/cli/bin/academorix.mjs deploy seed-env <local|dev|preview|staging-gcp|staging-aws> [--reset] [--pr <n>] [--no-wait]
+#   node packages/academorix/cli/bin/academorix.mjs deploy seed-env <local|dev|preview|staging-aws> [--reset] [--pr <n>] [--no-wait]
 #
 #   (no flag)   seed: idempotent, a rerun creates no duplicates
 #   --reset     FULL wipe first: EVERY row of EVERY app table in every service — real sign-ups
@@ -27,8 +27,7 @@
 # Environments (apps/academorix/docs/src/internal/runbooks/review-loop.md):
 #   staging       REFUSED (CTO 24 Nov): Encore Cloud's old environment, awaiting deletion
 #   staging-aws   Encore `staging-aws` (UAE), https://api.academorix.online
-#   staging-gcp   Encore `staging-gcp` (academorix-staging, europe-west1); no fixed address yet:
-#                 set SEED_API_URL (the staging-gcp GitHub Environment's variable in CI)
+#   staging-gcp   REFUSED (owner 1 Dec: no GCP rolls; ACA-3073): Google Cloud is retired
 #   dev           the Encore env that tracks integrate/launch: DEV_ENCORE_ENV (default `dev`; never
 #                 `staging`), https://<DEV_ENCORE_ENV>-academorix-xt52.encr.app
 #   preview       Encore `pr<N>`, https://pr<N>-academorix-xt52.encr.app (it also seeds itself at start)
@@ -47,7 +46,7 @@
 set -euo pipefail
 set +x
 
-usage() { echo "usage: $0 <local|dev|preview|staging-gcp|staging-aws> [--reset] [--pr <n>] [--testers add|remove] [--world demo|review]" >&2; exit 2; }
+usage() { echo "usage: $0 <local|dev|preview|staging-aws> [--reset] [--pr <n>] [--testers add|remove] [--world demo|review]" >&2; exit 2; }
 env_name="${1:-}"; shift || true
 reset=0; pr=""; wait_run=1; testers=""; world="demo"
 while (($#)); do
@@ -71,8 +70,9 @@ if [[ -n "$testers" ]] && { ((reset)) || [[ "$env_name" == local ]]; }; then
   echo "--testers is its own run (not with --reset, not on local)." >&2; exit 2
 fi
 case "$env_name" in
-  local|dev|preview|staging-aws|staging-gcp) ;;
-  staging) echo "plain staging is not seeded any more (old environment, awaiting deletion): use staging-gcp or staging-aws." >&2; exit 1 ;;
+  local|dev|preview|staging-aws) ;;
+  staging) echo "plain staging is not seeded any more (old environment, awaiting deletion): use staging-aws." >&2; exit 1 ;;
+  staging-gcp) echo "staging-gcp is retired (owner, 1 Dec: no GCP rolls; ACA-3073): use staging-aws." >&2; exit 1 ;;
   prod|production-aws|production|production-gcp) echo "production is never seeded or wiped." >&2; exit 1 ;;
   *) usage ;;
 esac
@@ -109,9 +109,6 @@ fi
 app_id="academorix-xt52"
 case "$env_name" in
   staging-aws) infisical_env="staging"; encore_env="staging-aws"; default_url="https://api.academorix.online" ;;
-  staging-gcp)
-    infisical_env="staging"; encore_env="staging-gcp"; default_url=""
-    [[ -n "${SEED_API_URL:-}" ]] || { echo "staging-gcp has no fixed address yet: set SEED_API_URL." >&2; exit 2; } ;;
   dev)
     encore_env="${DEV_ENCORE_ENV:-dev}"
     [[ "$encore_env" != staging && "$encore_env" != staging-aws && "$encore_env" != staging-gcp && "$encore_env" != prod* ]] ||

@@ -1,0 +1,5 @@
+{
+  "recentOrder": "En yeniler önce",
+  "recentFoot": "{count, plural, one {Son # sayfa veya kayıt, çıkış yapınca silinir} other {Son # sayfa ve kayıt, çıkış yapınca silinir}}",
+  "onPage": "Bu sayfada · {page}"
+}

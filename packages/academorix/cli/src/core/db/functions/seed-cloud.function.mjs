@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: `academorix db seed staging-gcp|staging-aws`: runs the existing seed-env.sh (the /ops/seed-demo and /ops/reset-demo endpoints, the SeedKey read as that script does) and reports how long the run took next to the previous run of the same environment and world.
+// Purpose: `academorix db seed staging-aws`: runs the existing seed-env.sh (the /ops/seed-demo and /ops/reset-demo endpoints, the SeedKey read as that script does) and reports how long the run took next to the previous run of the same environment and world.
 // Boundary: no request and no secret of its own; the wipe confirmation (SEED_RESET_CONFIRM or the typed environment name) stays in seed-env.sh. The run times are kept in the person's cache folder (seed-times/<env>-<world>.json): a duration and a date, nothing else. The shell runner and the clock are injected so tests run without a network.
 // Runtime: node
 // Governing contract: packages/academorix/cli/AGENTS.md

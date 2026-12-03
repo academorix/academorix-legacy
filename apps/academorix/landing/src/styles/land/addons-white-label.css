@@ -596,8 +596,16 @@
   .ao-wl-pw {
     position: absolute;
     inset-inline: 0;
-    inset-block-end: 12px;
+    inset-block-end: 0;
+    z-index: 1;
+    padding: 16px 10px 12px;
+    overflow: hidden;
+    /* the line sits on its own ground at the foot, so it never prints over the surface's last row,
+       and ends in an ellipsis on a narrow surface (ACA-2823) */
+    background: linear-gradient(to bottom, transparent, var(--k-bg) 45%);
     text-align: center;
+    white-space: nowrap;
+    text-overflow: ellipsis;
     font: 500 12px/1.2 var(--font-sans);
     color: var(--k-mut);
   }

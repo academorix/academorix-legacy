@@ -118,6 +118,10 @@ export const ImpersonationSessionRow = defineEntity({
     expiresAt: ts(),
     endedAt: ts().nullable(),
     endReason: p.text().nullable(),
+    /** The operator's reason (sessions started from Ops, ACA-2638); null for console entries. */
+    reason: p.text().nullable(),
+    /** Where the session was started: "ops" | "console"; null for rows before migration 17. */
+    startedFrom: p.text().nullable(),
   },
 });
 

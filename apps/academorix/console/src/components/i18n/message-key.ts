@@ -29,6 +29,8 @@ import type enMediaday from "../../../assets/lang/en/mediaday.json";
 import type enDevelopmentAssessment from "../../../assets/lang/en/development.assessment.json";
 import type enListsRows from "../../../assets/lang/en/lists.rows.json";
 import type enHelpShell from "../../../assets/lang/en/help.shell.json";
+import type enSupportOperator from "../../../assets/lang/en/support.operator.json";
+import type enPaletteShell from "../../../assets/lang/en/palette.shell.json";
 
 /** The dotted leaf paths of a namespace file nested by path, each under `P.`. */
 export type NamespaceKeys<T, P extends string> = {
@@ -57,4 +59,6 @@ export type ConsoleMessageKey =
   | NamespaceKeys<typeof enMediaday, "console.mediaday">
   | NamespaceKeys<typeof enDevelopmentAssessment, "console.development.assessment">
   | NamespaceKeys<typeof enListsRows, "console.lists.rows">
-  | NamespaceKeys<typeof enHelpShell, "console.helpShell">;
+  | NamespaceKeys<typeof enHelpShell, "console.helpShell">
+  | NamespaceKeys<typeof enSupportOperator, "support.operator.continueSession">
+  | NamespaceKeys<typeof enPaletteShell, "console.palette.shell">;

@@ -19,7 +19,7 @@ const AUD = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 const CONFIG = { teamDomain: TEAM, audiences: [AUD] };
 
 const LOCAL = { name: "local", type: "development", cloud: "local" };
-const STAGING = { name: "staging-gcp", type: "development", cloud: "gcp" };
+const STAGING = { name: "staging-aws", type: "development", cloud: "aws" };
 const PREVIEW = { name: "pr1234", type: "ephemeral", cloud: "gcp" };
 const DEV = { name: "dev", type: "development", cloud: "encore" };
 
@@ -73,7 +73,9 @@ describe("testEnvKind: where the test-environment endpoints may answer at all", 
       { name: "something", type: "production", cloud: "gcp" },
       { name: "staging", type: "development", cloud: "encore" }, // old staging: not on the list
       { name: "staging-eu", type: "development", cloud: "gcp" },
+      { name: "staging-gcp", type: "development", cloud: "gcp" }, // retired (ACA-3083)
       { name: "staging-gcp-2", type: "development", cloud: "gcp" },
+      { name: "staging-aws-2", type: "development", cloud: "aws" },
       { name: "local", type: "production", cloud: "local" },
       { name: "local", type: "ephemeral", cloud: "local" },
       { name: "x", type: "test", cloud: "aws" },
@@ -199,8 +201,8 @@ describe("cfAccessIssuer / shipped config", () => {
     expect(cfAccessConfig("dev").audiences).toEqual([]);
   });
 
-  it("both staging environments resolve to the staging Access app", () => {
-    expect(testEnvKind({ name: "staging-gcp", type: "development", cloud: "gcp" })).toBe("staging");
+  it("staging-aws resolves to the staging Access app; the retired staging-gcp to none (ACA-3083)", () => {
+    expect(testEnvKind({ name: "staging-gcp", type: "development", cloud: "gcp" })).toBeNull();
     expect(testEnvKind({ name: "staging-aws", type: "production", cloud: "aws" })).toBe("staging");
     expect(testEnvKind({ name: "staging-aws", type: "development", cloud: "aws" })).toBe("staging");
   });
@@ -214,7 +216,7 @@ describe("testEnvOnly with the shipped cfAccess.* config", () => {
   const STAGING_AWS = { name: "staging-aws", type: "production", cloud: "aws" };
   const forAud = (aud: string) => sign({ email: "dev@figentra.com" }, { aud, iss: ISSUER_SHIPPED });
 
-  it("a staging token passes on staging-gcp and staging-aws and is refused on a preview", async () => {
+  it("a staging token passes on staging-aws (either type) and is refused on a preview", async () => {
     const token = await forAud(STAGING_AUD);
     for (const env of [STAGING, STAGING_AWS])
       expect(await testEnvOnly(env, token, shippedKeys), env.name).toEqual({

@@ -72,13 +72,15 @@ describe("top-up: where it may run (the demo world's own policy, never weakened)
     // Rule: a47ab79530 "fix(seed): staging-gcp and staging-aws only; plain staging refused; production named (ACA-2016)".
     { name: "staging", type: "production", cloud: "aws" },
     { name: "staging", type: "development", cloud: "encore" },
+    // The retired staging-gcp (owner 1 Dec: no GCP rolls; ACA-3083).
+    { name: "staging-gcp", type: "production", cloud: "gcp" },
   ];
   const allowed: SeedEnvironment[] = [
     { name: "local", type: "development", cloud: "local" },
     { name: "test", type: "test", cloud: "local" },
     { name: "dev", type: "development", cloud: "encore" },
     { name: "pr-12", type: "ephemeral", cloud: "encore" },
-    { name: "staging-gcp", type: "production", cloud: "gcp" },
+    { name: "staging-aws", type: "production", cloud: "aws" },
     { name: "staging-aws", type: "development", cloud: "aws" },
   ];
 
@@ -91,9 +93,9 @@ describe("top-up: where it may run (the demo world's own policy, never weakened)
     const unknown = { name: "ci", type: "test", cloud: "aws" };
     expect(topUpAllowed(unknown)).toBe(false);
     expect(opsAdmitted(unknown, "top-up", key, key)).toBe(false);
-    // Exact names only (a47ab79530): a look-alike of staging-gcp / staging-aws is refused too.
-    for (const name of ["staging-gcp-2", "staging-eu"])
-      expect(topUpAllowed({ name, type: "development", cloud: "gcp" }), name).toBe(false);
+    // Exact names only (a47ab79530): a look-alike of staging-aws is refused too.
+    for (const name of ["staging-aws-2", "staging-eu"])
+      expect(topUpAllowed({ name, type: "development", cloud: "aws" }), name).toBe(false);
   });
 
   it("is allowed exactly where the demo world is, and then only with the valid key", () => {

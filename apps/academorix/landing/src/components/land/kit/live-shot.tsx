@@ -13,6 +13,16 @@ import { LIVE_SHOT_VARIANTS } from "./live-shot-variants";
 import { characterHeads } from "./live-shot-heads";
 import { inertAnchors } from "./live-shot-html";
 
+/**
+ * The smallest scale a live screen is drawn at on a phone (ACA-2823: no text inside a mockup below
+ * about 11 px). The console's running text is 13 px on its board, so 0.85 keeps it at 11 px; a
+ * board wider than the box then shows as a crop at that size that scrolls sideways (fit.css,
+ * `data-fit-crop`). A phone-sized board (390 px) fits a phone box above this scale and is unchanged.
+ */
+export const LIVE_SHOT_READABLE_SCALE = 0.85;
+/** The widest viewport (px) the readable floor applies to: the landing's phone layouts. */
+export const LIVE_SHOT_PHONE_MAX = 767;
+
 /** Each shot's markup with its anchors drawn as spans, done once per shot per process. */
 const SAFE_HTML = new Map<string, string>();
 
@@ -94,6 +104,8 @@ export async function LiveShot({
     containerType: "inline-size",
     // the design width, for the one frame scale (frame-content.css)
     ["--ld-view-w" as string]: `${shot.viewW}px`,
+    // the board's height with its reach: a cropped box on a phone is this tall times the scale (fit.css)
+    ["--fit-h" as string]: `${shot.viewH + top + bottom}px`,
   } as CSSProperties;
   const screen: CSSProperties = {
     ...shot.rootStyle,
@@ -124,7 +136,7 @@ export async function LiveShot({
       data-reach={fit?.reach ? "" : undefined}
       data-shot={base}
       dir={shot.dir}
-      fit={{ w: boxW }}
+      fit={{ w: boxW, min: LIVE_SHOT_READABLE_SCALE, minBelow: LIVE_SHOT_PHONE_MAX }}
       role={alt ? "img" : undefined}
       style={box}
     >

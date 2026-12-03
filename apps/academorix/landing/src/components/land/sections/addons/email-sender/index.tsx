@@ -141,7 +141,7 @@ export function EmailHero({ section: s, site }: SectionProps<AoEmailHeroSection>
                 </span>
                 <span className="ao-em-fb">
                   <b>
-                    {t.name}
+                    <span className="ao-em-nm">{t.name}</span>
                     <span className="ao-em-tick">
                       <Check aria-hidden="true" />
                     </span>

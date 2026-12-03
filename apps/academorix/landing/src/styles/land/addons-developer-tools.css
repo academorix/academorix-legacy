@@ -2886,6 +2886,21 @@
   .ao-dx-code {
     font-size: 13px;
   }
+  /* the request wraps inside the window instead of running past it (ACA-2823) */
+  .ao-dx-win {
+    max-inline-size: 100%;
+    min-inline-size: 0;
+  }
+  .ao-dx-l {
+    white-space: normal;
+  }
+  .ao-dx-ty {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+  .ao-dx-pre {
+    white-space: pre-wrap;
+  }
   .ao-dx-codeb {
     padding: 12px 14px;
     font-size: 12.5px;

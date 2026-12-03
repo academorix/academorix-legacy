@@ -212,8 +212,24 @@
   white-space: nowrap;
 }
 .ao-wa-pn small {
+  overflow: hidden;
   font-size: 13px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   opacity: 0.82;
+}
+/* the business name ends in an ellipsis before the verified tick, which keeps its room next to the
+   call icon (ACA-2823) */
+.ao-wa-pn b {
+  min-inline-size: 0;
+}
+.ao-wa-nm {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ao-wa-prof > :not(.ao-wa-pn) {
+  flex: none;
 }
 .ao-wa-bt {
   position: relative;

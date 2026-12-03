@@ -84,7 +84,13 @@ export function WlRemove({ section, site }: SectionProps<WlRemoveSection>) {
           {section.lede ? <p className="ld-lead text-muted">{section.lede}</p> : null}
           {section.price ? <p className="ld-body">{section.price}</p> : null}
         </div>
-        <div className="min-w-0 overflow-x-auto">
+        {/* a scrolling region on a phone: a keyboard stop with a name, and an edge cue (ACA-2823) */}
+        <div
+          aria-label={table.caption}
+          className="ld-scroll-x ld-scroll-cue is-ground min-w-0 overflow-x-auto"
+          role="region"
+          tabIndex={0}
+        >
           <table className="ld-compare wl-remove-t">
             <caption className="sr-only">{table.caption}</caption>
             <thead>
@@ -152,7 +158,13 @@ export function WlApps({ section, site }: SectionProps<WlAppsSection>) {
       }
       section={section}
     >
-      <div className="overflow-x-auto">
+      {/* a scrolling region on a phone: a keyboard stop with a name, and an edge cue (ACA-2823) */}
+      <div
+        aria-label={table.caption}
+        className="ld-scroll-x ld-scroll-cue is-ground min-w-0 overflow-x-auto"
+        role="region"
+        tabIndex={0}
+      >
         <table className="ld-compare wl-plans-t">
           <caption className="sr-only">{table.caption}</caption>
           <thead>

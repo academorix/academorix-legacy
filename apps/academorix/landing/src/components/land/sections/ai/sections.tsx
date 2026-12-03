@@ -142,7 +142,13 @@ export function AiAllowance({ section, site }: SectionProps<AiAllowanceSection>)
           <Checks items={section.checks} />
           {section.link ? <More href={section.link.href}>{section.link.label}</More> : null}
         </div>
-        <div className="ai-table-wrap">
+        {/* a scrolling region on a phone: a keyboard stop with a name, and an edge cue (ACA-2823) */}
+        <div
+          aria-labelledby={`${id}-heading`}
+          className="ai-table-wrap ld-scroll-cue"
+          role="region"
+          tabIndex={0}
+        >
           <table aria-labelledby={`${id}-heading`} className="ai-table">
             <thead>
               <tr>

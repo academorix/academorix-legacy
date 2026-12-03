@@ -1,5 +1,5 @@
 import { useAuditLogPages } from "@academorix/api/react";
-import type { AuditEventView } from "@academorix/audit";
+import type { AuditEventView } from "@academorix/api";
 import { Button } from "@heroui/react";
 import { useMemo } from "react";
 

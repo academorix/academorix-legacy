@@ -425,13 +425,20 @@ test("v1.0.5 carries the owner-signed interim EU hosting words, changes nothing 
   // The lines that change, per document: the version line, the summary bullet, the hosting paragraph
   // (privacy section 10, DPA section 8, the Terms' section 12 sentence) and the sub-processor lines.
   const lines = (slug, lang, version) => md(slug, lang, version).split("\n");
+  // Wave e4 (CTO, 3 Dec 2026): the Encore Cloud line keeps what Encore Cloud does and names no hosting
+  // place, word for word (it said "into our Google Cloud project").
+  const ENCORE = {
+    en: "- Encore Cloud — provisions and deploys the application and receives tracing metadata. It stores no academy data.",
+    ar: "- Encore Cloud — يُجهّز التطبيق وينشره، ويتلقى بيانات التتبّع الوصفية. ولا يخزّن أي بيانات للأكاديميات.",
+  };
   for (const lang of ["en", "ar"])
     for (const slug of ["terms", "privacy", "dpa"]) {
       const before = new Set(lines(slug, lang, "1.0.4"));
       const added = lines(slug, lang, "1.0.5").filter((l) => !before.has(l));
       assert.ok(added.length > 0, `${slug}.${lang}: changed`);
-      // Every changed line is a version line, or names where data is hosted (or the move rules).
-      for (const l of added)
+      // Every changed line is a version line, or names where data is hosted (or the move rules), or
+      // is the Encore Cloud line in its e4 words.
+      for (const l of added.filter((a) => a !== ENCORE[lang]))
         assert.match(
           l,
           lang === "en"
@@ -439,10 +446,12 @@ test("v1.0.5 carries the owner-signed interim EU hosting words, changes nothing 
             : /الإصدار 1\.0\.5|Amazon Web Services|ميلانو|إيطاليا|الخليج|متوقّف|موقع|المواقع|تُوجّهنا/,
           `${slug}.${lang}: ${l}`,
         );
-      assert.doesNotMatch(
-        md(slug, lang, "1.0.5"),
-        /Google Cloud — application hosting|me-central1/,
-      );
+      assert.doesNotMatch(md(slug, lang, "1.0.5"), /Google Cloud|\bGCP\b|me-central1/);
+      if (slug !== "terms")
+        assert.ok(
+          lines(slug, lang, "1.0.5").includes(ENCORE[lang]),
+          `${slug}.${lang}: Encore Cloud`,
+        );
     }
   // The signed English words (package part 2a), word for word.
   const privacy = md("privacy", "en", "1.0.5");
@@ -471,8 +480,10 @@ test("v1.0.5 carries the owner-signed interim EU hosting words, changes nothing 
     "Material change.",
     '`material: true`, `supersedes: "1.0.4"`',
     "`1.0.5+2026-12-03.1`",
+    "Encore Cloud line (wave e4, CTO, 3 Dec 2026).",
   ])
     assert.ok(changes.includes(phrase), phrase);
+  assert.doesNotMatch(changes, /Google Cloud|\bGCP\b|Doha|Qatar/);
 });
 
 test("the Terms pages serve the pilot trial clause, in English and Arabic, and no page serves the v1.0.1 trial sentences (ACA-2753)", () => {

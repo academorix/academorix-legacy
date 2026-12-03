@@ -19,20 +19,26 @@ published record and is never edited, so the change is a new version, 1.0.5.
   hours), and the deletion of the old copies within 90 days; the transfers paragraph of privacy section 10 (the
   safeguards for storage in Italy); the DPA's hosting instruction ("in the locations in this section, as their
   status sets out"); and the sub-processor lists (privacy section 8, DPA Annex C), where one Amazon Web Services
-  line replaces the Google Cloud line and the "planned hosting" AWS line. In the Terms, English and Arabic, the
-  data-location sentence of section 12 points to DPA section 8 instead of naming Doha. Each version line reads
-  "Version 1.0.5".
+  line replaces the former hosting provider's line and the "planned hosting" AWS line, and the Encore Cloud line
+  no longer names a hosting place (below). In the Terms, English and Arabic, the data-location sentence of
+  section 12 points to DPA section 8 instead of naming the former place. Each version line reads "Version 1.0.5".
 - **How the signed words were placed.** The package's location table is written as a list (the legal renderer
   draws paragraphs and lists only): "Location (AWS region eu-south-1) — Status". The table's date is the day the
   owner signed, 3 December 2026. Saudi Arabia's region is not named yet, so its line names no region. The
   bracketed "[CTO: and in the console under Settings, Privacy]" is left out (the Arabic signed text names the
-  Trust page only), and so is the bracketed Doha sentence the package leaves to the CTO (whether Doha production
-  held academy data: production started empty, and the Google Cloud Doha project is kept as an archive). Both
-  are open CTO points; a later version adds them if the CTO confirms them.
+  Trust page only), and so is the bracketed sentence on the former hosting place that the package leaves to the
+  CTO (whether production there held academy data: production started empty, and the former project is kept as
+  an archive). Both are open CTO points; a later version adds them if the CTO confirms them.
+- **Encore Cloud line (wave e4, CTO, 3 Dec 2026).** The line said Encore Cloud deploys the application into a
+  project with the former hosting provider. v1.0.5 describes hosting only as the signed package does (Amazon Web
+  Services, one location at a time, Milan, Italy, for now), so the line keeps what Encore Cloud does and names no
+  place: "provisions and deploys the application and receives tracing metadata. It stores no academy data." It
+  stays in the list: the interim production in Milan is self-hosted and sends Encore Cloud nothing, but the
+  Encore Cloud production route is still in the release workflow for the return to the Gulf.
 - **Unchanged.** Every AI line (Anthropic in the United States, Amazon Bedrock in the EU, Sweden), so the AI route
-  gate keeps the same list for v1.0.5 (`LEGAL_AI_ROUTES`). The other sub-processors, including the Encore Cloud
-  line. The transfers clause on the UAE and Saudi laws (privacy section 10, last paragraph; DPA section 8, last
-  paragraph). The company is named as before.
+  gate keeps the same list for v1.0.5 (`LEGAL_AI_ROUTES`). The other sub-processors. The transfers clause on the
+  UAE and Saudi laws (privacy section 10, last paragraph; DPA section 8, last paragraph). The company is named as
+  before.
 - **Material change.** Where academy data is stored changes, so v1.0.5 is `material: true`, `supersedes: "1.0.4"`
   (`LEGAL_VERSIONS` in `packages/academorix/domain/src/core/platform/legal-acceptance.ts`). Every academy is asked
   to accept again; a recorded acceptance of v1.0.3 or v1.0.4 keeps its version and hash. A new acceptance records

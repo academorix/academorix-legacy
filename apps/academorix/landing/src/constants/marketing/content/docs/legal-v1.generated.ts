@@ -600,7 +600,7 @@ export const LEGAL_V1: Record<"terms" | "privacy" | "dpa", LegalV1Doc> = {
             ],
             "bullets": [
               "Amazon Web Services — application hosting, databases, file storage and backups, in the locations and with the status set out in section 10.",
-              "Encore Cloud — provisions and deploys the application into our Google Cloud project and receives tracing metadata. It stores no academy data.",
+              "Encore Cloud — provisions and deploys the application and receives tracing metadata. It stores no academy data.",
               "Stripe — card and other online payments: plan fees, and, for academies that switch on online payments, family payments and payouts (Stripe Connect).",
               "Resend — delivery of transactional email.",
               "Twilio — delivery of SMS messages and sign-in verification codes.",
@@ -1071,7 +1071,7 @@ export const LEGAL_V1: Record<"terms" | "privacy" | "dpa", LegalV1Doc> = {
             ],
             "bullets": [
               "Amazon Web Services — application hosting, databases, file storage and backups, in the locations and with the status set out in section 8.",
-              "Encore Cloud — provisions and deploys the application into our Google Cloud project and receives tracing metadata. It stores no academy data.",
+              "Encore Cloud — provisions and deploys the application and receives tracing metadata. It stores no academy data.",
               "Stripe — card and other online payments: plan fees, and, for academies that switch on online payments, family payments and payouts (Stripe Connect).",
               "Resend — delivery of transactional email.",
               "Twilio — delivery of SMS messages and sign-in verification codes.",

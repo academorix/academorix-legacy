@@ -229,7 +229,7 @@ export const LEGAL_V1_STRINGS: Readonly<Record<string, string>> = {
   "a buyer or successor of our business, with notice to you.": "مشترٍ لأعمالنا أو خلفٍ لها، مع إخطارك بذلك.",
   "Our sub-processors are:": "المعالِجون الفرعيون التابعون لنا هم:",
   "Amazon Web Services — application hosting, databases, file storage and backups, in the locations and with the status set out in section 10.": "Amazon Web Services — استضافة التطبيق، وقواعد البيانات، وتخزين الملفات، والنسخ الاحتياطية، في المواقع وبالحالات المبيّنة في البند ١٠.",
-  "Encore Cloud — provisions and deploys the application into our Google Cloud project and receives tracing metadata. It stores no academy data.": "Encore Cloud — يُجهّز التطبيق وينشره في مشروعنا لدى Google Cloud، ويتلقى بيانات التتبّع الوصفية. ولا يخزّن أي بيانات للأكاديميات.",
+  "Encore Cloud — provisions and deploys the application and receives tracing metadata. It stores no academy data.": "Encore Cloud — يُجهّز التطبيق وينشره، ويتلقى بيانات التتبّع الوصفية. ولا يخزّن أي بيانات للأكاديميات.",
   "Stripe — card and other online payments: plan fees, and, for academies that switch on online payments, family payments and payouts (Stripe Connect).": "Stripe — المدفوعات بالبطاقات وغيرها من المدفوعات الإلكترونية: رسوم الخطط، وكذلك، للأكاديميات التي تفعّل المدفوعات الإلكترونية، مدفوعات العائلات وصرف المستحقات (Stripe Connect).",
   "Resend — delivery of transactional email.": "Resend — إرسال رسائل البريد الإلكتروني الخاصة بالمعاملات.",
   "Twilio — delivery of SMS messages and sign-in verification codes.": "Twilio — إرسال الرسائل النصية القصيرة ورموز التحقق لتسجيل الدخول.",

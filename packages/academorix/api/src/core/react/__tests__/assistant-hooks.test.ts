@@ -67,7 +67,7 @@ describe("generated assistant hooks", () => {
   });
 
   it("the hand file keeps the operator presses, the hint press and the revoke, each with a reason", () => {
-    const src = read("assistant.tsx");
+    const src = read("../assistant.tsx");
     expect(src).toContain("Stays here, with its reason");
     for (const name of ["useOperatorAssistant", "useAiHintPress", "useRevokeConnectorGrant"])
       expect(src).toMatch(new RegExp(`export (function|const) ${name}`));

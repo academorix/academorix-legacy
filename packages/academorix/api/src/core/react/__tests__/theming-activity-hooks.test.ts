@@ -44,7 +44,7 @@ describe("generated theming and activity hooks", () => {
     ])
       expect(gen).toMatch(new RegExp(`use${name}Mutation = <C = unknown>`));
     // what the screen adds (the answer in the cache, the optimistic appearance) rides the typed callbacks
-    expect(read("theming.tsx")).not.toContain("useMutation(");
+    expect(read("../theming.tsx")).not.toContain("useMutation(");
   });
 
   it("the appearance shown at once is what was there with the fields the person changed", () => {
@@ -91,7 +91,7 @@ describe("generated theming and activity hooks", () => {
   });
 
   it("the hand files keep what cannot be generated, each with a reason", () => {
-    expect(read("theming.tsx")).toContain("Stays here, with its reason");
-    expect(read("activity.tsx")).toContain("Stays here, with its reason");
+    expect(read("../theming.tsx")).toContain("Stays here, with its reason");
+    expect(read("../activity.tsx")).toContain("Stays here, with its reason");
   });
 });

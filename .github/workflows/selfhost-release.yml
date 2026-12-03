@@ -29,12 +29,24 @@
 #                        document `migrate` (one-shot migration container) → image-tag = sha → host document
 #                        `restart` (systemctl restart academorix, wait until /health answers on <repo>:<sha>) →
 #                        SELFHOST-SMOKE (infra/selfhost/smoke.sh: GET only, no credential) against the
-#                        production API host. If anything fails, or the run is cancelled or times out, after
-#                        image-tag moved: AUTOMATIC ROLLBACK on a fresh role session of its own (the release
-#                        session may have expired by then; image-tag = the previous tag, restart, wait
-#                        healthy, smoke again, within 75 minutes) and the job fails. A migration failure
-#                        changes no tag: the old image keeps running and the snapshot is the way back
-#                        (RUNBOOK-PROD.md §5, by a person).
+#                        production API host. If anything fails, or the run is cancelled or times out, once
+#                        the image-tag put has started (the settag step ran at all: it may have reached AWS
+#                        even when the step itself failed or was cancelled): AUTOMATIC ROLLBACK on a fresh
+#                        role session of its own (the release session may have expired by then; image-tag =
+#                        the previous tag, restart, wait healthy, smoke again, within 75 minutes) and the
+#                        job fails. A migration failure changes no tag: the old image keeps running and the
+#                        snapshot is the way back (RUNBOOK-PROD.md §5, by a person).
+#
+# AFTER A CANCELLED OR TIMED-OUT RELEASE: GitHub gives the cleanup steps only about 5 minutes once a run is
+# cancelled (a job's timeout-minutes cancels it too), then stops them. The rollback then gets as far as the fresh
+# session, image-tag = the previous tag and the restart command SENT to the host (seconds); the host finishes the
+# restart on its own, but the run neither watches it nor smokes it, and the summary may be missing. So: check the
+# host's health by hand (RUNBOOK-PROD.md §4b), and NEVER CANCEL TWICE (a second cancel stops the rollback itself).
+#
+# Artifacts: upload-artifact v7.0.2 and download-artifact v4.3.0 are different generations of the pair; both sit on
+# the one artifact backend of v4 and later, so they work together. The download pin is kept (CTO checked the
+# public v4.3.0 tag, 3 Dec). The artifact name carries the run id and attempt, so a re-run never clashes with an
+# earlier attempt's upload; the release job takes the name from the build job's output.
 #
 # Names only, values set by a person (RUNBOOK-PROD.md §4b): variables of the GitHub Environment `production`:
 #   SELFHOST_RELEASE_ROLE_ARN  the App stack output ReleaseRoleArn
@@ -161,6 +173,7 @@ jobs:
       contents: read
     outputs:
       digest: ${{ steps.save.outputs.digest }}
+      artifact: ${{ steps.save.outputs.artifact }}
     env:
       SHA: ${{ inputs.sha }}
       INTERIM_EU: ${{ inputs.interim_eu }}
@@ -212,10 +225,12 @@ jobs:
           DIGEST=$(sha256sum "$RUNNER_TEMP/selfhost-images/images.tar.gz" | cut -d" " -f1)
           [[ "$DIGEST" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::no SHA-256 of the image archive"; exit 1; }
           echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
+          # One name per run and attempt: a re-run never clashes with an earlier attempt's artifact.
+          echo "artifact=selfhost-images-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
           echo "Image archive sha256 $DIGEST"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: selfhost-images
+          name: ${{ steps.save.outputs.artifact }}
           path: ${{ runner.temp }}/selfhost-images/images.tar.gz
           if-no-files-found: error
           retention-days: 1
@@ -270,7 +285,7 @@ jobs:
             || { echo "::error::$SHA is not on development"; exit 1; }
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: selfhost-images
+          name: ${{ needs.build.outputs.artifact }} # the build job's own run-and-attempt name
           path: ${{ runner.temp }}/selfhost-images
       - name: Load the build job's images (checked against its SHA-256)
         env:
@@ -401,16 +416,23 @@ jobs:
           set -euo pipefail
           source "$RUNNER_TEMP/release-ssm.sh"
           smoke "$API_URL"
-      # AUTOMATIC ROLLBACK: whenever the tag was moved and anything after it failed (the restart, the health wait or
-      # the smoke), or the run was cancelled or hit timeout-minutes (GitHub cancels the job then) after the move.
+      # AUTOMATIC ROLLBACK: whenever the image-tag put may have happened and anything failed (the put itself, the
+      # restart, the health wait or the smoke), or the run was cancelled or hit timeout-minutes (GitHub cancels the
+      # job then). "May have happened" is exactly "the settag step started": its outcome is success, failure or
+      # cancelled (a put cancelled or failed mid-call may still have reached AWS); skipped means it never ran, and
+      # then nothing moved (a cancel between migrate and settag included), so nothing is rolled back. Putting the
+      # previous tag back when the put had not landed only restarts the release that already runs.
       # The job fails either way; these two steps only put the previous release back.
       # First a FRESH role session, on the same condition: the release session (7200 s, the role's maxSessionHours)
       # starts minutes into the job, so at the 150-minute job limit, or after any failure late in a long run, it has
       # expired and the rollback's put-parameter would fail with ExpiredToken. A new full-length session covers this
-      # step's and the rollback's own timeout-minutes (5 + 75 min < 120 min).
+      # step's and the rollback's own timeout-minutes (5 + 75 min < 120 min). unset-current-credentials: the new
+      # session never starts from the old one (its with-keys are pinned exactly by the test: no role chaining).
+      # After a cancel or a timeout GitHub stops these steps after about 5 minutes (see the header): the restart is
+      # sent but not watched; check the host by hand and never cancel twice.
       - name: Fresh role session for the rollback
         id: rollback-credentials
-        if: (failure() || cancelled()) && steps.settag.outcome == 'success'
+        if: (failure() || cancelled()) && (steps.settag.outcome == 'success' || steps.settag.outcome == 'failure' || steps.settag.outcome == 'cancelled')
         timeout-minutes: 5
         uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
         with:
@@ -418,10 +440,11 @@ jobs:
           aws-region: ${{ inputs.region }}
           role-session-name: selfhost-rollback-${{ github.run_id }}
           role-duration-seconds: 7200
+          unset-current-credentials: true
       # Its own limit: the host restart waits up to 60 min (run_step), the smoke a few minutes more.
       - name: Roll back to the previous tag
         id: rollback
-        if: (failure() || cancelled()) && steps.settag.outcome == 'success'
+        if: (failure() || cancelled()) && (steps.settag.outcome == 'success' || steps.settag.outcome == 'failure' || steps.settag.outcome == 'cancelled')
         timeout-minutes: 75
         env:
           PREV: ${{ steps.previous.outputs.tag }}
@@ -429,7 +452,7 @@ jobs:
           set -uo pipefail
           source "$RUNNER_TEMP/release-ssm.sh"
           echo "done=yes" >> "$GITHUB_OUTPUT"
-          echo "::error::the release of ${SHA:0:12} failed after the tag moved: rolling back to ${PREV:0:12}"
+          echo "::error::the release of ${SHA:0:12} failed or was cancelled once the tag put had started: rolling back to ${PREV:0:12}"
           aws ssm put-parameter --name "$IMAGE_TAG_PARAMETER" --type String --overwrite --value "$PREV" >/dev/null \
             || { echo "smoke=not run (image-tag not restored)" >> "$GITHUB_OUTPUT"; echo "::error::ROLLBACK FAILED: image-tag not restored"; exit 1; }
           run_step restart "$PREV" \

@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: pins .github/workflows/selfhost-release.yml, the one-click production release of the Plan B self-hosted backend (ACA-3137; owner yes FIG-88, 3 Dec; CTO fix round r2, 3 Dec; infra/selfhost/RUNBOOK-PROD.md §4b): dispatch only, from main only (first step); Environment production; id-token write on the release job and nothing else; a separate build job without id-token builds the three images and hands them over as an artifact checked by SHA-256, and the release job needs it and runs no install or build; the release role's exact immutable subject (selfhost-release.yml@refs/heads/main, Environment production) and audience; the region choice and the interim EU guard; the box gate and the approval; the order load → credentials → snapshot → migrate → tag → restart → smoke, and the automatic rollback when anything fails, or the run is cancelled or times out, after the tag move, on a fresh role session with its own time limit (fix round 1); no secret read or printed.
+// Purpose: pins .github/workflows/selfhost-release.yml, the one-click production release of the Plan B self-hosted backend (ACA-3137; owner yes FIG-88, 3 Dec; CTO fix round r2, 3 Dec; infra/selfhost/RUNBOOK-PROD.md §4b): dispatch only, from main only (first step); Environment production; id-token write on the release job and nothing else; a separate build job without id-token builds the three images and hands them over as an artifact checked by SHA-256, and the release job needs it and runs no install or build; the release role's exact immutable subject (selfhost-release.yml@refs/heads/main, Environment production) and audience; the region choice and the interim EU guard; the box gate and the approval; the order load → credentials → snapshot → migrate → tag → restart → smoke, and the automatic rollback when anything fails, or the run is cancelled or times out, once the tag put started (r3: even mid-put), on a fresh role session with its own time limit and exactly pinned with-keys (unset-current-credentials, no role chaining); the run-and-attempt artifact name; the cancel note (about 5 minutes of cleanup, never cancel twice); no secret read or printed.
 // Boundary: reads the workflow, infra/selfhost/src/config.ts and infra/selfhost/smoke.sh as text; runs the guard step and the release helper in bash with fake aws / sleep / smoke on PATH. No network, no AWS, no GitHub.
 // Runtime: node --test
 // Governing contract: infra/selfhost/RUNBOOK-PROD.md §4b
@@ -294,8 +294,15 @@ test("the build job builds the three images at the sha and hands them over by ar
   );
   assert.match(save.run, /echo "digest=\$DIGEST" >> "\$GITHUB_OUTPUT"/);
   assert.equal(build.outputs.digest, "${{ steps.save.outputs.digest }}");
+  // r3: one artifact name per run and attempt (a re-run never clashes), handed to the release job as an output.
+  assert.match(
+    save.run,
+    /echo "artifact=selfhost-images-\$\{GITHUB_RUN_ID\}-\$\{GITHUB_RUN_ATTEMPT\}" >> "\$GITHUB_OUTPUT"/,
+  );
+  assert.equal(build.outputs.artifact, "${{ steps.save.outputs.artifact }}");
   const up = bs.find((s) => String(s.uses ?? "").startsWith("actions/upload-artifact@"));
-  assert.equal(up.with.name, "selfhost-images");
+  assert.equal(up.with.name, "${{ steps.save.outputs.artifact }}");
+  assert.doesNotMatch(text, /name: selfhost-images\s*$/m, "no fixed artifact name left");
   assert.equal(up.with["if-no-files-found"], "error");
   assert.equal(up.with["retention-days"], 1);
   assert.ok(bs.indexOf(up) > bs.indexOf(save));
@@ -326,7 +333,7 @@ test("the release job runs no install and no build: it loads the build job's arc
     dl > 0 && load > dl && creds > load,
     "download, check and load before the role is assumed",
   );
-  assert.equal(steps[dl].with.name, "selfhost-images");
+  assert.equal(steps[dl].with.name, "${{ needs.build.outputs.artifact }}");
   assert.equal(steps[load].env.DIGEST, "${{ needs.build.outputs.digest }}");
   assert.match(steps[load].run, /echo "\$DIGEST {2}\$ARCHIVE" \| sha256sum -c --quiet -/);
   assert.ok(
@@ -427,9 +434,13 @@ test("the tag moves only after the migration, and the restart and smoke follow i
   assert.match(stepById("previous").run, /the first deploy is done by a person/);
 });
 
-test("the rollback: runs when anything after the tag move fails, restores the previous tag, restarts, smokes again", () => {
+/** r3: the image-tag put may have happened exactly when the settag step started (success, failure or cancelled). */
+const ROLLBACK_IF =
+  "(failure() || cancelled()) && (steps.settag.outcome == 'success' || steps.settag.outcome == 'failure' || steps.settag.outcome == 'cancelled')";
+
+test("the rollback: runs when anything fails once the tag put started, restores the previous tag, restarts, smokes again", () => {
   const rb = stepById("rollback");
-  assert.equal(rb.if, "(failure() || cancelled()) && steps.settag.outcome == 'success'");
+  assert.equal(rb.if, ROLLBACK_IF);
   assert.equal(rb.env.PREV, "${{ steps.previous.outputs.tag }}");
   const r = rb.run;
   const put = r.indexOf(
@@ -446,7 +457,7 @@ test("the rollback: runs when anything after the tag move fails, restores the pr
     assert.equal(stepById(id)["continue-on-error"], undefined, id);
 });
 
-test("the rollback also runs when the run is cancelled or times out after the tag moved, never before", () => {
+test("the rollback also runs when the run is cancelled or times out once the tag put started (even mid-put), never before", () => {
   const cond = stepById("rollback").if;
   /** GitHub's step condition, evaluated for one job state (a timeout cancels the job). */
   const runs = ({ failed, cancelled, settag }) =>
@@ -454,24 +465,38 @@ test("the rollback also runs when the run is cancelled or times out after the ta
       `return ${cond
         .replace("failure()", String(failed))
         .replace("cancelled()", String(cancelled))
-        .replace("steps.settag.outcome == 'success'", String(settag === "success"))};`,
+        .replaceAll("steps.settag.outcome", JSON.stringify(settag))};`,
     )();
+  // Only these terms: the job state and the settag outcome compared with the three "it started" values.
   assert.doesNotMatch(
-    cond.replace(/failure\(\)|cancelled\(\)|steps\.settag\.outcome == 'success'|[()|&\s]/g, ""),
+    cond.replace(
+      /failure\(\)|cancelled\(\)|steps\.settag\.outcome == '(success|failure|cancelled)'|[()|&\s]/g,
+      "",
+    ),
     /./,
   );
-  // After the tag moved: a failure, a cancel or a timeout all roll back.
-  assert.equal(runs({ failed: true, cancelled: false, settag: "success" }), true);
-  assert.equal(runs({ failed: false, cancelled: true, settag: "success" }), true);
-  // Nothing failed: the release stands.
+  assert.doesNotMatch(cond, /!=/, "a positive list: an unknown or empty outcome never rolls back");
+  // The tag put started and the job failed, was cancelled or timed out: roll back. That covers a cancel while
+  // put-parameter was in flight (settag cancelled; the put may have reached AWS) and a put that failed after it
+  // may have landed (settag failure).
+  for (const settag of ["success", "failure", "cancelled"])
+    for (const [failed, cancelled] of [
+      [true, false],
+      [false, true],
+    ])
+      assert.equal(runs({ failed, cancelled, settag }), true, `${settag} ${failed} ${cancelled}`);
+  // Nothing failed and nothing was cancelled: the release stands.
   assert.equal(runs({ failed: false, cancelled: false, settag: "success" }), false);
-  // The tag never moved (failed or cancelled before it, or the put itself failed): nothing to roll back.
-  for (const settag of ["skipped", "failure", "cancelled", ""])
+  // The settag step never started (a failure or cancel before it, also one between migrate's success and settag):
+  // no put, nothing to roll back. An empty or unknown outcome never rolls back either.
+  for (const settag of ["skipped", "", "neutral"])
     for (const [failed, cancelled] of [
       [true, false],
       [false, true],
     ])
       assert.equal(runs({ failed, cancelled, settag }), false, `${settag} ${failed} ${cancelled}`);
+  // The fresh session step has the very same condition.
+  assert.equal(stepById("rollback-credentials").if, cond);
 });
 
 test("the rollback runs on a fresh role session: the role assumed again just before it, on the same condition, its time limits inside the new session", () => {
@@ -497,6 +522,24 @@ test("the rollback runs on a fresh role session: the role assumed again just bef
   for (const k of ["role-to-assume", "aws-region"]) assert.equal(fresh.with[k], first.with[k], k);
   assert.equal(fresh.with.audience, undefined, "the default audience, sts.amazonaws.com");
   assert.equal(fresh["continue-on-error"], undefined);
+  // r3: the EXACT with-keys of both sessions, so role-chaining (or any other key) can never be added unseen; the
+  // fresh session drops the old (possibly expired) credentials before it assumes the role again.
+  assert.deepEqual(Object.keys(first.with).sort(), [
+    "aws-region",
+    "role-duration-seconds",
+    "role-session-name",
+    "role-to-assume",
+  ]);
+  assert.deepEqual(Object.keys(fresh.with).sort(), [
+    "aws-region",
+    "role-duration-seconds",
+    "role-session-name",
+    "role-to-assume",
+    "unset-current-credentials",
+  ]);
+  assert.equal(fresh.with["unset-current-credentials"], true);
+  assert.equal(fresh.with["role-session-name"], "selfhost-rollback-${{ github.run_id }}");
+  assert.equal(first.with["role-session-name"], "selfhost-release-${{ github.run_id }}");
   // The release session alone cannot reach the job's time limit: that is why the fresh session exists.
   assert.ok(Number(first.with["role-duration-seconds"]) <= maxSession);
   assert.ok(release["timeout-minutes"] * 60 > Number(first.with["role-duration-seconds"]));
@@ -636,7 +679,14 @@ test("the runbook documents the one-click release: dispatch, approval, rollback,
   ])
     assert.ok(s.includes(n), n);
   assert.doesNotMatch(s, /arn:aws:iam::\d{12}:/, "no account id or role value in the runbook");
-  assert.match(s, /cancelled or\s+hits its time limit after the tag moved/);
+  assert.match(s, /cancelled or\s+hits its time limit once the tag put started/);
+  // r3: after a cancel or a timeout GitHub gives the cleanup about 5 minutes; the restart is sent, not watched.
+  assert.match(s, /about 5\s+minutes/);
+  assert.match(s, /check the host's\s+health by hand/);
+  assert.match(s, /never cancel twice/i);
+  assert.match(text, /GitHub gives the cleanup steps only about 5 minutes/);
+  assert.match(text, /NEVER CANCEL TWICE/);
+  assert.match(text, /download-artifact v4\.3\.0 are different generations/);
   assert.match(s, /\*\*no\*\* `id-token: write`/);
   assert.match(s, /refuses a dispatch on any other ref/);
 });

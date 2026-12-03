@@ -812,14 +812,26 @@ the GitHub Environment `production`. Nothing happens on AWS before both.
 8. runs `smoke.sh` (SELFHOST-SMOKE, GET only, no AWS credential in its environment) against
    `SELFHOST_API_URL`, up to six tries ten seconds apart (the tunnel reconnects after a restart).
 
-**Rollback (automatic).** When step 7 or 8 fails after the tag moved, or the run is cancelled or
-hits its time limit after the tag moved, the run first assumes the release role again (a fresh
-session: the release session lasts two hours and has expired by the job's 150-minute limit), then
-puts the previous `image-tag` back, restarts, waits until healthy on it, smokes again, and fails;
-the rollback has its own 75-minute limit, inside that fresh session. The run summary
-shows the sha, the region, the tags, the snapshot id, the smoke result and whether it rolled back
-(and the rollback's smoke). A failed rollback says `ROLLBACK FAILED` or `ROLLBACK SMOKE FAILED`:
-page the on-call and follow §5. A data rollback (restore `pre-…`) is always a person's (§5).
+**Rollback (automatic).** When step 7 or 8 fails, or the run is cancelled or
+hits its time limit once the tag put started (the put may reach AWS even when its step fails or is
+cancelled mid-call, so a started put counts; a cancel before it, also one between the migration
+and the put, moves nothing and rolls nothing back), the run first assumes the release role again (a
+fresh session that drops the old credentials: the release session lasts two hours and has expired
+by the job's 150-minute limit), then puts the previous `image-tag` back, restarts, waits until
+healthy on it, smokes again, and fails; the rollback has its own 75-minute limit, inside that fresh
+session. The run summary shows the sha, the region, the tags, the snapshot id, the smoke result and
+whether it rolled back (and the rollback's smoke). A failed rollback says `ROLLBACK FAILED` or
+`ROLLBACK SMOKE FAILED`: page the on-call and follow §5. A data rollback (restore `pre-…`) is
+always a person's (§5).
+
+**After a cancelled or timed-out release.** Once a run is cancelled (a time limit cancels it too),
+GitHub gives the cleanup steps only about 5 minutes, then stops them. The rollback gets as far as
+the fresh session, the previous `image-tag` and the restart command sent to the host (seconds); the
+host finishes the restart on its own, but the run neither watches it nor smokes it, and the summary
+may be missing. So check the host's health by hand: the Run Command history of
+`academorix-shp-release` (the last `restart` invocation ends `Success`), `image-tag` names the
+previous sha, and `smoke.sh` passes against `SELFHOST_API_URL`. If not, page the on-call and follow
+§5. **Never cancel twice**: a second cancel stops the rollback itself.
 
 **The release role** (`src/release-ci.ts`, in the App stack; `iam.test.ts` pins every line). It
 carries `academorix-selfhost-boundary`. Its trust is the account's GitHub OIDC provider

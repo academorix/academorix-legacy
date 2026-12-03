@@ -161,7 +161,7 @@ const FOUNDING: PageDoc = {
         {
           icon: "shield",
           title: "Your data in Milan, Italy",
-          body: "Your academy's records, files and backups are hosted on Amazon Web Services in Milan, Italy, like every academy's, with at least 14 days' written notice before any move.",
+          body: "Your academy's records, files and backups are hosted on Amazon Web Services in Milan, Italy, like every academy's. We give academies at least 14 days' written notice before a planned move to another location, naming the location and the date. If an outage or the impairment of a region forces a move, we tell them in writing within 72 hours after the move starts, naming the location and the reason.",
           hostingFlag: true,
         },
       ],

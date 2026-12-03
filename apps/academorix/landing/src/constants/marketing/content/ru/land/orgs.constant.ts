@@ -137,7 +137,6 @@ export const STRINGS: Record<string, string> = {
   "The organization's members: Khalid Al Mansoori, owner of every academy; Mariam Saleh, admin of every academy and new ones; Omar Haddad, viewer of the Abu Dhabi academy":
     "Участники организации: Халид Аль-Мансури, владелец всех академий; Мариам Салех, администратор всех академий, в том числе новых; Омар Хаддад, наблюдатель академии в Абу-Даби",
   "Data in Milan, Italy": "Данные в Милане (Италия)",
-  [`Records, files and backups are stored ${DL_EN.short}. We give at least 14 days' written notice before data moves to another region.`]: `Записи, файлы и резервные копии хранятся ${DL_RU.short}. Мы письменно уведомляем не менее чем за 14 дней до переноса данных в другой регион.`,
   "Where your data is kept, checked today: records, files and video, backups and website form entries in Italy; the Assistant, when on, in the US or EU":
     "Где хранятся ваши данные, проверено сегодня: записи, файлы, видео, резервные копии и заявки с форм сайта в Италии; Ассистент, если включён, в США или ЕС",
   Audit: "Аудит",
@@ -282,6 +281,7 @@ export const STRINGS: Record<string, string> = {
   "Choose how many academies.": "Выберите количество академий.",
   "We need your permission to contact you about this request.":
     "Нам нужно ваше разрешение, чтобы связаться с вами по этому запросу.",
+  [`Records, files and backups are stored ${DL_EN.short}. We give academies at least 14 days' written notice before a planned move to another location, naming the location and the date. If an outage or the impairment of a region forces a move, we tell them in writing within 72 hours after the move starts, naming the location and the reason.`]: `Записи, файлы и резервные копии хранятся ${DL_RU.short}. Мы письменно уведомляем академии не менее чем за 14 дней до планового переноса данных в другое место, указывая место и дату. Если перенос вызван сбоем или нарушением работы региона, мы письменно сообщаем об этом в течение 72 часов после начала переноса, указывая место и причину.`,
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */

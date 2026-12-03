@@ -35,6 +35,7 @@ const FLAGS = [
   { title: "United Arab Emirates", value: "AE" },
   { title: "Qatar", value: "QA" },
   { title: "Italy", value: "IT" },
+  { title: "Bahrain", value: "BH" },
   { title: "Saudi Arabia", value: "SA" },
   { title: "United States", value: "US" },
   { title: "European Union", value: "EU" },
@@ -636,8 +637,10 @@ export const regionCells = defineSection(
           list: [
             { title: "Live", value: "live" },
             { title: "Dated (opens on the rollout's date)", value: "dated" },
+            { title: "Paused due to current circumstances", value: "paused" },
           ],
-          description: "Only for a region the registry does not list: live, or dated.",
+          description:
+            "Live or dated only for a region the registry does not list; paused for any hosting location paused due to current circumstances.",
         }),
         str("flag", { list: FLAGS }),
         text("body", { required: true, rows: 2 }),

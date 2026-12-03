@@ -144,8 +144,10 @@ const FUTURE_REGIONS = new Set(["ksa", "eu", "eu-region"]);
 
 test("every rollout token in the documents is well formed and resolves", () => {
   const seen = SITE.flatMap(([, s]) => rolloutTokensIn(s));
-  // 28 Nov, Idris: dated UAE move removed per legal v2.2 (storage Qatar; UAE move undated)
-  assert.ok(seen.length >= 11, `only ${seen.length} rollout tokens found`);
+  // 3 Dec, owner-signed interim EU hosting package (ACA-3137): Milan, Italy is active for now and
+  // the UAE, Bahrain and Saudi Arabia are paused due to current circumstances, so no location is
+  // dated: the documents carry no rollout token while the Gulf locations are paused.
+  assert.deepEqual(seen, []);
   const bad = SITE.filter(
     ([, s]) =>
       /\{\{\s*opens/i.test(s) &&
@@ -156,6 +158,9 @@ test("every rollout token in the documents is well formed and resolves", () => {
   assert.deepEqual(left, []);
 });
 
+/** A Gulf location's signed status (owner-signed interim EU hosting package, 3 Dec 2026). */
+const PAUSED = "Paused due to current circumstances";
+
 test("no region chip is typed 'Planned' or 'Coming', and no 'Target: <month> <year>'", () => {
   const typed = [];
   const walk = (node, path) => {
@@ -164,6 +169,7 @@ test("no region chip is typed 'Planned' or 'Coming', and no 'Target: <month> <ye
     if (
       FUTURE_REGIONS.has(node.key) &&
       typeof node.chip === "string" &&
+      node.chip !== PAUSED &&
       !/^\{\{opens:(uae|ksa|eu)\}\}$/.test(node.chip)
     )
       typed.push(`${path}: ${node.key} chip "${node.chip}"`);
@@ -173,6 +179,38 @@ test("no region chip is typed 'Planned' or 'Coming', and no 'Target: <month> <ye
   assert.deepEqual(typed, []);
   const targets = SITE.filter(([, s]) => /\bTarget:\s*[A-Z][a-z]+ \d{4}/.test(s));
   assert.deepEqual(targets, []);
+});
+
+test("the Trust page and the data residency page show each hosting location's signed status", () => {
+  // Legal v1.0.5 privacy §10 and DPA §8: "The current status of each location is shown on our
+  // Trust page" (owner-signed interim EU hosting package, 3 Dec 2026, ACA-3137).
+  const signed = [
+    ["European Union: Milan, Italy", "Active (temporary)", "live"],
+    ["United Arab Emirates", PAUSED, "paused"],
+    ["Bahrain", PAUSED, "paused"],
+    ["Saudi Arabia", PAUSED, "paused"],
+  ];
+  for (const [slug, key] of [
+    ["trust", "locations"],
+    ["data-residency", "regions"],
+  ]) {
+    const page = LOCAL_DOCS.page.find((d) => d.slug === slug);
+    const cells = page.sections.find((s) => s._key === key).cells;
+    assert.deepEqual(
+      cells.map((c) => [c.name, c.chip, c.status]),
+      signed,
+      slug,
+    );
+  }
+  // the move promise as signed on the site's pages: 14 days before a planned move, 72 hours
+  // after a forced one (the frozen legal records keep their own words)
+  const pages = strings(LOCAL_DOCS.page);
+  const unsigned = pages.filter(([, s]) =>
+    /14 days' written notice before (any move|we move|its data moves|data moves)/.test(s),
+  );
+  assert.deepEqual(unsigned, []);
+  const opens = pages.filter(([, s]) => /Nothing is stored here yet|Planned regions:/.test(s));
+  assert.deepEqual(opens, []);
 });
 
 /* ------------------------------------------------------------------------- the dictionaries */

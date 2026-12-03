@@ -133,7 +133,6 @@ export const STRINGS: Record<string, string> = {
   "The organization's members: Khalid Al Mansoori, owner of every academy; Mariam Saleh, admin of every academy and new ones; Omar Haddad, viewer of the Abu Dhabi academy":
     "أعضاء المنظمة: خالد المنصوري، مالك كل الأكاديميات؛ مريم صالح، إدارية لكل الأكاديميات والجديدة منها؛ عمر حداد، مشاهد لأكاديمية أبوظبي",
   "Data in Milan, Italy": "البيانات في ميلانو، إيطاليا",
-  [`Records, files and backups are stored ${DL_EN.short}. We give at least 14 days' written notice before data moves to another region.`]: `تُخزَّن السجلات والملفات والنسخ الاحتياطية ${DL_AR.short}. ونُقدّم إشعاراً كتابياً قبل 14 يوماً على الأقل من نقل البيانات إلى منطقة أخرى.`,
   "Where your data is kept, checked today: records, files and video, backups and website form entries in Italy; the Assistant, when on, in the US or EU":
     "أين تُحفظ بياناتك، تم التحقق اليوم: السجلات والملفات والفيديو والنسخ الاحتياطية وإدخالات نماذج الموقع في قطر؛ والمساعد، عند تشغيله، في الولايات المتحدة أو الاتحاد الأوروبي",
   Audit: "التدقيق",
@@ -276,6 +275,7 @@ export const STRINGS: Record<string, string> = {
   "Choose how many academies.": "اختر عدد الأكاديميات.",
   "We need your permission to contact you about this request.":
     "نحتاج إذنك للتواصل معك بشأن هذا الطلب.",
+  [`Records, files and backups are stored ${DL_EN.short}. We give academies at least 14 days' written notice before a planned move to another location, naming the location and the date. If an outage or the impairment of a region forces a move, we tell them in writing within 72 hours after the move starts, naming the location and the reason.`]: `تُخزَّن السجلات والملفات والنسخ الاحتياطية ${DL_AR.short}. نُرسل إلى الأكاديميات إشعاراً كتابياً قبل ١٤ يوماً على الأقل من أي نقل مخطّط له إلى موقع آخر، نذكر فيه الموقع والتاريخ. وإذا فرض انقطاعٌ أو خللٌ في إحدى المناطق نقلَ البيانات، نُبلغها كتابياً خلال ٧٢ ساعة من بدء النقل، مع ذكر الموقع والسبب.`,
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */

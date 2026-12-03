@@ -77,11 +77,11 @@ export interface LandingLegalTexts {
 
 /** The reasons a hosting claim is tagged (`LANDING_LEGAL_TEXTS.hostingClaims`). */
 const HOSTED =
-  "hosting claim: where academy data is hosted or stored (AWS in Milan, Italy, eu-south-1, for now; Google Cloud in Qatar before 3 Dec 2026; or a region or cell of its own)";
+  "hosting claim: where academy data is hosted or stored (AWS in Milan, Italy, eu-south-1, for now; Google Cloud in Qatar before 3 Dec 2026; a Gulf location paused due to current circumstances; or a region or cell of its own)";
 const PROCESSED =
   "hosting claim: where data is processed outside the host (AI in the US or EU, an outside app or provider and its country, data leaving the hosting country)";
 const RESIDENCY =
-  "hosting claim: the residency commitment (one region per academy, fixed at sign-up, written notice before data moves, copies deleted after a move)";
+  "hosting claim: the residency commitment (one region per academy, fixed at sign-up, written notice before data moves or within 72 hours after a forced move, copies deleted after a move, the return to the Gulf)";
 const PROVIDER =
   "hosting claim: who hosts, deploys or runs a part of the service, and on whose servers";
 
@@ -160,13 +160,21 @@ export const LANDING_LEGAL_TEXTS: LandingLegalTexts = {
       "page.trust.sections[2:dataResidency].map.places[3].listWhere": HOSTED,
       "page.trust.sections[2:dataResidency].map.places[3].providerRegion": HOSTED,
       "page.trust.sections[2:dataResidency].map.places[3].where": HOSTED,
-      "page.trust.sections[2:dataResidency].map.places[4].happens": HOSTED,
-      "page.trust.sections[2:dataResidency].map.places[4].listPoints[0]": HOSTED,
-      "page.trust.sections[2:dataResidency].map.places[4].listWhere": HOSTED,
-      "page.trust.sections[2:dataResidency].map.places[4].where": HOSTED,
       "page.trust.sections[2:dataResidency].points[0].body": RESIDENCY,
       "page.trust.sections[2:dataResidency].points[2].body": RESIDENCY,
       "page.trust.sections[2:dataResidency].points[2].title": RESIDENCY,
+      // ACA-3137: each hosting location and its signed status (legal v1.0.5 privacy §10 and DPA §8)
+      "page.trust.sections[3:regionCells].lede": RESIDENCY,
+      "page.trust.sections[3:regionCells].cells[0].body": HOSTED,
+      "page.trust.sections[3:regionCells].cells[0].points[0]": HOSTED,
+      "page.trust.sections[3:regionCells].cells[0].points[2]": RESIDENCY,
+      "page.trust.sections[3:regionCells].cells[0].points[3]": RESIDENCY,
+      "page.trust.sections[3:regionCells].cells[1].body": HOSTED,
+      "page.trust.sections[3:regionCells].cells[1].points[0]": RESIDENCY,
+      "page.trust.sections[3:regionCells].cells[2].body": HOSTED,
+      "page.trust.sections[3:regionCells].cells[2].points[0]": RESIDENCY,
+      "page.trust.sections[3:regionCells].cells[3].body": HOSTED,
+      "page.trust.sections[3:regionCells].cells[3].points[0]": RESIDENCY,
       "page.security.sections[8:trustRow].checks[3]": PROVIDER,
       "page.data-residency.sections[0:residencyHero].map.legend[2].body": PROCESSED,
       "page.data-residency.sections[0:residencyHero].map.lift.body": HOSTED,
@@ -185,10 +193,10 @@ export const LANDING_LEGAL_TEXTS: LandingLegalTexts = {
       "page.data-residency.sections[3:regionCells].cells[0].points[3]": RESIDENCY,
       "page.data-residency.sections[3:regionCells].cells[1].body": HOSTED,
       "page.data-residency.sections[3:regionCells].cells[1].points[0]": RESIDENCY,
-      "page.data-residency.sections[3:regionCells].cells[1].points[1]": RESIDENCY,
       "page.data-residency.sections[3:regionCells].cells[2].body": HOSTED,
       "page.data-residency.sections[3:regionCells].cells[2].points[0]": RESIDENCY,
-      "page.data-residency.sections[3:regionCells].lede": RESIDENCY,
+      "page.data-residency.sections[3:regionCells].cells[3].body": HOSTED,
+      "page.data-residency.sections[3:regionCells].cells[3].points[0]": RESIDENCY,
       "page.data-residency.sections[3:regionCells].title": RESIDENCY,
       "page.data-residency.sections[4:trustProviders].eyebrow": PROCESSED,
       "page.data-residency.sections[4:trustProviders].lede": PROCESSED,

@@ -12845,7 +12845,7 @@ export type RegionCells = {
     key: string;
     name: string;
     chip: string;
-    status?: "live" | "dated";
+    status?: "live" | "dated" | "paused";
     flag?: "AE" | "QA" | "SA" | "US" | "EU";
     body: string;
     points: Array<string>;

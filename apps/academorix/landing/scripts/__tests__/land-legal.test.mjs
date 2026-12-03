@@ -727,12 +727,21 @@ test("the lines the ruling names are tagged hosting claims", () => {
       "page.demo.sections[4:linkGrid].items[0].body",
       "Your demo details, on Amazon Web Services. Read the privacy notice.",
     ],
+    // ACA-3137: Saudi Arabia is a Gulf location, paused due to current circumstances (the
+    // owner-signed interim EU hosting package, 3 Dec 2026)
     [
       "page.trust.sections[2:dataResidency].map.places[3].where",
-      /^A region of its own: an academy there keeps its records, files and backups in that region\./,
+      "A Gulf location, paused due to current circumstances, like the UAE and Bahrain.",
     ],
-    ["page.data-residency.sections[0:residencyHero].map.pins[1].happens", /^A region of its own: /],
-    ["page.trust.sections[2:dataResidency].map.places[3].providerRegion", "A region of its own"],
+    [
+      "page.data-residency.sections[0:residencyHero].map.pins[1].happens",
+      /^Paused due to current circumstances\. Academy data returns to the Gulf/,
+    ],
+    ["page.trust.sections[2:dataResidency].map.places[3].providerRegion", "A Gulf location"],
+    [
+      "page.trust.sections[3:regionCells].lede",
+      /^Academy data, including backups, is hosted with Amazon Web Services \(AWS\), in one location at a time\./,
+    ],
     [
       "page.data-residency.sections[0:residencyHero].map.lift.body",
       "On Amazon Web Services (region eu-south-1)",

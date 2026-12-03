@@ -186,9 +186,10 @@ const ON_DEMAND_UAE_PLAN = [
  * announced move of academy data ("we intend to move it to Amazon Web Services in the UAE", "we plan
  * to move them to the UAE", "moving to AWS in the UAE", "a planned move to AWS", "Planned: video
  * kept in the UAE", "ونعتزم نقلها إلى …", "الانتقال إلى الإمارات", "перенос в ОАЭ", "переезд в AWS в
- * ОАЭ запланирован", "миграция в ОАЭ"). A notice before a move "to another region" is a commitment,
- * not a claim, and is not matched; nor is a move that is not of data to the UAE ("move to a
- * dedicated cell later").
+ * ОАЭ запланирован", "миграция в ОАЭ"). A notice before a move "to another region", or the signed
+ * notice before "a planned move to another location" (legal v1.0.5), is a commitment, not a claim,
+ * and is not matched; nor is a move that is not of data to the UAE ("move to a dedicated cell
+ * later").
  */
 const TERMS = [
   /\bhosting[\s-]+regions?\b/i,
@@ -200,7 +201,9 @@ const TERMS = [
     String.raw`\b(?:mov(?:e|es|ed|ing)|migrat\w*|relocat\w*)\b[^.;"]{0,40}?\bto ${TO_EN}`,
     "i",
   ),
-  /\bplanned (?:move|migration|relocation|home for (?:academy )?data)\b/i,
+  // (the signed notice before "a planned move to another location" is a commitment, not a claim:
+  // owner-signed interim EU hosting package, 3 Dec 2026, legal v1.0.5)
+  /\bplanned (?:move|migration|relocation)\b(?! to another location\b)|\bplanned home for (?:academy )?data\b/i,
   new RegExp(
     String.raw`\bplanned\b:?\s+[^.;"]{0,30}?\b(?:kept|stored|hosted|held)\s+in\s+${TO_EN}`,
     "i",
@@ -813,6 +816,7 @@ test("the guard catches every form of an announced move, and leaves the notice c
     "Personal data is hosted in Doha, moving to the UAE {{opensOn:uae}}.",
     "Google Cloud today; moving to AWS in the UAE",
     "with a planned move to the UAE",
+    "a planned move to another region in the UAE",
     "our planned home for academy data, opening {{opensOn:uae}}",
     "ونعتزم نقلها إلى Amazon Web Services في الإمارات العربية المتحدة",
     "وتنتقل إلى الإمارات {{opensOn:uae}}",
@@ -897,6 +901,10 @@ test("a move that is not of academy data to the UAE, and the notice commitment, 
     "لنقل أكاديمية، تواصل مع الدعم.",
     "Чтобы перенести академию, обратитесь в поддержку.",
     "Мы письменно уведомляем академии не менее чем за 14 дней до переноса их данных в другой регион.",
+    // the signed move promise (owner-signed interim EU hosting package, 3 Dec 2026, legal v1.0.5)
+    "We give academies at least 14 days' written notice before a planned move to another location, naming the location and the date. If an outage or the impairment of a region forces a move, we tell them in writing within 72 hours after the move starts, naming the location and the reason.",
+    "نُرسل إلى الأكاديميات إشعاراً كتابياً قبل ١٤ يوماً على الأقل من أي نقل مخطّط له إلى موقع آخر، نذكر فيه الموقع والتاريخ. وإذا فرض انقطاعٌ أو خللٌ في إحدى المناطق نقلَ البيانات، نُبلغها كتابياً خلال ٧٢ ساعة من بدء النقل، مع ذكر الموقع والسبب.",
+    "Мы письменно уведомляем академии не менее чем за 14 дней до планового переноса данных в другое место, указывая место и дату. Если перенос вызван сбоем или нарушением работы региона, мы письменно сообщаем об этом в течение 72 часов после начала переноса, указывая место и причину.",
     DATA_LOCATION.en.processing,
     DATA_LOCATION.ar.processing,
     DATA_LOCATION.ru.processing,

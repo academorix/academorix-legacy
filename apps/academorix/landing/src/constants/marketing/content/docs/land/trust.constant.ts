@@ -21,13 +21,74 @@ import {
   START_TRIAL_HREF,
 } from "../../../../../functions/marketing/site.function";
 import { price } from "../../../prices/tokens.constant";
-import type { AnyDoc, PageDoc } from "../../schema";
+import type { AnyDoc, PageDoc, RegionCellsSection } from "../../schema";
 import { TRIAL_DAYS_TOKEN } from "../../../prices/plan-tokens.constant";
 import { DATA_LOCATION } from "@academorix/domain/company-facts";
 import { AI_PROCESSING } from "../../ai-processing.constant";
 
 const DL_EN = DATA_LOCATION.en;
 const AI_EN = AI_PROCESSING.en;
+
+/**
+ * The move promise, word for word from the owner-signed interim EU hosting package (3 Dec 2026,
+ * FIG-88; legal v1.0.5 privacy §10 and DPA §8): 14 days' written notice ahead of a move that is
+ * not forced, and notice within 72 hours after a move an outage or the impairment of a region forces.
+ */
+const MOVE_NOTICE =
+  "We give academies at least 14 days' written notice before a planned move to another location, naming the location and the date. If an outage or the impairment of a region forces a move, we tell them in writing within 72 hours after the move starts, naming the location and the reason.";
+
+/** The signed status of a Gulf location (owner-signed interim EU hosting package, 3 Dec 2026). */
+const PAUSED = "Paused due to current circumstances";
+
+/**
+ * Every hosting location and its signed status (legal v1.0.5 privacy §10 and DPA §8 point to the
+ * Trust page for it): the EU, Milan, Italy, active and temporary; the UAE, Bahrain and Saudi
+ * Arabia paused due to current circumstances. Shown on `/trust` and `/trust/data-residency`. The
+ * keys are not data-region ids, so each cell's status is the one written here.
+ */
+const LOCATION_CELLS: RegionCellsSection["cells"] = [
+  {
+    key: "qa",
+    name: "European Union: Milan, Italy",
+    chip: "Active (temporary)",
+    status: "live",
+    flag: "IT",
+    body: "Amazon Web Services eu-south-1. Records, files, video, backups and the audit log for every academy, with its own databases.",
+    points: [
+      "Used only while no Gulf location can be used",
+      `Backed up automatically ${DL_EN.short}, with point-in-time recovery`,
+      "At least 14 days' written notice before a planned move to another location; within 72 hours after a forced move starts",
+      "Copies in the old region, backups included, deleted within 90 days of a move",
+    ],
+  },
+  {
+    key: "ae",
+    name: "United Arab Emirates",
+    chip: PAUSED,
+    status: "paused",
+    flag: "AE",
+    body: "A Gulf location.",
+    points: ["Academy data returns to the Gulf when service resumes"],
+  },
+  {
+    key: "bh",
+    name: "Bahrain",
+    chip: PAUSED,
+    status: "paused",
+    flag: "BH",
+    body: "A Gulf location.",
+    points: ["Academy data returns to the Gulf when service resumes"],
+  },
+  {
+    key: "sa",
+    name: "Saudi Arabia",
+    chip: PAUSED,
+    status: "paused",
+    flag: "SA",
+    body: "A Gulf location.",
+    points: ["Academy data returns to the Gulf when service resumes"],
+  },
+];
 
 /** A per-check price from the price book: a token the content loader fills in the visitor's currency. */
 const perCheck = (key: "checks.identity" | "checks.background") => price(`meter.${key}`);
@@ -162,7 +223,7 @@ const TRUST: PageDoc = {
       eyebrow: "Data residency",
       title: "Your data is hosted in Milan, Italy",
       titleMark: "Milan, Italy",
-      lede: `${DL_EN.long} We give academies at least 14 days' written notice before we move their data to another region. ${AI_EN.where}`,
+      lede: `${DL_EN.long} ${MOVE_NOTICE} ${AI_EN.where}`,
       stores: [
         "Athlete, family and staff records, files, photos and media, video and video analysis, backups, activity logs",
       ],
@@ -170,7 +231,7 @@ const TRUST: PageDoc = {
         {
           icon: "globe",
           title: "No silent moves.",
-          body: "A customer's data moves to another region only after at least 14 days' written notice.",
+          body: MOVE_NOTICE,
         },
         {
           icon: "eyeOff",
@@ -215,7 +276,7 @@ const TRUST: PageDoc = {
             name: "Italy",
             short: "Italy",
             role: "Hosted here",
-            chip: "Live",
+            chip: "Active (temporary)",
             happens:
               "Hosted here: records, files, photos, video, backups and activity logs. Nothing else keeps a copy.",
             providerRegion: "Amazon Web Services, Milan (eu-south-1)",
@@ -226,7 +287,7 @@ const TRUST: PageDoc = {
               "Each academy isolated in the app, and again by the database",
               `Backed up automatically ${DL_EN.short}, with point-in-time recovery`,
             ],
-            foot: "We give every academy at least 14 days' written notice before its data moves to another region.",
+            foot: MOVE_NOTICE,
             listWhere: "Hosted here: Amazon Web Services, Milan (eu-south-1)",
             listPoints: [
               "Athlete, family and staff records, files, photos, video and video analysis, backups, activity logs",
@@ -281,30 +342,15 @@ const TRUST: PageDoc = {
             kind: "future",
             name: "Saudi Arabia",
             short: "Saudi Arabia",
-            chip: "{{opens:ksa}}",
-            happens: "Nothing is stored here yet. It opens {{opensOn:ksa}}, after its sign-off.",
-            providerRegion: "A region of its own",
+            chip: PAUSED,
+            happens:
+              "Paused due to current circumstances. Academy data returns to the Gulf when service resumes.",
+            providerRegion: "A Gulf location",
             where:
-              "A region of its own: an academy there keeps its records, files and backups in that region. It opens after its storage, its outside services and a privacy assessment are signed off. Academies can ask to be told.",
+              "A Gulf location, paused due to current circumstances, like the UAE and Bahrain.",
             points: [],
-            listWhere: "A region of its own",
-            listPoints: [
-              "An academy there keeps its records, files and backups in that region",
-              "Opens after its storage, its outside services and a privacy assessment are signed off. Academies can ask to be told",
-            ],
-          },
-          {
-            key: "eu-region",
-            kind: "future",
-            name: "European Union",
-            short: "EU region",
-            chip: "{{opens:eu}}",
-            happens: "Nothing is stored here yet. It opens {{opensOn:eu}}, after its sign-off.",
-            where:
-              "A region of its own: an academy there keeps its records, files and backups in that region.",
-            points: [],
-            listWhere: "A region of its own",
-            listPoints: ["An academy there keeps its records, files and backups in that region"],
+            listWhere: "A Gulf location",
+            listPoints: [PAUSED, "Academy data returns to the Gulf when service resumes"],
           },
           {
             key: "demo",
@@ -320,7 +366,7 @@ const TRUST: PageDoc = {
           stored: "Hosted in Milan, Italy: records, files, backups",
           ai: "AI processing: processed, not used to train models",
           sub: "Sub-processor location",
-          future: "Future region",
+          future: PAUSED,
         },
         hint: "Use Tab to move between places",
         pause: "Pause animation",
@@ -350,6 +396,17 @@ const TRUST: PageDoc = {
         ],
         link: { label: "All sub-processors", href: "#sub-processors" },
       },
+    },
+    {
+      // The status of each hosting location, as legal v1.0.5 privacy §10 and DPA §8 say the Trust
+      // page shows it (owner-signed interim EU hosting package, 3 Dec 2026, ACA-3137).
+      _type: "regionCells",
+      _key: "locations",
+      anchor: "locations",
+      title: "Where academy data is hosted, and the status of each location",
+      titleMark: "the status of each location",
+      lede: "Academy data, including backups, is hosted with Amazon Web Services (AWS), in one location at a time. Backups are kept in the same location as the data. Our home locations are in the Gulf. We use the location in Italy only while no Gulf location can be used because of a provider outage or the impairment of a region. When service resumes in the Gulf, we move academy data back to a Gulf location.",
+      cells: LOCATION_CELLS,
     },
     {
       _type: "trustAccess",
@@ -1020,7 +1077,9 @@ const SECURITY: PageDoc = {
 /**
  * `/trust/data-residency` (board LandDataResidency, canvas v43; anchors from the product bar's
  * `pages.json`): where academy data is stored (`DATA_LOCATION`; the UAE is where an academy operates,
- * never a planned data region: CTO ruling 28 Nov, ACA-2543), the regions, what leaves Qatar and
+ * never a planned data region: CTO ruling 28 Nov, ACA-2543), the hosting locations and their
+ * signed status (Milan, Italy active and temporary; the UAE, Bahrain and Saudi Arabia paused due
+ * to current circumstances: owner-signed interim EU hosting package, 3 Dec 2026), what leaves Qatar and
  * why, who can see it, AI processing, the data tools and the questions procurement asks. A light
  * page; its own hero is the map with Qatar lit, and its one lime action is "Request our DPA" (the
  * closing band's actions are an outline and a ghost button).
@@ -1050,12 +1109,12 @@ const DATA_RESIDENCY: PageDoc = {
       ],
       map: {
         label:
-          "A map of where data lives: Milan, Italy is live, Saudi Arabia opens {{opensOn:ksa}}, and the Assistant processes in the United States or the EU while it is on",
+          "A map of where data lives: Milan, Italy is active for now, Saudi Arabia is paused due to current circumstances, and the Assistant processes in the United States or the EU while it is on",
         pins: [
           {
             key: "qa",
             name: "Italy",
-            chip: "Live",
+            chip: "Active (temporary)",
             flag: "IT",
             body: "Amazon Web Services eu-south-1. Records, files, video and backups.",
             happens:
@@ -1070,10 +1129,10 @@ const DATA_RESIDENCY: PageDoc = {
           {
             key: "ksa",
             name: "Saudi Arabia",
-            chip: "{{opens:ksa}}",
-            body: "Its own cell.",
+            chip: PAUSED,
+            body: "A Gulf location.",
             happens:
-              "A region of its own: an academy there keeps its records, files and backups in that region. It opens after its storage, its outside services and a privacy assessment are signed off. Academies can ask to be told.",
+              "Paused due to current circumstances. Academy data returns to the Gulf when service resumes.",
           },
           {
             key: "us-ai",
@@ -1102,8 +1161,8 @@ const DATA_RESIDENCY: PageDoc = {
           body: "On Amazon Web Services (region eu-south-1)",
         },
         legend: [
-          { key: "qa", name: "Italy", chip: "Live", flag: "IT" },
-          { key: "ksa", name: "Saudi Arabia", chip: "{{opens:ksa}}" },
+          { key: "qa", name: "Italy", chip: "Active (temporary)", flag: "IT" },
+          { key: "ksa", name: "Saudi Arabia", chip: PAUSED },
           { name: "US and EU", flag: "US", body: "The Assistant only, when on" },
         ],
       },
@@ -1115,7 +1174,7 @@ const DATA_RESIDENCY: PageDoc = {
       items: [
         {
           title: "No silent moves",
-          body: "We give an academy at least 14 days' written notice before its data moves to another region.",
+          body: MOVE_NOTICE,
         },
         {
           title: "Analytics without children",
@@ -1165,48 +1224,8 @@ const DATA_RESIDENCY: PageDoc = {
       anchor: "regions",
       eyebrow: "Regional cells",
       title: "One region per academy, a cell of its own",
-      lede: "Each region has its own databases, files and backups. Between regions we share only a list of web addresses and the region each belongs to, with no names and no people. Planned regions: Saudi Arabia ({{opens:ksa}}), the EU ({{opens:eu}}), Kuwait, Bahrain, Oman and the US. Academies can ask to be told when one opens.",
-      cells: [
-        {
-          key: "qa",
-          name: "Italy",
-          chip: "Live",
-          status: "live",
-          flag: "IT",
-          body: "Amazon Web Services eu-south-1. Records, files, video, backups and the audit log for every academy, with its own databases.",
-          points: [
-            "Where new academies are created",
-            `Backed up automatically ${DL_EN.short}, with point-in-time recovery`,
-            "At least 14 days' written notice before any move",
-            "Copies in the old region, backups included, deleted within 90 days of a move",
-          ],
-        },
-        {
-          key: "ksa",
-          name: "Saudi Arabia",
-          chip: "{{opens:ksa}}",
-          status: "dated",
-          body: "A cell of its own, so an academy there keeps its records, files and backups in the Kingdom.",
-          points: [
-            "Opens {{opensOn:ksa}}",
-            "Opens when its storage, outside services and privacy assessment are signed off",
-            "ZATCA e-invoices follow with it",
-          ],
-        },
-        {
-          key: "eu",
-          name: "European Union",
-          chip: "{{opens:eu}}",
-          status: "dated",
-          flag: "EU",
-          body: "A cell of its own for academies that need to be kept in the EU.",
-          points: [
-            "Opens {{opensOn:eu}}",
-            "Same design as the Milan cell",
-            "Academies can ask to be told when it opens",
-          ],
-        },
-      ],
+      lede: "Each region has its own databases, files and backups. Between regions we share only a list of web addresses and the region each belongs to, with no names and no people. Academy data is hosted in one location at a time: for now in Milan, Italy, because the Gulf locations are paused due to current circumstances. It returns to the Gulf when service resumes.",
+      cells: LOCATION_CELLS,
     },
     {
       _type: "trustProviders",

@@ -127,7 +127,7 @@ export interface ConsentStateWire {
   textVersion?: string | null;
   /**
    * ACA-2125: the latest decision is a yes to an older wording (ai, video_analysis,
-   * skills_challenges). The feature is paused for the athlete until it is answered again; the app
+   * skills_challenges, community_video). The feature is paused for the athlete until it is answered again; the app
    * asks again. Nothing is deleted. ACA-1883: also a photo yes with no wording version while the
    * academy asks it again (`consent.photo.reaskUnversioned`).
    */
@@ -211,6 +211,12 @@ export interface ConsentSetWire {
   leaderboard_name: ConsentStateWire;
   /** Skills challenges: may this athlete film attempts at home, be scored and ranked (opt-in). */
   skills_challenges: ConsentStateWire;
+  /**
+   * ACA-3163 (CTO ruling 2 Dec, FIG-88): may this athlete appear in community live, clips and
+   * replays shown to the academy's members (opt-in, its own wording version; the coaching `video`
+   * answer never stands in for it).
+   */
+  community_video: ConsentStateWire;
 }
 
 export interface ConsentEntryWire {
@@ -574,6 +580,7 @@ export interface ConsentReportWire {
     video_analysis: ConsentTotalWire;
     leaderboard_name: ConsentTotalWire;
     skills_challenges: ConsentTotalWire;
+    community_video: ConsentTotalWire;
   };
 }
 

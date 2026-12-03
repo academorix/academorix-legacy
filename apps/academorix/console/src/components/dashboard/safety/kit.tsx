@@ -209,13 +209,19 @@ export function useSafetyLabels() {
         t.dynamic(`console.care.safety.kit.emergencyKind.${k}`, EMERGENCY_KIND_LABELS[k]),
       accessResource: (r: AccessResource) =>
         t.dynamic(`console.care.safety.kit.accessResource.${r}`, ACCESS_RESOURCE_LABELS[r]),
+      // ACA-3163: the community video kind's words live in the console's `community` locale
+      // namespace (en + ar; the description is a marked placeholder until the owner signs it).
       consentKind: (k: ConsentCenterKind) =>
-        t.dynamic(`console.care.safety.kit.consentKind.${k}`, CONSENT_CENTER_LABELS[k].label),
+        k === "community_video"
+          ? t("console.community.videoConsent.kindLabel")
+          : t.dynamic(`console.care.safety.kit.consentKind.${k}`, CONSENT_CENTER_LABELS[k].label),
       consentKindDescription: (k: ConsentCenterKind) =>
-        t.dynamic(
-          `console.care.safety.kit.consentKindDescription.${k}`,
-          CONSENT_CENTER_LABELS[k].description,
-        ),
+        k === "community_video"
+          ? t("console.community.videoConsent.kindDescription")
+          : t.dynamic(
+              `console.care.safety.kit.consentKindDescription.${k}`,
+              CONSENT_CENTER_LABELS[k].description,
+            ),
       concernCategory: (c: ConcernCategory) =>
         t.dynamic(`console.care.safety.kit.concernCategory.${c}`, CONCERN_CATEGORIES[c]),
       autonomy: (l: AutonomyLevel) =>

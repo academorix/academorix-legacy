@@ -1,4 +1,4 @@
-import type { Id } from "@academorix/domain";
+import type { Id, MedicalReadReason } from "@academorix/domain";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
@@ -73,8 +73,8 @@ export const safetyKeys = {
     ["safety", "paperFormFile", athleteId, paperFormId] as const,
   accessLog: (athleteId: string) => endpointKeys.safety.accessLog(athleteId),
   familyConsent: endpointKeys.safety.familyConsentStatus(),
-  medical: (athleteId: string, eventId?: string) =>
-    ["safety", "medical", athleteId, eventId ?? null] as const,
+  medical: (athleteId: string, eventId?: string, reasonCode?: string) =>
+    ["safety", "medical", athleteId, eventId ?? null, reasonCode ?? null] as const,
   medicalPrompts: endpointKeys.safety.medicalCardPrompts(),
   incidents: (athleteId?: string) =>
     endpointKeys.safety.incidentList(athleteId ? { athleteId } : {}),
@@ -164,14 +164,18 @@ export const usePaperFormFileUrl = (
     refetchOnWindowFocus: false,
   });
 };
-/** Coaches pass the session; the server logs the read and returns `card: null` outside the window. */
+/**
+ * Coaches pass the session; the server logs the read and returns `card: null` outside the window.
+ * ACA-3500 / ACA-3960: medical staff reading someone else's child pass the reason they picked
+ * (`reasonCode`) once the server asked for one (`medical_read_reason_required`).
+ */
 export const useMedicalCard = (
   athleteId: Id<"athlete"> | null,
-  q?: { eventId?: Id<"event">; reason?: string },
+  q?: { eventId?: Id<"event">; reason?: string; reasonCode?: MedicalReadReason },
 ) => {
   const api = useApi();
   return useQuery({
-    queryKey: safetyKeys.medical(athleteId ?? "", q?.eventId),
+    queryKey: safetyKeys.medical(athleteId ?? "", q?.eventId, q?.reasonCode),
     queryFn: () => {
       if (!athleteId) throw new Error("useMedicalCard: no athlete (the read is disabled)");
       return api.medicalCard(athleteId, q);

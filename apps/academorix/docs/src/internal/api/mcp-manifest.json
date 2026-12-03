@@ -56,10 +56,10 @@
    "message_send": 2,
    "not_member_endpoint": 1413,
    "risk_never": 543,
-   "risk_unread": 529,
+   "risk_unread": 530,
    "secret": 5,
    "sensitive": 27,
-   "service_never": 72,
+   "service_never": 71,
    "special_category": 1,
    "tenant_argument": 13,
    "write_unread": 17
@@ -7778,7 +7778,7 @@
    "actors": [
     "user"
    ],
-   "description": "Make (or remake) the athlete's stylised avatar. The athlete's coaches or guardians, only while photo consent is granted — the same rule as the card photo — and, for a child, once the family has given the first-use consent (`development_family_consent_required` until then).",
+   "description": "Make (or remake) the athlete's stylised avatar.",
    "descriptionSource": "handler",
    "input": {
     "type": "object",
@@ -9784,7 +9784,7 @@
    "actors": [
     "user"
    ],
-   "description": "The picked photo and, when the device could lift the subject, its cut-out; `null` for both removes the photo. The athlete's coaches or guardians, only while photo consent is granted.",
+   "description": "The picked photo and, when the device could lift the subject, its cut-out; `null` for both removes the photo. The athlete's guardians or assigned coaches, or (write-only, ACA-3979) the academy's owner or admin, only while photo consent is granted.",
    "descriptionSource": "handler",
    "input": {
     "type": "object",

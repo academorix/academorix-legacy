@@ -42,6 +42,7 @@ export const updateMedicalCardFixture: Res<medical.ServiceClient, "updateMedical
   card: null,
   cardScope: "full",
   canEdit: false,
+  readReason: null,
 };
 
 /** `GET /safety/access-log/:athleteId` (safety.accessLog) */

@@ -4,6 +4,7 @@ import {
   ageOn,
   ADULT_AGE,
   cardShareDecision,
+  cardShareName,
   certificateShareDecision,
   overallRating,
   publicShareName,
@@ -67,7 +68,8 @@ import { legacyOpen, movedHint } from "../../../../../../platform/service-kit/le
 /*
  * Share links: a public, expiring, revocable link to a SNAPSHOT of one achievement. The
  * snapshot is built here, from the owning record, and holds only what a stranger may see
- * (`@academorix/api`'s `shares.ts` documents the fields): a minor is "Omar K.", there is never
+ * (`@academorix/api`'s `shares.ts` documents the fields): a minor is "Omar K." ("Omar" alone on a
+ * card share, `cardShareName`), there is never
  * a location (branch, team, group, school), the academy's name only on an adult's own share,
  * and no photo. Consent is the player card's rule (`cardShareDecision` /
  * `certificateShareDecision`). The raw token is returned once; only its SHA-256 is stored.
@@ -288,7 +290,12 @@ export const createShareLink = api(
             const snapshot: ShareSnapshotWire = {
               kind: req.kind,
               locale,
-              displayName: publicShareName(s.athlete.firstName, s.athlete.lastName, !adultOwn),
+              // A card share names the child by the first name alone (ACA-3607: the phone's share
+              // sheet says "First name only"); awards and goals keep "Omar K.".
+              displayName:
+                req.kind === "card"
+                  ? cardShareName(s.athlete.firstName, s.athlete.lastName, !adultOwn)
+                  : publicShareName(s.athlete.firstName, s.athlete.lastName, !adultOwn),
               sportKey: s.sportKey,
               sportName: s.sportKey ? shareSportName(s.sportKey, locale) : null,
               headline: s.headline,

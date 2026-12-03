@@ -9,7 +9,10 @@
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 
 import type {
+  CardShareWords,
   CommunityPhoneWords,
+  MedicalAccessWords,
+  MedicalWords,
   VideoPhoneWords,
 } from "../../functions/phone-namespaces.function";
 
@@ -22,4 +25,7 @@ export type NamespaceKeys<T, P extends string> = {
 export type MobileMessageKey =
   | AcademorixMessageKey
   | NamespaceKeys<CommunityPhoneWords, "mobile.community">
+  | NamespaceKeys<MedicalWords, "mobile.medicalCard">
+  | NamespaceKeys<MedicalAccessWords, "mobile.medicalAccess">
+  | NamespaceKeys<CardShareWords, "mobile.cardShare">
   | NamespaceKeys<VideoPhoneWords, "mobile.video">;

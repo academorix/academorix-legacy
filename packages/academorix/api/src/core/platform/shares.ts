@@ -6,7 +6,8 @@
  *
  * The snapshot is built by the SERVER from the owning record, and holds only the fields a
  * stranger may see:
- * - a minor is named by first name + last initial ("Omar K."), never the full name;
+ * - a minor is named by first name + last initial ("Omar K."), never the full name; a shared
+ *   player card by the first name alone ("Omar", ACA-3607, `cardShareName`);
  * - never a location — no branch, venue, group, school or academy address (an academy's name
  *   can carry a place, so it is included only for an adult's own share);
  * - no photo: the public page draws the branded card, never the athlete's picture;
@@ -50,7 +51,8 @@ export interface ShareSnapshot {
   kind: ShareKind;
   locale: ShareLocale;
   /**
-   * "Omar K." for a minor; an adult's own share may carry the full name. `null` for a team
+   * "Omar K." for a minor ("Omar" on a card share); an adult's own share may carry the full
+   * name. `null` for a team
    * share (a match result names teams, not children).
    */
   displayName: string | null;

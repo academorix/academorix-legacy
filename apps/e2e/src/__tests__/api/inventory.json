@@ -101339,7 +101339,7 @@
     ],
     "name": "CardAvatarWire"
    },
-   "source": "services/academorix/development/src/modules/development/actions/api-avatars.action.ts:134"
+   "source": "services/academorix/development/src/modules/development/actions/api-avatars.action.ts:171"
   },
   {
    "service": "development",
@@ -101549,7 +101549,7 @@
     ],
     "name": "PlayerCardExtrasWire"
    },
-   "source": "services/academorix/development/src/modules/development/actions/api-player-card.action.ts:247"
+   "source": "services/academorix/development/src/modules/development/actions/api-player-card.action.ts:355"
   },
   {
    "service": "development",
@@ -101888,7 +101888,7 @@
     ],
     "name": "PlayerCardExtrasWire"
    },
-   "source": "services/academorix/development/src/modules/development/actions/api-player-card.action.ts:357"
+   "source": "services/academorix/development/src/modules/development/actions/api-player-card.action.ts:482"
   },
   {
    "service": "development",
@@ -102004,7 +102004,7 @@
     ],
     "name": "SpecialCardViewWire"
    },
-   "source": "services/academorix/development/src/modules/development/actions/api-player-card.action.ts:272"
+   "source": "services/academorix/development/src/modules/development/actions/api-player-card.action.ts:380"
   },
   {
    "service": "development",
@@ -113878,7 +113878,7 @@
     ],
     "name": "CardSettingsViewWire"
    },
-   "source": "services/academorix/development/src/modules/development/actions/api-player-card.action.ts:181"
+   "source": "services/academorix/development/src/modules/development/actions/api-player-card.action.ts:289"
   },
   {
    "service": "development",
@@ -113951,7 +113951,7 @@
     ],
     "name": "CardSettingsViewWire"
    },
-   "source": "services/academorix/development/src/modules/development/actions/api-player-card.action.ts:204"
+   "source": "services/academorix/development/src/modules/development/actions/api-player-card.action.ts:312"
   },
   {
    "service": "development",
@@ -115466,7 +115466,7 @@
      "revoked"
     ]
    },
-   "source": "services/academorix/development/src/modules/development/actions/api-shares.action.ts:442"
+   "source": "services/academorix/development/src/modules/development/actions/api-shares.action.ts:449"
   },
   {
    "service": "development",
@@ -115517,7 +115517,7 @@
      "revoked"
     ]
    },
-   "source": "services/academorix/development/src/modules/development/actions/api-shares.action.ts:421"
+   "source": "services/academorix/development/src/modules/development/actions/api-shares.action.ts:428"
   },
   {
    "service": "development",
@@ -115708,7 +115708,7 @@
     ],
     "name": "ShareLinkWire"
    },
-   "source": "services/academorix/development/src/modules/development/actions/api-shares.action.ts:227"
+   "source": "services/academorix/development/src/modules/development/actions/api-shares.action.ts:229"
   },
   {
    "service": "development",
@@ -120039,7 +120039,7 @@
     ],
     "name": "PublicShareWire"
    },
-   "source": "services/academorix/development/src/modules/development/actions/api-shares.action.ts:504"
+   "source": "services/academorix/development/src/modules/development/actions/api-shares.action.ts:511"
   },
   {
    "service": "development",
@@ -120134,7 +120134,7 @@
     ],
     "name": "PublicShareWire"
    },
-   "source": "services/academorix/development/src/modules/development/actions/api-shares.action.ts:491"
+   "source": "services/academorix/development/src/modules/development/actions/api-shares.action.ts:498"
   },
   {
    "service": "documents",
@@ -142080,7 +142080,7 @@
     ],
     "name": "StoredFileWire"
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:694"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:700"
   },
   {
    "service": "files",
@@ -142193,7 +142193,7 @@
      "file"
     ]
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:937"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:949"
   },
   {
    "service": "files",
@@ -142283,7 +142283,7 @@
     ],
     "name": "StoredFileWire"
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1005"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1017"
   },
   {
    "service": "files",
@@ -142731,7 +142731,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:508"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:514"
   },
   {
    "service": "files",
@@ -143057,7 +143057,7 @@
      "files"
     ]
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1133"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1149"
   },
   {
    "service": "files",
@@ -143108,7 +143108,7 @@
      "base64"
     ]
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1368"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1397"
   },
   {
    "service": "files",
@@ -143900,7 +143900,7 @@
      "file"
     ]
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1432"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1461"
   },
   {
    "service": "files",
@@ -143999,7 +143999,7 @@
      "files"
     ]
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1324"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1353"
   },
   {
    "service": "files",
@@ -144443,7 +144443,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1607"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1636"
   },
   {
    "service": "files",
@@ -144540,7 +144540,7 @@
      "urls"
     ]
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1680"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1709"
   },
   {
    "service": "files",
@@ -144597,7 +144597,7 @@
      "owners"
     ]
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1342"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1371"
   },
   {
    "service": "files",
@@ -144695,7 +144695,7 @@
      "files"
     ]
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1229"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1245"
   },
   {
    "service": "files",
@@ -145154,6 +145154,27 @@
        "type": "string"
       }
      }
+    },
+    {
+     "name": "keepFileIds",
+     "wireName": "keepFileIds",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    {
+     "name": "createdBefore",
+     "wireName": "createdBefore",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "string"
+     }
     }
    ],
    "response": {
@@ -145167,7 +145188,7 @@
      "removed"
     ]
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1258"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1278"
   },
   {
    "service": "files",
@@ -146989,7 +147010,7 @@
      "file"
     ]
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1551"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1580"
   },
   {
    "service": "files",
@@ -301896,6 +301917,9 @@
              },
              "phone": {
               "type": "string"
+             },
+             "phoneMasked": {
+              "type": "string"
              }
             },
             "required": [
@@ -302440,7 +302464,7 @@
      "athletes"
     ]
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1348"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1502"
   },
   {
    "service": "medical",
@@ -302591,6 +302615,15 @@
      "schema": {
       "type": "string"
      }
+    },
+    {
+     "name": "reasonCode",
+     "wireName": "reasonCode",
+     "in": "query",
+     "required": false,
+     "schema": {
+      "type": "string"
+     }
     }
    ],
    "response": {
@@ -302721,6 +302754,9 @@
           },
           "phone": {
            "type": "string"
+          },
+          "phoneMasked": {
+           "type": "string"
           }
          },
          "required": [
@@ -302760,6 +302796,10 @@
      },
      "canEdit": {
       "type": "boolean"
+     },
+     "readReason": {
+      "type": "string",
+      "nullable": true
      }
     },
     "required": [
@@ -302768,11 +302808,12 @@
      "access",
      "card",
      "cardScope",
-     "canEdit"
+     "canEdit",
+     "readReason"
     ],
     "name": "MedicalCardViewWire"
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:495"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:518"
   },
   {
    "service": "medical",
@@ -303052,6 +303093,9 @@
           },
           "phone": {
            "type": "string"
+          },
+          "phoneMasked": {
+           "type": "string"
           }
          },
          "required": [
@@ -303091,6 +303135,10 @@
      },
      "canEdit": {
       "type": "boolean"
+     },
+     "readReason": {
+      "type": "string",
+      "nullable": true
      }
     },
     "required": [
@@ -303099,11 +303147,12 @@
      "access",
      "card",
      "cardScope",
-     "canEdit"
+     "canEdit",
+     "readReason"
     ],
     "name": "MedicalCardViewWire"
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:642"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:673"
   },
   {
    "service": "medical",
@@ -303207,6 +303256,15 @@
       "type": "string",
       "nullable": true
      }
+    },
+    {
+     "name": "reasonCode",
+     "wireName": "reasonCode",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "string"
+     }
     }
    ],
    "response": {
@@ -303215,229 +303273,9 @@
      "athleteId": {
       "type": "string"
      },
-     "athleteName": {
-      "type": "string"
-     },
-     "access": {
-      "type": "object",
-      "properties": {
-       "scope": {
-        "type": "string"
-       },
-       "clinical": {
-        "type": "boolean"
-       },
-       "allowed": {
-        "type": "boolean"
-       },
-       "basis": {
-        "type": "string"
-       },
-       "reason": {
-        "type": "string"
-       },
-       "eventId": {
-        "type": "string",
-        "nullable": true
-       },
-       "window": {
-        "type": "object",
-        "properties": {
-         "opensAt": {
-          "type": "string"
-         },
-         "closesAt": {
-          "type": "string"
-         }
-        },
-        "required": [
-         "opensAt",
-         "closesAt"
-        ],
-        "name": "AccessWindowWire",
-        "nullable": true
-       }
-      },
-      "required": [
-       "scope",
-       "clinical",
-       "allowed",
-       "basis",
-       "reason",
-       "eventId",
-       "window"
-      ],
-      "name": "MedicalProfileAccessWire"
-     },
-     "profile": {
-      "type": "object",
-      "properties": {
-       "card": {
-        "type": "object",
-        "properties": {
-         "allergies": {
-          "type": "array",
-          "items": {
-           "type": "object",
-           "properties": {
-            "name": {
-             "type": "string"
-            },
-            "severity": {
-             "type": "string"
-            },
-            "action": {
-             "type": "string"
-            }
-           },
-           "required": [
-            "name",
-            "severity",
-            "action"
-           ],
-           "name": "AllergyWire"
-          }
-         },
-         "conditions": {
-          "type": "array",
-          "items": {
-           "type": "object",
-           "properties": {
-            "name": {
-             "type": "string"
-            },
-            "notes": {
-             "type": "string"
-            }
-           },
-           "required": [
-            "name",
-            "notes"
-           ],
-           "name": "ConditionWire"
-          }
-         },
-         "medications": {
-          "type": "array",
-          "items": {
-           "type": "string"
-          }
-         },
-         "emergencyContacts": {
-          "type": "array",
-          "items": {
-           "type": "object",
-           "properties": {
-            "name": {
-             "type": "string"
-            },
-            "relationship": {
-             "type": "string"
-            },
-            "phone": {
-             "type": "string"
-            }
-           },
-           "required": [
-            "name",
-            "relationship",
-            "phone"
-           ],
-           "name": "ContactWire"
-          }
-         },
-         "bloodType": {
-          "type": "string",
-          "nullable": true
-         }
-        },
-        "required": [
-         "allergies",
-         "conditions",
-         "medications",
-         "emergencyContacts",
-         "bloodType"
-        ],
-        "name": "CardFieldsWire"
-       },
-       "immunisations": {
-        "type": "array",
-        "items": {
-         "type": "object",
-         "properties": {
-          "name": {
-           "type": "string"
-          },
-          "givenOn": {
-           "type": "string",
-           "nullable": true
-          },
-          "dueOn": {
-           "type": "string",
-           "nullable": true
-          }
-         },
-         "required": [
-          "name",
-          "givenOn",
-          "dueOn"
-         ],
-         "name": "ImmunisationWire"
-        }
-       },
-       "emergencyPlan": {
-        "type": "object",
-        "properties": {
-         "summary": {
-          "type": "string"
-         },
-         "steps": {
-          "type": "array",
-          "items": {
-           "type": "string"
-          }
-         },
-         "hospital": {
-          "type": "string",
-          "nullable": true
-         }
-        },
-        "required": [
-         "summary",
-         "steps",
-         "hospital"
-        ],
-        "name": "EmergencyPlanWire",
-        "nullable": true
-       },
-       "clinicalNotes": {
-        "type": "string"
-       },
-       "version": {
-        "type": "number"
-       },
-       "cardVersion": {
-        "type": "number"
-       }
-      },
-      "required": [
-       "card",
-       "immunisations",
-       "emergencyPlan",
-       "clinicalNotes",
-       "version",
-       "cardVersion"
-      ],
-      "name": "MedicalProfileWire",
-      "nullable": true
-     },
-     "cardScope": {
+     "recordId": {
       "type": "string",
-      "enum": [
-       "emergency",
-       "full",
-       "none"
-      ]
+      "nullable": true
      },
      "status": {
       "type": "object",
@@ -303459,210 +303297,484 @@
      "clearance": {
       "type": "string"
      },
-     "clearances": {
-      "type": "array",
-      "items": {
-       "type": "object",
-       "properties": {
-        "id": {
-         "type": "string"
+     "view": {
+      "type": "object",
+      "properties": {
+       "athleteId": {
+        "type": "string"
+       },
+       "athleteName": {
+        "type": "string"
+       },
+       "access": {
+        "type": "object",
+        "properties": {
+         "scope": {
+          "type": "string"
+         },
+         "clinical": {
+          "type": "boolean"
+         },
+         "allowed": {
+          "type": "boolean"
+         },
+         "basis": {
+          "type": "string"
+         },
+         "reason": {
+          "type": "string"
+         },
+         "eventId": {
+          "type": "string",
+          "nullable": true
+         },
+         "window": {
+          "type": "object",
+          "properties": {
+           "opensAt": {
+            "type": "string"
+           },
+           "closesAt": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "opensAt",
+           "closesAt"
+          ],
+          "name": "AccessWindowWire",
+          "nullable": true
+         }
         },
-        "athleteId": {
-         "type": "string"
+        "required": [
+         "scope",
+         "clinical",
+         "allowed",
+         "basis",
+         "reason",
+         "eventId",
+         "window"
+        ],
+        "name": "MedicalProfileAccessWire"
+       },
+       "profile": {
+        "type": "object",
+        "properties": {
+         "card": {
+          "type": "object",
+          "properties": {
+           "allergies": {
+            "type": "array",
+            "items": {
+             "type": "object",
+             "properties": {
+              "name": {
+               "type": "string"
+              },
+              "severity": {
+               "type": "string"
+              },
+              "action": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "name",
+              "severity",
+              "action"
+             ],
+             "name": "AllergyWire"
+            }
+           },
+           "conditions": {
+            "type": "array",
+            "items": {
+             "type": "object",
+             "properties": {
+              "name": {
+               "type": "string"
+              },
+              "notes": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "name",
+              "notes"
+             ],
+             "name": "ConditionWire"
+            }
+           },
+           "medications": {
+            "type": "array",
+            "items": {
+             "type": "string"
+            }
+           },
+           "emergencyContacts": {
+            "type": "array",
+            "items": {
+             "type": "object",
+             "properties": {
+              "name": {
+               "type": "string"
+              },
+              "relationship": {
+               "type": "string"
+              },
+              "phone": {
+               "type": "string"
+              },
+              "phoneMasked": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "name",
+              "relationship",
+              "phone"
+             ],
+             "name": "ContactWire"
+            }
+           },
+           "bloodType": {
+            "type": "string",
+            "nullable": true
+           }
+          },
+          "required": [
+           "allergies",
+           "conditions",
+           "medications",
+           "emergencyContacts",
+           "bloodType"
+          ],
+          "name": "CardFieldsWire"
+         },
+         "immunisations": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "name": {
+             "type": "string"
+            },
+            "givenOn": {
+             "type": "string",
+             "nullable": true
+            },
+            "dueOn": {
+             "type": "string",
+             "nullable": true
+            }
+           },
+           "required": [
+            "name",
+            "givenOn",
+            "dueOn"
+           ],
+           "name": "ImmunisationWire"
+          }
+         },
+         "emergencyPlan": {
+          "type": "object",
+          "properties": {
+           "summary": {
+            "type": "string"
+           },
+           "steps": {
+            "type": "array",
+            "items": {
+             "type": "string"
+            }
+           },
+           "hospital": {
+            "type": "string",
+            "nullable": true
+           }
+          },
+          "required": [
+           "summary",
+           "steps",
+           "hospital"
+          ],
+          "name": "EmergencyPlanWire",
+          "nullable": true
+         },
+         "clinicalNotes": {
+          "type": "string"
+         },
+         "version": {
+          "type": "number"
+         },
+         "cardVersion": {
+          "type": "number"
+         }
         },
-        "kind": {
-         "type": "string"
+        "required": [
+         "card",
+         "immunisations",
+         "emergencyPlan",
+         "clinicalNotes",
+         "version",
+         "cardVersion"
+        ],
+        "name": "MedicalProfileWire",
+        "nullable": true
+       },
+       "cardScope": {
+        "type": "string",
+        "enum": [
+         "emergency",
+         "full",
+         "none"
+        ]
+       },
+       "status": {
+        "type": "object",
+        "properties": {
+         "status": {
+          "type": "string"
+         },
+         "note": {
+          "type": "string",
+          "nullable": true
+         }
         },
-        "outcome": {
-         "type": "string"
-        },
-        "restrictions": {
-         "type": "string",
-         "nullable": true
-        },
-        "issuedOn": {
-         "type": "string"
-        },
-        "expiresOn": {
-         "type": "string",
-         "nullable": true
-        },
-        "issuedBy": {
-         "type": "string"
-        },
-        "reference": {
-         "type": "string",
-         "nullable": true
-        },
-        "injuryId": {
-         "type": "string",
-         "nullable": true
-        },
-        "recordedAt": {
-         "type": "string"
-        },
-        "issuedByName": {
-         "type": "string"
-        },
-        "injuryLabel": {
-         "type": "string",
-         "nullable": true
-        },
-        "expired": {
-         "type": "boolean"
-        },
-        "replacedBy": {
-         "type": "string",
-         "nullable": true
-        },
-        "inForce": {
-         "type": "boolean"
+        "required": [
+         "status",
+         "note"
+        ],
+        "name": "StatusWire"
+       },
+       "clearance": {
+        "type": "string"
+       },
+       "clearances": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "athleteId": {
+           "type": "string"
+          },
+          "kind": {
+           "type": "string"
+          },
+          "outcome": {
+           "type": "string"
+          },
+          "restrictions": {
+           "type": "string",
+           "nullable": true
+          },
+          "issuedOn": {
+           "type": "string"
+          },
+          "expiresOn": {
+           "type": "string",
+           "nullable": true
+          },
+          "issuedBy": {
+           "type": "string"
+          },
+          "reference": {
+           "type": "string",
+           "nullable": true
+          },
+          "injuryId": {
+           "type": "string",
+           "nullable": true
+          },
+          "recordedAt": {
+           "type": "string"
+          },
+          "issuedByName": {
+           "type": "string"
+          },
+          "injuryLabel": {
+           "type": "string",
+           "nullable": true
+          },
+          "expired": {
+           "type": "boolean"
+          },
+          "replacedBy": {
+           "type": "string",
+           "nullable": true
+          },
+          "inForce": {
+           "type": "boolean"
+          }
+         },
+         "required": [
+          "id",
+          "athleteId",
+          "kind",
+          "outcome",
+          "restrictions",
+          "issuedOn",
+          "expiresOn",
+          "issuedBy",
+          "reference",
+          "injuryId",
+          "recordedAt",
+          "issuedByName",
+          "injuryLabel",
+          "expired",
+          "replacedBy",
+          "inForce"
+         ],
+         "name": "ClearanceViewWire"
         }
        },
-       "required": [
-        "id",
-        "athleteId",
-        "kind",
-        "outcome",
-        "restrictions",
-        "issuedOn",
-        "expiresOn",
-        "issuedBy",
-        "reference",
-        "injuryId",
-        "recordedAt",
-        "issuedByName",
-        "injuryLabel",
-        "expired",
-        "replacedBy",
-        "inForce"
-       ],
-       "name": "ClearanceViewWire"
-      }
-     },
-     "injuries": {
-      "type": "array",
-      "items": {
-       "type": "object",
-       "properties": {
-        "id": {
-         "type": "string"
-        },
-        "athleteId": {
-         "type": "string"
-        },
-        "label": {
-         "type": "string"
-        },
-        "occurredOn": {
-         "type": "string"
-        },
-        "incidentId": {
-         "type": "string",
-         "nullable": true
-        },
-        "status": {
-         "type": "string"
-        },
-        "resolvedBy": {
-         "type": "string",
-         "nullable": true
-        },
-        "resolvedOn": {
-         "type": "string",
-         "nullable": true
-        },
-        "recordedBy": {
-         "type": "string"
+       "injuries": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "athleteId": {
+           "type": "string"
+          },
+          "label": {
+           "type": "string"
+          },
+          "occurredOn": {
+           "type": "string"
+          },
+          "incidentId": {
+           "type": "string",
+           "nullable": true
+          },
+          "status": {
+           "type": "string"
+          },
+          "resolvedBy": {
+           "type": "string",
+           "nullable": true
+          },
+          "resolvedOn": {
+           "type": "string",
+           "nullable": true
+          },
+          "recordedBy": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "id",
+          "athleteId",
+          "label",
+          "occurredOn",
+          "incidentId",
+          "status",
+          "resolvedBy",
+          "resolvedOn",
+          "recordedBy"
+         ],
+         "name": "InjuryWire"
         }
        },
-       "required": [
-        "id",
-        "athleteId",
-        "label",
-        "occurredOn",
-        "incidentId",
-        "status",
-        "resolvedBy",
-        "resolvedOn",
-        "recordedBy"
-       ],
-       "name": "InjuryWire"
-      }
-     },
-     "injuryEntries": {
-      "type": "array",
-      "items": {
-       "type": "object",
-       "properties": {
-        "id": {
-         "type": "string"
-        },
-        "injuryId": {
-         "type": "string"
-        },
-        "kind": {
-         "type": "string"
-        },
-        "body": {
-         "type": "string"
-        },
-        "fileId": {
-         "type": "string",
-         "nullable": true
-        },
-        "enteredOn": {
-         "type": "string"
-        },
-        "recordedBy": {
-         "type": "string"
-        },
-        "recordedAt": {
-         "type": "string"
+       "injuryEntries": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "injuryId": {
+           "type": "string"
+          },
+          "kind": {
+           "type": "string"
+          },
+          "body": {
+           "type": "string"
+          },
+          "fileId": {
+           "type": "string",
+           "nullable": true
+          },
+          "enteredOn": {
+           "type": "string"
+          },
+          "recordedBy": {
+           "type": "string"
+          },
+          "recordedAt": {
+           "type": "string"
+          },
+          "mediaUrl": {
+           "type": "string",
+           "nullable": true
+          }
+         },
+         "required": [
+          "id",
+          "injuryId",
+          "kind",
+          "body",
+          "fileId",
+          "enteredOn",
+          "recordedBy",
+          "recordedAt",
+          "mediaUrl"
+         ],
+         "name": "InjuryEntryWire"
         }
        },
-       "required": [
-        "id",
-        "injuryId",
-        "kind",
-        "body",
-        "fileId",
-        "enteredOn",
-        "recordedBy",
-        "recordedAt"
-       ],
-       "name": "InjuryEntryWire"
-      }
-     },
-     "canEditProfile": {
-      "type": "boolean"
-     },
-     "canManageClearances": {
-      "type": "boolean"
-     },
-     "clearanceExpiresOn": {
-      "type": "string",
+       "canEditProfile": {
+        "type": "boolean"
+       },
+       "canManageClearances": {
+        "type": "boolean"
+       },
+       "clearanceExpiresOn": {
+        "type": "string",
+        "nullable": true
+       },
+       "readReason": {
+        "type": "string",
+        "nullable": true
+       }
+      },
+      "required": [
+       "athleteId",
+       "athleteName",
+       "access",
+       "profile",
+       "cardScope",
+       "status",
+       "clearance",
+       "clearances",
+       "injuries",
+       "injuryEntries",
+       "canEditProfile",
+       "canManageClearances",
+       "clearanceExpiresOn",
+       "readReason"
+      ],
+      "name": "MedicalProfileViewWire",
       "nullable": true
      }
     },
     "required": [
      "athleteId",
-     "athleteName",
-     "access",
-     "profile",
-     "cardScope",
+     "recordId",
      "status",
      "clearance",
-     "clearances",
-     "injuries",
-     "injuryEntries",
-     "canEditProfile",
-     "canManageClearances",
-     "clearanceExpiresOn"
+     "view"
     ],
-    "name": "MedicalProfileViewWire"
+    "name": "MedicalWriteAckWire"
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:942"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1070"
   },
   {
    "service": "medical",
@@ -303738,6 +303850,15 @@
      "schema": {
       "type": "string"
      }
+    },
+    {
+     "name": "reasonCode",
+     "wireName": "reasonCode",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "string"
+     }
     }
    ],
    "response": {
@@ -303746,229 +303867,9 @@
      "athleteId": {
       "type": "string"
      },
-     "athleteName": {
-      "type": "string"
-     },
-     "access": {
-      "type": "object",
-      "properties": {
-       "scope": {
-        "type": "string"
-       },
-       "clinical": {
-        "type": "boolean"
-       },
-       "allowed": {
-        "type": "boolean"
-       },
-       "basis": {
-        "type": "string"
-       },
-       "reason": {
-        "type": "string"
-       },
-       "eventId": {
-        "type": "string",
-        "nullable": true
-       },
-       "window": {
-        "type": "object",
-        "properties": {
-         "opensAt": {
-          "type": "string"
-         },
-         "closesAt": {
-          "type": "string"
-         }
-        },
-        "required": [
-         "opensAt",
-         "closesAt"
-        ],
-        "name": "AccessWindowWire",
-        "nullable": true
-       }
-      },
-      "required": [
-       "scope",
-       "clinical",
-       "allowed",
-       "basis",
-       "reason",
-       "eventId",
-       "window"
-      ],
-      "name": "MedicalProfileAccessWire"
-     },
-     "profile": {
-      "type": "object",
-      "properties": {
-       "card": {
-        "type": "object",
-        "properties": {
-         "allergies": {
-          "type": "array",
-          "items": {
-           "type": "object",
-           "properties": {
-            "name": {
-             "type": "string"
-            },
-            "severity": {
-             "type": "string"
-            },
-            "action": {
-             "type": "string"
-            }
-           },
-           "required": [
-            "name",
-            "severity",
-            "action"
-           ],
-           "name": "AllergyWire"
-          }
-         },
-         "conditions": {
-          "type": "array",
-          "items": {
-           "type": "object",
-           "properties": {
-            "name": {
-             "type": "string"
-            },
-            "notes": {
-             "type": "string"
-            }
-           },
-           "required": [
-            "name",
-            "notes"
-           ],
-           "name": "ConditionWire"
-          }
-         },
-         "medications": {
-          "type": "array",
-          "items": {
-           "type": "string"
-          }
-         },
-         "emergencyContacts": {
-          "type": "array",
-          "items": {
-           "type": "object",
-           "properties": {
-            "name": {
-             "type": "string"
-            },
-            "relationship": {
-             "type": "string"
-            },
-            "phone": {
-             "type": "string"
-            }
-           },
-           "required": [
-            "name",
-            "relationship",
-            "phone"
-           ],
-           "name": "ContactWire"
-          }
-         },
-         "bloodType": {
-          "type": "string",
-          "nullable": true
-         }
-        },
-        "required": [
-         "allergies",
-         "conditions",
-         "medications",
-         "emergencyContacts",
-         "bloodType"
-        ],
-        "name": "CardFieldsWire"
-       },
-       "immunisations": {
-        "type": "array",
-        "items": {
-         "type": "object",
-         "properties": {
-          "name": {
-           "type": "string"
-          },
-          "givenOn": {
-           "type": "string",
-           "nullable": true
-          },
-          "dueOn": {
-           "type": "string",
-           "nullable": true
-          }
-         },
-         "required": [
-          "name",
-          "givenOn",
-          "dueOn"
-         ],
-         "name": "ImmunisationWire"
-        }
-       },
-       "emergencyPlan": {
-        "type": "object",
-        "properties": {
-         "summary": {
-          "type": "string"
-         },
-         "steps": {
-          "type": "array",
-          "items": {
-           "type": "string"
-          }
-         },
-         "hospital": {
-          "type": "string",
-          "nullable": true
-         }
-        },
-        "required": [
-         "summary",
-         "steps",
-         "hospital"
-        ],
-        "name": "EmergencyPlanWire",
-        "nullable": true
-       },
-       "clinicalNotes": {
-        "type": "string"
-       },
-       "version": {
-        "type": "number"
-       },
-       "cardVersion": {
-        "type": "number"
-       }
-      },
-      "required": [
-       "card",
-       "immunisations",
-       "emergencyPlan",
-       "clinicalNotes",
-       "version",
-       "cardVersion"
-      ],
-      "name": "MedicalProfileWire",
-      "nullable": true
-     },
-     "cardScope": {
+     "recordId": {
       "type": "string",
-      "enum": [
-       "emergency",
-       "full",
-       "none"
-      ]
+      "nullable": true
      },
      "status": {
       "type": "object",
@@ -303990,210 +303891,484 @@
      "clearance": {
       "type": "string"
      },
-     "clearances": {
-      "type": "array",
-      "items": {
-       "type": "object",
-       "properties": {
-        "id": {
-         "type": "string"
+     "view": {
+      "type": "object",
+      "properties": {
+       "athleteId": {
+        "type": "string"
+       },
+       "athleteName": {
+        "type": "string"
+       },
+       "access": {
+        "type": "object",
+        "properties": {
+         "scope": {
+          "type": "string"
+         },
+         "clinical": {
+          "type": "boolean"
+         },
+         "allowed": {
+          "type": "boolean"
+         },
+         "basis": {
+          "type": "string"
+         },
+         "reason": {
+          "type": "string"
+         },
+         "eventId": {
+          "type": "string",
+          "nullable": true
+         },
+         "window": {
+          "type": "object",
+          "properties": {
+           "opensAt": {
+            "type": "string"
+           },
+           "closesAt": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "opensAt",
+           "closesAt"
+          ],
+          "name": "AccessWindowWire",
+          "nullable": true
+         }
         },
-        "athleteId": {
-         "type": "string"
+        "required": [
+         "scope",
+         "clinical",
+         "allowed",
+         "basis",
+         "reason",
+         "eventId",
+         "window"
+        ],
+        "name": "MedicalProfileAccessWire"
+       },
+       "profile": {
+        "type": "object",
+        "properties": {
+         "card": {
+          "type": "object",
+          "properties": {
+           "allergies": {
+            "type": "array",
+            "items": {
+             "type": "object",
+             "properties": {
+              "name": {
+               "type": "string"
+              },
+              "severity": {
+               "type": "string"
+              },
+              "action": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "name",
+              "severity",
+              "action"
+             ],
+             "name": "AllergyWire"
+            }
+           },
+           "conditions": {
+            "type": "array",
+            "items": {
+             "type": "object",
+             "properties": {
+              "name": {
+               "type": "string"
+              },
+              "notes": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "name",
+              "notes"
+             ],
+             "name": "ConditionWire"
+            }
+           },
+           "medications": {
+            "type": "array",
+            "items": {
+             "type": "string"
+            }
+           },
+           "emergencyContacts": {
+            "type": "array",
+            "items": {
+             "type": "object",
+             "properties": {
+              "name": {
+               "type": "string"
+              },
+              "relationship": {
+               "type": "string"
+              },
+              "phone": {
+               "type": "string"
+              },
+              "phoneMasked": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "name",
+              "relationship",
+              "phone"
+             ],
+             "name": "ContactWire"
+            }
+           },
+           "bloodType": {
+            "type": "string",
+            "nullable": true
+           }
+          },
+          "required": [
+           "allergies",
+           "conditions",
+           "medications",
+           "emergencyContacts",
+           "bloodType"
+          ],
+          "name": "CardFieldsWire"
+         },
+         "immunisations": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "name": {
+             "type": "string"
+            },
+            "givenOn": {
+             "type": "string",
+             "nullable": true
+            },
+            "dueOn": {
+             "type": "string",
+             "nullable": true
+            }
+           },
+           "required": [
+            "name",
+            "givenOn",
+            "dueOn"
+           ],
+           "name": "ImmunisationWire"
+          }
+         },
+         "emergencyPlan": {
+          "type": "object",
+          "properties": {
+           "summary": {
+            "type": "string"
+           },
+           "steps": {
+            "type": "array",
+            "items": {
+             "type": "string"
+            }
+           },
+           "hospital": {
+            "type": "string",
+            "nullable": true
+           }
+          },
+          "required": [
+           "summary",
+           "steps",
+           "hospital"
+          ],
+          "name": "EmergencyPlanWire",
+          "nullable": true
+         },
+         "clinicalNotes": {
+          "type": "string"
+         },
+         "version": {
+          "type": "number"
+         },
+         "cardVersion": {
+          "type": "number"
+         }
         },
-        "kind": {
-         "type": "string"
+        "required": [
+         "card",
+         "immunisations",
+         "emergencyPlan",
+         "clinicalNotes",
+         "version",
+         "cardVersion"
+        ],
+        "name": "MedicalProfileWire",
+        "nullable": true
+       },
+       "cardScope": {
+        "type": "string",
+        "enum": [
+         "emergency",
+         "full",
+         "none"
+        ]
+       },
+       "status": {
+        "type": "object",
+        "properties": {
+         "status": {
+          "type": "string"
+         },
+         "note": {
+          "type": "string",
+          "nullable": true
+         }
         },
-        "outcome": {
-         "type": "string"
-        },
-        "restrictions": {
-         "type": "string",
-         "nullable": true
-        },
-        "issuedOn": {
-         "type": "string"
-        },
-        "expiresOn": {
-         "type": "string",
-         "nullable": true
-        },
-        "issuedBy": {
-         "type": "string"
-        },
-        "reference": {
-         "type": "string",
-         "nullable": true
-        },
-        "injuryId": {
-         "type": "string",
-         "nullable": true
-        },
-        "recordedAt": {
-         "type": "string"
-        },
-        "issuedByName": {
-         "type": "string"
-        },
-        "injuryLabel": {
-         "type": "string",
-         "nullable": true
-        },
-        "expired": {
-         "type": "boolean"
-        },
-        "replacedBy": {
-         "type": "string",
-         "nullable": true
-        },
-        "inForce": {
-         "type": "boolean"
+        "required": [
+         "status",
+         "note"
+        ],
+        "name": "StatusWire"
+       },
+       "clearance": {
+        "type": "string"
+       },
+       "clearances": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "athleteId": {
+           "type": "string"
+          },
+          "kind": {
+           "type": "string"
+          },
+          "outcome": {
+           "type": "string"
+          },
+          "restrictions": {
+           "type": "string",
+           "nullable": true
+          },
+          "issuedOn": {
+           "type": "string"
+          },
+          "expiresOn": {
+           "type": "string",
+           "nullable": true
+          },
+          "issuedBy": {
+           "type": "string"
+          },
+          "reference": {
+           "type": "string",
+           "nullable": true
+          },
+          "injuryId": {
+           "type": "string",
+           "nullable": true
+          },
+          "recordedAt": {
+           "type": "string"
+          },
+          "issuedByName": {
+           "type": "string"
+          },
+          "injuryLabel": {
+           "type": "string",
+           "nullable": true
+          },
+          "expired": {
+           "type": "boolean"
+          },
+          "replacedBy": {
+           "type": "string",
+           "nullable": true
+          },
+          "inForce": {
+           "type": "boolean"
+          }
+         },
+         "required": [
+          "id",
+          "athleteId",
+          "kind",
+          "outcome",
+          "restrictions",
+          "issuedOn",
+          "expiresOn",
+          "issuedBy",
+          "reference",
+          "injuryId",
+          "recordedAt",
+          "issuedByName",
+          "injuryLabel",
+          "expired",
+          "replacedBy",
+          "inForce"
+         ],
+         "name": "ClearanceViewWire"
         }
        },
-       "required": [
-        "id",
-        "athleteId",
-        "kind",
-        "outcome",
-        "restrictions",
-        "issuedOn",
-        "expiresOn",
-        "issuedBy",
-        "reference",
-        "injuryId",
-        "recordedAt",
-        "issuedByName",
-        "injuryLabel",
-        "expired",
-        "replacedBy",
-        "inForce"
-       ],
-       "name": "ClearanceViewWire"
-      }
-     },
-     "injuries": {
-      "type": "array",
-      "items": {
-       "type": "object",
-       "properties": {
-        "id": {
-         "type": "string"
-        },
-        "athleteId": {
-         "type": "string"
-        },
-        "label": {
-         "type": "string"
-        },
-        "occurredOn": {
-         "type": "string"
-        },
-        "incidentId": {
-         "type": "string",
-         "nullable": true
-        },
-        "status": {
-         "type": "string"
-        },
-        "resolvedBy": {
-         "type": "string",
-         "nullable": true
-        },
-        "resolvedOn": {
-         "type": "string",
-         "nullable": true
-        },
-        "recordedBy": {
-         "type": "string"
+       "injuries": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "athleteId": {
+           "type": "string"
+          },
+          "label": {
+           "type": "string"
+          },
+          "occurredOn": {
+           "type": "string"
+          },
+          "incidentId": {
+           "type": "string",
+           "nullable": true
+          },
+          "status": {
+           "type": "string"
+          },
+          "resolvedBy": {
+           "type": "string",
+           "nullable": true
+          },
+          "resolvedOn": {
+           "type": "string",
+           "nullable": true
+          },
+          "recordedBy": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "id",
+          "athleteId",
+          "label",
+          "occurredOn",
+          "incidentId",
+          "status",
+          "resolvedBy",
+          "resolvedOn",
+          "recordedBy"
+         ],
+         "name": "InjuryWire"
         }
        },
-       "required": [
-        "id",
-        "athleteId",
-        "label",
-        "occurredOn",
-        "incidentId",
-        "status",
-        "resolvedBy",
-        "resolvedOn",
-        "recordedBy"
-       ],
-       "name": "InjuryWire"
-      }
-     },
-     "injuryEntries": {
-      "type": "array",
-      "items": {
-       "type": "object",
-       "properties": {
-        "id": {
-         "type": "string"
-        },
-        "injuryId": {
-         "type": "string"
-        },
-        "kind": {
-         "type": "string"
-        },
-        "body": {
-         "type": "string"
-        },
-        "fileId": {
-         "type": "string",
-         "nullable": true
-        },
-        "enteredOn": {
-         "type": "string"
-        },
-        "recordedBy": {
-         "type": "string"
-        },
-        "recordedAt": {
-         "type": "string"
+       "injuryEntries": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "injuryId": {
+           "type": "string"
+          },
+          "kind": {
+           "type": "string"
+          },
+          "body": {
+           "type": "string"
+          },
+          "fileId": {
+           "type": "string",
+           "nullable": true
+          },
+          "enteredOn": {
+           "type": "string"
+          },
+          "recordedBy": {
+           "type": "string"
+          },
+          "recordedAt": {
+           "type": "string"
+          },
+          "mediaUrl": {
+           "type": "string",
+           "nullable": true
+          }
+         },
+         "required": [
+          "id",
+          "injuryId",
+          "kind",
+          "body",
+          "fileId",
+          "enteredOn",
+          "recordedBy",
+          "recordedAt",
+          "mediaUrl"
+         ],
+         "name": "InjuryEntryWire"
         }
        },
-       "required": [
-        "id",
-        "injuryId",
-        "kind",
-        "body",
-        "fileId",
-        "enteredOn",
-        "recordedBy",
-        "recordedAt"
-       ],
-       "name": "InjuryEntryWire"
-      }
-     },
-     "canEditProfile": {
-      "type": "boolean"
-     },
-     "canManageClearances": {
-      "type": "boolean"
-     },
-     "clearanceExpiresOn": {
-      "type": "string",
+       "canEditProfile": {
+        "type": "boolean"
+       },
+       "canManageClearances": {
+        "type": "boolean"
+       },
+       "clearanceExpiresOn": {
+        "type": "string",
+        "nullable": true
+       },
+       "readReason": {
+        "type": "string",
+        "nullable": true
+       }
+      },
+      "required": [
+       "athleteId",
+       "athleteName",
+       "access",
+       "profile",
+       "cardScope",
+       "status",
+       "clearance",
+       "clearances",
+       "injuries",
+       "injuryEntries",
+       "canEditProfile",
+       "canManageClearances",
+       "clearanceExpiresOn",
+       "readReason"
+      ],
+      "name": "MedicalProfileViewWire",
       "nullable": true
      }
     },
     "required": [
      "athleteId",
-     "athleteName",
-     "access",
-     "profile",
-     "cardScope",
+     "recordId",
      "status",
      "clearance",
-     "clearances",
-     "injuries",
-     "injuryEntries",
-     "canEditProfile",
-     "canManageClearances",
-     "clearanceExpiresOn"
+     "view"
     ],
-    "name": "MedicalProfileViewWire"
+    "name": "MedicalWriteAckWire"
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1110"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1244"
   },
   {
    "service": "medical",
@@ -304258,6 +304433,15 @@
       "type": "string",
       "nullable": true
      }
+    },
+    {
+     "name": "reasonCode",
+     "wireName": "reasonCode",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "string"
+     }
     }
    ],
    "response": {
@@ -304266,229 +304450,9 @@
      "athleteId": {
       "type": "string"
      },
-     "athleteName": {
-      "type": "string"
-     },
-     "access": {
-      "type": "object",
-      "properties": {
-       "scope": {
-        "type": "string"
-       },
-       "clinical": {
-        "type": "boolean"
-       },
-       "allowed": {
-        "type": "boolean"
-       },
-       "basis": {
-        "type": "string"
-       },
-       "reason": {
-        "type": "string"
-       },
-       "eventId": {
-        "type": "string",
-        "nullable": true
-       },
-       "window": {
-        "type": "object",
-        "properties": {
-         "opensAt": {
-          "type": "string"
-         },
-         "closesAt": {
-          "type": "string"
-         }
-        },
-        "required": [
-         "opensAt",
-         "closesAt"
-        ],
-        "name": "AccessWindowWire",
-        "nullable": true
-       }
-      },
-      "required": [
-       "scope",
-       "clinical",
-       "allowed",
-       "basis",
-       "reason",
-       "eventId",
-       "window"
-      ],
-      "name": "MedicalProfileAccessWire"
-     },
-     "profile": {
-      "type": "object",
-      "properties": {
-       "card": {
-        "type": "object",
-        "properties": {
-         "allergies": {
-          "type": "array",
-          "items": {
-           "type": "object",
-           "properties": {
-            "name": {
-             "type": "string"
-            },
-            "severity": {
-             "type": "string"
-            },
-            "action": {
-             "type": "string"
-            }
-           },
-           "required": [
-            "name",
-            "severity",
-            "action"
-           ],
-           "name": "AllergyWire"
-          }
-         },
-         "conditions": {
-          "type": "array",
-          "items": {
-           "type": "object",
-           "properties": {
-            "name": {
-             "type": "string"
-            },
-            "notes": {
-             "type": "string"
-            }
-           },
-           "required": [
-            "name",
-            "notes"
-           ],
-           "name": "ConditionWire"
-          }
-         },
-         "medications": {
-          "type": "array",
-          "items": {
-           "type": "string"
-          }
-         },
-         "emergencyContacts": {
-          "type": "array",
-          "items": {
-           "type": "object",
-           "properties": {
-            "name": {
-             "type": "string"
-            },
-            "relationship": {
-             "type": "string"
-            },
-            "phone": {
-             "type": "string"
-            }
-           },
-           "required": [
-            "name",
-            "relationship",
-            "phone"
-           ],
-           "name": "ContactWire"
-          }
-         },
-         "bloodType": {
-          "type": "string",
-          "nullable": true
-         }
-        },
-        "required": [
-         "allergies",
-         "conditions",
-         "medications",
-         "emergencyContacts",
-         "bloodType"
-        ],
-        "name": "CardFieldsWire"
-       },
-       "immunisations": {
-        "type": "array",
-        "items": {
-         "type": "object",
-         "properties": {
-          "name": {
-           "type": "string"
-          },
-          "givenOn": {
-           "type": "string",
-           "nullable": true
-          },
-          "dueOn": {
-           "type": "string",
-           "nullable": true
-          }
-         },
-         "required": [
-          "name",
-          "givenOn",
-          "dueOn"
-         ],
-         "name": "ImmunisationWire"
-        }
-       },
-       "emergencyPlan": {
-        "type": "object",
-        "properties": {
-         "summary": {
-          "type": "string"
-         },
-         "steps": {
-          "type": "array",
-          "items": {
-           "type": "string"
-          }
-         },
-         "hospital": {
-          "type": "string",
-          "nullable": true
-         }
-        },
-        "required": [
-         "summary",
-         "steps",
-         "hospital"
-        ],
-        "name": "EmergencyPlanWire",
-        "nullable": true
-       },
-       "clinicalNotes": {
-        "type": "string"
-       },
-       "version": {
-        "type": "number"
-       },
-       "cardVersion": {
-        "type": "number"
-       }
-      },
-      "required": [
-       "card",
-       "immunisations",
-       "emergencyPlan",
-       "clinicalNotes",
-       "version",
-       "cardVersion"
-      ],
-      "name": "MedicalProfileWire",
-      "nullable": true
-     },
-     "cardScope": {
+     "recordId": {
       "type": "string",
-      "enum": [
-       "emergency",
-       "full",
-       "none"
-      ]
+      "nullable": true
      },
      "status": {
       "type": "object",
@@ -304510,210 +304474,484 @@
      "clearance": {
       "type": "string"
      },
-     "clearances": {
-      "type": "array",
-      "items": {
-       "type": "object",
-       "properties": {
-        "id": {
-         "type": "string"
+     "view": {
+      "type": "object",
+      "properties": {
+       "athleteId": {
+        "type": "string"
+       },
+       "athleteName": {
+        "type": "string"
+       },
+       "access": {
+        "type": "object",
+        "properties": {
+         "scope": {
+          "type": "string"
+         },
+         "clinical": {
+          "type": "boolean"
+         },
+         "allowed": {
+          "type": "boolean"
+         },
+         "basis": {
+          "type": "string"
+         },
+         "reason": {
+          "type": "string"
+         },
+         "eventId": {
+          "type": "string",
+          "nullable": true
+         },
+         "window": {
+          "type": "object",
+          "properties": {
+           "opensAt": {
+            "type": "string"
+           },
+           "closesAt": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "opensAt",
+           "closesAt"
+          ],
+          "name": "AccessWindowWire",
+          "nullable": true
+         }
         },
-        "athleteId": {
-         "type": "string"
+        "required": [
+         "scope",
+         "clinical",
+         "allowed",
+         "basis",
+         "reason",
+         "eventId",
+         "window"
+        ],
+        "name": "MedicalProfileAccessWire"
+       },
+       "profile": {
+        "type": "object",
+        "properties": {
+         "card": {
+          "type": "object",
+          "properties": {
+           "allergies": {
+            "type": "array",
+            "items": {
+             "type": "object",
+             "properties": {
+              "name": {
+               "type": "string"
+              },
+              "severity": {
+               "type": "string"
+              },
+              "action": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "name",
+              "severity",
+              "action"
+             ],
+             "name": "AllergyWire"
+            }
+           },
+           "conditions": {
+            "type": "array",
+            "items": {
+             "type": "object",
+             "properties": {
+              "name": {
+               "type": "string"
+              },
+              "notes": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "name",
+              "notes"
+             ],
+             "name": "ConditionWire"
+            }
+           },
+           "medications": {
+            "type": "array",
+            "items": {
+             "type": "string"
+            }
+           },
+           "emergencyContacts": {
+            "type": "array",
+            "items": {
+             "type": "object",
+             "properties": {
+              "name": {
+               "type": "string"
+              },
+              "relationship": {
+               "type": "string"
+              },
+              "phone": {
+               "type": "string"
+              },
+              "phoneMasked": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "name",
+              "relationship",
+              "phone"
+             ],
+             "name": "ContactWire"
+            }
+           },
+           "bloodType": {
+            "type": "string",
+            "nullable": true
+           }
+          },
+          "required": [
+           "allergies",
+           "conditions",
+           "medications",
+           "emergencyContacts",
+           "bloodType"
+          ],
+          "name": "CardFieldsWire"
+         },
+         "immunisations": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "name": {
+             "type": "string"
+            },
+            "givenOn": {
+             "type": "string",
+             "nullable": true
+            },
+            "dueOn": {
+             "type": "string",
+             "nullable": true
+            }
+           },
+           "required": [
+            "name",
+            "givenOn",
+            "dueOn"
+           ],
+           "name": "ImmunisationWire"
+          }
+         },
+         "emergencyPlan": {
+          "type": "object",
+          "properties": {
+           "summary": {
+            "type": "string"
+           },
+           "steps": {
+            "type": "array",
+            "items": {
+             "type": "string"
+            }
+           },
+           "hospital": {
+            "type": "string",
+            "nullable": true
+           }
+          },
+          "required": [
+           "summary",
+           "steps",
+           "hospital"
+          ],
+          "name": "EmergencyPlanWire",
+          "nullable": true
+         },
+         "clinicalNotes": {
+          "type": "string"
+         },
+         "version": {
+          "type": "number"
+         },
+         "cardVersion": {
+          "type": "number"
+         }
         },
-        "kind": {
-         "type": "string"
+        "required": [
+         "card",
+         "immunisations",
+         "emergencyPlan",
+         "clinicalNotes",
+         "version",
+         "cardVersion"
+        ],
+        "name": "MedicalProfileWire",
+        "nullable": true
+       },
+       "cardScope": {
+        "type": "string",
+        "enum": [
+         "emergency",
+         "full",
+         "none"
+        ]
+       },
+       "status": {
+        "type": "object",
+        "properties": {
+         "status": {
+          "type": "string"
+         },
+         "note": {
+          "type": "string",
+          "nullable": true
+         }
         },
-        "outcome": {
-         "type": "string"
-        },
-        "restrictions": {
-         "type": "string",
-         "nullable": true
-        },
-        "issuedOn": {
-         "type": "string"
-        },
-        "expiresOn": {
-         "type": "string",
-         "nullable": true
-        },
-        "issuedBy": {
-         "type": "string"
-        },
-        "reference": {
-         "type": "string",
-         "nullable": true
-        },
-        "injuryId": {
-         "type": "string",
-         "nullable": true
-        },
-        "recordedAt": {
-         "type": "string"
-        },
-        "issuedByName": {
-         "type": "string"
-        },
-        "injuryLabel": {
-         "type": "string",
-         "nullable": true
-        },
-        "expired": {
-         "type": "boolean"
-        },
-        "replacedBy": {
-         "type": "string",
-         "nullable": true
-        },
-        "inForce": {
-         "type": "boolean"
+        "required": [
+         "status",
+         "note"
+        ],
+        "name": "StatusWire"
+       },
+       "clearance": {
+        "type": "string"
+       },
+       "clearances": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "athleteId": {
+           "type": "string"
+          },
+          "kind": {
+           "type": "string"
+          },
+          "outcome": {
+           "type": "string"
+          },
+          "restrictions": {
+           "type": "string",
+           "nullable": true
+          },
+          "issuedOn": {
+           "type": "string"
+          },
+          "expiresOn": {
+           "type": "string",
+           "nullable": true
+          },
+          "issuedBy": {
+           "type": "string"
+          },
+          "reference": {
+           "type": "string",
+           "nullable": true
+          },
+          "injuryId": {
+           "type": "string",
+           "nullable": true
+          },
+          "recordedAt": {
+           "type": "string"
+          },
+          "issuedByName": {
+           "type": "string"
+          },
+          "injuryLabel": {
+           "type": "string",
+           "nullable": true
+          },
+          "expired": {
+           "type": "boolean"
+          },
+          "replacedBy": {
+           "type": "string",
+           "nullable": true
+          },
+          "inForce": {
+           "type": "boolean"
+          }
+         },
+         "required": [
+          "id",
+          "athleteId",
+          "kind",
+          "outcome",
+          "restrictions",
+          "issuedOn",
+          "expiresOn",
+          "issuedBy",
+          "reference",
+          "injuryId",
+          "recordedAt",
+          "issuedByName",
+          "injuryLabel",
+          "expired",
+          "replacedBy",
+          "inForce"
+         ],
+         "name": "ClearanceViewWire"
         }
        },
-       "required": [
-        "id",
-        "athleteId",
-        "kind",
-        "outcome",
-        "restrictions",
-        "issuedOn",
-        "expiresOn",
-        "issuedBy",
-        "reference",
-        "injuryId",
-        "recordedAt",
-        "issuedByName",
-        "injuryLabel",
-        "expired",
-        "replacedBy",
-        "inForce"
-       ],
-       "name": "ClearanceViewWire"
-      }
-     },
-     "injuries": {
-      "type": "array",
-      "items": {
-       "type": "object",
-       "properties": {
-        "id": {
-         "type": "string"
-        },
-        "athleteId": {
-         "type": "string"
-        },
-        "label": {
-         "type": "string"
-        },
-        "occurredOn": {
-         "type": "string"
-        },
-        "incidentId": {
-         "type": "string",
-         "nullable": true
-        },
-        "status": {
-         "type": "string"
-        },
-        "resolvedBy": {
-         "type": "string",
-         "nullable": true
-        },
-        "resolvedOn": {
-         "type": "string",
-         "nullable": true
-        },
-        "recordedBy": {
-         "type": "string"
+       "injuries": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "athleteId": {
+           "type": "string"
+          },
+          "label": {
+           "type": "string"
+          },
+          "occurredOn": {
+           "type": "string"
+          },
+          "incidentId": {
+           "type": "string",
+           "nullable": true
+          },
+          "status": {
+           "type": "string"
+          },
+          "resolvedBy": {
+           "type": "string",
+           "nullable": true
+          },
+          "resolvedOn": {
+           "type": "string",
+           "nullable": true
+          },
+          "recordedBy": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "id",
+          "athleteId",
+          "label",
+          "occurredOn",
+          "incidentId",
+          "status",
+          "resolvedBy",
+          "resolvedOn",
+          "recordedBy"
+         ],
+         "name": "InjuryWire"
         }
        },
-       "required": [
-        "id",
-        "athleteId",
-        "label",
-        "occurredOn",
-        "incidentId",
-        "status",
-        "resolvedBy",
-        "resolvedOn",
-        "recordedBy"
-       ],
-       "name": "InjuryWire"
-      }
-     },
-     "injuryEntries": {
-      "type": "array",
-      "items": {
-       "type": "object",
-       "properties": {
-        "id": {
-         "type": "string"
-        },
-        "injuryId": {
-         "type": "string"
-        },
-        "kind": {
-         "type": "string"
-        },
-        "body": {
-         "type": "string"
-        },
-        "fileId": {
-         "type": "string",
-         "nullable": true
-        },
-        "enteredOn": {
-         "type": "string"
-        },
-        "recordedBy": {
-         "type": "string"
-        },
-        "recordedAt": {
-         "type": "string"
+       "injuryEntries": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "injuryId": {
+           "type": "string"
+          },
+          "kind": {
+           "type": "string"
+          },
+          "body": {
+           "type": "string"
+          },
+          "fileId": {
+           "type": "string",
+           "nullable": true
+          },
+          "enteredOn": {
+           "type": "string"
+          },
+          "recordedBy": {
+           "type": "string"
+          },
+          "recordedAt": {
+           "type": "string"
+          },
+          "mediaUrl": {
+           "type": "string",
+           "nullable": true
+          }
+         },
+         "required": [
+          "id",
+          "injuryId",
+          "kind",
+          "body",
+          "fileId",
+          "enteredOn",
+          "recordedBy",
+          "recordedAt",
+          "mediaUrl"
+         ],
+         "name": "InjuryEntryWire"
         }
        },
-       "required": [
-        "id",
-        "injuryId",
-        "kind",
-        "body",
-        "fileId",
-        "enteredOn",
-        "recordedBy",
-        "recordedAt"
-       ],
-       "name": "InjuryEntryWire"
-      }
-     },
-     "canEditProfile": {
-      "type": "boolean"
-     },
-     "canManageClearances": {
-      "type": "boolean"
-     },
-     "clearanceExpiresOn": {
-      "type": "string",
+       "canEditProfile": {
+        "type": "boolean"
+       },
+       "canManageClearances": {
+        "type": "boolean"
+       },
+       "clearanceExpiresOn": {
+        "type": "string",
+        "nullable": true
+       },
+       "readReason": {
+        "type": "string",
+        "nullable": true
+       }
+      },
+      "required": [
+       "athleteId",
+       "athleteName",
+       "access",
+       "profile",
+       "cardScope",
+       "status",
+       "clearance",
+       "clearances",
+       "injuries",
+       "injuryEntries",
+       "canEditProfile",
+       "canManageClearances",
+       "clearanceExpiresOn",
+       "readReason"
+      ],
+      "name": "MedicalProfileViewWire",
       "nullable": true
      }
     },
     "required": [
      "athleteId",
-     "athleteName",
-     "access",
-     "profile",
-     "cardScope",
+     "recordId",
      "status",
      "clearance",
-     "clearances",
-     "injuries",
-     "injuryEntries",
-     "canEditProfile",
-     "canManageClearances",
-     "clearanceExpiresOn"
+     "view"
     ],
-    "name": "MedicalProfileViewWire"
+    "name": "MedicalWriteAckWire"
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1035"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1166"
   },
   {
    "service": "medical",
@@ -304761,6 +304999,15 @@
      "schema": {
       "type": "string"
      }
+    },
+    {
+     "name": "reasonCode",
+     "wireName": "reasonCode",
+     "in": "query",
+     "required": false,
+     "schema": {
+      "type": "string"
+     }
     }
    ],
    "response": {
@@ -304889,6 +305136,9 @@
              "type": "string"
             },
             "phone": {
+             "type": "string"
+            },
+            "phoneMasked": {
              "type": "string"
             }
            },
@@ -305173,6 +305423,10 @@
         },
         "recordedAt": {
          "type": "string"
+        },
+        "mediaUrl": {
+         "type": "string",
+         "nullable": true
         }
        },
        "required": [
@@ -305183,7 +305437,8 @@
         "fileId",
         "enteredOn",
         "recordedBy",
-        "recordedAt"
+        "recordedAt",
+        "mediaUrl"
        ],
        "name": "InjuryEntryWire"
       }
@@ -305195,6 +305450,10 @@
       "type": "boolean"
      },
      "clearanceExpiresOn": {
+      "type": "string",
+      "nullable": true
+     },
+     "readReason": {
       "type": "string",
       "nullable": true
      }
@@ -305212,11 +305471,12 @@
      "injuryEntries",
      "canEditProfile",
      "canManageClearances",
-     "clearanceExpiresOn"
+     "clearanceExpiresOn",
+     "readReason"
     ],
     "name": "MedicalProfileViewWire"
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:784"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:906"
   },
   {
    "service": "medical",
@@ -305435,6 +305695,15 @@
      "schema": {
       "type": "number"
      }
+    },
+    {
+     "name": "reasonCode",
+     "wireName": "reasonCode",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "string"
+     }
     }
    ],
    "response": {
@@ -305443,229 +305712,9 @@
      "athleteId": {
       "type": "string"
      },
-     "athleteName": {
-      "type": "string"
-     },
-     "access": {
-      "type": "object",
-      "properties": {
-       "scope": {
-        "type": "string"
-       },
-       "clinical": {
-        "type": "boolean"
-       },
-       "allowed": {
-        "type": "boolean"
-       },
-       "basis": {
-        "type": "string"
-       },
-       "reason": {
-        "type": "string"
-       },
-       "eventId": {
-        "type": "string",
-        "nullable": true
-       },
-       "window": {
-        "type": "object",
-        "properties": {
-         "opensAt": {
-          "type": "string"
-         },
-         "closesAt": {
-          "type": "string"
-         }
-        },
-        "required": [
-         "opensAt",
-         "closesAt"
-        ],
-        "name": "AccessWindowWire",
-        "nullable": true
-       }
-      },
-      "required": [
-       "scope",
-       "clinical",
-       "allowed",
-       "basis",
-       "reason",
-       "eventId",
-       "window"
-      ],
-      "name": "MedicalProfileAccessWire"
-     },
-     "profile": {
-      "type": "object",
-      "properties": {
-       "card": {
-        "type": "object",
-        "properties": {
-         "allergies": {
-          "type": "array",
-          "items": {
-           "type": "object",
-           "properties": {
-            "name": {
-             "type": "string"
-            },
-            "severity": {
-             "type": "string"
-            },
-            "action": {
-             "type": "string"
-            }
-           },
-           "required": [
-            "name",
-            "severity",
-            "action"
-           ],
-           "name": "AllergyWire"
-          }
-         },
-         "conditions": {
-          "type": "array",
-          "items": {
-           "type": "object",
-           "properties": {
-            "name": {
-             "type": "string"
-            },
-            "notes": {
-             "type": "string"
-            }
-           },
-           "required": [
-            "name",
-            "notes"
-           ],
-           "name": "ConditionWire"
-          }
-         },
-         "medications": {
-          "type": "array",
-          "items": {
-           "type": "string"
-          }
-         },
-         "emergencyContacts": {
-          "type": "array",
-          "items": {
-           "type": "object",
-           "properties": {
-            "name": {
-             "type": "string"
-            },
-            "relationship": {
-             "type": "string"
-            },
-            "phone": {
-             "type": "string"
-            }
-           },
-           "required": [
-            "name",
-            "relationship",
-            "phone"
-           ],
-           "name": "ContactWire"
-          }
-         },
-         "bloodType": {
-          "type": "string",
-          "nullable": true
-         }
-        },
-        "required": [
-         "allergies",
-         "conditions",
-         "medications",
-         "emergencyContacts",
-         "bloodType"
-        ],
-        "name": "CardFieldsWire"
-       },
-       "immunisations": {
-        "type": "array",
-        "items": {
-         "type": "object",
-         "properties": {
-          "name": {
-           "type": "string"
-          },
-          "givenOn": {
-           "type": "string",
-           "nullable": true
-          },
-          "dueOn": {
-           "type": "string",
-           "nullable": true
-          }
-         },
-         "required": [
-          "name",
-          "givenOn",
-          "dueOn"
-         ],
-         "name": "ImmunisationWire"
-        }
-       },
-       "emergencyPlan": {
-        "type": "object",
-        "properties": {
-         "summary": {
-          "type": "string"
-         },
-         "steps": {
-          "type": "array",
-          "items": {
-           "type": "string"
-          }
-         },
-         "hospital": {
-          "type": "string",
-          "nullable": true
-         }
-        },
-        "required": [
-         "summary",
-         "steps",
-         "hospital"
-        ],
-        "name": "EmergencyPlanWire",
-        "nullable": true
-       },
-       "clinicalNotes": {
-        "type": "string"
-       },
-       "version": {
-        "type": "number"
-       },
-       "cardVersion": {
-        "type": "number"
-       }
-      },
-      "required": [
-       "card",
-       "immunisations",
-       "emergencyPlan",
-       "clinicalNotes",
-       "version",
-       "cardVersion"
-      ],
-      "name": "MedicalProfileWire",
-      "nullable": true
-     },
-     "cardScope": {
+     "recordId": {
       "type": "string",
-      "enum": [
-       "emergency",
-       "full",
-       "none"
-      ]
+      "nullable": true
      },
      "status": {
       "type": "object",
@@ -305687,210 +305736,484 @@
      "clearance": {
       "type": "string"
      },
-     "clearances": {
-      "type": "array",
-      "items": {
-       "type": "object",
-       "properties": {
-        "id": {
-         "type": "string"
+     "view": {
+      "type": "object",
+      "properties": {
+       "athleteId": {
+        "type": "string"
+       },
+       "athleteName": {
+        "type": "string"
+       },
+       "access": {
+        "type": "object",
+        "properties": {
+         "scope": {
+          "type": "string"
+         },
+         "clinical": {
+          "type": "boolean"
+         },
+         "allowed": {
+          "type": "boolean"
+         },
+         "basis": {
+          "type": "string"
+         },
+         "reason": {
+          "type": "string"
+         },
+         "eventId": {
+          "type": "string",
+          "nullable": true
+         },
+         "window": {
+          "type": "object",
+          "properties": {
+           "opensAt": {
+            "type": "string"
+           },
+           "closesAt": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "opensAt",
+           "closesAt"
+          ],
+          "name": "AccessWindowWire",
+          "nullable": true
+         }
         },
-        "athleteId": {
-         "type": "string"
+        "required": [
+         "scope",
+         "clinical",
+         "allowed",
+         "basis",
+         "reason",
+         "eventId",
+         "window"
+        ],
+        "name": "MedicalProfileAccessWire"
+       },
+       "profile": {
+        "type": "object",
+        "properties": {
+         "card": {
+          "type": "object",
+          "properties": {
+           "allergies": {
+            "type": "array",
+            "items": {
+             "type": "object",
+             "properties": {
+              "name": {
+               "type": "string"
+              },
+              "severity": {
+               "type": "string"
+              },
+              "action": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "name",
+              "severity",
+              "action"
+             ],
+             "name": "AllergyWire"
+            }
+           },
+           "conditions": {
+            "type": "array",
+            "items": {
+             "type": "object",
+             "properties": {
+              "name": {
+               "type": "string"
+              },
+              "notes": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "name",
+              "notes"
+             ],
+             "name": "ConditionWire"
+            }
+           },
+           "medications": {
+            "type": "array",
+            "items": {
+             "type": "string"
+            }
+           },
+           "emergencyContacts": {
+            "type": "array",
+            "items": {
+             "type": "object",
+             "properties": {
+              "name": {
+               "type": "string"
+              },
+              "relationship": {
+               "type": "string"
+              },
+              "phone": {
+               "type": "string"
+              },
+              "phoneMasked": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "name",
+              "relationship",
+              "phone"
+             ],
+             "name": "ContactWire"
+            }
+           },
+           "bloodType": {
+            "type": "string",
+            "nullable": true
+           }
+          },
+          "required": [
+           "allergies",
+           "conditions",
+           "medications",
+           "emergencyContacts",
+           "bloodType"
+          ],
+          "name": "CardFieldsWire"
+         },
+         "immunisations": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "name": {
+             "type": "string"
+            },
+            "givenOn": {
+             "type": "string",
+             "nullable": true
+            },
+            "dueOn": {
+             "type": "string",
+             "nullable": true
+            }
+           },
+           "required": [
+            "name",
+            "givenOn",
+            "dueOn"
+           ],
+           "name": "ImmunisationWire"
+          }
+         },
+         "emergencyPlan": {
+          "type": "object",
+          "properties": {
+           "summary": {
+            "type": "string"
+           },
+           "steps": {
+            "type": "array",
+            "items": {
+             "type": "string"
+            }
+           },
+           "hospital": {
+            "type": "string",
+            "nullable": true
+           }
+          },
+          "required": [
+           "summary",
+           "steps",
+           "hospital"
+          ],
+          "name": "EmergencyPlanWire",
+          "nullable": true
+         },
+         "clinicalNotes": {
+          "type": "string"
+         },
+         "version": {
+          "type": "number"
+         },
+         "cardVersion": {
+          "type": "number"
+         }
         },
-        "kind": {
-         "type": "string"
+        "required": [
+         "card",
+         "immunisations",
+         "emergencyPlan",
+         "clinicalNotes",
+         "version",
+         "cardVersion"
+        ],
+        "name": "MedicalProfileWire",
+        "nullable": true
+       },
+       "cardScope": {
+        "type": "string",
+        "enum": [
+         "emergency",
+         "full",
+         "none"
+        ]
+       },
+       "status": {
+        "type": "object",
+        "properties": {
+         "status": {
+          "type": "string"
+         },
+         "note": {
+          "type": "string",
+          "nullable": true
+         }
         },
-        "outcome": {
-         "type": "string"
-        },
-        "restrictions": {
-         "type": "string",
-         "nullable": true
-        },
-        "issuedOn": {
-         "type": "string"
-        },
-        "expiresOn": {
-         "type": "string",
-         "nullable": true
-        },
-        "issuedBy": {
-         "type": "string"
-        },
-        "reference": {
-         "type": "string",
-         "nullable": true
-        },
-        "injuryId": {
-         "type": "string",
-         "nullable": true
-        },
-        "recordedAt": {
-         "type": "string"
-        },
-        "issuedByName": {
-         "type": "string"
-        },
-        "injuryLabel": {
-         "type": "string",
-         "nullable": true
-        },
-        "expired": {
-         "type": "boolean"
-        },
-        "replacedBy": {
-         "type": "string",
-         "nullable": true
-        },
-        "inForce": {
-         "type": "boolean"
+        "required": [
+         "status",
+         "note"
+        ],
+        "name": "StatusWire"
+       },
+       "clearance": {
+        "type": "string"
+       },
+       "clearances": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "athleteId": {
+           "type": "string"
+          },
+          "kind": {
+           "type": "string"
+          },
+          "outcome": {
+           "type": "string"
+          },
+          "restrictions": {
+           "type": "string",
+           "nullable": true
+          },
+          "issuedOn": {
+           "type": "string"
+          },
+          "expiresOn": {
+           "type": "string",
+           "nullable": true
+          },
+          "issuedBy": {
+           "type": "string"
+          },
+          "reference": {
+           "type": "string",
+           "nullable": true
+          },
+          "injuryId": {
+           "type": "string",
+           "nullable": true
+          },
+          "recordedAt": {
+           "type": "string"
+          },
+          "issuedByName": {
+           "type": "string"
+          },
+          "injuryLabel": {
+           "type": "string",
+           "nullable": true
+          },
+          "expired": {
+           "type": "boolean"
+          },
+          "replacedBy": {
+           "type": "string",
+           "nullable": true
+          },
+          "inForce": {
+           "type": "boolean"
+          }
+         },
+         "required": [
+          "id",
+          "athleteId",
+          "kind",
+          "outcome",
+          "restrictions",
+          "issuedOn",
+          "expiresOn",
+          "issuedBy",
+          "reference",
+          "injuryId",
+          "recordedAt",
+          "issuedByName",
+          "injuryLabel",
+          "expired",
+          "replacedBy",
+          "inForce"
+         ],
+         "name": "ClearanceViewWire"
         }
        },
-       "required": [
-        "id",
-        "athleteId",
-        "kind",
-        "outcome",
-        "restrictions",
-        "issuedOn",
-        "expiresOn",
-        "issuedBy",
-        "reference",
-        "injuryId",
-        "recordedAt",
-        "issuedByName",
-        "injuryLabel",
-        "expired",
-        "replacedBy",
-        "inForce"
-       ],
-       "name": "ClearanceViewWire"
-      }
-     },
-     "injuries": {
-      "type": "array",
-      "items": {
-       "type": "object",
-       "properties": {
-        "id": {
-         "type": "string"
-        },
-        "athleteId": {
-         "type": "string"
-        },
-        "label": {
-         "type": "string"
-        },
-        "occurredOn": {
-         "type": "string"
-        },
-        "incidentId": {
-         "type": "string",
-         "nullable": true
-        },
-        "status": {
-         "type": "string"
-        },
-        "resolvedBy": {
-         "type": "string",
-         "nullable": true
-        },
-        "resolvedOn": {
-         "type": "string",
-         "nullable": true
-        },
-        "recordedBy": {
-         "type": "string"
+       "injuries": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "athleteId": {
+           "type": "string"
+          },
+          "label": {
+           "type": "string"
+          },
+          "occurredOn": {
+           "type": "string"
+          },
+          "incidentId": {
+           "type": "string",
+           "nullable": true
+          },
+          "status": {
+           "type": "string"
+          },
+          "resolvedBy": {
+           "type": "string",
+           "nullable": true
+          },
+          "resolvedOn": {
+           "type": "string",
+           "nullable": true
+          },
+          "recordedBy": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "id",
+          "athleteId",
+          "label",
+          "occurredOn",
+          "incidentId",
+          "status",
+          "resolvedBy",
+          "resolvedOn",
+          "recordedBy"
+         ],
+         "name": "InjuryWire"
         }
        },
-       "required": [
-        "id",
-        "athleteId",
-        "label",
-        "occurredOn",
-        "incidentId",
-        "status",
-        "resolvedBy",
-        "resolvedOn",
-        "recordedBy"
-       ],
-       "name": "InjuryWire"
-      }
-     },
-     "injuryEntries": {
-      "type": "array",
-      "items": {
-       "type": "object",
-       "properties": {
-        "id": {
-         "type": "string"
-        },
-        "injuryId": {
-         "type": "string"
-        },
-        "kind": {
-         "type": "string"
-        },
-        "body": {
-         "type": "string"
-        },
-        "fileId": {
-         "type": "string",
-         "nullable": true
-        },
-        "enteredOn": {
-         "type": "string"
-        },
-        "recordedBy": {
-         "type": "string"
-        },
-        "recordedAt": {
-         "type": "string"
+       "injuryEntries": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "injuryId": {
+           "type": "string"
+          },
+          "kind": {
+           "type": "string"
+          },
+          "body": {
+           "type": "string"
+          },
+          "fileId": {
+           "type": "string",
+           "nullable": true
+          },
+          "enteredOn": {
+           "type": "string"
+          },
+          "recordedBy": {
+           "type": "string"
+          },
+          "recordedAt": {
+           "type": "string"
+          },
+          "mediaUrl": {
+           "type": "string",
+           "nullable": true
+          }
+         },
+         "required": [
+          "id",
+          "injuryId",
+          "kind",
+          "body",
+          "fileId",
+          "enteredOn",
+          "recordedBy",
+          "recordedAt",
+          "mediaUrl"
+         ],
+         "name": "InjuryEntryWire"
         }
        },
-       "required": [
-        "id",
-        "injuryId",
-        "kind",
-        "body",
-        "fileId",
-        "enteredOn",
-        "recordedBy",
-        "recordedAt"
-       ],
-       "name": "InjuryEntryWire"
-      }
-     },
-     "canEditProfile": {
-      "type": "boolean"
-     },
-     "canManageClearances": {
-      "type": "boolean"
-     },
-     "clearanceExpiresOn": {
-      "type": "string",
+       "canEditProfile": {
+        "type": "boolean"
+       },
+       "canManageClearances": {
+        "type": "boolean"
+       },
+       "clearanceExpiresOn": {
+        "type": "string",
+        "nullable": true
+       },
+       "readReason": {
+        "type": "string",
+        "nullable": true
+       }
+      },
+      "required": [
+       "athleteId",
+       "athleteName",
+       "access",
+       "profile",
+       "cardScope",
+       "status",
+       "clearance",
+       "clearances",
+       "injuries",
+       "injuryEntries",
+       "canEditProfile",
+       "canManageClearances",
+       "clearanceExpiresOn",
+       "readReason"
+      ],
+      "name": "MedicalProfileViewWire",
       "nullable": true
      }
     },
     "required": [
      "athleteId",
-     "athleteName",
-     "access",
-     "profile",
-     "cardScope",
+     "recordId",
      "status",
      "clearance",
-     "clearances",
-     "injuries",
-     "injuryEntries",
-     "canEditProfile",
-     "canManageClearances",
-     "clearanceExpiresOn"
+     "view"
     ],
-    "name": "MedicalProfileViewWire"
+    "name": "MedicalWriteAckWire"
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:810"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:935"
   },
   {
    "service": "medical",
@@ -305974,14 +306297,6 @@
         "openInjuries": {
          "type": "number"
         },
-        "immunisationsDue": {
-         "type": "number",
-         "nullable": true
-        },
-        "severeAllergy": {
-         "type": "boolean",
-         "nullable": true
-        },
         "canManageClearances": {
          "type": "boolean"
         }
@@ -305994,8 +306309,6 @@
         "clearanceExpiresOn",
         "status",
         "openInjuries",
-        "immunisationsDue",
-        "severeAllergy",
         "canManageClearances"
        ],
        "name": "MedicalRosterRowWire"
@@ -306035,7 +306348,7 @@
     ],
     "name": "MedicalRosterWire"
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1201"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1338"
   },
   {
    "service": "medical",
@@ -306116,7 +306429,7 @@
      "athletes"
     ]
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1291"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1434"
   },
   {
    "service": "messaging",
@@ -374791,7 +375104,7 @@
      "blocked"
     ]
    },
-   "source": "services/care/safety/src/modules/read_model/actions/internal.action.ts:1609"
+   "source": "services/care/safety/src/modules/read_model/actions/internal.action.ts:1611"
   },
   {
    "service": "safety",
@@ -374837,7 +375150,7 @@
      "blocked"
     ]
    },
-   "source": "services/care/safety/src/modules/read_model/actions/internal.action.ts:1587"
+   "source": "services/care/safety/src/modules/read_model/actions/internal.action.ts:1589"
   },
   {
    "service": "safety",
@@ -418395,7 +418708,7 @@
      "session"
     ]
    },
-   "source": "services/studio/studio/src/modules/planning/actions/sessions.action.ts:227"
+   "source": "services/studio/studio/src/modules/planning/actions/sessions.action.ts:228"
   },
   {
    "service": "studio",
@@ -422501,7 +422814,7 @@
      "archived"
     ]
    },
-   "source": "services/studio/studio/src/modules/planning/actions/sessions.action.ts:68"
+   "source": "services/studio/studio/src/modules/planning/actions/sessions.action.ts:69"
   },
   {
    "service": "studio",
@@ -423990,7 +424303,7 @@
     ],
     "name": "MyRoleViewWire"
    },
-   "source": "services/studio/studio/src/modules/planning/actions/sessions.action.ts:384"
+   "source": "services/studio/studio/src/modules/planning/actions/sessions.action.ts:385"
   },
   {
    "service": "studio",
@@ -424095,7 +424408,7 @@
      "roles"
     ]
    },
-   "source": "services/studio/studio/src/modules/planning/actions/sessions.action.ts:323"
+   "source": "services/studio/studio/src/modules/planning/actions/sessions.action.ts:324"
   },
   {
    "service": "studio",
@@ -425718,7 +426031,7 @@
     ],
     "name": "SessionStudioWire"
    },
-   "source": "services/studio/studio/src/modules/planning/actions/sessions.action.ts:216"
+   "source": "services/studio/studio/src/modules/planning/actions/sessions.action.ts:217"
   },
   {
    "service": "studio",

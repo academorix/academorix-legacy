@@ -736,8 +736,9 @@ export const CAPABILITY_FLAGS = {
    * services/platform/service-kit/residency-interim.ts `withResidencyRule`), and a stored OFF does not
    * turn it off there; an operator can also switch it ON anywhere. While it is on, every Oryx /
    * real-data importer refuses (people athletes and guardians, iam staff invites, tenancy teams,
-   * commerce opening balances, competition past matches), and refuses when it can't be read (fail
-   * closed); the backend logs one startup line and Ops shows a banner. Global only.
+   * commerce opening balances, competition past matches, attendance history, scheduling session
+   * history, marketing contact lists), and refuses when it can't be read (fail closed); the backend
+   * logs one startup line and Ops shows a banner. Global only.
    */
   "residency.interimEu": offEverywhere(
     "Interim EU hosting (eu-west-3): no real academy or child data, imports refused",

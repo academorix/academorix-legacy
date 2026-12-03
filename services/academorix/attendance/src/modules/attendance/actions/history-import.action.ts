@@ -8,11 +8,12 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
-import { activity, scheduling } from "~encore/clients";
+import { activity, config, scheduling } from "~encore/clients";
 
 import { can, tenantCaller } from "#lib/authz";
 import { coded, guard } from "#lib/errors";
 import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { assertRealDataImportAllowed, RESIDENCY_INTERIM_EU_FLAG } from "#lib/residency-interim";
 import { announce, recordChange } from "#lib/realtime/changes";
 import { isOwnerOrAdmin, isOwnerOrAdminOn } from "#lib/relations";
 import { recordChanged } from "../../../../../../platform/live/src/infra/topics";
@@ -119,6 +120,10 @@ export const importAttendanceHistory = api(
   async (req: ImportAttendanceHistoryRequest): Promise<AttendanceHistoryResultWire> =>
     guard(async () => {
       const a = tenantCaller();
+      // ACA-3137: no real academy or child data while on interim EU hosting (fail closed).
+      await assertRealDataImportAllowed(() =>
+        config.platformCapabilityFlag({ key: RESIDENCY_INTERIM_EU_FLAG }),
+      );
       await gate.requireModule("attendance", a.tenantID);
       if (!isOwnerOrAdmin(a))
         throw coded.permissionDenied(

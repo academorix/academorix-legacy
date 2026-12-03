@@ -22,7 +22,7 @@ engine of ADR 0058.
 4. **Parts move, never copy.** Anything the console also draws lives in `@academorix/web-ui`, `@academorix/console-kit` or
    the named shared package, and the console switches to it. Neither app imports the other. This app's own code is what
    only Venue draws: the shell wiring, the rail's list and the views (R3: live, wall, editor, bench).
-5. **One look.** `docs/standards/ui.md` and 5k: the brand package and the theming tokens only, HeroUI and HeroUI Pro,
+5. **One look.** `apps/academorix/docs/src/internal/standards/ui.md` and 5k: the brand package and the theming tokens only, HeroUI and HeroUI Pro,
    the shared rail primitives, brand pictograms and illustrations. Light, dark and right to left. Words from the `venue`
    catalogue part (`packages/figentra/i18n/assets/lang/<lang>/venue.json`) or an existing shared key; never in a
    component.

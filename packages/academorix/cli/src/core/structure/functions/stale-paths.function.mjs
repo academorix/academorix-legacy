@@ -91,6 +91,52 @@ const NOT_READ = [
   // the legal generator writes the v1.0 header production served with the frozen v1.0 text, old paths and all (36066facf5)
   `${CLI}/src/core/scripts/gen/legal-v1.script.mjs`,
 ];
+/**
+ * Old paths a file names on purpose (ACA-3053, CTO ruling 2 Dec): only that moved path is exempt in that file, so any other stale
+ * reference in it is still reported and still repaired. A gate file (.github, .gitleaks*) carries no inline marker: it is listed here.
+ */
+export const HISTORY_MENTIONS = [
+  {
+    file: ".github/workflows/release.yml",
+    from: "tests/e2e",
+    why: "served pre-WB commit fallback: the API compatibility gate reads a pre-Window-B production inventory at its old path",
+  },
+  {
+    file: ".gitleaks.toml",
+    from: "ci/scripts",
+    why: "pre-WB history allowance: every commit before Window B holds the allowlist test at ci/scripts/",
+  },
+  {
+    file: `${CLI}/__tests__/ci/gitleaks-allowlist.test.mjs`,
+    from: "ci/scripts",
+    why: "pre-WB history allowance: the test pins the .gitleaks.toml path line that names ci/scripts/",
+  },
+  {
+    file: "apps/academorix/docs/src/internal/oversight/final-pass-list.md",
+    from: "tsconfig.base.json",
+    why: "history: the record says the build failed on the dangling old preset and where it moved",
+  },
+  {
+    file: `${CLI}/__tests__/ci/frozen-records.test.mjs`,
+    from: "services/platform/identity/migrations",
+    why: "fixture: plants development's pre-Window-B migrations folder to prove pins follow the service key, not the path",
+  },
+  {
+    file: `${CLI}/src/core/check/functions/contribution-boundaries.function.mjs`,
+    from: "services/insights/assistant",
+    why: "history: names the folder ADR 0084 uses, next to where the unit sits after Window B",
+  },
+  {
+    file: `${CLI}/src/core/scripts/check/check-frozen-records.script.mjs`,
+    from: "docs/legal",
+    why: "history fallback: LEGAL_ROOTS also reads the legal records in development's pre-Window-B layout",
+  },
+];
+
+/** Whether a file names this path (or a path below it) on purpose (HISTORY_MENTIONS). */
+export const isHistoryMention = (file, path, mentions = HISTORY_MENTIONS) =>
+  mentions.some((m) => m.file === file && (path === m.from || path.startsWith(`${m.from}/`)));
+
 /** Files whose text is never read for references. */
 const BINARY =
   /\.(?:png|jpe?g|gif|webp|avif|ico|icns|svgz|pdf|woff2?|ttf|otf|eot|mp[34]|mov|webm|wav|ogg|zip|gz|tgz|glb|gltf|bin|wasm|lockb|keystore|jks|p12|der)$/i;
@@ -319,7 +365,8 @@ function landed(path, have) {
 
 /**
  * stale-path: a tracked text file that names a path a move has taken away. The path must no longer exist (a tracked file or a folder
- * holding one); a reference pinned to a commit (`<sha>:<path>`) is a citation, not a reference. One finding per file and moved path,
+ * holding one); a reference pinned to a commit (`<sha>:<path>`) is a citation, not a reference, and an old path a file names on
+ * purpose (HISTORY_MENTIONS) is not reported. One finding per file and moved path,
  * with the line of its first mention. `skip` are files that are never read (the registries); a frozen text (isFrozenText) is never read either.
  */
 export function stalePathFindings({ files, read, productOf = new Map(), skip = PATH_REGISTRIES }) {
@@ -347,7 +394,7 @@ export function stalePathFindings({ files, read, productOf = new Map(), skip = P
         );
         if (n && have.has(n.to + token.slice(n.from.length))) prefix = n.from;
       }
-      if (prefix === null) continue;
+      if (prefix === null || isHistoryMention(f, prefix)) continue;
       const hit = hits.get(prefix);
       if (hit) hit.count += 1;
       else {
@@ -398,7 +445,7 @@ export function repairStaleReferences({
     let next = "";
     let cursor = 0;
     for (const { token, lead, tail, glob, at, length } of pathTokens(text)) {
-      if (!fromRoot(f, lead)) continue;
+      if (!fromRoot(f, lead) || isHistoryMention(f, token)) continue;
       const path = follow(token, stale, tail, glob, nested, have);
       // a path whose new home is not in the tree is left as written: a person decides (a dead reference, not a move to follow)
       if (path === token || !landed(path, have)) continue;

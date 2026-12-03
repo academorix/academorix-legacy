@@ -121,10 +121,12 @@ test("the workspace packages the docs build bundles name no internal document ei
 test("a comment in a bundled workspace package naming a standards path fails", () => {
   withFixture(
     {
-      "apps/docs/package.json": JSON.stringify({ dependencies: { "@acme/brand": "workspace:^" } }),
+      "apps/academorix/docs/package.json": JSON.stringify({
+        dependencies: { "@acme/brand": "workspace:^" },
+      }),
       "packages/acme/brand/package.json": JSON.stringify({ name: "@acme/brand" }),
       "packages/acme/brand/src/mark.ts":
-        "/** Rule in apps/docs/src/internal/standards/ui.md. */\nexport const mark = 1;\n",
+        "/** Rule in apps/academorix/docs/src/internal/standards/ui.md. */\nexport const mark = 1;\n",
       "packages/acme/brand/src/clean.ts":
         "/** Rule in the UI standard. */\nexport const clean = 1;\n",
       "packages/acme/other/package.json": JSON.stringify({ name: "@acme/other" }),
@@ -132,7 +134,7 @@ test("a comment in a bundled workspace package naming a standards path fails", (
     },
     (dir) => {
       assert.deepEqual(
-        packageLeaks(join(dir, "apps/docs"), dir, ["@acme/brand"]).map((l) => l.file),
+        packageLeaks(join(dir, "apps/academorix/docs"), dir, ["@acme/brand"]).map((l) => l.file),
         ["packages/acme/brand/src/mark.ts"],
       );
     },

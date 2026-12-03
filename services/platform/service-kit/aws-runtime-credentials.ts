@@ -5,6 +5,8 @@
 // Governing contract: infra/selfhost/RUNBOOK-PROD.md §3 (the host role, no IAM user keys); services/vision/video-analysis batch-client.function.ts (the same container / IRSA order)
 import { readFile } from "node:fs/promises";
 
+import { isSelfhostMarker, SELFHOST_MARKER_NAME } from "@academorix/domain";
+
 /*
  * No static keys (ACA-3137 x7, CTO 3 Dec): on production-selfhost the boundary forbids IAM users and
  * access keys, so a service that once took an IAM user's key pair from two Encore secrets takes its
@@ -165,15 +167,18 @@ export class RuntimeCredentials {
   }
 }
 
-/** The self-host marker the self-host app container carries (infra/selfhost config.ts `SELFHOST_MARKER`). */
-export const SELFHOST_MARKER_NAME = "ACADEMORIX_SELFHOST";
+/** The self-host marker the self-host app container carries (the region model's, infra/selfhost config.ts `SELFHOST_MARKER`). */
+export { SELFHOST_MARKER_NAME };
 
 /**
- * Whether this process runs self-hosted: the marker `ACADEMORIX_SELFHOST=1`, or an Encore environment
- * name with `selfhost` in it (files care-upload-gate's `isSelfHosted`, the same two signals).
+ * Whether this process runs self-hosted: the marker (exactly `ACADEMORIX_SELFHOST=1`, the one marker
+ * helper `isSelfhostMarker`, ACA-3982 r2), or an Encore environment name with `selfhost` in it (files
+ * care-upload-gate's `isSelfHosted`, the same two signals). The name pattern stays broad on purpose: a
+ * false "yes" only makes a caller stricter (IMDS asked, region agreement required, OCR engine gated);
+ * the boot check (./selfhost-boot.ts) already refuses a marked process under any other name.
  */
 export function runningSelfHosted(env: Env, encoreEnvName: string): boolean {
-  return env[SELFHOST_MARKER_NAME]?.trim() === "1" || /self-?host/i.test(encoreEnvName);
+  return isSelfhostMarker(env[SELFHOST_MARKER_NAME]) || /self-?host/i.test(encoreEnvName);
 }
 
 /**

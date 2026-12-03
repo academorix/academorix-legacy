@@ -11,6 +11,7 @@
  * Runtime: node (services).
  * Governing contract: Linear ACA-3142; functions/care-upload-gate.function.ts.
  */
+import { isSelfhostMarker, SELFHOST_MARKER_NAME } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -21,10 +22,8 @@ import {
   careSelfHostGuard,
   careUploadDecision,
   isSelfHostEnv,
-  isSelfHostMarker,
   isSelfHosted,
   isStagingOverride,
-  SELFHOST_MARKER_ENV,
   type CareFlagRead,
   type CareGateEnvironment,
 } from "../functions/care-upload-gate.function";
@@ -80,7 +79,7 @@ const decide = (
 describe("care-files write gate (ACA-3142)", () => {
   it("names the flag and the two variables", () => {
     expect(CARE_FILES_REQUIRE_SCANNER_FLAG).toBe("files.careFiles.requireScanner");
-    expect(SELFHOST_MARKER_ENV).toBe("ACADEMORIX_SELFHOST");
+    expect(SELFHOST_MARKER_NAME).toBe("ACADEMORIX_SELFHOST");
     expect(CARE_UPLOADS_WITHOUT_SCANNER_ENV).toBe("ACADEMORIX_ALLOW_CARE_UPLOADS_WITHOUT_SCANNER");
     expect(CARE_UPLOADS_WITHOUT_SCANNER_VALUE).toBe("staging");
   });
@@ -92,11 +91,11 @@ describe("care-files write gate (ACA-3142)", () => {
     expect(isSelfHostEnv("")).toBe(false);
   });
 
-  it("reads the self-host marker: ACADEMORIX_SELFHOST=1 only", () => {
-    expect(isSelfHostMarker("1")).toBe(true);
-    expect(isSelfHostMarker(" 1 ")).toBe(true);
-    for (const v of [undefined, "", "0", "true", "yes", "11"])
-      expect(isSelfHostMarker(v)).toBe(false);
+  it("reads the self-host marker: ACADEMORIX_SELFHOST=1 exactly (the shared helper, no trimming)", () => {
+    expect(isSelfhostMarker("1")).toBe(true);
+    for (const v of [undefined, "", "0", "true", "yes", "11", " 1 ", "1 ", " 1"])
+      expect(isSelfhostMarker(v)).toBe(false);
+    expect(isSelfHosted({ encoreEnvName: "production-aws", selfHostMarker: " 1 " })).toBe(false);
     expect(isSelfHosted({ encoreEnvName: "production-aws", selfHostMarker: "1" })).toBe(true);
     expect(isSelfHosted({ encoreEnvName: "production-selfhost" })).toBe(true);
     expect(isSelfHosted({ encoreEnvName: "production-aws", selfHostMarker: "0" })).toBe(false);

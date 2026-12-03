@@ -151,6 +151,8 @@ describe("runningSelfHosted", () => {
     expect(runningSelfHosted({}, "production-selfhost")).toBe(true);
     expect(runningSelfHosted({}, "staging-selfhost")).toBe(true);
     expect(runningSelfHosted({ ACADEMORIX_SELFHOST: "true" }, "production-aws")).toBe(false);
+    // ACA-3982 r2: the one marker helper, exactly "1" (no trimming).
+    expect(runningSelfHosted({ ACADEMORIX_SELFHOST: " 1 " }, "production-aws")).toBe(false);
     expect(runningSelfHosted({}, "staging-aws")).toBe(false);
   });
 });

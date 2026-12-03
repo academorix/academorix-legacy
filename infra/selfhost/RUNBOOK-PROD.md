@@ -1103,6 +1103,7 @@ on. The code only says where it runs; it refuses nothing:
 | What | Where | Behaviour |
 | --- | --- | --- |
 | Environment name (pinned) | `env_name` **`production-selfhost`** in the production image's infra config: build it with `infra/selfhost/build-image.sh <sha> --env-name production-selfhost` (`gen-infra-config.mjs`; its default is `staging-selfhost`) | The forced-on rule needs BOTH a self-hosted environment name AND an EU `ACADEMORIX_SELFHOST_REGION`; either alone leaves `residency.interimEu` as stored (off by default). Tested: `services/platform/service-kit/__tests__/residency-interim-rule.test.ts`. |
+| Boot check | every service's `encore.service.ts` calls `assertSelfhostBoot` (`services/platform/service-kit/selfhost-boot.ts`, `selfhostBootRefusal` in the region model; ACA-3982) | The app refuses to start (one `[selfhost-boot]` error, nothing served) when `ACADEMORIX_SELFHOST=1` runs under any name but exactly `production-selfhost` / `staging-selfhost`, when one of those names runs without exactly `ACADEMORIX_SELFHOST=1`, or when the variable holds any other value. |
 | Host region | `academorix-up` passes `-e ACADEMORIX_SELFHOST_REGION="$REGION"` (the stack's region from `-c region`, `src/app-stack.ts`) | The backend reads it (`services/platform/service-kit/selfhost-region.ts`). Unset or a GCC region: nothing changes. |
 | Region entries | `INTERIM_REGION_REGISTRY` keys `eu-milan` (eu-south-1) and `eu-paris` (eu-west-3) (`packages/academorix/domain/src/core/platform/data-regions.ts`) | A self-hosted env in eu-south-1 or eu-west-3 reports the `uae` region id (academies keep their region) with that cloud region, hosting "Milan, Italy" or "Paris, France" and the `uae` processor policy copied use for use (nothing extra allowed; `in_region` rows inside the cell). The active entry is always the running one. |
 | Flag | `residency.interimEu` (`packages/academorix/api/src/core/flags.ts`), off by default everywhere | config holds it ON while the host rule applies (a stored OFF does not turn it off there); an operator can switch it ON anywhere. Ops lists it and shows a banner on every page naming the running region. |
@@ -1114,4 +1115,6 @@ on. The code only says where it runs; it refuses nothing:
 | Console / Ops | `GET /signup/data-regions` `cellInterim`, `GET /support/operator/flags` `interimRegion` | The console's and Ops' "data hosted in" chips and the Ops banner follow the running region. |
 | residency.json | `pnpm academorix gen residency-list --interim eu-milan --out <file>` | The same list plus `hostedIn` (Milan, eu-south-1) and `regions` (the display, en + ar words). The committed file stays the default list. |
 
-`EMAIL_SES_REGION` is not changed (inbound email is off).
+Email has no region setting of its own: SES sends from the cell's active region (`email.ses.region` =
+`EnvConfig.activeRegion`, `activeCloudRegion` in the region model, ACA-3982). With no known host region a
+self-host sends no email (`region_unknown`). Inbound email is off.

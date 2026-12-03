@@ -18,16 +18,12 @@
  * Governing contract: Linear ACA-3142 (Refs ACA-3137, ACA-3076);
  * packages/academorix/api/src/core/flags.ts (`files.careFiles.requireScanner`).
  */
+import { isSelfhostMarker } from "@academorix/domain";
+
 import { isProduction } from "#lib/seed/policy";
 
 /** The platform flag: ON refuses every care-files write. OFF by default in every environment. */
 export const CARE_FILES_REQUIRE_SCANNER_FLAG = "files.careFiles.requireScanner";
-
-/**
- * The approved self-host marker (ACA-3137): the self-host compose file runs the app container with
- * `ACADEMORIX_SELFHOST=1` (infra/selfhost/docker-compose.yml). Encore Cloud never sets it.
- */
-export const SELFHOST_MARKER_ENV = "ACADEMORIX_SELFHOST";
 
 /**
  * The staging self-host override (CTO ruling 2 Dec): with exactly `staging` as its value, a
@@ -117,21 +113,17 @@ export function isSelfHostEnv(encoreEnvName: string): boolean {
   return /self-?host/i.test(encoreEnvName);
 }
 
-/** Whether the self-host marker is set: `ACADEMORIX_SELFHOST=1` exactly (anything else is unset). */
-export function isSelfHostMarker(value: string | undefined): boolean {
-  return value?.trim() === "1";
-}
-
 /**
  * Whether this process runs self-hosted. Two independent signals, either one is enough:
- * - the marker `ACADEMORIX_SELFHOST=1` (the approved one: the self-host compose file sets it on the
+ * - the marker, exactly `ACADEMORIX_SELFHOST=1` (`isSelfhostMarker`, the region model's one marker
+ *   helper, ACA-3982 r2; the approved one: the self-host compose file sets it on the
  *   app container, so it holds even if an environment is named without `selfhost`);
  * - the Encore environment name contains `selfhost` (holds even if a container is started without
  *   the compose file's environment, e.g. the production host's `academorix-up`, or a one-off run).
  * Both are kept because each covers the other's miss.
  */
 export function isSelfHosted(input: { encoreEnvName: string; selfHostMarker?: string }): boolean {
-  return isSelfHostMarker(input.selfHostMarker) || isSelfHostEnv(input.encoreEnvName);
+  return isSelfhostMarker(input.selfHostMarker) || isSelfHostEnv(input.encoreEnvName);
 }
 
 /** Whether the staging override is set: exactly `staging` (no trimming, no other value). */

@@ -10,7 +10,7 @@ import { readAppSecret } from "#lib/secrets";
 
 import { cronGatewayKey } from "../../../infra/secrets";
 import { readSelfHostMarker } from "../../../infra/selfhost";
-import { isSelfHostMarker, runCronGate, type CronAuditLine } from "../functions/cron-gate.function";
+import { runCronGate, type CronAuditLine } from "../functions/cron-gate.function";
 import { CRON_DISPATCH } from "../generated/cron-dispatch.registry";
 
 /** A gateway call: which cron to run, and the gateway key. */
@@ -49,7 +49,7 @@ export const runCron = api(
     const result = await runCronGate(
       { name: req.name, key: req.key },
       {
-        selfHost: isSelfHostMarker(readSelfHostMarker()),
+        selfHost: readSelfHostMarker(),
         configuredKey: readAppSecret(cronGatewayKey),
         table: CRON_DISPATCH,
         audit: auditLine,

@@ -1,4 +1,5 @@
 import { fromPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
+import { SELFHOST_MARKER_NAME } from "@academorix/domain";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
 import { api } from "encore.dev/api";
@@ -20,7 +21,6 @@ import {
   careFilesBootFindings,
   careSelfHostGuard,
   careUploadDecision,
-  SELFHOST_MARKER_ENV,
   type CareBootFinding,
   type CareFlagRead,
   type CareGateEnvironment,
@@ -331,7 +331,7 @@ export function careGateEnvironment(): CareGateEnvironment {
     name,
     type,
     cloud,
-    selfHostMarker: process.env[SELFHOST_MARKER_ENV],
+    selfHostMarker: process.env[SELFHOST_MARKER_NAME],
     allowWithoutScanner: process.env[CARE_UPLOADS_WITHOUT_SCANNER_ENV],
   };
 }

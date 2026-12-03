@@ -4,6 +4,9 @@
 import { Service } from "encore.dev/service";
 
 import { principalGuard } from "#lib/principal-guard";
+import { assertSelfhostBoot } from "#lib/selfhost-boot";
+
+assertSelfhostBoot("rosters");
 
 /**
  * rosters — the third fixture: a gate before the session, no tenant (withGlobal), a permission held on any granted path, an input check before the permission, an optional or inline idempotency key, writes that record no audit line, a finish step after the commit, and a retry policy.

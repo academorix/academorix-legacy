@@ -1,9 +1,13 @@
 import { Service } from "encore.dev/service";
 
+import { assertSelfhostBoot } from "#lib/selfhost-boot";
+
 import { impersonationGuard } from "#lib/impersonation";
 import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "#lib/read-only";
 import { supportRecorder } from "./src/modules/activity/functions/support-recorder.function";
 import { principalGuard } from "#lib/principal-guard";
+
+assertSelfhostBoot("activity");
 
 /**
  * activity — record identity and collaboration (spec 056 §14, §16; D8, D10), product-agnostic:

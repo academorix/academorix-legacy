@@ -1,10 +1,14 @@
 import { Service } from "encore.dev/service";
 
+import { assertSelfhostBoot } from "#lib/selfhost-boot";
+
 import { registerEdgeProof, retryAfterHeader } from "#lib/rate-limit";
 import { humanOnly, readOnlyAuthExposed, readOnlyAuthInternal } from "#lib/read-only";
 import { readAppSecret } from "#lib/secrets";
 import { principalGuard } from "#lib/principal-guard";
 import { edgeWorkerSharedSecret } from "./src/infra/secrets";
+
+assertSelfhostBoot("identity");
 
 registerEdgeProof(() => readAppSecret(edgeWorkerSharedSecret));
 

@@ -1,5 +1,7 @@
 import {
   activeCloudRegion,
+  isSelfhostMarker,
+  SELFHOST_MARKER_NAME,
   DATA_REGION_REGISTRY,
   hostedRegistry,
   regionForEncoreEnv,
@@ -1228,9 +1230,6 @@ export function currentRegion(): DataRegion {
   return regionFor(appMeta().environment.name, DATA_REGION_REGISTRY, readSelfhostRegion());
 }
 
-/** The self-host marker the self-host app container carries (`ACADEMORIX_SELFHOST=1`, infra/selfhost). */
-const SELFHOST_MARKER = "ACADEMORIX_SELFHOST";
-
 /**
  * The active cloud region of a cell running under `encoreEnvName` here (ACA-3982): the region model's
  * one answer (`activeCloudRegion`) from the environment name, the host's `ACADEMORIX_SELFHOST_REGION`
@@ -1239,7 +1238,7 @@ const SELFHOST_MARKER = "ACADEMORIX_SELFHOST";
  */
 export function activeRegionFor(encoreEnvName: string): string | null {
   return activeCloudRegion(encoreEnvName, readSelfhostRegion(), {
-    selfHosted: process.env[SELFHOST_MARKER]?.trim() === "1",
+    selfHosted: isSelfhostMarker(process.env[SELFHOST_MARKER_NAME]),
   });
 }
 

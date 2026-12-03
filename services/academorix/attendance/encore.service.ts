@@ -6,8 +6,11 @@ import { Service } from "encore.dev/service";
 import { impersonationGuard } from "#lib/impersonation";
 import { principalGuard } from "#lib/principal-guard";
 import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "#lib/read-only";
+import { assertSelfhostBoot } from "#lib/selfhost-boot";
 
 import { supportRecorder } from "./src/modules/attendance/functions/support-recorder.function";
+
+assertSelfhostBoot("attendance");
 
 /**
  * attendance — one register per session: marks (present / late / absent / excused), draft →

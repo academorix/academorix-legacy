@@ -8,9 +8,12 @@ import { principalGuard } from "#lib/principal-guard";
 import { registerEdgeProof, retryAfterHeader } from "#lib/rate-limit";
 import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "#lib/read-only";
 import { readAppSecret } from "#lib/secrets";
+import { assertSelfhostBoot } from "#lib/selfhost-boot";
 
 import { edgeWorkerSharedSecret } from "./src/infra/secrets";
 import { supportRecorder } from "./src/modules/development/functions/support-recorder.function";
+
+assertSelfhostBoot("development");
 
 registerEdgeProof(() => readAppSecret(edgeWorkerSharedSecret));
 

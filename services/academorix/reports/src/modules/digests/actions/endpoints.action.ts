@@ -1009,6 +1009,17 @@ async function scheduleView(em: Em, s: ScheduleRec): Promise<ReportScheduleViewW
   };
 }
 
+/**
+ * Whether the caller may see a schedule at all: they made it, they receive it, or they hold
+ * `reports.export`. `reportSchedules` lists only these, and `previewReportDigest` answers the
+ * same not_found for any other, so the preview is never an oracle for who receives a digest
+ * (ACA-4050).
+ */
+export const scheduleVisible = (a: AuthData, s: ScheduleRec) =>
+  s.createdBy === a.userID ||
+  s.recipientUserIds.includes(a.userID) ||
+  can(a, "reports.export", null);
+
 /** Input checks of `reportSchedules`: the generated wrapper runs them after the permission check. */
 export function prepareReportSchedules(a: ActionContext["a"]) {
   needView(a);
@@ -1023,12 +1034,7 @@ export async function reportSchedulesHandler(
   for (const s of await em.find(ScheduleRow, {})) {
     const rep = await em.findOne(SavedReportRow, { id: s.savedReportId as never });
     if (!rep || !canSeeSaved(a, rep)) continue;
-    if (
-      s.createdBy !== a.userID &&
-      !s.recipientUserIds.includes(a.userID) &&
-      !can(a, "reports.export", null)
-    )
-      continue;
+    if (!scheduleVisible(a, s)) continue;
     out.push(await scheduleView(em, s));
   }
   return { schedules: out };
@@ -1281,17 +1287,17 @@ export const previewReportDigest = api(
       return withTenant(orm, a, async (em) => {
         const s = await em.findOne(ScheduleRow, { id: q.scheduleId as never });
         const rep = s ? await em.findOne(SavedReportRow, { id: s.savedReportId as never }) : null;
-        if (!s || !rep || !canSeeSaved(a, rep))
-          throw coded.notFound("reports_schedule_not_found", "schedule not found");
-        const recipient = q.recipientUserId ?? s.recipientUserIds[0]!;
-        if (!s.recipientUserIds.includes(recipient))
-          throw coded.invalidArgument(
-            "reports_not_recipient_of_this_schedule",
-            "Not a recipient of this schedule",
-          );
+        // One answer for "no such schedule", "not yours to see" and "not a recipient": a caller
+        // can't learn whether a user id receives this digest by asking (ACA-4050). The schedule
+        // must be one `reportSchedules` would list for the caller.
+        const missing = () => coded.notFound("reports_schedule_not_found", "schedule not found");
+        if (!s || !rep || !canSeeSaved(a, rep) || !scheduleVisible(a, s)) throw missing();
         // The caller must be able to run this report themself (finance on their node), and the
-        // preview runs over THEIR grants as well as the recipient's (ACA-3963).
+        // preview runs over THEIR grants as well as the recipient's (ACA-3963). Checked before the
+        // recipient, so the refusal never depends on who the recipients are.
         needReport(a, rep.reportKey);
+        const recipient = q.recipientUserId ?? s.recipientUserIds[0];
+        if (!recipient || !s.recipientUserIds.includes(recipient)) throw missing();
         const { recipient: _r, ...digest } = await buildDigest(
           em,
           a.tenantID,

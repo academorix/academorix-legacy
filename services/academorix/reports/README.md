@@ -25,7 +25,7 @@ A caller's reports cover the teams under their grants (a branch manager sees the
 | `reportRecipients`    | GET    | `/reports/recipients`                     | yes      | `reports.export`; staff whose iam grants include `reports.view`          |
 | `reportSchedules`     | GET    | `/reports/schedules`                      | yes      |                                                                          |
 | `saveReportSchedule`  | POST   | `/reports/schedules`                      | yes      | recipients checked in iam; another member's schedule: academy root only  |
-| `previewReportDigest` | GET    | `/reports/schedules/:scheduleId/digest`   | yes      | the digest one recipient would get, over their grants                    |
+| `previewReportDigest` | GET    | `/reports/schedules/:scheduleId/digest`   | yes      | the digest one recipient would get, over their grants; a schedule the caller can not list, or a non-recipient, is the same not_found (ACA-4050) |
 | `analyticsOverview`   | GET    | `/reports/analytics/overview`             | yes      | dashboard KPIs + branch rows; money null without `reports.finance`; funnel needs `leads.manage` |
 | `attendanceStats`     | GET    | `/reports/analytics/attendance`           | yes      | `reports.view`, or a coach (own teams from grants)                       |
 | `financeStats`        | GET    | `/reports/analytics/finance`              | yes      | `reports.finance`; refunds from the `refund-changed` read model          |

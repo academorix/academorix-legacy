@@ -6,7 +6,9 @@
  * adds the Terms' trial clause and the "pilot agreement" naming, `apps/academorix/docs/src/internal/policies/legal/v1.0.2/CHANGES.md`)
  * names the version it supersedes (v1.0.3, the AI route of ACA-3058, is material: everyone accepts
  * again, `apps/academorix/docs/src/internal/policies/legal/v1.0.3/CHANGES.md`; v1.0.4, the brand in Arabic script, is a
- * non-material correction of v1.0.3, `apps/academorix/docs/src/internal/policies/legal/v1.0.4/CHANGES.md`), and an acceptance of that version (or of anything it in turn
+ * non-material correction of v1.0.3, `apps/academorix/docs/src/internal/policies/legal/v1.0.4/CHANGES.md`; v1.0.5, the
+ * owner-signed interim EU hosting in Milan, Italy, is material: everyone accepts again,
+ * `apps/academorix/docs/src/internal/policies/legal/v1.0.5/CHANGES.md`), and an acceptance of that version (or of anything it in turn
  * superseded without a material change) still satisfies the current one: nobody is asked again. The founding agreement's versions are
  * platform settings, not in this list: only its exact current version counts.
  *
@@ -34,6 +36,9 @@ export const LEGAL_VERSIONS: readonly LegalVersionInfo[] = [
   { version: "1.0.3", material: true, supersedes: "1.0.2" },
   // The brand written in Arabic script in the Arabic privacy notice and DPA (3 Dec 2026, ACA-3058).
   { version: "1.0.4", material: false, supersedes: "1.0.3" },
+  // The interim EU hosting in Milan, Italy (3 Dec 2026, ACA-3137; signed by the owner, 3 Dec 2026,
+  // FIG-88): where academy data is stored changes, so academies and families are asked again.
+  { version: "1.0.5", material: true, supersedes: "1.0.4" },
 ];
 
 /**

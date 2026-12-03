@@ -343,9 +343,11 @@ export const maskedLast4 = (last4: string): string => `•••• ${last4.slic
  * registered name corrected, a non-material correction), v1.0.2 (the Terms' trial clause and the
  * "pilot agreement" naming, a non-material change), v1.0.3 (the AI route in the privacy notice and
  * the DPA, 2 Dec 2026, ACA-3058, a MATERIAL change, so every academy is asked to accept again) and
- * v1.0.4 (current: the brand written in Arabic script in the Arabic privacy notice and DPA, 3 Dec
- * 2026, ACA-3058, a non-material correction, so a v1.0.3 acceptance still counts; `LEGAL_VERSIONS`
- * in `./legal-acceptance.ts`). v1.0.2's privacy notice and DPA are the v1.0.1 files byte for byte,
+ * v1.0.4 (the brand written in Arabic script in the Arabic privacy notice and DPA, 3 Dec 2026,
+ * ACA-3058, a non-material correction, so a v1.0.3 acceptance still counts) and v1.0.5 (current:
+ * the owner-signed interim EU hosting, Milan, Italy, for now, 3 Dec 2026, ACA-3137, a MATERIAL
+ * change, so every academy is asked to accept again; `LEGAL_VERSIONS` in `./legal-acceptance.ts`).
+ * v1.0.2's privacy notice and DPA are the v1.0.1 files byte for byte,
  * v1.0.3's Terms are the v1.0.2 files, and v1.0.4's Terms, English privacy notice and English DPA
  * are the v1.0.3 files, so those hashes repeat. The founding agreement (the
  * order form) is not in the repository: its version, hash and link are platform settings
@@ -353,10 +355,11 @@ export const maskedLast4 = (last4: string): string => `•••• ${last4.slic
  * cannot be accepted (`requirements_agreement_unavailable`).
  */
 /** The version an academy accepts now (the last of `LEGAL_VERSIONS`; the site serves it alone). */
-export const LEGAL_VERSION = "1.0.4";
+export const LEGAL_VERSION = "1.0.5";
 /**
  * The newest material version the version in force rests on (ACA-3953, CTO ruling of 3 Dec 2026):
- * "1.0.3" while v1.0.4, a non-material correction of it, is in force. The keys that ask someone
+ * "1.0.3" while v1.0.4, a non-material correction of it, was in force; "1.0.5" itself now (a
+ * material version, the interim EU hosting, ACA-3137). The keys that ask someone
  * again follow it, never `LEGAL_VERSION`: the first-use family consent version
  * (`FAMILY_CONSENT_VERSION`) and the academy re-acceptance (`renewal_due`, `agreementStanding`).
  * What a page shows as "the version in force" and what a new acceptance records stay `LEGAL_VERSION`.
@@ -550,8 +553,8 @@ export const LEGAL_DOCUMENTS: readonly AgreementDocument[] = [
     "a885ee6fed8bb75f34fdd78b6b5a763ada89993367622abb25e077550f554c87",
     "/legal/privacy",
   ),
-  // v1.0.4 (apps/academorix/docs/src/internal/policies/legal/v1.0.4/SHA256SUMS): current, the brand in
-  // Arabic script (ACA-3058, non-material). Only the Arabic privacy notice and DPA are new files.
+  // v1.0.4 (apps/academorix/docs/src/internal/policies/legal/v1.0.4/SHA256SUMS): the brand in Arabic
+  // script (ACA-3058, non-material). Only the Arabic privacy notice and DPA are new files.
   doc(
     "terms",
     "1.0.4",
@@ -592,6 +595,50 @@ export const LEGAL_DOCUMENTS: readonly AgreementDocument[] = [
     "1.0.4",
     "ar",
     "2a0f8c8463944554e30298aa6529870c476ad86604bc32b871c44bb3759f730f",
+    "/legal/privacy",
+  ),
+  // v1.0.5 (apps/academorix/docs/src/internal/policies/legal/v1.0.5/SHA256SUMS): current, the
+  // owner-signed interim EU hosting (ACA-3137, material). All six documents are new files.
+  doc(
+    "terms",
+    "1.0.5",
+    "en",
+    "0e5f8721abb8cbbfb9ffd92b06c24ebf7c591e5b00152f601c7f5cc1b839c841",
+    "/legal/terms",
+  ),
+  doc(
+    "terms",
+    "1.0.5",
+    "ar",
+    "4dc57eee1dd88aa9be34d3352a4074489bbb84b62830ccafb3311fc5b0b4973e",
+    "/legal/terms",
+  ),
+  doc(
+    "dpa",
+    "1.0.5",
+    "en",
+    "ed3886443852399ec05f35e6615a897ee65f865954e9b5ff98ea95d7a5d1a95b",
+    "/legal/dpa",
+  ),
+  doc(
+    "dpa",
+    "1.0.5",
+    "ar",
+    "b92a7283b705cb67dac463ba6dd4faa67dc68dc45d124d4868a440a2f46ea191",
+    "/legal/dpa",
+  ),
+  doc(
+    "privacy_notice",
+    "1.0.5",
+    "en",
+    "149c6382ae0758cf69cd3ef42cf53de2ef929fb06fbfcc564cd339fb9f51618e",
+    "/legal/privacy",
+  ),
+  doc(
+    "privacy_notice",
+    "1.0.5",
+    "ar",
+    "a042971e0ed2595f56a083d642b53613ed2906a847ea9ea4696f98ba7760c103",
     "/legal/privacy",
   ),
 ];

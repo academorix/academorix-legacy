@@ -19,7 +19,7 @@
  *      (`AI_PROCESSING.en.where`, ACA-2817), which v1.0.3 quotes word for word (ACA-3058), names
  *      "the European Union" as where AI requests are processed, not where data is hosted: it is the
  *      only "European Union" a page may hold;
- *   3. terms, privacy and DPA read line for line as `apps/academorix/docs/src/internal/policies/legal/v1.0.4/<slug>.<en|ar>.md`, the
+ *   3. terms, privacy and DPA read line for line as `apps/academorix/docs/src/internal/policies/legal/v1.0.5/<slug>.<en|ar>.md`, the
  *      current version (Russian and the twelve other languages: the English `.md`), whose
  *      SHA256SUMS and generated modules are current (`packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs --check`); the
  *      drafts (cookies, delete-account, child safety) and the /legal index are exactly the repo
@@ -150,16 +150,27 @@ const FORMER_HOST =
 const EU = /\bEU\b|الاتحاد الأوروبي|\bЕС\b/;
 const EU_SUBPROCESSOR = /PostHog|Sentry|Bedrock/;
 const ACADEMY_HOST = /Encore|Customer Personal Data|Customer Data|Academy data|academy data/;
+/**
+ * The owner-signed interim EU hosting words of v1.0.5 (3 Dec 2026, FIG-88, ACA-3137) that name the
+ * European Union: the location line of the hosting list and the transfers safeguard, English and
+ * Arabic, word for word. They are the only other European Union a legal page may hold; reworded,
+ * the guard fails again.
+ */
+const INTERIM_EU = [
+  "European Union: Milan, Italy (AWS region eu-south-1) — Active (temporary).",
+  "Italy is in the European Union, which has its own law protecting personal data",
+  "الاتحاد الأوروبي: ميلانو، إيطاليا (منطقة AWS eu-south-1) — نشِط (مؤقتاً).",
+  "إيطاليا دولة في الاتحاد الأوروبي الذي له قانونه الخاص بحماية البيانات الشخصية",
+];
+const withoutSigned = (s) =>
+  INTERIM_EU.reduce((t, phrase) => t.replaceAll(phrase, ""), s.replaceAll(AI_WHERE, ""));
 
 function assertClean(doc, where) {
-  for (const [path, s] of Object.entries(texts(doc))) {
-    const at = `${where} ${path}: "${s.slice(0, 120)}"`;
-    assert.doesNotMatch(s, COMPANY_FORMS, `a former company form or licence detail at ${at}`);
-    assert.doesNotMatch(
-      s.replaceAll(AI_WHERE, ""),
-      FORMER_HOST,
-      `the former hosting region at ${at}`,
-    );
+  for (const [path, raw] of Object.entries(texts(doc))) {
+    const at = `${where} ${path}: "${raw.slice(0, 120)}"`;
+    assert.doesNotMatch(raw, COMPANY_FORMS, `a former company form or licence detail at ${at}`);
+    const s = withoutSigned(raw);
+    assert.doesNotMatch(s, FORMER_HOST, `the former hosting region at ${at}`);
     if (EU.test(s)) {
       assert.match(s, EU_SUBPROCESSOR, `the EU, not as a sub-processor's location, at ${at}`);
       assert.doesNotMatch(s, ACADEMY_HOST, `the EU next to the academy's data host at ${at}`);
@@ -239,7 +250,7 @@ const NOW = strings(render("1.0.1"));
 const V10_ONLY = [...strings(render("1.0"))].filter((s) => !NOW.has(s));
 
 test("no page serves the v1.0 text once v1.0.1 or a later version is current (ACA-2547)", () => {
-  assert.equal(CURRENT, "1.0.4");
+  assert.equal(CURRENT, "1.0.5");
   // v1.0 named the company in the summaries, short versions, about, VAT and contact clauses.
   assert.ok(V10_ONLY.length >= 10, `${V10_ONLY.length} v1.0 sentences`);
   for (const s of V10_ONLY) assert.ok(s.includes(FORMER), `v1.0 differs only by the name: ${s}`);
@@ -269,7 +280,17 @@ test("the one AI sentence (ACA-2817) is the only European Union a page may hold"
     assert.match(bad.replaceAll(AI_WHERE, ""), FORMER_HOST, bad);
 });
 
-test("the v1.0.4 sources match SHA256SUMS and the generated modules are current", () => {
+test("the signed interim EU words are the only other European Union, and only word for word (ACA-3137)", () => {
+  assert.doesNotMatch(withoutSigned(`a ${INTERIM_EU[0]} b ${INTERIM_EU[1]} c`), FORMER_HOST);
+  for (const bad of [
+    "European Union: Milan, Italy (AWS region eu-south-1) — Active.",
+    "Academy data is hosted in the European Union, for good.",
+    "Italy is in the European Union.",
+  ])
+    assert.match(withoutSigned(bad), FORMER_HOST, bad);
+});
+
+test("the v1.0.5 sources match SHA256SUMS and the generated modules are current", () => {
   const out = render();
   for (const f of [OUT_EN, OUT_AR])
     assert.equal(

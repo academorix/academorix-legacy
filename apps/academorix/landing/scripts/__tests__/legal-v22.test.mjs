@@ -158,11 +158,11 @@ test("3: by default v1.0 is served, unchanged, and /trust is the designed page",
     LEGAL_V1.terms.version,
     LEGAL_V1.terms.prevails,
   ]);
-  // Each text prints only its version (a version is in effect from its release): the Terms keep
-  // v1.0.2's line (v1.0.3 carries them byte for byte), the privacy notice and the DPA print v1.0.3.
-  assert.equal(LEGAL_V1.terms.version, "Version 1.0.2");
-  assert.equal(LEGAL_V1.privacy.version, "Version 1.0.3");
-  assert.equal(LEGAL_V1.dpa.version, "Version 1.0.3");
+  // Each text prints only its version (a version is in effect from its release): v1.0.5 (the
+  // interim EU hosting, ACA-3137) changes all three, so each prints "Version 1.0.5".
+  assert.equal(LEGAL_V1.terms.version, "Version 1.0.5");
+  assert.equal(LEGAL_V1.privacy.version, "Version 1.0.5");
+  assert.equal(LEGAL_V1.dpa.version, "Version 1.0.5");
   assert.equal(legalTrustPage(DEFAULT_LEGAL_SETTINGS), null);
   assert.equal(isPinned("page", "trust", DEFAULT_LEGAL_SETTINGS), false);
   assert.equal(isPinned("page", "trust", V22), true);

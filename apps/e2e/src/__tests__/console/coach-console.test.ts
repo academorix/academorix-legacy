@@ -24,7 +24,6 @@ const GATED = [
   "/commerce/orders",
   "/settings/billing",
   "/settings/general",
-  "/health/safeguarding",
   "/health/medical",
   "/enrollment/leads",
   "/front-desk",
@@ -101,7 +100,10 @@ test.describe("coach console (Daniel)", () => {
 
   test("safeguarding: no cases, but a concern can be raised", async ({ page }) => {
     await openConsole(page, "/health/safeguarding");
-    await expect(page.getByTestId("no-access")).toContainText("safeguarding lead");
+    // ACA-3192: the page opens to a coach (they may raise a concern) as the restricted state.
+    await expect(page.getByTestId("safeguarding-restricted")).toContainText(
+      "Designated Safeguarding Lead",
+    );
     await page.getByRole("button", { name: "Raise a concern" }).click();
     await expect(page.getByRole("dialog", { name: "Raise a concern" })).toBeVisible();
   });

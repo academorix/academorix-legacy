@@ -65,6 +65,31 @@
     },
     {
       "kind": "locale",
+      "from": "console.athletes.list.amountOverdue",
+      "to": "academorix.athletes.list::amountOverdue"
+    },
+    {
+      "kind": "locale",
+      "from": "console.athletes.list.daysLate",
+      "to": "academorix.athletes.list::daysLate"
+    },
+    {
+      "kind": "locale",
+      "from": "console.athletes.list.nextSession",
+      "to": "academorix.athletes.list::nextSession"
+    },
+    {
+      "kind": "locale",
+      "from": "console.athletes.list.nextSessionNone",
+      "to": "academorix.athletes.list::nextSessionNone"
+    },
+    {
+      "kind": "locale",
+      "from": "console.athletes.list.nextSessionOn",
+      "to": "academorix.athletes.list::nextSessionOn"
+    },
+    {
+      "kind": "locale",
       "from": "console.billing.addOns.comingFeature.video",
       "to": "academorix.billing::addOns.comingFeature.video"
     },
@@ -122,6 +147,36 @@
       "kind": "locale",
       "from": "mobile.cardShare.sheet.title",
       "to": "academorix.card.share::sheet.title"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.safetyMap.credentials.scopedNode",
+      "to": "academorix.care.safety::credentials.scopedNode"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.safetyMap.credentials.scopedTeam",
+      "to": "academorix.care.safety::credentials.scopedTeam"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.safetyMap.restricted.body",
+      "to": "academorix.care.safety::restricted.body"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.safetyMap.reveal.logged",
+      "to": "academorix.care.safety::reveal.logged"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.safetyMap.reveal.reasonShort",
+      "to": "academorix.care.safety::reveal.reasonShort"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.safetyMap.reveal.title",
+      "to": "academorix.care.safety::reveal.title"
     },
     {
       "kind": "locale",
@@ -882,6 +937,26 @@
       "kind": "locale",
       "from": "console.people.guardianReturn.tier.safeguardingLead",
       "to": "academorix.people::guardianReturn.tier.safeguardingLead"
+    },
+    {
+      "kind": "locale",
+      "from": "settingGroup.incidents",
+      "to": "academorix.settings.groups::incidents"
+    },
+    {
+      "kind": "locale",
+      "from": "settingGroup.limits",
+      "to": "academorix.settings.groups::limits"
+    },
+    {
+      "kind": "locale",
+      "from": "settingGroup.naming",
+      "to": "academorix.settings.groups::naming"
+    },
+    {
+      "kind": "locale",
+      "from": "settingGroup.showcase",
+      "to": "academorix.settings.groups::showcase"
     },
     {
       "kind": "locale",

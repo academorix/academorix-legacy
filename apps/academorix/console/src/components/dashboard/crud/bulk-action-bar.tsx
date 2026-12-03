@@ -57,7 +57,8 @@ export function BulkActionBar<T>({
   actions: readonly BulkAction<T>[];
   onClear: () => void;
   onSelectAll: () => void;
-  onExport: () => void;
+  /** Export the selection as CSV; absent on a list that has no export (the safeguarding case queue). */
+  onExport?: () => void;
   /** `inline` renders the bar in flow (the list places it where its toolbar is); `floating` docks it at the bottom. */
   placement?: "floating" | "inline";
 }) {
@@ -197,34 +198,38 @@ export function BulkActionBar<T>({
 
   const divider = <Separator className="mx-1 h-5" orientation="vertical" />;
 
-  const moreMenu = (
-    <Dropdown>
-      <Button size="sm" variant="ghost">
-        <Ellipsis aria-hidden className="size-4" />
-        {t("console.bulk.more")}
-      </Button>
-      <Dropdown.Popover className="min-w-[240px]" placement="bottom end">
-        <Dropdown.Menu
-          aria-label={t("console.bulk.actions")}
-          onAction={(key) => {
-            if (key === "__export") return onExport();
-            const a = actions.find((x) => x.id === key);
-            if (a) run(a, "menu");
-          }}
-        >
-          <Dropdown.Section>
-            {moreSafe.map(item)}
-            <Dropdown.Item id="__export" textValue={t("console.bulk.exportSelection")}>
-              <span className="flex size-4 shrink-0 items-center">
-                <ArrowDownToLine aria-hidden className="size-4" />
-              </span>
-              <Label>{t("console.bulk.exportSelection")}</Label>
-            </Dropdown.Item>
-          </Dropdown.Section>
-        </Dropdown.Menu>
-      </Dropdown.Popover>
-    </Dropdown>
-  );
+  // Nothing to put in "More" (no extra action, no export): no menu at all.
+  const moreMenu =
+    moreSafe.length || onExport ? (
+      <Dropdown>
+        <Button size="sm" variant="ghost">
+          <Ellipsis aria-hidden className="size-4" />
+          {t("console.bulk.more")}
+        </Button>
+        <Dropdown.Popover className="min-w-[240px]" placement="bottom end">
+          <Dropdown.Menu
+            aria-label={t("console.bulk.actions")}
+            onAction={(key) => {
+              if (key === "__export") return onExport?.();
+              const a = actions.find((x) => x.id === key);
+              if (a) run(a, "menu");
+            }}
+          >
+            <Dropdown.Section>
+              {moreSafe.map(item)}
+              {onExport ? (
+                <Dropdown.Item id="__export" textValue={t("console.bulk.exportSelection")}>
+                  <span className="flex size-4 shrink-0 items-center">
+                    <ArrowDownToLine aria-hidden className="size-4" />
+                  </span>
+                  <Label>{t("console.bulk.exportSelection")}</Label>
+                </Dropdown.Item>
+              ) : null}
+            </Dropdown.Section>
+          </Dropdown.Menu>
+        </Dropdown.Popover>
+      </Dropdown>
+    ) : null;
 
   const askButton = assistant ? (
     <AiAction action={t("console.bulk.ask", { count })} data-testid="bulk-ask" onPress={ask} />
@@ -241,7 +246,7 @@ export function BulkActionBar<T>({
           aria-label={t("console.bulk.actions")}
           onAction={(key) => {
             if (key === "__select-all") return onSelectAll();
-            if (key === "__export") return onExport();
+            if (key === "__export") return onExport?.();
             if (key === "__ask") return ask();
             const a = actions.find((x) => x.id === key);
             if (a) run(a, "menu");
@@ -262,12 +267,14 @@ export function BulkActionBar<T>({
                 <Label>{t("console.bulk.ask", { count })}</Label>
               </Dropdown.Item>
             ) : null}
-            <Dropdown.Item id="__export" textValue={t("console.table.exportCsv")}>
-              <span className="flex size-4 shrink-0 items-center">
-                <ArrowDownToLine aria-hidden className="size-4" />
-              </span>
-              <Label>{t("console.table.exportCsv")}</Label>
-            </Dropdown.Item>
+            {onExport ? (
+              <Dropdown.Item id="__export" textValue={t("console.table.exportCsv")}>
+                <span className="flex size-4 shrink-0 items-center">
+                  <ArrowDownToLine aria-hidden className="size-4" />
+                </span>
+                <Label>{t("console.table.exportCsv")}</Label>
+              </Dropdown.Item>
+            ) : null}
           </Dropdown.Section>
           {danger.length ? <Separator /> : null}
           {danger.length ? <Dropdown.Section>{danger.map(item)}</Dropdown.Section> : null}
@@ -283,7 +290,7 @@ export function BulkActionBar<T>({
     <>
       {inlineSafe.length ? divider : null}
       {inlineSafe.map(button)}
-      {inlineSafe.length ? divider : null}
+      {inlineSafe.length && moreMenu ? divider : null}
       {moreMenu}
       {askButton ? divider : null}
       {askButton}

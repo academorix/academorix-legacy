@@ -40,6 +40,24 @@
       }
     },
     {
+      "key": "athletes.list",
+      "kind": "locale_namespace",
+      "product": "academorix",
+      "unit": "apps/academorix/console",
+      "ownerModule": "athletes",
+      "source": "apps/academorix/console/src/modules/athletes/athletes.list.locale.ts",
+      "declaration": {
+        "id": "athletes.list",
+        "surfaces": [
+          "console",
+          "desktop"
+        ],
+        "visibility": "module",
+        "legal": [],
+        "movedFrom": "console.athletes.list"
+      }
+    },
+    {
       "key": "billing",
       "kind": "locale_namespace",
       "product": "academorix",
@@ -72,6 +90,24 @@
         "visibility": "module",
         "legal": [],
         "movedFrom": "mobile.cardShare"
+      }
+    },
+    {
+      "key": "care.safety",
+      "kind": "locale_namespace",
+      "product": "academorix",
+      "unit": "apps/academorix/console",
+      "ownerModule": "care",
+      "source": "apps/academorix/console/src/modules/care/care.safety.locale.ts",
+      "declaration": {
+        "id": "care.safety",
+        "surfaces": [
+          "console",
+          "desktop"
+        ],
+        "visibility": "module",
+        "legal": [],
+        "movedFrom": "console.care.safetyMap"
       }
     },
     {
@@ -305,6 +341,24 @@
         "visibility": "module",
         "legal": [],
         "movedFrom": null
+      }
+    },
+    {
+      "key": "settings.groups",
+      "kind": "locale_namespace",
+      "product": "academorix",
+      "unit": "apps/academorix/console",
+      "ownerModule": "settings",
+      "source": "apps/academorix/console/src/modules/settings/settings.groups.locale.ts",
+      "declaration": {
+        "id": "settings.groups",
+        "surfaces": [
+          "console",
+          "desktop"
+        ],
+        "visibility": "module",
+        "legal": [],
+        "movedFrom": "settingGroup"
       }
     },
     {

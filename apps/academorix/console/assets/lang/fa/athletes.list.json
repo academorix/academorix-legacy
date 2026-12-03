@@ -1,0 +1,7 @@
+{
+  "nextSession": "جلسهٔ بعدی",
+  "nextSessionNone": "برنامه‌ای ثبت نشده",
+  "nextSessionOn": "جلسهٔ بعدی {when}",
+  "daysLate": "{count, plural, one {# روز تأخیر} other {# روز تأخیر}}",
+  "amountOverdue": "{amount} سررسید گذشته"
+}

@@ -16,6 +16,10 @@ import { CONSOLE_ROLE_KEYS } from "../../permissions/roles";
 
 const COACH_ALLOWED = [
   "/",
+  // ACA-3192: the Safeguarding page opens to everyone who may raise a concern; off the rota it is
+  // the restricted state with Raise a concern, and the server keeps every case to the rota.
+  "/health/safeguarding",
+  "/health/safeguarding/sgc_1",
   "/schedule/calendar",
   "/schedule/calendar/new",
   "/schedule/training",
@@ -87,9 +91,7 @@ const COACH_DENIED = [
   "/settings/users",
   "/settings/organization",
   "/settings/audit",
-  // safeguarding case management and medical details
-  "/health/safeguarding",
-  "/health/safeguarding/sgc_1",
+  // medical details (safeguarding: the page opens to raise a concern, see COACH_ALLOWED)
   "/health/medical",
   "/health/incidents",
   "/health/access-log",
@@ -145,6 +147,24 @@ describe("the coach console", () => {
           role === "owner" || !billing,
         ]);
       }
+  });
+
+  // ACA-3192: the credential board answers the page's own rule on the server too (board
+  // SafetyMapP1: owner / admin see and add, front desk and head coach see, never finance).
+  it.each([
+    ["owner", true],
+    ["admin", true],
+    ["branch_manager", true],
+    ["front_desk", true],
+    ["finance", false],
+    ["medical", false],
+    ["coach", false],
+    ["head_coach", true],
+    ["dsl", false],
+    ["guardian", false],
+  ] as const)("Staff credentials (/health/credentials) for %s: %s", (role, opens) => {
+    expect(consoleRoleCanOpen(role, "/health/credentials")).toBe(opens);
+    expect(consoleRoleCanOpen(role, "/health/credentials/new")).toBe(opens);
   });
 
   it("gates workspace pages by permission for the other roles", () => {

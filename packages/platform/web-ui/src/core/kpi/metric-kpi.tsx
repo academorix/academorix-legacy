@@ -18,6 +18,13 @@ export interface MetricKpiProps {
   kind?: MetricKind;
   /** Money: the ISO currency of `value` (minor units). */
   currency?: string;
+  /**
+   * Money: the currency code stands small beside the figure as its prefix ("AED" · "41,047",
+   * the board's KpiGroup tile) instead of inside the formatted number. Needs `currency`.
+   */
+  currencyPrefix?: boolean;
+  /** The figure is checked: a tick beside the label with these words (`Kpi verified`). */
+  verified?: string;
   /** The same-length period before, for the change chip. */
   previous?: number | null;
   goodWhen?: GoodWhen;
@@ -57,6 +64,7 @@ export function MetricKpi({
   value,
   kind = "count",
   currency,
+  currencyPrefix,
   previous,
   goodWhen = "up",
   comparison,
@@ -66,7 +74,8 @@ export function MetricKpi({
 }: MetricKpiProps) {
   const t = useT();
   const f = useMetricFormat();
-  const formatted = f.value(value, kind, currency, { whole: true });
+  const split = !!currencyPrefix && kind === "money" && !!currency && display === undefined;
+  const formatted = f.value(value, kind, currency, { whole: true, bare: split });
   const delta =
     previous === undefined ? null : f.delta({ value: value ?? null, previous }, kind, goodWhen);
   const trend: KpiTrend | null = delta
@@ -77,6 +86,7 @@ export function MetricKpi({
   return (
     <Kpi
       {...rest}
+      prefix={split ? currency : undefined}
       state={resolved}
       trend={trend}
       value={display ?? (value === null || value === undefined ? null : formatted)}

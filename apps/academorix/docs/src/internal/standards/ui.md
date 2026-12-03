@@ -4679,6 +4679,10 @@ one target (HeroUI `Card` pressable) with no second button inside it; cards in a
   always names its comparison; no comparison, no chip.
 - **MUST** Money on a tile is in whole units. No data is "No figures yet" with the reason, never 0. Loading is a
   skeleton of the same height. Warning and danger carry an icon and words.
+- **SHOULD** A money tile sets its currency code small, as a prefix beside the figure (`MetricKpi currencyPrefix`,
+  `Kpi prefix`), so the big number carries the digits only. A checked figure (reconciled, read from the ledger)
+  shows a tick beside its label with words for its tooltip and screen reader (`Kpi verified`), never the tick
+  alone (board KpiGroup tile, ACA-3789).
 - **MUST** One sentence per tile for screen readers ("Attendance, 30 days: 87%, up 3 points vs previous 30 days,
   better"). The whole tile is the target (a link or a pressed toggle). A sparkline runs oldest to newest, left to
   right, in every language.

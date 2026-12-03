@@ -166,6 +166,7 @@ function FinanceKpis() {
       <MetricKpi
         comparison={t("console.analytics.vsLastMonthToDate")}
         currency={s.currency}
+        currencyPrefix
         href="/reports/revenue"
         kind="money"
         label={t("console.analytics.kpi.collectedThisMonth")}
@@ -176,6 +177,7 @@ function FinanceKpis() {
       <MetricKpi
         comparison={t("console.analytics.vsLastMonthToDate")}
         currency={s.currency}
+        currencyPrefix
         goodWhen="neither"
         href="/finance/invoices"
         kind="money"
@@ -186,6 +188,7 @@ function FinanceKpis() {
       <MetricKpi
         comparison={t("console.analytics.vs30dAgo")}
         currency={s.currency}
+        currencyPrefix
         goodWhen="down"
         href="/reports/arrears"
         kind="money"

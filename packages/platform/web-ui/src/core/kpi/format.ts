@@ -29,16 +29,25 @@ export function useMetricFormat() {
   return useMemo(() => {
     /**
      * `whole`: KPI tiles drop the minor units ("AED 41,047"); tables and tooltips keep them.
+     * `bare`: money without its currency ("41,047"), for a tile that sets the code beside the
+     * figure as its prefix (`MetricKpi currencyPrefix`).
      */
     const value = (
       v: number | null | undefined,
       kind: MetricKind = "count",
       currency?: string,
-      opts: { whole?: boolean } = {},
+      opts: { whole?: boolean; bare?: boolean } = {},
     ) => {
       if (v === null || v === undefined || Number.isNaN(v)) return "—";
       if (kind === "percent") return format.percent(v);
       if (kind === "money" && currency) {
+        if (opts.bare) {
+          const exponent = opts.whole ? 0 : currencyExponent(currency);
+          return format.number(v / 10 ** currencyExponent(currency), {
+            minimumFractionDigits: exponent,
+            maximumFractionDigits: exponent,
+          });
+        }
         if (!opts.whole) return format.money({ amountMinor: Math.round(v), currency });
         return format.number(v / 10 ** currencyExponent(currency), {
           style: "currency",

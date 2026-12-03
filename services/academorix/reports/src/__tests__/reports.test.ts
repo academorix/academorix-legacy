@@ -1,8 +1,12 @@
-import { beforeAll, describe, expect, it } from "vitest";
-import { reports } from "~encore/clients";
+import { REPORT_EXPORT_GUARD_FLAG, REPORT_ROW_LIMIT } from "@academorix/domain";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import { config, identity, reports } from "~encore/clients";
 
-import { idem } from "#lib/testing";
+import type { AuthData } from "#lib/auth-data";
+import { idem, outcomeOf, refusalCode } from "#lib/testing";
+import { auditRecorded } from "../../../../platform/audit/src/infra/topics";
 import { runExportJob } from "../../../../platform/files/src/__tests__/export-testing";
+import { stopPastRowLimit } from "../modules/reports/functions/export-guard-flag.function";
 import { code, reportsWorld, type ReportsWorld } from "./test-world";
 
 /*
@@ -18,6 +22,32 @@ beforeAll(async () => {
 });
 
 const f4w = { period: "12w" };
+
+/*
+ * ACA-3228: `encore test` reads flags as development, where `reports.exportGuard` is on. An export
+ * whose rows name people (arrears here) needs a reason and a passkey or app code proved in the last
+ * 10 minutes; `fresh` is the member right after such a proof.
+ */
+const fresh = (a: AuthData): AuthData => ({
+  ...a,
+  secondFactor: "passkey",
+  secondFactorAt: new Date(Date.now() - 60_000).toISOString(),
+});
+const why = { kind: "family_letters" as const };
+
+/** Runs `fn` with `reports.exportGuard` read as off; every other flag reads as it does. */
+async function withGuardOff<T>(fn: () => Promise<T>): Promise<T> {
+  const real = config.platformCapabilityFlag.bind(config);
+  const flag = vi.spyOn(config, "platformCapabilityFlag");
+  flag.mockImplementation(async (p) =>
+    p.key === REPORT_EXPORT_GUARD_FLAG ? { on: false, source: "store" } : real(p),
+  );
+  try {
+    return await fn();
+  } finally {
+    flag.mockRestore();
+  }
+}
 
 describe("catalog + permissions", () => {
   it("finance reports are locked for a branch manager; families and coaches can't open reports", async () => {
@@ -166,12 +196,14 @@ describe("the other reports", () => {
 describe("CSV export", () => {
   it("needs reports.export; RFC 4180 with money in major units", async () => {
     // Row 20.14: the request answers a job; its worker builds the file for the starter.
+    // Arrears name payers: a reason and a fresh passkey (ACA-3228).
+    const fin = fresh(w.finance);
     const queued = await reports.exportReport(
-      { idempotencyKey: idem(), key: "arrears", filters: f4w },
-      { authData: w.finance },
+      { idempotencyKey: idem(), key: "arrears", filters: f4w, reason: why },
+      { authData: fin },
     );
-    const x = await runExportJob(w.finance, queued.jobId, () =>
-      reports.runReportsJob({ jobId: queued.jobId }, { authData: w.finance }),
+    const x = await runExportJob(fin, queued.jobId, () =>
+      reports.runReportsJob({ jobId: queued.jobId }, { authData: fin }),
     );
     if (!x) throw new Error("the export job made no file");
     expect(x.filename).toMatch(/^arrears-.*\.csv$/);
@@ -180,12 +212,12 @@ describe("CSV export", () => {
     // once per key: the same Idempotency-Key replays the same job
     const k = idem();
     const a = await reports.exportReport(
-      { idempotencyKey: k, key: "arrears", filters: f4w },
-      { authData: w.finance },
+      { idempotencyKey: k, key: "arrears", filters: f4w, reason: why },
+      { authData: fin },
     );
     const b = await reports.exportReport(
-      { idempotencyKey: k, key: "arrears", filters: f4w },
-      { authData: w.finance },
+      { idempotencyKey: k, key: "arrears", filters: f4w, reason: why },
+      { authData: fin },
     );
     expect(b).toEqual(a);
     expect(
@@ -196,6 +228,97 @@ describe("CSV export", () => {
         ),
       ),
     ).toBe("permission_denied");
+  });
+});
+
+describe("ACA-3228: an export that names people (flag reports.exportGuard on)", () => {
+  const exportAs = (a: AuthData, over: Record<string, unknown> = {}) =>
+    reports.exportReport(
+      { idempotencyKey: idem(), key: "arrears", filters: f4w, ...over },
+      { authData: a },
+    );
+
+  it("asks why: no reason, then 'Something else' without words", async () => {
+    const fin = fresh(w.finance);
+    expect(await outcomeOf(exportAs(fin))).toBe("reports_export_reason_required");
+    expect(await outcomeOf(exportAs(fin, { reason: { kind: "other", note: " ok " } }))).toBe(
+      "reports_export_reason_needs_words",
+    );
+    expect(
+      await outcomeOf(
+        exportAs(fin, { reason: { kind: "other", note: "Board pack for the trustees" } }),
+      ),
+    ).toBe("ok");
+  });
+
+  it("asks for a passkey or app code proved in the last 10 minutes", async () => {
+    const enrolled = vi.spyOn(identity, "secondFactorEnrolled");
+    enrolled.mockResolvedValue({ enrolled: true });
+    try {
+      expect(await outcomeOf(exportAs(w.finance, { reason: why }))).toBe("step_up_required");
+      const stale = {
+        ...fresh(w.finance),
+        secondFactorAt: new Date(Date.now() - 11 * 60_000).toISOString(),
+      };
+      expect(await outcomeOf(exportAs(stale, { reason: why }))).toBe("step_up_required");
+      // The emailed code never counts for this export.
+      const emailed = { ...fresh(w.finance), secondFactor: "email_code" as const };
+      expect(await outcomeOf(exportAs(emailed, { reason: why }))).toBe("step_up_required");
+    } finally {
+      enrolled.mockRestore();
+    }
+  });
+
+  it("totals name nobody: no reason, no passkey", async () => {
+    expect(
+      await outcomeOf(
+        reports.exportReport(
+          { idempotencyKey: idem(), key: "attendance", filters: f4w, groupBy: "team" },
+          { authData: w.finance },
+        ),
+      ),
+    ).toBe("ok");
+  });
+
+  it("the audit line keeps the reason's words and its kind", async () => {
+    const fin = fresh(w.finance);
+    const audit = vi.spyOn(auditRecorded, "publish");
+    try {
+      const q = await exportAs(fin, {
+        reason: { kind: "guardian_request", note: "Sara's mother" },
+      });
+      const file = await runExportJob(fin, q.jobId, () =>
+        reports.runReportsJob({ jobId: q.jobId }, { authData: fin }),
+      );
+      expect(file).not.toBeNull();
+      const line = audit.mock.calls.map((c) => c[0]).find((m) => m.action === "report.exported");
+      expect(line?.reason).toBe("Asked for by an athlete's guardian: Sara's mother");
+      expect(line?.changes).toContainEqual({
+        field: "reasonKind",
+        after: "guardian_request",
+        class: "internal",
+      });
+    } finally {
+      audit.mockRestore();
+    }
+  });
+
+  it("past 10,000 rows: reports_too_many_rows with the rows and the limit", async () => {
+    const refused = await stopPastRowLimit(REPORT_ROW_LIMIT + 8_400).then(
+      () => null,
+      (e: unknown) => e as { code?: string; details?: Record<string, unknown> },
+    );
+    expect(refused?.code).toBe("failed_precondition");
+    expect(refusalCode(refused)).toBe("reports_too_many_rows");
+    expect(refused?.details).toMatchObject({ rows: 18_400, limit: REPORT_ROW_LIMIT });
+    await expect(stopPastRowLimit(REPORT_ROW_LIMIT)).resolves.toBeUndefined();
+  });
+
+  it("flag off: today's export (no reason, no passkey, no row stop)", async () => {
+    await withGuardOff(async () => {
+      expect(await outcomeOf(exportAs(w.finance))).toBe("ok");
+      await expect(stopPastRowLimit(REPORT_ROW_LIMIT + 8_400)).resolves.toBeUndefined();
+    });
   });
 });
 
@@ -265,9 +388,15 @@ describe("saved + scheduled reports", () => {
       "invalid_argument",
     );
     expect(await code(sched({ recipientUserIds: [] }))).toBe("invalid_argument");
+    // ACA-3228: arrears name payers, so the schedule sends a link, never the CSV.
+    expect(
+      await outcomeOf(
+        sched({ recipientUserIds: [w.owner.userID, w.finance.userID], attachCsv: true }),
+      ),
+    ).toBe("reports_schedule_csv_names_people");
     const s = await sched({
       recipientUserIds: [w.owner.userID, w.finance.userID],
-      attachCsv: true,
+      attachCsv: false,
     });
     expect(s.summary).toBe("Every Monday at 07:00");
     expect(s.nextRunAt).not.toBeNull();
@@ -305,6 +434,52 @@ describe("saved + scheduled reports", () => {
     )!;
     expect(after.lastOutcome).toMatch(/^Queued 2 digests/);
     expect(Date.parse(after.nextRunAt!)).toBeGreaterThan(Date.parse(s.nextRunAt!));
+  });
+
+  it("ACA-3228: a schedule saved with the CSV before the guard sends no file once it is on", async () => {
+    const sched = () =>
+      reports.saveReportSchedule(
+        {
+          idempotencyKey: idem(),
+          savedReportId: financeSaved,
+          cadence: "weekly",
+          weekday: 1,
+          dayOfMonth: 1,
+          hour: 7,
+          recipientUserIds: [w.owner.userID],
+          attachCsv: true,
+          active: true,
+        },
+        { authData: w.owner },
+      );
+    const preview = (scheduleId: string) =>
+      reports.previewReportDigest(
+        { scheduleId, recipientUserId: w.owner.userID },
+        { authData: w.owner },
+      );
+    // Flag off: today's schedule, and its digest carries the CSV.
+    const old = await withGuardOff(sched);
+    expect((await withGuardOff(() => preview(old.id))).csv).not.toBeNull();
+    // Flag on: the same schedule's digest is a link only, for the preview and the cron alike.
+    const d = await preview(old.id);
+    expect(d.csv).toBeNull();
+    expect(d.reportUrl).toContain(`saved=${financeSaved}`);
+    // A totals report keeps its CSV.
+    const totals = await reports.saveReportSchedule(
+      {
+        idempotencyKey: idem(),
+        savedReportId: savedId,
+        cadence: "weekly",
+        weekday: 1,
+        dayOfMonth: 1,
+        hour: 7,
+        recipientUserIds: [w.owner.userID],
+        attachCsv: true,
+        active: true,
+      },
+      { authData: w.owner },
+    );
+    expect((await preview(totals.id)).csv).not.toBeNull();
   });
 
   it("removing a saved report takes its schedules with it", async () => {

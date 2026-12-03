@@ -1343,4 +1343,6 @@ export const SERVICE_ERROR_CODES = [
   "reports_export_reason_needs_words",
   "reports_export_reason_too_long",
   "reports_too_many_rows",
+  // reports: a scheduled email of a report that names people carries a link, never the file
+  "reports_schedule_csv_names_people",
 ] as const;

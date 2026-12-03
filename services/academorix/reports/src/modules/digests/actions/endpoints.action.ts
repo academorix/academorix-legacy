@@ -47,7 +47,13 @@ import { backgroundJobResume } from "../../../../../../platform/notifications/sr
 import { exportFiles, jobs } from "../../reports/functions/job-ports.function";
 import { coversPath } from "#lib/relations";
 import { requireEnrolledSecondFactor, requireFresh } from "#lib/step-up";
-import { exportGuardOn, tooManyRows } from "../../reports/functions/export-guard-flag.function";
+import {
+  digestMayAttachCsv,
+  exportGuardOn,
+  refuseCsvScheduleNamingPeople,
+  stopPastRowLimit,
+  tooManyRows,
+} from "../../reports/functions/export-guard-flag.function";
 import { recordAudit } from "../../reports/functions/audit-publish.function";
 import { idempotencyStore } from "../../../infra/cache";
 import { jobInputs } from "./job-inputs.action";
@@ -312,15 +318,6 @@ export const runReport = api(
       return out;
     }),
 );
-
-/**
- * ACA-3228 (flag `reports.exportGuard`): a report shows at most `REPORT_ROW_LIMIT` rows. Past it the
- * run refuses with the count, so the console says "narrow the filters" instead of a cut table. The
- * flag is read only for a run past the stop.
- */
-async function stopPastRowLimit(rows: number): Promise<void> {
-  if (overReportRowLimit(rows) && (await exportGuardOn())) throw tooManyRows(rows);
-}
 
 /** A reason the export guard checked: its kind and the words the audit record keeps. */
 interface CheckedReason {
@@ -873,7 +870,10 @@ interface SaveScheduleRequest {
   active: boolean;
 }
 
-/** Recipients must be able to open the report (and export, for a CSV) — checked in iam now. */
+/**
+ * Recipients must be able to open the report (and export, for a CSV) — checked in iam now.
+ * ACA-3228: a report that names people takes no CSV (flag `reports.exportGuard`).
+ */
 export const saveReportSchedule = api(
   { expose: true, sensitive: true, auth: true, method: "POST", path: "/reports/schedules" },
   async (req: SaveScheduleRequest): Promise<ReportScheduleViewWire> =>
@@ -903,6 +903,9 @@ export const saveReportSchedule = api(
           if (why) throw coded.invalidArgument("reports_api_invalid_input", why);
           const orm = await getOrm();
           const rep = await withTenant(orm, a, (em) => savedOr404(em, a, req.savedReportId));
+          // ACA-3228 (flag `reports.exportGuard`): a report that names people is never emailed as
+          // a file; the export, with its reason and passkey, is the only way to it.
+          await refuseCsvScheduleNamingPeople(req.attachCsv, rep);
           const tz = await withTenant(
             orm,
             a,
@@ -1029,6 +1032,9 @@ export async function buildDigest(
     now,
   );
   const person = await em.findOne(RptPersonRow, { userId: recipientUserId as never });
+  // ACA-3228 (flag `reports.exportGuard`): no CSV for a report that names people (link only, also
+  // for a schedule saved before the guard) or past the 10,000-row stop.
+  const attach = s.attachCsv && acc.export && (await digestMayAttachCsv(rep, r.table.rows.length));
   return {
     scheduleId: s.id,
     recipientUserId,
@@ -1044,7 +1050,7 @@ export async function buildDigest(
     },
     totalRows: r.table.rows.length,
     reportUrl: `${CONSOLE}/reports/${rep.reportKey}?saved=${rep.id}`,
-    csv: s.attachCsv && acc.export ? exportOf(store, r) : null,
+    csv: attach ? exportOf(store, r) : null,
     delivery: "waiting_on_provider",
     recipient: { name: person?.name ?? "Unknown", email: person?.email ?? "" },
   };

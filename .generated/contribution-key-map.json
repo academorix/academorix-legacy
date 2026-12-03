@@ -1290,6 +1290,56 @@
     },
     {
       "kind": "locale",
+      "from": "console.drawer.shell.draftSaved",
+      "to": "academorix.shell.drawer::draftSaved"
+    },
+    {
+      "kind": "locale",
+      "from": "console.drawer.shell.openAsPage",
+      "to": "academorix.shell.drawer::openAsPage"
+    },
+    {
+      "kind": "locale",
+      "from": "console.drawer.shell.saveDraft",
+      "to": "academorix.shell.drawer::saveDraft"
+    },
+    {
+      "kind": "locale",
+      "from": "console.drawer.shell.width.full",
+      "to": "academorix.shell.drawer::width.full"
+    },
+    {
+      "kind": "locale",
+      "from": "console.drawer.shell.width.fullDetail",
+      "to": "academorix.shell.drawer::width.fullDetail"
+    },
+    {
+      "kind": "locale",
+      "from": "console.drawer.shell.width.menu",
+      "to": "academorix.shell.drawer::width.menu"
+    },
+    {
+      "kind": "locale",
+      "from": "console.drawer.shell.width.narrow",
+      "to": "academorix.shell.drawer::width.narrow"
+    },
+    {
+      "kind": "locale",
+      "from": "console.drawer.shell.width.px",
+      "to": "academorix.shell.drawer::width.px"
+    },
+    {
+      "kind": "locale",
+      "from": "console.drawer.shell.width.standard",
+      "to": "academorix.shell.drawer::width.standard"
+    },
+    {
+      "kind": "locale",
+      "from": "console.drawer.shell.width.wide",
+      "to": "academorix.shell.drawer::width.wide"
+    },
+    {
+      "kind": "locale",
       "from": "console.video.upload.unavailable",
       "to": "academorix.video::upload.unavailable"
     },

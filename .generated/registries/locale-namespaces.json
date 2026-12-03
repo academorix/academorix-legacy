@@ -2101,6 +2101,113 @@
       }
     },
     {
+      "id": "academorix.shell.drawer",
+      "namespace": "shell.drawer",
+      "product": "academorix",
+      "unit": "apps/academorix/console",
+      "module": "shell",
+      "surfaces": [
+        "console",
+        "desktop"
+      ],
+      "visibility": "module",
+      "legal": [],
+      "movedFrom": "console.drawer.shell",
+      "source": "apps/academorix/console/src/modules/shell/shell.drawer.locale.ts",
+      "locales": {
+        "ar": {
+          "path": "apps/academorix/console/assets/lang/ar/shell.drawer.json",
+          "entries": 10,
+          "hash": "sha256:e006554ec9ae52935557875915fcd552dd0c8f7f070bbc2deeda1e9f83e6346d",
+          "coverage": 1
+        },
+        "bn": {
+          "path": "apps/academorix/console/assets/lang/bn/shell.drawer.json",
+          "entries": 10,
+          "hash": "sha256:e1417f51639655a53efe3b454a668b8209e6570a6648d7a0c95cca15f630460b",
+          "coverage": 1
+        },
+        "de": {
+          "path": "apps/academorix/console/assets/lang/de/shell.drawer.json",
+          "entries": 10,
+          "hash": "sha256:d018188753054ee5f14535cb25776e47bfd53743de3eba4913fa484e1d6e032c",
+          "coverage": 1
+        },
+        "en": {
+          "path": "apps/academorix/console/assets/lang/en/shell.drawer.json",
+          "entries": 10,
+          "hash": "sha256:d469b40eba42aa02f5475930f53bcef68c2bf7ac5fccbd9398959b6202eebfba",
+          "coverage": 1
+        },
+        "es": {
+          "path": "apps/academorix/console/assets/lang/es/shell.drawer.json",
+          "entries": 10,
+          "hash": "sha256:2cae6df2adc9957bcf80901277e8571a3251b9c917446e7dd9058d73a7e35bfa",
+          "coverage": 1
+        },
+        "fa": {
+          "path": "apps/academorix/console/assets/lang/fa/shell.drawer.json",
+          "entries": 10,
+          "hash": "sha256:c70b074cdba28cd8f97c6d65aef12677fef31428b76860909462ef42e9c6bf85",
+          "coverage": 1
+        },
+        "fil": {
+          "path": "apps/academorix/console/assets/lang/fil/shell.drawer.json",
+          "entries": 10,
+          "hash": "sha256:97753123a004c0c367799189b192ba49a185a8b0711d88dd69c95044ddbef6bb",
+          "coverage": 1
+        },
+        "fr": {
+          "path": "apps/academorix/console/assets/lang/fr/shell.drawer.json",
+          "entries": 10,
+          "hash": "sha256:17c53b42a55822eeec0ffa9e29867831bd170e00849369e520bb6b1c19290122",
+          "coverage": 1
+        },
+        "hi": {
+          "path": "apps/academorix/console/assets/lang/hi/shell.drawer.json",
+          "entries": 10,
+          "hash": "sha256:4ad7ff54eefda39f2c485c6360eafbd274df91640e6ccc0b9bccb8029de9f7df",
+          "coverage": 1
+        },
+        "ml": {
+          "path": "apps/academorix/console/assets/lang/ml/shell.drawer.json",
+          "entries": 10,
+          "hash": "sha256:e16f53180dd3b28cccfb16f0664c3a5bc7741f2c824b9bd4b2ad06c2967eb1bb",
+          "coverage": 1
+        },
+        "pt-BR": {
+          "path": "apps/academorix/console/assets/lang/pt-BR/shell.drawer.json",
+          "entries": 10,
+          "hash": "sha256:438500ad9e6f39746744df36fb3f7ff1f191b48d81a4132b16cc8151e55df80e",
+          "coverage": 1
+        },
+        "ru": {
+          "path": "apps/academorix/console/assets/lang/ru/shell.drawer.json",
+          "entries": 10,
+          "hash": "sha256:5285e78e504e8a5f19cd4da1a8f9d4d8997602c8ce632887293ea04628ab3412",
+          "coverage": 1
+        },
+        "tr": {
+          "path": "apps/academorix/console/assets/lang/tr/shell.drawer.json",
+          "entries": 10,
+          "hash": "sha256:ad2749f330362f21898937df51b1b7177dada7b2d426938f45e5814e8d508441",
+          "coverage": 1
+        },
+        "ur": {
+          "path": "apps/academorix/console/assets/lang/ur/shell.drawer.json",
+          "entries": 10,
+          "hash": "sha256:8fffd5af236501f518c1db148da2651faa2930c92267bc510b13749dcddd402d",
+          "coverage": 1
+        },
+        "zh-Hans": {
+          "path": "apps/academorix/console/assets/lang/zh-Hans/shell.drawer.json",
+          "entries": 10,
+          "hash": "sha256:a8807ff43c85f73381fdd0589c1ca353d9cdf65d5fbc3e9ec73d0b9921df8914",
+          "coverage": 1
+        }
+      }
+    },
+    {
       "id": "academorix.video",
       "namespace": "video",
       "product": "academorix",

@@ -104,6 +104,13 @@
     },
     {
       "kind": "locale_namespace",
+      "key": "shell.drawer",
+      "product": "academorix",
+      "module": "shell",
+      "source": "apps/academorix/console/src/modules/shell/shell.drawer.locale.ts"
+    },
+    {
+      "kind": "locale_namespace",
       "key": "video",
       "product": "academorix",
       "module": "video",

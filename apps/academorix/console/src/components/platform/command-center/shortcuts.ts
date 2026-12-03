@@ -16,6 +16,8 @@ export const SHORTCUTS = {
   shortcuts: { key: "?" },
   /** The view's one primary action: Add on a list page, Save / Create in a drawer, Confirm in a dialog (20.31). */
   primary: { mod: true, key: "Enter", whileTyping: true },
+  /** ⌘[ / Ctrl+[ closes the top drawer layer (board DrawerSystem, ACA-3773); a dirty one asks first. */
+  closeLayer: { mod: true, key: "[", whileTyping: true },
   // Launch feedback #61: Linear-style plain keys. Plain keys never fire inside a field.
   /** `[` folds the sidebar (⌘B still works). */
   sidebarAlt: { key: "[" },
@@ -94,6 +96,7 @@ export const DESKTOP_HANDLING: Readonly<
   quickSearch: "page",
   shortcuts: "page",
   primary: "page",
+  closeLayer: "page",
   sidebarAlt: "page",
   assistantAlt: "page",
   pageCreate: "page",

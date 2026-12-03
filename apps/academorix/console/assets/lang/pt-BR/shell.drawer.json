@@ -1,0 +1,14 @@
+{
+  "width": {
+    "menu": "Largura do painel",
+    "narrow": "Estreito",
+    "standard": "Padrão",
+    "wide": "Largo",
+    "full": "Tela cheia",
+    "px": "{width} px",
+    "fullDetail": "Janela inteira"
+  },
+  "draftSaved": "Rascunho salvo às {time}",
+  "saveDraft": "Salvar como rascunho",
+  "openAsPage": "Abrir como página"
+}

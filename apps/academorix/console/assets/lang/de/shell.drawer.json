@@ -1,0 +1,14 @@
+{
+  "width": {
+    "menu": "Breite des Bereichs",
+    "narrow": "Schmal",
+    "standard": "Standard",
+    "wide": "Breit",
+    "full": "Vollbild",
+    "px": "{width} px",
+    "fullDetail": "Ganzes Fenster"
+  },
+  "draftSaved": "Entwurf gespeichert {time}",
+  "saveDraft": "Als Entwurf speichern",
+  "openAsPage": "Als Seite öffnen"
+}

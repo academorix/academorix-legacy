@@ -1,0 +1,14 @@
+{
+  "width": {
+    "menu": "Ancho del panel",
+    "narrow": "Estrecho",
+    "standard": "Estándar",
+    "wide": "Ancho",
+    "full": "Pantalla completa",
+    "px": "{width} px",
+    "fullDetail": "Toda la ventana"
+  },
+  "draftSaved": "Borrador guardado {time}",
+  "saveDraft": "Guardar como borrador",
+  "openAsPage": "Abrir como página"
+}

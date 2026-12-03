@@ -9,16 +9,22 @@ import { ShortcutTip } from "@/components/platform/command-center/shortcut-tip";
 import { ariaKeyShortcuts, SHORTCUTS } from "@/components/platform/command-center/shortcuts";
 import { useShortcut } from "@/components/platform/command-center/use-shortcut";
 import { useT } from "@/components/i18n/i18n";
+import { DraftSavedNote, DrawerWidthMenu, OpenAsPageButton } from "./drawer-head";
+import { offersOpenAsPage } from "./drawer-model";
 import { useOverlayLayer } from "./layer";
+import { useOptionalRouteOverlay } from "./route-overlay";
 import { guideAttrs } from "@/components/platform/guide-anchor";
 
 /*
  * The anatomy every drawer and focus sheet shares (spec 056 §10):
  *
- *   header     — back (stacked layers), title, context (subtitle + meta chips), actions, close
+ *   header     — back (stacked layers), title with "Draft saved 10:14" beside it (`draftSavedAt`),
+ *                context (subtitle + meta chips), actions, "Open as a page" (a record peek, the third
+ *                layer), the width menu (Narrow / Standard / Wide / Full screen), close (⌘[)
  *   sub-header — `toolbar`: tabs / steps / filter, pinned under the header
  *   body       — the only scrolling region
- *   footer  — sticky; secondaries, then ONE primary (the view's single volt action)
+ *   footer  — sticky; secondaries, "Save as draft" (quiet, `saveDraft`), then ONE primary (the
+ *             view's single volt action, ⌘↵)
  *
  * The primary is permission-aware: give it `access` and `useCan` decides; close goes
  * through the layer, so a dirty form asks "Discard unsaved changes?" first.
@@ -152,6 +158,42 @@ function PrimaryClaim() {
   return null;
 }
 
+/** "Save as draft" in a drafted flow's foot: a quiet button just before the primary. */
+export interface DrawerSaveDraft {
+  onPress: () => void;
+  isPending?: boolean;
+  isDisabled?: boolean;
+  /** Defaults to "Save as draft". */
+  label?: ReactNode;
+}
+
+/** The close button: ⌘[ / Ctrl+[ does the same, so its tooltip shows the key. */
+function CloseButton({
+  label,
+  className,
+  onPress,
+}: {
+  label: string;
+  className: string;
+  onPress: () => void;
+}) {
+  return (
+    <ShortcutTip label={label} shortcut={SHORTCUTS.closeLayer}>
+      <Button
+        isIconOnly
+        aria-keyshortcuts={ariaKeyShortcuts(SHORTCUTS.closeLayer)}
+        aria-label={label}
+        className={className}
+        size="sm"
+        variant="ghost"
+        onPress={onPress}
+      >
+        <Xmark aria-hidden className="size-4" />
+      </Button>
+    </ShortcutTip>
+  );
+}
+
 export function ResourceDrawer({
   title,
   subtitle,
@@ -171,6 +213,9 @@ export function ResourceDrawer({
   closeLabel,
   onBack,
   guideId,
+  draftSavedAt,
+  saveDraft,
+  openAsPage,
 }: {
   /** The drawer header's guide anchor (plan ai-full-scope §15). */
   guideId?: string;
@@ -200,14 +245,51 @@ export function ResourceDrawer({
   closeLabel?: string;
   /** Header back for in-drawer steps. A stacked layer gets a back (to the layer below) anyway. */
   onBack?: () => void;
+  /** When the flow last kept its draft (ISO): "Draft saved 10:14" beside the title. */
+  draftSavedAt?: string | null;
+  /** A flow that keeps drafts: "Save as draft", quiet, before the primary. */
+  saveDraft?: DrawerSaveDraft;
+  /**
+   * Where "Open as a page" goes. A route drawer showing a record offers its own page without this;
+   * the third layer offers it only when given one.
+   */
+  openAsPage?: string;
 }) {
   const layer = useOverlayLayer();
+  const route = useOptionalRouteOverlay();
   const t = useT();
   const stacked = layer.depth > 1;
   // Drawn as a page (R1-116): the page bar above carries Back, so no Close here.
   const page = layer.presentation === "page";
+  const pageLink = openAsPage ?? (layer.depth === 1 ? (route?.pageView ?? null) : null);
+  const showOpenAsPage =
+    pageLink !== null &&
+    offersOpenAsPage({
+      depth: layer.depth,
+      presentation: layer.presentation,
+      recordPeek: layer.depth === 1,
+      hasHref: true,
+      phone: layer.placement === "bottom",
+    });
+  const headTools = (
+    <>
+      {showOpenAsPage && pageLink ? <OpenAsPageButton href={pageLink} /> : null}
+      {page ? null : <DrawerWidthMenu />}
+    </>
+  );
+  const draftButton = saveDraft ? (
+    <ActionButton
+      action={{
+        onPress: saveDraft.onPress,
+        isPending: saveDraft.isPending,
+        isDisabled: saveDraft.isDisabled,
+        label: saveDraft.label ?? t("console.drawer.shell.saveDraft"),
+        variant: "ghost",
+      }}
+    />
+  ) : null;
   const hasFooter = Boolean(
-    primary || secondary?.length || footerStart || footerEnd || !hideCancel,
+    primary || secondary?.length || footerStart || footerEnd || saveDraft || !hideCancel,
   );
   if (hero)
     return (
@@ -235,17 +317,13 @@ export function ResourceDrawer({
             )}
             <div className="flex items-center gap-1.5">
               {headerActions}
+              {headTools}
               {page ? null : (
-                <Button
-                  isIconOnly
-                  aria-label={closeLabel ?? t("console.drawer.close")}
+                <CloseButton
                   className="bg-surface"
-                  size="sm"
-                  variant="ghost"
+                  label={closeLabel ?? t("console.drawer.close")}
                   onPress={() => layer.requestClose()}
-                >
-                  <Xmark aria-hidden className="size-4" />
-                </Button>
+                />
               )}
             </div>
           </div>
@@ -273,6 +351,7 @@ export function ResourceDrawer({
               <ActionButton key={i} action={a} />
             ))}
             {footerEnd}
+            {draftButton}
             {primary ? <ActionButton primary action={primary} /> : null}
           </Sheet.Footer>
         ) : null}
@@ -298,24 +377,23 @@ export function ResourceDrawer({
           </Button>
         ) : null}
         <div className="min-w-0 flex-1">
-          <Sheet.Heading className="type-h3 truncate">{title}</Sheet.Heading>
+          <div className="flex min-w-0 items-baseline gap-2">
+            <Sheet.Heading className="type-h3 min-w-0 truncate">{title}</Sheet.Heading>
+            {draftSavedAt ? <DraftSavedNote at={draftSavedAt} /> : null}
+          </div>
           {subtitle ? <div className="type-small mt-0.5 text-muted">{subtitle}</div> : null}
           {meta ? <div className="mt-2 flex flex-wrap items-center gap-1.5">{meta}</div> : null}
         </div>
         {headerActions ? (
           <div className="flex shrink-0 items-center gap-1.5">{headerActions}</div>
         ) : null}
+        {headTools}
         {page ? null : (
-          <Button
-            isIconOnly
-            aria-label={t("console.drawer.close")}
+          <CloseButton
             className="-me-1.5 shrink-0"
-            size="sm"
-            variant="ghost"
+            label={closeLabel ?? t("console.drawer.close")}
             onPress={() => layer.requestClose()}
-          >
-            <Xmark aria-hidden className="size-4" />
-          </Button>
+          />
         )}
       </Sheet.Header>
       {toolbar ? (
@@ -336,6 +414,7 @@ export function ResourceDrawer({
             <ActionButton key={i} action={a} />
           ))}
           {footerEnd}
+          {draftButton}
           {primary ? <ActionButton primary action={primary} /> : null}
         </Sheet.Footer>
       ) : null}

@@ -415,6 +415,24 @@
       }
     },
     {
+      "key": "shell.drawer",
+      "kind": "locale_namespace",
+      "product": "academorix",
+      "unit": "apps/academorix/console",
+      "ownerModule": "shell",
+      "source": "apps/academorix/console/src/modules/shell/shell.drawer.locale.ts",
+      "declaration": {
+        "id": "shell.drawer",
+        "surfaces": [
+          "console",
+          "desktop"
+        ],
+        "visibility": "module",
+        "legal": [],
+        "movedFrom": "console.drawer.shell"
+      }
+    },
+    {
       "key": "video",
       "kind": "locale_namespace",
       "product": "academorix",

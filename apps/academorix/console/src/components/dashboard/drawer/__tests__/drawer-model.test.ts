@@ -4,6 +4,18 @@ import { test } from "node:test";
 import {
   canOpenLayer,
   clampWidth,
+  closesOnBracket,
+  DRAWER_WIDTH_CHOICES,
+  FULL_SCREEN_INSET,
+  fullScreenWidth,
+  offersOpenAsPage,
+  parseFullScreen,
+  STACK_STEP_BACK,
+  steppedBack,
+  widthChoiceOf,
+  widthChoicesFor,
+  widthForChoice,
+  withFullScreen,
   draggedWidth,
   inferLayout,
   pageHref,
@@ -91,4 +103,80 @@ test("create routes keep their layout; ?view=page forces a page for records", ()
   assert.equal(presentsAsPage("page", "create", "lg", 1, true), false);
   assert.equal(wantsPageView("page"), true);
   assert.equal(pageHref("/athletes/ath_1?tab=a"), "/athletes/ath_1?tab=a&view=page");
+});
+
+/* ---- ACA-3773: the width menu, the stack step back, "Open as a page", ⌘[ ------------------------- */
+
+test("the width menu offers Narrow 560, Standard 760, Wide 1040 and Full screen", () => {
+  assert.deepEqual(
+    DRAWER_WIDTH_CHOICES.map((c) => [c.id, c.width]),
+    [
+      ["narrow", 560],
+      ["standard", 760],
+      ["wide", 1040],
+      ["full", null],
+    ],
+  );
+  assert.deepEqual(widthChoicesFor(1600), ["narrow", "standard", "wide", "full"]);
+  // A window too narrow for Wide does not offer it.
+  assert.deepEqual(widthChoicesFor(1000), ["narrow", "standard", "full"]);
+});
+
+test("the tick sits on the snap the width is at, on Full screen, or nowhere after a drag", () => {
+  assert.equal(widthChoiceOf(560, false), "narrow");
+  assert.equal(widthChoiceOf(760, false), "standard");
+  assert.equal(widthChoiceOf(1040, false), "wide");
+  assert.equal(widthChoiceOf(760, true), "full");
+  assert.equal(widthChoiceOf(812, false), null);
+});
+
+test("a choice sets its width, clamped to the window; Full screen is the window less 12 px a side", () => {
+  assert.equal(widthForChoice("standard", 1600), 760);
+  assert.equal(widthForChoice("wide", 1000), 936);
+  assert.equal(widthForChoice("full", 1600), null);
+  assert.equal(FULL_SCREEN_INSET, 12);
+  assert.equal(fullScreenWidth(1600), 1576);
+  assert.equal(fullScreenWidth(300), 480);
+});
+
+test("full screen is remembered per drawer kind", () => {
+  assert.deepEqual(parseFullScreen(["athlete", 3, "", "athlete", "invoice"]), [
+    "athlete",
+    "invoice",
+  ]);
+  assert.deepEqual(parseFullScreen({ athlete: true }), []);
+  assert.deepEqual(withFullScreen(["invoice"], "athlete", true), ["invoice", "athlete"]);
+  assert.deepEqual(withFullScreen(["invoice", "athlete"], "athlete", false), ["invoice"]);
+});
+
+test("the layer beneath steps back 16 px on its inner side and 12 px top and bottom", () => {
+  assert.deepEqual(STACK_STEP_BACK, { inline: 16, block: 12 });
+  assert.deepEqual(steppedBack(true), { inline: 16, block: 12 });
+  assert.deepEqual(steppedBack(false), { inline: 0, block: 0 });
+});
+
+test("a fourth layer is refused and the third offers Open as a page", () => {
+  assert.equal(canOpenLayer(4), false);
+  const base = { presentation: "overlay" as const, hasHref: true, phone: false };
+  assert.equal(offersOpenAsPage({ ...base, depth: 3, recordPeek: false }), true);
+  assert.equal(offersOpenAsPage({ ...base, depth: 2, recordPeek: false }), false);
+  // A record peek offers it from the first layer.
+  assert.equal(offersOpenAsPage({ ...base, depth: 1, recordPeek: true }), true);
+  assert.equal(offersOpenAsPage({ ...base, depth: 1, recordPeek: false }), false);
+  // Never on a page, a phone sheet, or with nowhere to go.
+  assert.equal(offersOpenAsPage({ ...base, depth: 3, recordPeek: false, hasHref: false }), false);
+  assert.equal(offersOpenAsPage({ ...base, depth: 3, recordPeek: false, phone: true }), false);
+  assert.equal(
+    offersOpenAsPage({ ...base, depth: 1, recordPeek: true, presentation: "page" }),
+    false,
+  );
+});
+
+test("⌘[ closes only the top open overlay layer, and not while it asks", () => {
+  const top = { isOpen: true, covered: false, presentation: "overlay" as const, asking: false };
+  assert.equal(closesOnBracket(top), true);
+  assert.equal(closesOnBracket({ ...top, covered: true }), false);
+  assert.equal(closesOnBracket({ ...top, isOpen: false }), false);
+  assert.equal(closesOnBracket({ ...top, presentation: "page" }), false);
+  assert.equal(closesOnBracket({ ...top, asking: true }), false);
 });

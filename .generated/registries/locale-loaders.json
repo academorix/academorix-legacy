@@ -292,6 +292,26 @@
           }
         },
         {
+          "id": "academorix.shell.drawer",
+          "files": {
+            "ar": "apps/academorix/console/assets/lang/ar/shell.drawer.json",
+            "bn": "apps/academorix/console/assets/lang/bn/shell.drawer.json",
+            "de": "apps/academorix/console/assets/lang/de/shell.drawer.json",
+            "en": "apps/academorix/console/assets/lang/en/shell.drawer.json",
+            "es": "apps/academorix/console/assets/lang/es/shell.drawer.json",
+            "fa": "apps/academorix/console/assets/lang/fa/shell.drawer.json",
+            "fil": "apps/academorix/console/assets/lang/fil/shell.drawer.json",
+            "fr": "apps/academorix/console/assets/lang/fr/shell.drawer.json",
+            "hi": "apps/academorix/console/assets/lang/hi/shell.drawer.json",
+            "ml": "apps/academorix/console/assets/lang/ml/shell.drawer.json",
+            "pt-BR": "apps/academorix/console/assets/lang/pt-BR/shell.drawer.json",
+            "ru": "apps/academorix/console/assets/lang/ru/shell.drawer.json",
+            "tr": "apps/academorix/console/assets/lang/tr/shell.drawer.json",
+            "ur": "apps/academorix/console/assets/lang/ur/shell.drawer.json",
+            "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/shell.drawer.json"
+          }
+        },
+        {
           "id": "academorix.video",
           "files": {
             "ar": "apps/academorix/console/assets/lang/ar/video.json",
@@ -965,6 +985,26 @@
             "tr": "apps/academorix/console/assets/lang/tr/settings.groups.json",
             "ur": "apps/academorix/console/assets/lang/ur/settings.groups.json",
             "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/settings.groups.json"
+          }
+        },
+        {
+          "id": "academorix.shell.drawer",
+          "files": {
+            "ar": "apps/academorix/console/assets/lang/ar/shell.drawer.json",
+            "bn": "apps/academorix/console/assets/lang/bn/shell.drawer.json",
+            "de": "apps/academorix/console/assets/lang/de/shell.drawer.json",
+            "en": "apps/academorix/console/assets/lang/en/shell.drawer.json",
+            "es": "apps/academorix/console/assets/lang/es/shell.drawer.json",
+            "fa": "apps/academorix/console/assets/lang/fa/shell.drawer.json",
+            "fil": "apps/academorix/console/assets/lang/fil/shell.drawer.json",
+            "fr": "apps/academorix/console/assets/lang/fr/shell.drawer.json",
+            "hi": "apps/academorix/console/assets/lang/hi/shell.drawer.json",
+            "ml": "apps/academorix/console/assets/lang/ml/shell.drawer.json",
+            "pt-BR": "apps/academorix/console/assets/lang/pt-BR/shell.drawer.json",
+            "ru": "apps/academorix/console/assets/lang/ru/shell.drawer.json",
+            "tr": "apps/academorix/console/assets/lang/tr/shell.drawer.json",
+            "ur": "apps/academorix/console/assets/lang/ur/shell.drawer.json",
+            "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/shell.drawer.json"
           }
         },
         {

@@ -3,7 +3,7 @@ import { coded } from "#lib/errors";
 import { people } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
-import { isMinorAthlete, MINOR_AI_OFF } from "./minors-rule.function";
+import { holdsAthleteGrant, isMinorAthlete, MINOR_AI_OFF } from "./minors-rule.function";
 import { aiRoleExcluded, ROLE_AI_OFF } from "./role-rule.function";
 
 /*
@@ -11,15 +11,22 @@ import { aiRoleExcluded, ROLE_AI_OFF } from "./role-rule.function";
  * session's recommendation). Decided on the server from the caller's own athlete record (its date
  * of birth in `people`), never from the client. Adults, guardians and staff are unaffected. Every
  * AI entry point in this service checks it: capabilities, the chat, the MCP billing tools.
+ * It fails closed (ACA-4051): a caller holding an athlete grant whose login has no linked athlete
+ * record here has an unknown age, and gets the minor rules.
  */
-export { isMinorAthlete, MINOR_AI_OFF };
+export { holdsAthleteGrant, isMinorAthlete, MINOR_AI_OFF };
 
-/** Whether the caller is an athlete under 18 (pass `authData` outside a request context). */
+/**
+ * Whether the minor AI rules apply to the caller: an athlete under 18, or an athlete whose age is
+ * unknown (an athlete grant with no linked athlete record). Pass `authData` outside a request
+ * context; the grants are read from the same AuthData the age is read with.
+ */
 export async function callerIsMinorAthlete(authData?: AuthData): Promise<boolean> {
+  const a = authData ?? (getAuthData() as AuthData | null);
   const { age } = authData
     ? await people.selfAthleteAge({ authData })
     : await people.selfAthleteAge();
-  return isMinorAthlete(age);
+  return isMinorAthlete(age, holdsAthleteGrant(a?.grants));
 }
 
 /**

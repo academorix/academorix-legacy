@@ -12,7 +12,12 @@
 #   ./up.sh --key-only           # refresh the tmpfs files and .env only (before `docker compose run --rm …`;
 #                                # after a reboot every compose command needs this first: tmpfs is empty)
 #
-# Env (names only): SELFHOST_SSM_REGION (default me-central-1), SECRETS_PATH, SENTRY_DSN_PARAM,
+# SSM region: SSM_REGION in .env (compose.env.example; default me-central-1; the environment's
+# SELFHOST_SSM_REGION overrides it for one run). GCC only: me-central-1 or me-south-1, with one exception for
+# this staging stack (TEST DATA ONLY; CTO ruling, 3 Dec): eu-north-1, where the staging box lives, accepted
+# only with INTERIM_EU=1 in .env and announced with a warning. INTERIM_EU with a GCC region, and every other
+# region, is refused before any AWS call. .env is read line by line for these two names, never sourced.
+# Env (names only): SELFHOST_SSM_REGION, SECRETS_PATH, SENTRY_DSN_PARAM,
 # TUNNEL_TOKEN_PARAM, BETTERSTACK_LOGS_TOKEN_PARAM and BETTERSTACK_LOGS_ENDPOINT_PARAM (defaults: the names
 # above), SELFHOST_RUN_DIR, and the host's read-only AWS principal (RUNBOOK.md "Provision").
 set -euo pipefail
@@ -20,7 +25,6 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 cd "$here"
 
-region=${SELFHOST_SSM_REGION:-me-central-1}
 secrets_path=${SECRETS_PATH:-/academorix/selfhost/staging/secrets}
 sentry_param=${SENTRY_DSN_PARAM:-/academorix/selfhost/staging/sentry-dsn}
 tunnel_param=${TUNNEL_TOKEN_PARAM:-/academorix/selfhost/staging/secrets/CloudflareTunnelToken}
@@ -33,6 +37,40 @@ if [ ! -f "$env_file" ]; then
   echo "up: $here/$env_file is missing (RUNBOOK.md Provision)" >&2
   exit 1
 fi
+
+# The SSM region and the interim flag, from .env by NAME (the last line wins; an optional `export `, a
+# trailing ` # comment` and one pair of quotes are dropped; whatever is left must pass the check below).
+# Never `source .env`: it holds passwords, and a sourced line could run a command.
+env_line() {
+  local v
+  v=$(sed -n -E "s/^[[:space:]]*(export[[:space:]]+)?$1=(.*)\$/\2/p" "$env_file" | tail -n 1)
+  v=${v%%[[:space:]]#*}
+  v=${v%"${v##*[![:space:]]}"}
+  case "$v" in \"*\" | \'*\') v=${v:1:${#v}-2} ;; esac
+  printf '%s' "$v"
+}
+region=${SELFHOST_SSM_REGION:-$(env_line SSM_REGION)}
+region=${region:-me-central-1}
+interim_eu=$(env_line INTERIM_EU)
+[ "$interim_eu" != 0 ] || interim_eu=""
+case "$region:$interim_eu" in
+  me-central-1: | me-south-1:) ;;
+  me-central-1:* | me-south-1:*)
+    echo "up: INTERIM_EU in .env is only for the interim staging region eu-north-1; SSM region $region is a GCC region (remove INTERIM_EU from .env)" >&2
+    exit 1
+    ;;
+  eu-north-1:1)
+    echo "up: WARNING: SSM region eu-north-1 (interim, staging TEST DATA ONLY): these secrets are read from OUTSIDE THE GCC (RUNBOOK.md Provision 4)" >&2
+    ;;
+  eu-north-1:*)
+    echo "up: SSM region eu-north-1 is not a GCC region (me-central-1 or me-south-1); staging may read it only with INTERIM_EU=1 in .env" >&2
+    exit 1
+    ;;
+  *)
+    echo "up: SSM region '$region' is not a GCC region (me-central-1 or me-south-1; staging also eu-north-1 with INTERIM_EU=1)" >&2
+    exit 1
+    ;;
+esac
 command -v jq >/dev/null || { echo "up: jq is required (RUNBOOK.md Provision 1)" >&2; exit 1; }
 # app.env is for non-secret config only: every Encore secret comes from SSM into SECRET_JSON.
 if [ -f app.env ] && grep -q -E '^[[:space:]]*(export[[:space:]]+)?SECRET_[A-Za-z0-9_]*=' app.env; then

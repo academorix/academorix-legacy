@@ -951,7 +951,7 @@ export const STRINGS: Record<string, string> = {
   "Invite families to join their child's club": "ادعُ العائلات للانضمام إلى نادي طفلها",
   "Card payments": "المدفوعات بالبطاقة",
   "Families pay for after-school clubs by card, through Academorix Pay with Stripe.":
-    "تدفع العائلات رسوم أندية ما بعد الدوام بالبطاقة، عبر Academorix Pay مع Stripe.",
+    "تدفع العائلات رسوم أندية ما بعد الدوام بالبطاقة، عبر أكاديموريكس Pay مع Stripe.",
   "For family-paid clubs, on phones and in the browser.":
     "للأندية التي تدفعها العائلات، على الهواتف وفي المتصفح.",
   "Families add their child's sessions to their own calendar, and changes follow.":

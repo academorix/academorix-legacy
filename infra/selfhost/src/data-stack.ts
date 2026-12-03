@@ -36,12 +36,18 @@ export interface SelfhostDataStackProps extends StackProps {
 }
 
 /**
- * PostgreSQL 18, major version only: RDS applies minor upgrades in the maintenance window. The
- * parameter group family follows the major (`postgres18`). Staging compose runs the same major
- * (pgvector/pgvector:*-pg18) and the psql clients are 18 (`Dockerfile.migrate`, `PSQL_IMAGE`).
+ * The RDS engine of a PostgreSQL major (`-c pgMajor=`, default 18 in config.ts
+ * `DEFAULT_POSTGRES_MAJOR`), major version only: RDS applies minor upgrades in the maintenance
+ * window. The parameter group family follows the major (`postgres<major>`).
  */
-export const POSTGRES_MAJOR = "18";
-const POSTGRES = rds.PostgresEngineVersion.of(POSTGRES_MAJOR, POSTGRES_MAJOR);
+const postgresVersion = (major: string) => rds.PostgresEngineVersion.of(major, major);
+
+/**
+ * `log_connections` for a major: PostgreSQL 18 made it a list, not a boolean ("1" is refused there):
+ * log the connection receipt, authentication and authorization steps. Before 18 it is a boolean.
+ */
+export const logConnections = (major: string) =>
+  Number(major) >= 18 ? "receipt,authentication,authorization" : "1";
 
 /** Tags every selfhost resource carries (cost allocation + ownership). */
 export function tagSelfhost(scope: Construct, component: string) {
@@ -88,6 +94,7 @@ export class SelfhostDataStack extends Stack {
   constructor(scope: Construct, id: string, props: SelfhostDataStackProps) {
     super(scope, id, props);
     const c = props.config;
+    const postgres = postgresVersion(c.pgMajor);
     tagSelfhost(this, "selfhost-data");
 
     // --- keys ------------------------------------------------------------------------------------
@@ -193,7 +200,7 @@ export class SelfhostDataStack extends Stack {
       removalPolicy: RemovalPolicy.RETAIN,
     });
     const parameterGroup = new rds.ParameterGroup(this, "DbParams", {
-      engine: rds.DatabaseInstanceEngine.postgres({ version: POSTGRES }),
+      engine: rds.DatabaseInstanceEngine.postgres({ version: postgres }),
       description: "Academorix selfhost: TLS only; slow queries logged without parameters",
       parameters: {
         "rds.force_ssl": "1",
@@ -201,9 +208,9 @@ export class SelfhostDataStack extends Stack {
         // Statement text only, never bound values: no personal data in the database log.
         log_parameter_max_length: "0",
         log_parameter_max_length_on_error: "0",
-        // PostgreSQL 18 made log_connections a list, not a boolean ("1" is refused): log the
-        // connection receipt, authentication and authorization steps. log_disconnections stays a boolean.
-        log_connections: "receipt,authentication,authorization",
+        // A list from PostgreSQL 18 on, a boolean before (`logConnections`). log_disconnections
+        // stays a boolean.
+        log_connections: logConnections(c.pgMajor),
         log_disconnections: "1",
       },
     });
@@ -217,7 +224,7 @@ export class SelfhostDataStack extends Stack {
     const monitoringRole = this.dbMonitoringRole();
     this.db = new rds.DatabaseInstance(this, "Db", {
       instanceIdentifier,
-      engine: rds.DatabaseInstanceEngine.postgres({ version: POSTGRES }),
+      engine: rds.DatabaseInstanceEngine.postgres({ version: postgres }),
       instanceType: new ec2.InstanceType(c.rdsInstanceType),
       vpc: this.vpc,
       vpcSubnets: { subnetType: ec2.SubnetType.PRIVATE_ISOLATED },
@@ -233,7 +240,7 @@ export class SelfhostDataStack extends Stack {
       maxAllocatedStorage: c.rdsAllocatedGb * 4,
       // Automated backups = point-in-time recovery over this window.
       backupRetention: Duration.days(c.backupDays),
-      preferredBackupWindow: "22:00-23:00", // 02:00-03:00 UAE
+      preferredBackupWindow: "22:00-23:00", // UTC: 02:00-03:00 UAE, 01:00-02:00 Bahrain
       preferredMaintenanceWindow: "fri:23:30-sat:00:30",
       copyTagsToSnapshot: true,
       deletionProtection: true,

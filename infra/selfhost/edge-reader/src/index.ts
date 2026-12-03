@@ -8,8 +8,18 @@
 export interface Env {
   /** The private bucket's physical name (`academorix-shp-brand-assets-<account>`). */
   BUCKET: string;
-  /** Always me-central-1. */
+  /**
+   * The bucket's region, the stack's `-c region=`: me-central-1 or me-south-1 (GCC only,
+   * {@link GCC_REGIONS}), or an interim EU region (eu-south-1, eu-west-3) only while INTERIM_EU is
+   * "true".
+   */
   REGION: string;
+  /**
+   * "true" admits the interim EU regions eu-south-1 (Milan, preferred) and eu-west-3 (Paris,
+   * fallback) (owner FIG-88, 3 Dec; outside the GCC, RUNBOOK-PROD.md §1a). Absent or anything else:
+   * GCC regions only.
+   */
+  INTERIM_EU?: string;
   /** Edge cache lifetime in seconds for a found object. */
   CACHE_SECONDS: string;
   /** Secret: access key id of `academorix-shp-brand-assets-reader` (s3:GetObject on this bucket only). */
@@ -28,6 +38,21 @@ declare const caches: {
     put(request: Request, response: Response): Promise<void>;
   };
 };
+
+/**
+ * The only regions the bucket may be in (residency rule: GCC only; src/config.ts GCC_REGIONS, kept
+ * here because the Worker bundles nothing from the CDK app). Any other REGION answers a bare 502
+ * and no S3 request is made.
+ */
+export const GCC_REGIONS: readonly string[] = ["me-central-1", "me-south-1"];
+
+/** The interim EU regions (src/config.ts INTERIM_REGIONS): admitted only with INTERIM_EU "true". */
+export const INTERIM_REGIONS: readonly string[] = ["eu-south-1", "eu-west-3"];
+
+/** True when the Worker may sign for `env.REGION`. */
+export const regionAllowed = (env: Pick<Env, "REGION" | "INTERIM_EU">): boolean =>
+  GCC_REGIONS.includes(env.REGION) ||
+  (env.INTERIM_EU === "true" && INTERIM_REGIONS.includes(env.REGION));
 
 /** Response headers copied from S3; everything else (all `x-amz-*`) is dropped. */
 const KEPT_HEADERS = ["content-type", "content-length", "etag", "last-modified"] as const;
@@ -134,6 +159,7 @@ export default {
     const url = new URL(request.url);
     const key = objectKey(url.pathname);
     if (!key) return bare(404);
+    if (!regionAllowed(env)) return bare(502);
 
     // One cache entry per object: the query string never reaches S3 and never splits the cache.
     const cacheKey = new Request(`${url.origin}${url.pathname}`, { method: "GET" });

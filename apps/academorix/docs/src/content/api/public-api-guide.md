@@ -57,11 +57,11 @@ An error answers with an HTTP status and this body:
 Outside assistants (Claude, ChatGPT, Cursor, Codex) connect to the Academorix MCP server, not to the
 REST operations below.
 
-- **Server:** `https://mcp.academorix.com/mcp`, MCP streamable HTTP. One JSON-RPC message per
+- **Server:** `https://api.academorix.com/mcp`, MCP streamable HTTP. One JSON-RPC message per
   `POST`; no server-sent stream and no sessions. Protocol versions `2025-11-25` and `2025-06-18`.
 - **Discovery:** an unauthenticated request answers 401 with a `WWW-Authenticate` challenge that
   points at the protected resource metadata
-  (`https://mcp.academorix.com/.well-known/oauth-protected-resource/mcp`, RFC 9728). It names the
+  (`https://api.academorix.com/.well-known/oauth-protected-resource/mcp`, RFC 9728). It names the
   authorization server, `https://auth.academorix.com`, whose metadata is at
   `/.well-known/oauth-authorization-server` (RFC 8414).
 - **Client:** register with dynamic client registration (`POST /oauth/register`, RFC 7591) or use a

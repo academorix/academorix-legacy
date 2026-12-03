@@ -5,7 +5,7 @@
  */
 export const STRINGS: Record<string, string> = {
   "Shop will be an add-on in the Apps marketplace. It is not on sale yet, and nothing is charged before it opens. Family payments will run through Academorix Pay, as they do for fees.":
-    "سيكون Shop إضافة في سوق Apps. وهي غير معروضة للبيع بعد، ولا يُحتسب أي مبلغ قبل افتتاحها. وستمر مدفوعات الأسر عبر Academorix Pay، كما في الرسوم.",
+    "سيكون Shop إضافة في سوق Apps. وهي غير معروضة للبيع بعد، ولا يُحتسب أي مبلغ قبل افتتاحها. وستمر مدفوعات الأسر عبر أكاديموريكس Pay، كما في الرسوم.",
   "An add-on, not on sale yet": "إضافة غير معروضة للبيع بعد",
   "Sizes 6 to 13": "مقاسات من 6 إلى 13",
   "Your price": "سعرك",

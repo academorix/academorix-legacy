@@ -19,7 +19,7 @@ x-restart: &restart
 services:
   postgres:
     <<: *restart
-    # PostgreSQL 18, the major production-selfhost's RDS runs (dev parity; src/data-stack.ts POSTGRES_MAJOR).
+    # PostgreSQL 18, the default major of production-selfhost's RDS (dev parity; src/config.ts DEFAULT_POSTGRES_MAJOR).
     image: pgvector/pgvector:0.8.1-pg18@sha256:508c5290cda481d4f5f846446a26e9c1b804766828a394a5861de1b348a18b4c
     command: ["postgres", "-c", "max_connections=500", "-c", "shared_buffers=512MB"]
     environment:

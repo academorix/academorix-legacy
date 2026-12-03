@@ -132,7 +132,7 @@ const WORDS: Readonly<Record<ShareLocaleKey, ShareWords>> = {
     playerCard: "بطاقة اللاعب",
     overall: (n) => `التقييم العام ${n}`,
     goalAchieved: "تم تحقيق الهدف",
-    madeWith: "صُنع مع Academorix",
+    madeWith: "صُنع مع أكاديموريكس",
   },
   ru: {
     playerCard: "Карточка игрока",

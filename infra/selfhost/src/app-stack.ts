@@ -19,12 +19,12 @@ import {
   LOG_GROUPS,
   NAME_PREFIX,
   queueName,
-  REGION,
   SELFHOST_MARKER,
   ssmPaths,
   TUNNEL_TOKEN_NAME,
   topicName,
   type SelfhostConfig,
+  type SelfhostRegion,
 } from "./config.ts";
 import { tagSelfhost, type SelfhostDataStack } from "./data-stack.ts";
 import type { EncoreResources } from "./resources.ts";
@@ -203,7 +203,7 @@ export class SelfhostAppStack extends Stack {
     // and nothing else; Secrets Manager and ECR only decrypt; S3 also writes, only for the three
     // buckets (their bucket keys make the encryption context the bucket ARN).
     const viaService = (service: string) => ({
-      "kms:ViaService": `${service}.${REGION}.amazonaws.com`,
+      "kms:ViaService": `${service}.${c.region}.amazonaws.com`,
     });
     allow("DecryptParameters", ["kms:Decrypt"], [data.dataKey.keyArn], {
       StringEquals: viaService("ssm"),
@@ -278,10 +278,10 @@ export class SelfhostAppStack extends Stack {
 
     // --- the host ----------------------------------------------------------------------------------
     const machineImage = c.amiId
-      ? ec2.MachineImage.genericLinux({ [REGION]: c.amiId })
+      ? ec2.MachineImage.genericLinux({ [c.region]: c.amiId })
       : ec2.MachineImage.latestAmazonLinux2023({ cpuType: ec2.AmazonLinuxCpuType.X86_64 });
     const userData = ec2.UserData.forLinux();
-    userData.addCommands(...hostBootstrap(resources, this.repository.repositoryUri));
+    userData.addCommands(...hostBootstrap(resources, this.repository.repositoryUri, c.region));
 
     this.instance = new ec2.Instance(this, "Host", {
       vpc: data.vpc,
@@ -473,8 +473,15 @@ export function careFilesGuardUp(): string[] {
  * pull of the tag in `<root>/image-tag`, app + cloudflared on a private Docker network with no
  * published port) and a systemd unit that runs it at boot. The deploy and roll-back steps call the
  * same script through SSM Run Command (RUNBOOK-PROD.md §4–§5).
+ * @param resources - the Encore resources (one cache AUTH variable per cache).
+ * @param repositoryUri - the ECR repository the image tag is pulled from.
+ * @param region - the stack's region (`-c region=`): every AWS CLI call and the awslogs driver use it.
  */
-export function hostBootstrap(resources: EncoreResources, repositoryUri: string): string[] {
+export function hostBootstrap(
+  resources: EncoreResources,
+  repositoryUri: string,
+  region: SelfhostRegion,
+): string[] {
   // Each value goes into a shell variable first, so a missing parameter or secret stops the
   // script (set -e) instead of starting the app with an empty value.
   const sm = (id: string) =>
@@ -490,7 +497,7 @@ export function hostBootstrap(resources: EncoreResources, repositoryUri: string)
     "#!/bin/bash",
     "# academorix-up: (re)start the app and the tunnel with the image tag in SSM. No value is echoed.",
     "set -euo pipefail",
-    `REGION=${REGION}`,
+    `REGION=${region}`,
     `ROOT=${ssmPaths.root}`,
     `REPO=${repositoryUri}`,
     'TAG=$(aws ssm get-parameter --region "$REGION" --name "$ROOT/image-tag" --query Parameter.Value --output text)',
@@ -549,6 +556,6 @@ export function hostBootstrap(resources: EncoreResources, repositoryUri: string)
     "systemctl daemon-reload",
     "systemctl enable academorix.service",
     // First boot: start only once the image tag has been set (RUNBOOK-PROD.md §4).
-    `if aws ssm get-parameter --region ${REGION} --name ${ssmPaths.imageTag} >/dev/null 2>&1; then systemctl start academorix.service; fi`,
+    `if aws ssm get-parameter --region ${region} --name ${ssmPaths.imageTag} >/dev/null 2>&1; then systemctl start academorix.service; fi`,
   ];
 }

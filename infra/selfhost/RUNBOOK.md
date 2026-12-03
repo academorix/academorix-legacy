@@ -54,10 +54,46 @@ The CTO provisions the machine (one KS host; 4 vCPU / 16 GB is plenty: see "Size
    config only (none today); `up.sh` refuses one that holds a `SECRET_` line.
 4. The app's secrets, by NAME, the same loader as production-selfhost's `academorix-up` (RUNBOOK-PROD.md §3):
    one SSM **SecureString** per Encore `secret("Name")` at `/academorix/selfhost/staging/secrets/<Name>` in
-   **me-central-1** (no staging-host region is documented, so the production-selfhost region is the default; set
-   `SELFHOST_SSM_REGION` for `up.sh` if they live elsewhere). `app.env.example` lists the 119 names. The owner
+   the region `SSM_REGION` in `.env` names (`compose.env.example`; empty = **me-central-1**; `me-south-1` for
+   Bahrain, where production-selfhost runs while me-central-1 is impaired, AWS notice 3 Dec, owner FIG-88;
+   `SELFHOST_SSM_REGION` in the environment overrides it for one run). GCC residency: `up.sh` refuses any region but
+   me-central-1 or me-south-1, with one staging exception below. The interim EU regions eu-south-1 (Milan) and
+   eu-west-3 (Paris, fallback) (production only, while me-south-1 is unreachable; owner FIG-88, 3 Dec;
+   RUNBOOK-PROD.md §1a) are not staging regions: `up.sh` refuses them.
+
+   **Staging SSM in eu-north-1 (interim, TEST DATA ONLY; CTO ruling, 3 Dec).** me-central-1 is impaired, and a
+   failed SSM read there stops every staging roll. Staging holds test data only, so it may keep its parameters in
+   **eu-north-1**, the region of the staging box. The gate is the interim flag, in both tools:
+   - `up.sh` reads eu-north-1 only with both lines in `.env`: `SSM_REGION=eu-north-1` and `INTERIM_EU=1`. It warns
+     on every bring-up. eu-north-1 without `INTERIM_EU=1`, `INTERIM_EU` with any other region, and every other
+     region are refused before any AWS call (`staging-up.test.ts`).
+   - The sync script takes eu-north-1 only as `--stage staging --region eu-north-1 --interim-eu`. It refuses
+     eu-north-1 for production with or without the flag, in every mode (`sync-to-selfhost-ssm.test.mjs`).
+
+   Once this lands:
+   1. the owner re-runs the staging sync there:
+      `packages/academorix/cli/src/core/scripts/secrets/sync-to-selfhost-ssm.sh --stage staging --region eu-north-1 --interim-eu`
+      (`--check` afterwards lists any name still missing). The script writes the Encore secrets only. The owner
+      places the other parameters `up.sh` reads in eu-north-1 too, by the same names:
+      `/academorix/selfhost/staging/secrets/CloudflareTunnelToken` (until it is there, the tunnel stays off),
+      `/academorix/selfhost/staging/sentry-dsn` (optional) and `/academorix/selfhost/staging/betterstack/logs-token`
+      with `…/betterstack/logs-endpoint` (optional);
+   2. the CTO grants the staging box's read-only principal the same rights in eu-north-1 (names only):
+      `ssm:GetParametersByPath` on `arn:aws:ssm:eu-north-1:<account>:parameter/academorix/selfhost/staging/secrets`
+      (and `…/secrets/*`), `ssm:GetParameter` on the named parameters above, and `kms:Decrypt` on their key with
+      `kms:ViaService` `ssm.eu-north-1.amazonaws.com`. This is an IAM grant outside the CDK app (staging is
+      compose, not CDK);
+   3. on the staging host: add `SSM_REGION=eu-north-1` and `INTERIM_EU=1` to `.env`, then `./up.sh --key-only`
+      must print the warning and `up: SECRET_JSON refreshed … eu-north-1)`.
+
+   Moving staging back: set `SSM_REGION=` (or `me-south-1`) and remove `INTERIM_EU` from `.env` once the GCC
+   region answers again and its parameters are current. Then delete the eu-north-1 staging parameters, so that
+   nothing stays outside the GCC.
+
+   The sync script also takes the production interim EU regions only as `--region eu-south-1 --interim-eu` or
+   `--region eu-west-3 --interim-eu`. `app.env.example` lists the 119 names. The owner
    fills them with **test-mode** values from the staging vault with
-   `packages/academorix/cli/src/core/scripts/secrets/sync-to-selfhost-ssm.sh --stage staging` (never a production
+   `packages/academorix/cli/src/core/scripts/secrets/sync-to-selfhost-ssm.sh --stage staging [--region me-south-1 | --region eu-north-1 --interim-eu]` (never a production
    value; a provider whose parameter is absent stays off). One of them is the cron gateway key
    `/academorix/selfhost/staging/secrets/CronGatewayKey`, a value from `openssl rand -hex 32` (32+ letters and
    digits): the app reads it inside `SECRET_JSON` and the scheduler gets it as `CRON_GATEWAY_KEY` (its own tmpfs env

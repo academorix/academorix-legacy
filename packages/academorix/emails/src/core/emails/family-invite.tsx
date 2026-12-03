@@ -50,7 +50,7 @@ const copy = bilingual({
       `You're getting this because ${p.academy.name} entered this address for a family.`,
   },
   ar: {
-    subject: (p: FamilyInviteEmailProps) => `دعتك ${p.academy.name} إلى Academorix`,
+    subject: (p: FamilyInviteEmailProps) => `دعتك ${p.academy.name} إلى أكاديموريكس`,
     preview: (p: FamilyInviteEmailProps) =>
       `انضم إلى تطبيق العائلة في ${p.academy.name}. يعمل الرابط لمدة ${p.expiresInDays} أيام.`,
     eyebrow: "دعوة العائلة",

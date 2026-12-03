@@ -93,7 +93,7 @@ export const POLICY_TEMPLATE_SEED: Record<SitePolicyRecordKind, SitePolicyConten
             "Only {academy} staff who need them see your details. Academorix, the service that runs this website, stores them in the United Arab Emirates. Every look by Academorix staff is logged.",
           ],
           ar: [
-            "لا يطّلع على بياناتك إلا موظفو {academy} الذين يحتاجون إليها. تخزّنها Academorix، الخدمة التي تشغّل هذا الموقع، في الإمارات العربية المتحدة. يُسجَّل كل اطلاع من موظفي Academorix.",
+            "لا يطّلع على بياناتك إلا موظفو {academy} الذين يحتاجون إليها. تخزّنها أكاديموريكس، الخدمة التي تشغّل هذا الموقع، في الإمارات العربية المتحدة. يُسجَّل كل اطلاع من موظفي أكاديموريكس.",
           ],
           ru: [
             "Ваши данные видят только сотрудники {academy}, которым они нужны. Academorix, сервис, на котором работает этот сайт, хранит их в Объединённых Арабских Эмиратах. Каждый просмотр сотрудниками Academorix записывается.",

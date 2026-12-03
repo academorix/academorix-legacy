@@ -5,8 +5,8 @@
  * its AI policy (ACA-2744) and the person's own scopes said yes; a client only draws the buttons
  * the server answered and never decides which ones show (rule 5).
  *
- * Every host connects with OAuth to the one MCP address (`https://mcp.<apex>/mcp`,
- * `mcp.academorix.com` in production): the host finds the sign-in host from the server's
+ * Every host connects with OAuth to the one MCP address (`<api>/mcp`, `https://api.academorix.com/mcp`
+ * in production until `mcp.<apex>` is routed, ACA-3137 FLAG 6): the host finds the sign-in host from the server's
  * challenge, the person signs in and picks what it may do on the consent screen. So no option
  * carries a key, a token, a code or an academy: only the address. `aiConnectHostOptions` refuses an
  * address that is not plain https (http only for a loopback address in local runs).

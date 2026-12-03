@@ -514,6 +514,14 @@ export const STAGING_AWS_DENIED_HOSTS: readonly string[] = [
 ];
 
 /**
+ * ACA-3137 FLAG 1: academorix.online stopped being a site apex (staging-aws's platform domain), which
+ * took it out of every environment's refused hosts. Production and the Encore `staging` environment
+ * keep refusing everything under it, as before, as an Origin and as a return address: it is another
+ * environment's domain, and their own trusted origins never named it.
+ */
+export const OTHER_ENV_DENIED_HOSTS: readonly string[] = [STAGING_AWS_APEX];
+
+/**
  * Seeded demo academies whose slug is older than the slug rules (the demo world's `ace`, 3
  * characters): the wildcard covers workspace slugs only, so their hosts are named exactly, on
  * staging-aws only (services/encore.app already lists them for CORS). Lead F45, Wave 6.
@@ -709,8 +717,10 @@ export function cfAccessConfig(key: CfAccessEnvKey): CfAccessConfig {
  * a public site shares no cookie or wildcard with the signed-in console. Staging's primary host is
  * `<slug>-sites-staging.academorix.com` (ACA-2171, CTO 27 Nov), a join apex (leading "-": the
  * slug and the suffix share one DNS label, so the Universal SSL `*.academorix.com` certificate
- * covers it; platform/service-kit/site-hosts.ts); its 25 Nov `<slug>.academorix.online` is now a former apex. The
- * interim hosts of 2026-11-11 under `academorix.com` (`<slug>.sites.academorix.com`,
+ * covers it; platform/service-kit/site-hosts.ts). Its 25 Nov `<slug>.academorix.online` previews are no
+ * site apex any more (ACA-3137 FLAG 1, CTO 3 Dec): academorix.online is staging-aws's platform domain
+ * (console., auth., `<slug>.` workspace hosts), and its academy websites live under
+ * `sites.academorix.online`, which stays a site apex. The interim hosts of 2026-11-11 under `academorix.com` (`<slug>.sites.academorix.com`,
  * `<slug>.sites-staging.academorix.com`) are `formerApexes` too: they still find the academy and
  * answer a permanent redirect to the primary host. The labels `sites` and `sites-staging` and
  * every `-staging` label stay reserved workspace slugs, and `apps/sites/sites` still drops Cookie /
@@ -733,14 +743,17 @@ const SITES = {
   // routes an academy's own domain to the sites Worker; today it would reach the console.
   // ACA-2171 (CTO 27 Nov): the staging primary host is `<slug>-sites-staging.academorix.com` (one
   // label under academorix.com, Universal SSL; the staging edge owns `*-sites-staging.academorix.com/*`
-  // and hands it to the staging sites Worker). Nothing redirects to `.online` any more: the 25 Nov
-  // previews `<slug>.academorix.online` and the never-certified two-level
-  // `<slug>.sites-staging.academorix.com` still find their academy and answer a permanent redirect
-  // to the primary host until they retire. Both stay site apexes (ALL_SITE_APEXES), so no host
-  // under them is ever a trusted origin.
+  // and hands it to the staging sites Worker). The never-certified two-level
+  // `<slug>.sites-staging.academorix.com` still finds its academy and answers a permanent redirect
+  // to the primary host until it retires; it stays a site apex (ALL_SITE_APEXES), so no host under
+  // it is ever a trusted origin. ACA-3137 FLAG 1 (CTO 3 Dec): the 25 Nov `<slug>.academorix.online`
+  // previews are NOT a former apex any more. academorix.online is staging-aws's own platform domain
+  // (console., auth., `<slug>.` workspace hosts, trusted by its `https://*.academorix.online`);
+  // as a site apex it made every one of those hosts a site host, so staging-aws sign-in refused its
+  // own console. Its academy websites stay refused under `sites.academorix.online` (stagingAws).
   staging: {
     apex: "-sites-staging.academorix.com",
-    formerApexes: ["academorix.online", "sites-staging.academorix.com"],
+    formerApexes: ["sites-staging.academorix.com"],
     domainTarget: "",
     purgeOrigin: "",
     localApex: "",
@@ -914,24 +927,30 @@ function originsFor(hosts: HostSet, encoreEnvName: string, apiBaseUrl: string): 
         sessionCookieDomain: "",
         rpId: "academorix.com",
         trustedOrigins: STAGING_TRUSTED_ORIGINS,
-        untrustedHosts: [],
+        untrustedHosts: OTHER_ENV_DENIED_HOSTS,
         secureCookies: true,
         // Its own cookie names: production's domain-wide cookies reach staging's hosts too.
         cookiePrefix: STAGING_COOKIE_PREFIX,
       };
     // The production host map on its own registrable domain (owner direction 2026-11-13): the
-    // session cookie is `Domain=academorix.online`, shared by `auth.`, `app.` and `<slug>.`, and
+    // session cookie is `Domain=academorix.online`, shared by `auth.`, `console.` and `<slug>.`, and
     // never reaches academorix.com (another site). Academy websites under `sites.` stay refused
-    // (isTrustedCallbackURL / site-origin-guard).
+    // (isTrustedCallbackURL / site-origin-guard). ACA-3137 FLAG 3 (CTO 3 Dec): `console.` is the
+    // console here too, as in production; the retired `app.` only 301s to it (the console Worker's
+    // hosts.ts) and stays a named trusted origin, like production's `app.`, for links already out.
     case "stagingAws":
       return {
-        consoleUrl: `https://app.${STAGING_AWS_APEX}`,
+        consoleUrl: `https://console.${STAGING_AWS_APEX}`,
         authUrl: `https://auth.${STAGING_AWS_APEX}`,
         opsUrl: `https://ops.${STAGING_AWS_APEX}`,
         siteUrl: `https://${STAGING_AWS_APEX}`,
         sessionCookieDomain: STAGING_AWS_APEX,
         rpId: STAGING_AWS_APEX,
-        trustedOrigins: [`https://*.${STAGING_AWS_APEX}`, ...STAGING_AWS_DEMO_ORIGINS],
+        trustedOrigins: [
+          `https://*.${STAGING_AWS_APEX}`,
+          `https://app.${STAGING_AWS_APEX}`,
+          ...STAGING_AWS_DEMO_ORIGINS,
+        ],
         untrustedHosts: STAGING_AWS_DENIED_HOSTS,
         secureCookies: true,
         // Another site (academorix.online): production's cookies never arrive here.
@@ -948,7 +967,7 @@ function originsFor(hosts: HostSet, encoreEnvName: string, apiBaseUrl: string): 
         sessionCookieDomain: "academorix.com",
         rpId: "academorix.com",
         trustedOrigins: PRODUCTION_TRUSTED_ORIGINS,
-        untrustedHosts: [],
+        untrustedHosts: OTHER_ENV_DENIED_HOSTS,
         secureCookies: true,
         cookiePrefix: DEFAULT_COOKIE_PREFIX,
       };

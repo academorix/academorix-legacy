@@ -91,19 +91,28 @@ describe("authority principal", () => {
     official = await person("off");
     stranger = await person("str");
     // The official is also an academy's founder: two memberships, two contexts.
-    academyTenant = (
-      await tenancy.createAcademy(
-        {
-          idempotencyKey: idem(),
-          name: "Academy ap",
-          sports: ["football"],
-          country: "AE",
-          language: "en",
-          slug: testSlug("ap"),
-        },
-        { authData: official.auth },
-      )
-    ).tenantId;
+    const founded = await tenancy.createAcademy(
+      {
+        idempotencyKey: idem(),
+        name: "Academy ap",
+        sports: ["football"],
+        country: "AE",
+        language: "en",
+        slug: testSlug("ap"),
+      },
+      { authData: official.auth },
+    );
+    academyTenant = founded.tenantId;
+    // Founding enters the academy on the founder's session and replaces its token (ACA-2769,
+    // flag identity.sessionRotation; 982f7beb05 hands the new one on): the old token is refused
+    // from then on, so the official goes on with the new one, as the app does.
+    if (founded.sessionToken) {
+      official = {
+        ...official,
+        token: founded.sessionToken,
+        auth: await resolveAuth({ authorization: `Bearer ${founded.sessionToken}` }),
+      };
+    }
     deps = {
       realmOf: async (h) =>
         h === host ? { kind: "authority", id: authorityId, tenantId: null } : null,

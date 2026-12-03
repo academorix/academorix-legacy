@@ -130,6 +130,23 @@
       }
     },
     {
+      "key": "medical.access",
+      "kind": "locale_namespace",
+      "product": "academorix",
+      "unit": "apps/academorix/mobile",
+      "ownerModule": "medical",
+      "source": "apps/academorix/mobile/src/modules/medical/medical.access.locale.ts",
+      "declaration": {
+        "id": "medical.access",
+        "surfaces": [
+          "mobile"
+        ],
+        "visibility": "module",
+        "legal": [],
+        "movedFrom": "mobile.medicalAccess"
+      }
+    },
+    {
       "key": "organization.sso",
       "kind": "locale_namespace",
       "product": "academorix",

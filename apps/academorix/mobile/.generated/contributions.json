@@ -10,6 +10,13 @@
       "product": "academorix",
       "module": "medical",
       "source": "apps/academorix/mobile/src/modules/medical/medical.locale.ts"
+    },
+    {
+      "kind": "locale_namespace",
+      "key": "medical.access",
+      "product": "academorix",
+      "module": "medical",
+      "source": "apps/academorix/mobile/src/modules/medical/medical.access.locale.ts"
     }
   ]
 }

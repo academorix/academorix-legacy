@@ -14,6 +14,14 @@ import {
   showsStatusChips,
 } from "@/src/components/safety/medical-profile-model";
 import { Callout } from "@/src/components/safety/callout";
+import {
+  MedicalReadLogged,
+  MedicalReadReasonPrompt,
+} from "@/src/components/safety/medical-read-reason";
+import {
+  needsReadReason,
+  readReasonParam,
+} from "@/src/components/safety/medical-read-reason-model";
 import { Empty } from "@/src/components/ui/empty";
 import { CLEARANCE_WORD, INJURY_WORD, STATUS_TONE } from "@/src/components/care/medical-labels";
 import { Pill } from "@/src/components/ui/pill";
@@ -49,22 +57,35 @@ const OUTCOME_LABEL: Record<ClearanceOutcome, AcademorixMessageKey> = {
  * the emergency subset only while the session window is open (the banner says until when);
  * otherwise coaches see status words. Every open is an audited read — the family sees staff
  * reads in "Who viewed". Nothing here is cached.
+ *
+ * ACA-3500: when the server asks medical staff why they open someone else's child's profile
+ * (`medical_read_reason_required`), the screen shows the reason prompt instead and reads again with
+ * the picked reason; a `reason` route parameter (from a screen that already asked) is sent as is.
  */
 export default function MedicalProfileScreen() {
   const { t } = useI18n();
-  const { athleteId, eventId } = useLocalSearchParams<{
+  const { athleteId, eventId, reason } = useLocalSearchParams<{
     athleteId: Id<"athlete">;
     eventId?: Id<"event">;
+    reason?: string;
   }>();
-  const q = useMedicalProfile(athleteId, eventId ? { eventId } : {});
+  const [reasonCode, setReasonCode] = useState(() => readReasonParam(reason));
+  const q = useMedicalProfile(athleteId, {
+    ...(eventId ? { eventId } : {}),
+    ...(reasonCode ? { reasonCode } : {}),
+  });
   return (
     <>
       {/* Board ShotMedicalCardPhone (ACA-3195): the child's name is the page's own title below. */}
       <Stack.Screen options={{ title: "" }} />
       <Screen onRefresh={() => q.refetch()}>
-        <QueryState query={q} title={t("mobile.queryState.title.medical")}>
-          {(p) => <Profile p={p} eventId={eventId} />}
-        </QueryState>
+        {needsReadReason(q.error) ? (
+          <MedicalReadReasonPrompt onOpen={setReasonCode} onCancel={() => router.back()} />
+        ) : (
+          <QueryState query={q} title={t("mobile.queryState.title.medical")}>
+            {(p) => <Profile p={p} eventId={eventId} />}
+          </QueryState>
+        )}
       </Screen>
     </>
   );
@@ -107,7 +128,13 @@ function Profile({ p, eventId }: { p: MedicalProfileView; eventId?: Id<"event"> 
         <Button
           variant="secondary"
           accessibilityLabel={t("mobile.staff.clearance.title")}
-          onPress={() => router.push(`/staff/clearance/${p.athleteId}`)}
+          onPress={() =>
+            router.push(
+              p.readReason
+                ? `/staff/clearance/${p.athleteId}?reason=${p.readReason}`
+                : `/staff/clearance/${p.athleteId}`,
+            )
+          }
           testID="medical-record-clearance"
         >
           <Button.Label>{t("mobile.staff.clearance.title")}</Button.Label>
@@ -116,6 +143,8 @@ function Profile({ p, eventId }: { p: MedicalProfileView; eventId?: Id<"event"> 
       {p.status.note ? (
         <Text className="px-1 font-body text-sm text-foreground">{p.status.note}</Text>
       ) : null}
+
+      {p.readReason ? <MedicalReadLogged reason={p.readReason} openedAt={readAt} /> : null}
 
       {p.access.scope === "emergency" && p.access.window ? (
         // The duty callout (board): until when, and that the family sees this read (the server

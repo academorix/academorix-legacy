@@ -37,6 +37,7 @@ export const CARE_ROUTES: HttpRoutes = {
         c.enc.medical.medicalProfile(athleteId, {
           ...(q?.eventId ? { eventId: q.eventId } : {}),
           ...(q?.reason ? { reason: q.reason } : {}),
+          ...(q?.reasonCode ? { reasonCode: q.reasonCode } : {}),
         }),
       ),
   },

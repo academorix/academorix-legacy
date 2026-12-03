@@ -496,6 +496,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
       "safety checks people's birth date before a guardian's consent decision stands, and a guest visit keeps no guardian photo or medical answer once handed to the Consent Centre (ACA-3017): on in development and staging, off in production until its staging run; then on for good and removed",
     removal: "services/care/safety/README.md (Consent owner at 18)",
   },
+  "care.medicalReadReason": {
+    owner: "safety",
+    expires: "2027-03-31",
+    reason:
+      "a medical staff read of someone else's child names a listed reason before the profile opens (ACA-3500): off everywhere until the console asks too (ACA-3465), then staging, then production after its staging run; then on for good and removed",
+    removal: "services/care/medical/README.md (Read reasons)",
+  },
   "wearables.footbarConsentFromEighteen": {
     owner: "coaching",
     expires: "2027-03-31",

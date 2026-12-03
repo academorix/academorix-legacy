@@ -130,6 +130,106 @@
     },
     {
       "kind": "locale",
+      "from": "mobile.medicalAccess.logged.openedAt",
+      "to": "academorix.medical.access::logged.openedAt"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.medicalAccess.logged.reason",
+      "to": "academorix.medical.access::logged.reason"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.medicalAccess.reason.body",
+      "to": "academorix.medical.access::reason.body"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.medicalAccess.reason.cancel",
+      "to": "academorix.medical.access::reason.cancel"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.medicalAccess.reason.label",
+      "to": "academorix.medical.access::reason.label"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.medicalAccess.reason.open",
+      "to": "academorix.medical.access::reason.open"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.medicalAccess.reason.pickFirst",
+      "to": "academorix.medical.access::reason.pickFirst"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.medicalAccess.reason.placeholder",
+      "to": "academorix.medical.access::reason.placeholder"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.medicalAccess.reason.title",
+      "to": "academorix.medical.access::reason.title"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.medicalAccess.reasons.clearanceReview",
+      "to": "academorix.medical.access::reasons.clearanceReview"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.medicalAccess.reasons.emergency",
+      "to": "academorix.medical.access::reasons.emergency"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.medicalAccess.reasons.familyRequest",
+      "to": "academorix.medical.access::reasons.familyRequest"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.medicalAccess.reasons.injuryFollowUp",
+      "to": "academorix.medical.access::reasons.injuryFollowUp"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.medicalAccess.reasons.preSessionCheck",
+      "to": "academorix.medical.access::reasons.preSessionCheck"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.medicalAccess.team.any",
+      "to": "academorix.medical.access::team.any"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.medicalAccess.team.expired",
+      "to": "academorix.medical.access::team.expired"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.medicalAccess.team.filter",
+      "to": "academorix.medical.access::team.filter"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.medicalAccess.team.injured",
+      "to": "academorix.medical.access::team.injured"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.medicalAccess.team.noMatch",
+      "to": "academorix.medical.access::team.noMatch"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.medicalAccess.team.subtitle",
+      "to": "academorix.medical.access::team.subtitle"
+    },
+    {
+      "kind": "locale",
       "from": "console.settings.organization.ssoSetup.body",
       "to": "academorix.organization.sso::body"
     },

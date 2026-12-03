@@ -223,6 +223,26 @@
           }
         },
         {
+          "id": "academorix.medical.access",
+          "files": {
+            "ar": "apps/academorix/mobile/assets/lang/ar/medical.access.json",
+            "bn": "apps/academorix/mobile/assets/lang/bn/medical.access.json",
+            "de": "apps/academorix/mobile/assets/lang/de/medical.access.json",
+            "en": "apps/academorix/mobile/assets/lang/en/medical.access.json",
+            "es": "apps/academorix/mobile/assets/lang/es/medical.access.json",
+            "fa": "apps/academorix/mobile/assets/lang/fa/medical.access.json",
+            "fil": "apps/academorix/mobile/assets/lang/fil/medical.access.json",
+            "fr": "apps/academorix/mobile/assets/lang/fr/medical.access.json",
+            "hi": "apps/academorix/mobile/assets/lang/hi/medical.access.json",
+            "ml": "apps/academorix/mobile/assets/lang/ml/medical.access.json",
+            "pt-BR": "apps/academorix/mobile/assets/lang/pt-BR/medical.access.json",
+            "ru": "apps/academorix/mobile/assets/lang/ru/medical.access.json",
+            "tr": "apps/academorix/mobile/assets/lang/tr/medical.access.json",
+            "ur": "apps/academorix/mobile/assets/lang/ur/medical.access.json",
+            "zh-Hans": "apps/academorix/mobile/assets/lang/zh-Hans/medical.access.json"
+          }
+        },
+        {
           "id": "platform.common",
           "files": {
             "ar": "packages/figentra/i18n/assets/lang/ar/common.json",

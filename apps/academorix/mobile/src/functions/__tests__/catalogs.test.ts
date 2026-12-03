@@ -7,11 +7,27 @@ import { ACADEMORIX_LOCALES } from "@academorix/i18n/definitions/locales";
 
 import { loadedCatalogs, MOBILE_CATALOGS } from "../catalogs.function";
 
-/** The phone's own namespace words (`medical`, ACA-3195) under their dotted keys, read from the files. */
+/** A namespace file's leaves under `prefix.`, as the phone's loader adds them. */
+const flat = (v: unknown, prefix: string, out: Record<string, string> = {}) => {
+  if (typeof v === "string") out[prefix] = v;
+  else for (const [k, x] of Object.entries(v as object)) flat(x, `${prefix}.${k}`, out);
+  return out;
+};
+
+/** The phone's own namespaces (file, dotted prefix): `medical` (ACA-3195), `medical.access` (ACA-3500). */
+const PHONE_NAMESPACES = [
+  ["medical.json", "mobile.medicalCard"],
+  ["medical.access.json", "mobile.medicalAccess"],
+] as const;
+
+/** The phone's own namespace words under their dotted keys, read from the files. */
 const phoneWords = (code: string): Record<string, string> => {
-  const file = join(__dirname, "..", "..", "..", "assets", "lang", code, "medical.json");
-  const words = JSON.parse(readFileSync(file, "utf8")) as Record<string, string>;
-  return Object.fromEntries(Object.entries(words).map(([k, v]) => [`mobile.medicalCard.${k}`, v]));
+  const out: Record<string, string> = {};
+  for (const [name, prefix] of PHONE_NAMESPACES) {
+    const file = join(__dirname, "..", "..", "..", "assets", "lang", code, name);
+    flat(JSON.parse(readFileSync(file, "utf8")), prefix, out);
+  }
+  return out;
 };
 
 // ACA-2070: the phone builds English at start-up and every other catalogue only when it is read.

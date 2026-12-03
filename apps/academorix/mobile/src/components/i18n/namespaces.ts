@@ -1,5 +1,5 @@
 /**
- * The phone app's own locale namespaces (ADR 0084 section 10, ACA-3070, ACA-3195).
+ * The phone app's own locale namespaces (ADR 0084 section 10, ACA-3070, ACA-3195, ACA-3500).
  *
  * Phone modules keep their words in their own namespace (`src/modules/<m>/<id>.locale.ts`,
  * `assets/lang/<locale>/<id>.json`, nested by path), never in the shared flat catalogue. Until the phone
@@ -13,6 +13,7 @@
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 
 import enMedical from "../../../assets/lang/en/medical.json";
+import enMedicalAccess from "../../../assets/lang/en/medical.access.json";
 
 /** A namespace file: nested by path, a message at each leaf. */
 interface NamespaceWords {
@@ -27,7 +28,8 @@ type NamespaceKeys<T, P extends string> = {
 /** Every key the phone's `t()` accepts: the shared catalogue's and the phone namespaces'. */
 export type MobileMessageKey =
   | AcademorixMessageKey
-  | NamespaceKeys<typeof enMedical, "mobile.medicalCard">;
+  | NamespaceKeys<typeof enMedical, "mobile.medicalCard">
+  | NamespaceKeys<typeof enMedicalAccess, "mobile.medicalAccess">;
 
 /** One phone namespace: its dotted prefix, its English words and a loader per other language. */
 interface MobileNamespace {
@@ -58,12 +60,34 @@ const MEDICAL: MobileNamespace = {
     tr: () => require("../../../assets/lang/tr/medical.json"),
   },
 };
+
+/** `medical.access` (src/modules/medical/medical.access.locale.ts). */
+const MEDICAL_ACCESS: MobileNamespace = {
+  movedFrom: "mobile.medicalAccess",
+  en: enMedicalAccess,
+  load: {
+    ar: () => require("../../../assets/lang/ar/medical.access.json"),
+    hi: () => require("../../../assets/lang/hi/medical.access.json"),
+    ur: () => require("../../../assets/lang/ur/medical.access.json"),
+    bn: () => require("../../../assets/lang/bn/medical.access.json"),
+    ml: () => require("../../../assets/lang/ml/medical.access.json"),
+    fil: () => require("../../../assets/lang/fil/medical.access.json"),
+    fa: () => require("../../../assets/lang/fa/medical.access.json"),
+    ru: () => require("../../../assets/lang/ru/medical.access.json"),
+    "zh-Hans": () => require("../../../assets/lang/zh-Hans/medical.access.json"),
+    fr: () => require("../../../assets/lang/fr/medical.access.json"),
+    es: () => require("../../../assets/lang/es/medical.access.json"),
+    "pt-BR": () => require("../../../assets/lang/pt-BR/medical.access.json"),
+    de: () => require("../../../assets/lang/de/medical.access.json"),
+    tr: () => require("../../../assets/lang/tr/medical.access.json"),
+  },
+};
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 /** Every phone namespace. */
-const MOBILE_NAMESPACES: readonly MobileNamespace[] = [MEDICAL];
+const MOBILE_NAMESPACES: readonly MobileNamespace[] = [MEDICAL, MEDICAL_ACCESS];
 
-/** The leaves of a namespace file, each under `prefix.`: `{ "mobile.medicalCard.notKept": "…" }`. */
+/** The leaves of a namespace file, each under `prefix.`: `{ "mobile.medicalAccess.reason.open": "…" }`. */
 function flattenUnder(
   value: string | NamespaceWords,
   prefix: string,

@@ -100,11 +100,16 @@ export namespace medical {
         public async medicalProfile(athleteId: string, params: {
     eventId?: string
     reason?: string
+    /**
+     * ACA-3500: the listed reason a medical staff reader picked (`@academorix/domain` read-reason).
+     */
+    reasonCode?: string
 }): Promise<MedicalProfileViewWire> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
-                eventId: params.eventId,
-                reason:  params.reason,
+                eventId:    params.eventId,
+                reason:     params.reason,
+                reasonCode: params.reasonCode,
             })
 
             // Now make the actual call to the API
@@ -512,6 +517,13 @@ export namespace medical {
          * The date the server's clearance word is decided from (pre-participation), or null.
          */
         clearanceExpiresOn: string | null
+
+        /**
+         * ACA-3500: the listed reason (`@academorix/domain` MedicalReadReason) this read logged for a medical
+         * staff reader, so the screen can say what the family sees in Who viewed; null for any other read
+         * and for a write's answer.
+         */
+        readReason: string | null
     }
 
     export interface MedicalProfileWire {

@@ -24,6 +24,9 @@ import {
   type InjuryEntryKind,
   type MedicalProfile,
   type MedicalProfileDecision,
+  basisWithReadReason,
+  medicalReadReasonNeeded,
+  type MedicalReadReason,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
@@ -57,7 +60,8 @@ import { clearanceStandings } from "../functions/clearance-standing.function";
 import { medicalAccessed, medicalStatusChanged } from "../../../infra/topics";
 import { legalGate } from "../services/legal-gate.service";
 import { getOrm } from "../../../database/orm";
-import { readReason } from "../functions/read-reason.function";
+import { readReason, readReasonOutcome } from "../functions/read-reason.function";
+import { medicalReadReasonGate } from "../services/read-reason-flag.service";
 import {
   statusNotices,
   statusRecipients,
@@ -400,6 +404,7 @@ async function auditRead(
   access: MedicalProfileDecision,
   target: "medical_profile" | "medical_card",
   reason: string | undefined,
+  picked: MedicalReadReason | null = null,
 ): Promise<void> {
   const basis =
     access.basis === "on_duty"
@@ -408,7 +413,8 @@ async function auditRead(
         ? "Medical staff"
         : access.reason;
   // F-11: the client's reason is a capped, marked note after the server's basis, never the reason.
-  const why = readReason(basis, reason);
+  // ACA-3500: a picked reason is the server's own words for its code, right after the basis.
+  const why = readReason(basisWithReadReason(basis, picked), reason);
   await recordAudit(a, a.tenantID, {
     action: "record.viewed",
     scopePath: x.scopePath,
@@ -779,8 +785,36 @@ async function profileView(
       canManageClearances: can(a, "medical.clearance.manage", x.scopePath),
       // Only for viewers who also get the clearance history (an emergency-scope viewer gets neither).
       clearanceExpiresOn: showHistory ? s.expiresOn : null,
+      // ACA-3500: only the profile read sets it (the reason it logged); a write's answer has none.
+      readReason: null,
     };
   });
+}
+
+/**
+ * ACA-3500: the reason a profile read carries. Medical staff reading someone else's child pick one
+ * of the listed reasons (`reasonCode`); with `care.medicalReadReason` on, a read without one is
+ * refused before anything is read or logged, and the phone asks on that refusal. A code that is not
+ * listed is refused for everyone.
+ */
+async function pickedReadReason(
+  a: Caller,
+  x: CareAthlete,
+  access: MedicalProfileDecision,
+  code: string | undefined,
+): Promise<MedicalReadReason | null> {
+  const needed = medicalReadReasonNeeded(access, {
+    isGuardian: x.guardianUserIds.includes(a.userID),
+    isSelf: x.athleteUserId === a.userID,
+  });
+  const outcome = await readReasonOutcome(code, needed, medicalReadReasonGate.flag);
+  if (outcome.ok) return outcome.picked;
+  if (outcome.refusal === "unknown")
+    throw coded.invalidArgument("medical_read_reason_unknown", "Pick one of the listed reasons");
+  throw coded.failedPrecondition(
+    "medical_read_reason_required",
+    "Pick why you are opening this profile. It is logged with your name.",
+  );
 }
 
 /** Every call is audited as `record.viewed`; coaches pass the session for the window. */
@@ -797,6 +831,8 @@ export const medicalProfile = api(
     athleteId: string;
     eventId?: Query<string>;
     reason?: Query<string>;
+    /** ACA-3500: the listed reason a medical staff reader picked (`@academorix/domain` read-reason). */
+    reasonCode?: Query<string>;
   }): Promise<MedicalProfileViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -805,8 +841,9 @@ export const medicalProfile = api(
       const access = await decide(a, x, { eventId: req.eventId ?? null });
       if (access.scope === "none")
         throw coded.notFound("medical_athlete_not_found", "athlete not found");
-      await auditRead(a, x, access, "medical_profile", req.reason);
-      return profileView(a, x, access);
+      const picked = await pickedReadReason(a, x, access, req.reasonCode);
+      await auditRead(a, x, access, "medical_profile", req.reason, picked);
+      return { ...(await profileView(a, x, access)), readReason: picked };
     }),
 );
 

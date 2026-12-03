@@ -15,6 +15,7 @@ import { getOrm } from "../../../database/orm";
 import { backfillStaffPhotoHashes, noteStaffPhotoHash } from "../actions/staff-photo-hashes";
 import { imageHashes, ORIGINAL, pixelCandidates } from "../actions/staff-photo-hash";
 import { storeUpload } from "../actions/upload.action";
+import { UPLOAD_TOKEN_PARAM } from "../actions/upload-url";
 
 /*
  * ACA-683 promotion #8d (d1), behind `staffPhoto.hideUnacknowledgedPublished`: an upload into a
@@ -22,6 +23,17 @@ import { storeUpload } from "../actions/upload.action";
  * is refused at `completeUpload`, audited with ids only, and nothing of it is kept. Encore cases:
  * written for the test track (not run on box 1). The pure rules are in staff-photo-hash.test.ts.
  */
+
+/**
+ * The upload token of a minted upload URL. Since 32c0764d58 (ACA-2952 f2) it rides the query,
+ * `<api>/file-uploads?t=<token>`, never the last path segment; a URL without one fails loudly here
+ * instead of answering a quiet 404 that a refusal assertion would read as a pass.
+ */
+const tokenOf = (url: string | null): string => {
+  const token = url ? new URL(url).searchParams.get(UPLOAD_TOKEN_PARAM) : null;
+  if (!token) throw new Error("expected an upload URL that carries its token");
+  return token;
+};
 
 let A: OpsWorld;
 let B: OpsWorld;
@@ -78,7 +90,7 @@ async function upload(w: OpsWorld, purpose: string, bytes: Buffer, mime: string)
     { idempotencyKey: idem(), purpose, name: "photo", mime, sizeBytes: bytes.length },
     { authData: w.owner },
   );
-  expect((await storeUpload(r.uploadUrl!.split("/").pop()!, mime, bytes)).status).toBe(200);
+  expect((await storeUpload(tokenOf(r.uploadUrl), mime, bytes)).status).toBe(200);
   await files.completeUpload({ idempotencyKey: idem(), fileId: r.file.id }, { authData: w.owner });
   return r.file.id;
 }
@@ -102,7 +114,8 @@ describe("staff photo content match (ACA-683 #8d)", () => {
       },
       { authData: A.owner },
     );
-    await storeUpload(r.uploadUrl!.split("/").pop()!, "image/png", png);
+    // The bytes land, so the refusal below is the staff photo match, not a missing object.
+    expect((await storeUpload(tokenOf(r.uploadUrl), "image/png", png)).status).toBe(200);
     await expect(
       files.completeUpload({ idempotencyKey: idem(), fileId: r.file.id }, { authData: A.owner }),
     ).rejects.toMatchObject({ code: "failed_precondition" });

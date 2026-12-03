@@ -19,7 +19,7 @@
  *      (`AI_PROCESSING.en.where`, ACA-2817), which v1.0.3 quotes word for word (ACA-3058), names
  *      "the European Union" as where AI requests are processed, not where data is hosted: it is the
  *      only "European Union" a page may hold;
- *   3. terms, privacy and DPA read line for line as `apps/academorix/docs/src/internal/policies/legal/v1.0.3/<slug>.<en|ar>.md`, the
+ *   3. terms, privacy and DPA read line for line as `apps/academorix/docs/src/internal/policies/legal/v1.0.4/<slug>.<en|ar>.md`, the
  *      current version (Russian and the twelve other languages: the English `.md`), whose
  *      SHA256SUMS and generated modules are current (`packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs --check`); the
  *      drafts (cookies, delete-account, child safety) and the /legal index are exactly the repo
@@ -218,8 +218,8 @@ test("the stub answers stale legal text, so a leak would show", () => {
 /**
  * Every sentence of v1.0 (English and Arabic) that v1.0.1 no longer holds: the ones that named the
  * company by its unregistered name. Once v1.0.1, or a later version, is current, no page in any
- * language serves one (v1.0.2 changed the Terms' trial clause only and v1.0.3 the AI route, so they
- * hold none either).
+ * language serves one (v1.0.2 changed the Terms' trial clause only, v1.0.3 the AI route and v1.0.4
+ * the brand's script in the Arabic privacy notice and DPA, so they hold none either).
  */
 function strings(out) {
   const all = new Set();
@@ -239,7 +239,7 @@ const NOW = strings(render("1.0.1"));
 const V10_ONLY = [...strings(render("1.0"))].filter((s) => !NOW.has(s));
 
 test("no page serves the v1.0 text once v1.0.1 or a later version is current (ACA-2547)", () => {
-  assert.equal(CURRENT, "1.0.3");
+  assert.equal(CURRENT, "1.0.4");
   // v1.0 named the company in the summaries, short versions, about, VAT and contact clauses.
   assert.ok(V10_ONLY.length >= 10, `${V10_ONLY.length} v1.0 sentences`);
   for (const s of V10_ONLY) assert.ok(s.includes(FORMER), `v1.0 differs only by the name: ${s}`);
@@ -269,7 +269,7 @@ test("the one AI sentence (ACA-2817) is the only European Union a page may hold"
     assert.match(bad.replaceAll(AI_WHERE, ""), FORMER_HOST, bad);
 });
 
-test("the v1.0.3 sources match SHA256SUMS and the generated modules are current", () => {
+test("the v1.0.4 sources match SHA256SUMS and the generated modules are current", () => {
   const out = render();
   for (const f of [OUT_EN, OUT_AR])
     assert.equal(

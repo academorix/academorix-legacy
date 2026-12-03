@@ -5,9 +5,15 @@
  * (v1.0.1 corrects only the company's registered name, `apps/academorix/docs/src/internal/policies/legal/v1.0.1/CHANGES.md`; v1.0.2
  * adds the Terms' trial clause and the "pilot agreement" naming, `apps/academorix/docs/src/internal/policies/legal/v1.0.2/CHANGES.md`)
  * names the version it supersedes (v1.0.3, the AI route of ACA-3058, is material: everyone accepts
- * again, `apps/academorix/docs/src/internal/policies/legal/v1.0.3/CHANGES.md`), and an acceptance of that version (or of anything it in turn
+ * again, `apps/academorix/docs/src/internal/policies/legal/v1.0.3/CHANGES.md`; v1.0.4, the brand in Arabic script, is a
+ * non-material correction of v1.0.3, `apps/academorix/docs/src/internal/policies/legal/v1.0.4/CHANGES.md`), and an acceptance of that version (or of anything it in turn
  * superseded without a material change) still satisfies the current one: nobody is asked again. The founding agreement's versions are
  * platform settings, not in this list: only its exact current version counts.
+ *
+ * Only a MATERIAL version asks anyone again (CTO ruling of 3 Dec 2026, ACA-3953): the academy
+ * re-acceptance (`renewal_due`, through `satisfyingVersions`) and the first-use family consent
+ * version (`FAMILY_CONSENT_VERSION`, built from `materialVersionOf`) both follow the newest material
+ * version the current one rests on, never the current version itself. Every row declares `material`.
  */
 
 /** One version of the in-repository legal documents (terms, DPA, privacy notice). */
@@ -26,6 +32,8 @@ export const LEGAL_VERSIONS: readonly LegalVersionInfo[] = [
   { version: "1.0.2", material: false, supersedes: "1.0.1" },
   // The AI route (2 Dec 2026, ACA-3058): the default provider and the route of athlete data change.
   { version: "1.0.3", material: true, supersedes: "1.0.2" },
+  // The brand written in Arabic script in the Arabic privacy notice and DPA (3 Dec 2026, ACA-3058).
+  { version: "1.0.4", material: false, supersedes: "1.0.3" },
 ];
 
 /**
@@ -44,6 +52,24 @@ export function satisfyingVersions(
     info = versions.find((v) => v.version === prev);
   }
   return out;
+}
+
+/**
+ * The material version `current` rests on: `current` itself when it is material, else the version
+ * its chain of non-material corrections starts from (v1.0.4 rests on v1.0.3, v1.0.2 on v1.0). It is
+ * the key every re-ask follows (ACA-3953): a non-material version leaves it unchanged, so nobody is
+ * asked again; a material one moves it. A version not in `versions` rests on itself.
+ */
+export function materialVersionOf(
+  current: string,
+  versions: readonly LegalVersionInfo[] = LEGAL_VERSIONS,
+): string {
+  const chain = satisfyingVersions(current, versions);
+  return (
+    chain.find((v) => versions.find((info) => info.version === v)?.material === true) ??
+    chain[chain.length - 1] ??
+    current
+  );
 }
 
 /**

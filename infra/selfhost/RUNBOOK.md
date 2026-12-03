@@ -78,11 +78,9 @@ The CTO provisions the machine (one KS host; 4 vCPU / 16 GB is plenty: see "Size
       `/academorix/selfhost/staging/secrets/CloudflareTunnelToken` (until it is there, the tunnel stays off),
       `/academorix/selfhost/staging/sentry-dsn` (optional) and `/academorix/selfhost/staging/betterstack/logs-token`
       with `…/betterstack/logs-endpoint` (optional);
-   2. the CTO grants the staging box's read-only principal the same rights in eu-north-1 (names only):
-      `ssm:GetParametersByPath` on `arn:aws:ssm:eu-north-1:<account>:parameter/academorix/selfhost/staging/secrets`
-      (and `…/secrets/*`), `ssm:GetParameter` on the named parameters above, and `kms:Decrypt` on their key with
-      `kms:ViaService` `ssm.eu-north-1.amazonaws.com`. This is an IAM grant outside the CDK app (staging is
-      compose, not CDK);
+   2. no grant is needed: the staging box's role already has SSM Get and `kms:Decrypt` rights
+      on `/academorix/selfhost/staging/*` in eu-north-1 (CTO, 3 Dec). That is an IAM grant outside the CDK app
+      (staging is compose, not CDK);
    3. on the staging host: add `SSM_REGION=eu-north-1` and `INTERIM_EU=1` to `.env`, then `./up.sh --key-only`
       must print the warning and `up: SECRET_JSON refreshed … eu-north-1)`.
 

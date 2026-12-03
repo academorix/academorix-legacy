@@ -3,7 +3,7 @@
 // Boundary: no secret value in the template (generated secrets are CloudFormation-generated, SecureStrings are set by a person by name); nothing here is reachable from the internet.
 // Runtime: node (CDK synth)
 // Governing contract: infra/selfhost/RUNBOOK-PROD.md
-import { CfnResource, Duration, RemovalPolicy, Stack, Tags, type StackProps } from "aws-cdk-lib";
+import { Duration, RemovalPolicy, Stack, Tags, type StackProps } from "aws-cdk-lib";
 import * as ec2 from "aws-cdk-lib/aws-ec2";
 import * as elasticache from "aws-cdk-lib/aws-elasticache";
 import * as iam from "aws-cdk-lib/aws-iam";
@@ -23,11 +23,11 @@ import {
   generatedSecretNames,
   LOG_GROUPS,
   NAME_PREFIX,
-  RESTRICT_DEFAULT_SG_FUNCTION,
   ssmPaths,
   type SelfhostConfig,
 } from "./config.ts";
 import type { EncoreResources } from "./resources.ts";
+import { removalUnlessTeardown } from "./teardown.ts";
 
 /** Props of {@link SelfhostDataStack}. */
 export interface SelfhostDataStackProps extends StackProps {
@@ -158,9 +158,12 @@ export class SelfhostDataStack extends Stack {
         { name: "data", subnetType: ec2.SubnetType.PRIVATE_ISOLATED, cidrMask: 24 },
       ],
       gatewayEndpoints: { S3: { service: ec2.GatewayVpcEndpointAwsService.S3 } },
-      restrictDefaultSecurityGroup: true,
+      // No restrict-default-SG custom resource: it is a CDK deploy-time Lambda, and the KS account
+      // blocks Lambda account-wide (ListFunctions AccessDenied even for admin, every region; 3 Dec
+      // 2026, the Milan Data stack rolled back on it). The default security group stays unused:
+      // every resource attaches one of our own groups (asserted in no-lambda.test.ts).
+      restrictDefaultSecurityGroup: false,
     });
-    this.scopeRestrictDefaultSgProvider();
     const flowLogGroup = new logs.LogGroup(this, "FlowLogs", {
       logGroupName: LOG_GROUPS.vpcFlow,
       retention: c.logRetentionDays as logs.RetentionDays,
@@ -338,7 +341,9 @@ export class SelfhostDataStack extends Stack {
           abortIncompleteMultipartUploadAfter: Duration.days(1),
         },
       ],
-      removalPolicy: RemovalPolicy.RETAIN,
+      // RETAIN, except in the move-back teardown of the EU stacks (src/teardown.ts). Never
+      // autoDeleteObjects (a Lambda custom resource): the runbook empties the bucket by name.
+      removalPolicy: removalUnlessTeardown(c, RemovalPolicy.RETAIN),
     });
     // Every Encore bucket is private here, `public: true` ones included (brand-assets): reads go
     // through signed URLs or an edge reader, never a public bucket (RUNBOOK-PROD.md §8).
@@ -364,8 +369,9 @@ export class SelfhostDataStack extends Stack {
               expiredObjectDeleteMarker: true,
             },
           ],
-          removalPolicy: RemovalPolicy.RETAIN,
-          autoDeleteObjects: false,
+          // RETAIN, except in the move-back teardown of the EU stacks; emptied by the runbook,
+          // never by autoDeleteObjects (a Lambda custom resource).
+          removalPolicy: removalUnlessTeardown(c, RemovalPolicy.RETAIN),
         }),
     );
 
@@ -453,41 +459,6 @@ export class SelfhostDataStack extends Stack {
       }),
     );
     return role;
-  }
-
-  /**
-   * The VPC's `restrictDefaultSecurityGroup` custom resource is a CDK deploy-time Lambda whose role
-   * CDK gives the AWS managed AWSLambdaBasicExecutionRole (logs on `*`). Here the function gets a
-   * fixed name and its role, in place of that managed policy, writes only that function's log group.
-   * @throws when CDK no longer builds the provider under the expected ids (the scoping would be lost).
-   */
-  private scopeRestrictDefaultSgProvider(): void {
-    const provider = this.node.tryFindChild(
-      "Custom::VpcRestrictDefaultSGCustomResourceProvider",
-    ) as (Construct & { addToRolePolicy?: (statement: unknown) => void }) | undefined;
-    const role = provider?.node.tryFindChild("Role");
-    const handler = provider?.node.tryFindChild("Handler");
-    if (
-      !(role instanceof CfnResource) ||
-      !(handler instanceof CfnResource) ||
-      typeof provider?.addToRolePolicy !== "function"
-    )
-      throw new Error("restrict-default-SG provider not found: its role would keep logs on *");
-    handler.addPropertyOverride("FunctionName", RESTRICT_DEFAULT_SG_FUNCTION);
-    const group = `arn:aws:logs:${this.region}:${this.account}:log-group:/aws/lambda/${RESTRICT_DEFAULT_SG_FUNCTION}`;
-    role.addPropertyDeletionOverride("ManagedPolicyArns");
-    provider.addToRolePolicy({
-      Sid: "CreateOwnLogGroup",
-      Effect: "Allow",
-      Action: "logs:CreateLogGroup",
-      Resource: [group, `${group}:*`],
-    });
-    provider.addToRolePolicy({
-      Sid: "WriteOwnLogGroup",
-      Effect: "Allow",
-      Action: ["logs:CreateLogStream", "logs:PutLogEvents"],
-      Resource: `${group}:*`,
-    });
   }
 }
 

@@ -2672,6 +2672,27 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * A child's document opens only from its record, reason first (ACA-3225, HIGH: child data;
+   * `services/platform/files/src/modules/files/functions/document-open-gate.function.ts`). Staff open a
+   * document through documents' `openDocument`, which asks why, writes the reason to the child's access
+   * log (which the guardians read) and the audit chain, then signs a five-minute private link; that route
+   * is always on. This switch closes the old way round it: with it ON, the generic signed download
+   * (`GET /files/:fileId/download`) refuses a `document` file to a reader whose only right is the
+   * `documents.manage` permission (`files_document_opens_from_its_record`); the uploader and the readers
+   * the documents service granted (the child's guardians) still open it there. Read per request by files.
+   * Only a flag store that answers OFF keeps the old route; ON, or a store that cannot be read, refuses
+   * (fails closed). On in development and staging; OFF in production (FIG-88 ship-first rule) until its
+   * staging run, then a Platform Operator turns it on. Global only.
+   */
+  "documents.openWithReason": {
+    label: "Documents: a child's document opens only from its record, with a reason",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
    * Publishing community posts to the academy's outside social channels through Buffer (decision
    * CD-22): stays off until a lawyer has read the consent wording. With it off the settings write
    * for the Buffer key and `publishPostExternal` are refused and the entry point is hidden. Off in

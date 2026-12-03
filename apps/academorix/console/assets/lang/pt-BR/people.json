@@ -11,5 +11,26 @@
       "noSafeguardingLead": "Primeiro indique um responsável pela proteção infantil em Configurações → Proteção infantil",
       "noSafeguardingLead.action": "Abrir as configurações de proteção infantil"
     }
+  },
+  "athleteCharacter": {
+    "column": "Personagem",
+    "chosen": "Escolhido",
+    "notChosen": "Ainda não escolhido",
+    "chosenBy": "Personagem escolhido por {name}, {date}",
+    "chosenByFamily": "Personagem escolhido pela família",
+    "chosenByFamilyOn": "Personagem escolhido pela família, {date}",
+    "noneYet": "Ainda sem personagem. O personagem padrão aparece.",
+    "title": "Personagem",
+    "staffNote": "Só os responsáveis pela criança e o próprio atleta escolhem o personagem, no app da família. A ficha mostra o personagem e não permite editá-lo. Para pedir que a família escolha, envie uma mensagem aos responsáveis.",
+    "who": "Quem",
+    "change": "Trocar o personagem",
+    "whoGuardians": "Responsáveis pela criança",
+    "whoAthlete": "O atleta",
+    "whoCoaches": "Treinadores",
+    "whoStaff": "Equipe do console",
+    "whoOwners": "Proprietário e administradores",
+    "canChange": "Pode trocar",
+    "cannotChange": "Não pode trocar",
+    "askHint": "A equipe pode pedir. Não pode escolher pela família."
   }
 }

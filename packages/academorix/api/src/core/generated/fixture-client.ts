@@ -880,6 +880,7 @@ export function createFixtureClient(
     onboardZatca: (...args) => run("onboardZatca", args),
     openBusinessVerification: (...args) => run("openBusinessVerification", args),
     openCase: (...args) => run("openCase", args),
+    openDocument: (...args) => run("openDocument", args),
     openLiveView: (...args) => run("openLiveView", args),
     openMomentInStudio: (...args) => run("openMomentInStudio", args),
     openRequirementDocument: (...args) => run("openRequirementDocument", args),

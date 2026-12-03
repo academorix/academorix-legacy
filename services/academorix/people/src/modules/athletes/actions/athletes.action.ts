@@ -98,6 +98,7 @@ import { requireIdentityModule } from "./documents.action";
 import { markSweepDue } from "../../crm/functions/shared.function";
 import { inviteGuardians } from "../../family_invites/actions/invites.action";
 import { assertAthleteRoom } from "../functions/plan-limits.function";
+import { characterChoiceOf } from "../functions/character-choice.function";
 import { getOrm } from "../../../database/orm";
 import { withListExtras } from "../services/list-extras.service";
 import {
@@ -371,6 +372,7 @@ export const getAthlete = api(
                 byName: last.byName,
               }
             : null,
+          characterChoice: characterChoiceOf(athlete, b.guardians),
           statusActions: statusActions(athlete, can(a, "athletes.status", p), openTransfer),
           guardians: guardianViews(b, athlete.id),
           consents: consentSummary(b, athlete.id),

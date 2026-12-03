@@ -76,9 +76,32 @@ const PLACE = new RegExp(
 /** A word that makes the sentence about where data is hosted or stored. */
 const HOSTING =
   /\bhost|\bstor(?:e|ed|es|age|ing)\b|\bkept\b|\bkeeps?\b|\blives?\b|\bstays?\b|data cent|\bbackups?\b|residen|يُستضاف|تُستضاف|مستضاف|استضاف|تخزين|مخزن|مخزّن|تُخزَّن|تخزَّن|احتياط|تبقى|يبقى|تُحفظ|محفوظ/i;
-/** Words that put the place in the past, on hold or in a currency: never an active claim. */
-const NOT_ACTIVE =
-  /Qatari|\bQAR\b|riyal|ريال|paused|متوقّف|متوقف|\bbefore\b|previously|\bwas hosted|\bwere hosted|archive|retired|\bno longer\b|سابق/i;
+const MONTH =
+  "(?:January|February|March|April|May|June|July|August|September|October|November|December)";
+/**
+ * Words that put the place in the past, on hold or in a currency: never an active claim. Each is a
+ * whole phrase, never a common word: "before" only as "before it" closing the sentence or "before
+ * <date>" (not "before it is shared", "the day before"), and the Arabic "سابق" (earlier) only at a
+ * word start (never inside "مسابقة", competition). "archive", "retired", "no longer" and
+ * "previously" are not exemptions: "Archived seasons are stored in Doha" is a claim.
+ */
+const NOT_ACTIVE = new RegExp(
+  [
+    "Qatari",
+    "\\bQAR\\b",
+    "riyal",
+    "ريال",
+    "paused",
+    "متوقّف",
+    "متوقف",
+    "\\bwas hosted",
+    "\\bwere hosted",
+    "\\bbefore it(?=\\s*(?:[).;,]|$))",
+    `\\bbefore (?:\\d{1,2} ${MONTH}\\b|${MONTH} \\d|\\d{4}\\b)`,
+    `(?<![${AR_CHAR}])(?:ال)?سابق`,
+  ].join("|"),
+  "i",
+);
 
 /** The sentences of `text` that claim Doha, Qatar or the GCC only as where data is hosted now. */
 export function activeGulfClaims(text) {
@@ -153,6 +176,16 @@ describe("the rule itself", () => {
       "Your data is hosted in Doha, Qatar, and kept until you delete it.",
       "تُخزَّن بياناتك في الدوحة، قطر، ويمكنك طلب نسخة منها في المستقبل.",
       "Backups are made earlier each night and stored in Doha.",
+      // "سابق" inside "مسابقات" (competitions), "before" as a plain word, and the dropped exemptions
+      // "archive", "retired", "no longer" and "previously":
+      "تُخزَّن بيانات المسابقات في الدوحة، قطر.",
+      "تُستضاف بيانات مسابقات أكاديميتك في الدوحة، قطر.",
+      "Your data is stored in Doha, Qatar, before it is shared with anyone.",
+      "Invoices are stored in Doha, Qatar, the day before each payment is due.",
+      "Archived seasons are stored in Doha, Qatar.",
+      "Retired players' records are kept in Doha, Qatar.",
+      "Your data is hosted in Doha, Qatar, and no longer leaves the country.",
+      "Previously paid invoices are stored in Doha.",
     ])
       assert.equal(activeGulfClaims(s).length, 1, s);
   });
@@ -164,6 +197,8 @@ describe("the rule itself", () => {
       "Prices in Qatari riyals (QAR), stored with each invoice.",
       "The same plans in the UAE, Saudi Arabia, Qatar, Kuwait, Bahrain and Oman.",
       "Until 3 December 2026, academy data was hosted on Google Cloud in Doha, Qatar.",
+      "Before 3 December 2026, academy data was stored in Doha, Qatar.",
+      "كانت البيانات مستضافة سابقًا في الدوحة، قطر.",
     ])
       assert.deepEqual(activeGulfClaims(s), [], s);
   });

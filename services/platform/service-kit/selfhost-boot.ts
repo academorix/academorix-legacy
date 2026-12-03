@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: the self-host boot assertion (ACA-3982 wave r2, CTO 3 Dec): every Encore service calls `assertSelfhostBoot("<name>")` in its encore.service.ts, so a process whose self-host marker and Encore environment name disagree refuses to start with one clear error, before it serves anything (no partial boot).
+// Purpose: the self-host boot assertion (ACA-3982 waves r2 and r3, CTO 3 Dec): every Encore service calls `assertSelfhostBoot("<name>")` in its encore.service.ts, so a process whose self-host marker and Encore environment name disagree, or whose name looks self-hosted without being exactly one of the two (marker or not), refuses to start with one clear error, before it serves anything (no partial boot).
 // Boundary: the decision is the region model's (`selfhostBootRefusal` in @academorix/domain, with `isSelfhostEnvName` and the one marker helper `isSelfhostMarker`); this file only reads the marker variable and the environment name and throws. The error names the service, the variable and the environment name, never a secret or another value.
 // Runtime: node (encore services, at module load of each encore.service.ts; plain unit tests with an injected environment)
 // Governing contract: Linear ACA-3982 (Refs ACA-3137); infra/selfhost config.ts `SELFHOST_MARKER`, docker-compose.yml
@@ -24,12 +24,15 @@ const WHY: Record<SelfhostBootRefusal, (envName: string) => string> = {
     `the Encore environment name is ${envName} but ${SELFHOST_MARKER_NAME} is not exactly 1`,
   marker_not_exact: () =>
     `${SELFHOST_MARKER_NAME} is set but not exactly 1 (the only marker value; leave it unset off a self-host)`,
+  selfhost_name_lookalike: (envName) =>
+    `the Encore environment name ${JSON.stringify(envName)} looks self-hosted but is not exactly ${NAMES} (a lookalike name never runs, with or without ${SELFHOST_MARKER_NAME})`,
 };
 
 /**
  * The boot error for a service in this environment, or null when it may start: the two good
  * self-hosted pairs (`ACADEMORIX_SELFHOST=1` with exactly `production-selfhost` / `staging-selfhost`)
- * and every cell without the marker under a name that is not self-hosted (Encore Cloud, local, test).
+ * and every cell without the marker under a name that is neither self-hosted nor a lookalike of one
+ * (Encore Cloud, local, test).
  */
 export function selfhostBootError(service: string, env: Env, envName: string): string | null {
   const refusal = selfhostBootRefusal(env[SELFHOST_MARKER_NAME], envName);

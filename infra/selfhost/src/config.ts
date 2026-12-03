@@ -5,6 +5,13 @@
 // Governing contract: infra/selfhost/RUNBOOK-PROD.md
 import { createHash } from "node:crypto";
 
+// The self-host marker's ONE definition (ACA-3982 wave r3): the region model's import-free file, read
+// by path (infra/selfhost does not depend on the domain package; node strips the types at synth).
+import {
+  SELFHOST_MARKER_NAME,
+  SELFHOST_MARKER_VALUE,
+} from "../../../packages/academorix/domain/src/core/platform/selfhost-marker.ts";
+
 /** The only stage this app builds (part A, staging-selfhost, is docker compose, not CDK). */
 export type SelfhostStage = "production";
 
@@ -270,8 +277,14 @@ export const CRON_GATEWAY = {
  * The self-host marker the cron gateway requires (services/platform/cron-gateway, CTO ruling 2 Dec,
  * option 1): exactly `ACADEMORIX_SELFHOST=1` in the app container's environment. Without it the
  * gateway answers `not_found` to every scheduler call, whatever the key (as on Encore Cloud).
+ * Not a second definition: the name and the value are the region model's (`SELFHOST_MARKER_NAME`,
+ * `SELFHOST_MARKER_VALUE` in packages/academorix/domain selfhost-marker.ts, ACA-3982 wave r3), the
+ * same constants every backend reader decides with (`isSelfhostMarker`) and the boot check reads.
  */
-export const SELFHOST_MARKER = { name: "ACADEMORIX_SELFHOST", value: "1" } as const;
+export const SELFHOST_MARKER = {
+  name: SELFHOST_MARKER_NAME,
+  value: SELFHOST_MARKER_VALUE,
+} as const;
 
 /**
  * The care-files bring-up guard (ACA-3142, flag-off-fails-closed; RUNBOOK-PROD.md §8.6).

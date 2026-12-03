@@ -40,6 +40,7 @@
  */
 
 import { DATA_LOCATION } from "../company-facts";
+import { isSelfhostMarker } from "./selfhost-marker";
 
 /** A region id. A literal union so Encore's parser can read it on wire types. */
 export type DataRegionId = "uae" | "ksa" | "bhr";
@@ -520,31 +521,40 @@ export function isSelfhostEnvName(envName: string | null | undefined): envName i
   return envName === "production-selfhost" || envName === "staging-selfhost";
 }
 
-/**
- * The self-host marker variable (ACA-3137; infra/selfhost config.ts `SELFHOST_MARKER`): the self-host
- * compose file and the production stack run the app container with `ACADEMORIX_SELFHOST=1`. Encore
- * Cloud never sets it.
+/*
+ * The self-host marker (`ACADEMORIX_SELFHOST=1`) and its ONE helper live in ./selfhost-marker.ts, a
+ * file with no imports, so the production-selfhost CDK app that sets the marker (infra/selfhost
+ * config.ts `SELFHOST_MARKER`) reads the same definition (ACA-3982 wave r3). Re-exported here: the
+ * region model is where the backend reads them.
  */
-export const SELFHOST_MARKER_NAME = "ACADEMORIX_SELFHOST";
-
-/** The one value of {@link SELFHOST_MARKER_NAME} that is the marker. */
-export const SELFHOST_MARKER_VALUE = "1";
+export { isSelfhostMarker, SELFHOST_MARKER_NAME, SELFHOST_MARKER_VALUE } from "./selfhost-marker";
 
 /**
- * Whether a raw `ACADEMORIX_SELFHOST` value is the self-host marker (ACA-3982 wave r2): exactly `"1"`.
- * No trimming, no case folding, no other truthy word: `" 1 "`, `"true"` and `"yes"` are not the
- * marker (and the boot check refuses them, {@link selfhostBootRefusal}). The ONE marker helper: every
- * reader of the variable (cron gateway, care-files gate, AWS runtime, active region) decides with it.
+ * An environment name that LOOKS self-hosted: `selfhost`, `self-host`, `self_host` or `self host`,
+ * in any case, anywhere in the name.
  */
-export function isSelfhostMarker(value: string | null | undefined): boolean {
-  return value === SELFHOST_MARKER_VALUE;
+const SELFHOST_LOOKALIKE = /self[-_ ]?host/i;
+
+/**
+ * Whether an environment name looks self-hosted without being one of the two exact names (ACA-3982
+ * wave r3, CTO 3 Dec): it carries `selfhost` / `self-host` in any case and anywhere (`selfhost-dev`,
+ * `Production-Selfhost`, `production-selfhost `, `staging-self-host`, `prodselfhost2`) but is not
+ * exactly `production-selfhost` / `staging-selfhost`. Such a name never runs: the boot check
+ * refuses it with or without the marker ({@link selfhostBootRefusal}). It never decides that a cell
+ * IS self-hosted; {@link isSelfhostEnvName} alone does.
+ */
+export function isSelfhostLookalikeName(envName: string | null | undefined): boolean {
+  return (
+    typeof envName === "string" && !isSelfhostEnvName(envName) && SELFHOST_LOOKALIKE.test(envName)
+  );
 }
 
 /** Why a process refuses to start (the boot check). Written out, never computed. */
 export type SelfhostBootRefusal =
   | "marker_without_selfhost_name"
   | "selfhost_name_without_marker"
-  | "marker_not_exact";
+  | "marker_not_exact"
+  | "selfhost_name_lookalike";
 
 /**
  * The boot check (ACA-3982 wave r2, CTO 3 Dec): whether a process with this `ACADEMORIX_SELFHOST`
@@ -556,10 +566,15 @@ export type SelfhostBootRefusal =
  * - the name is exactly one of them and the marker is not exactly `"1"` (unset, empty, `" 1 "`,
  *   `"true"`): `selfhost_name_without_marker`;
  * - any other name with the variable set to something else than `"1"` (`"0"`, `"true"`, `" 1"`):
- *   `marker_not_exact`, an ambiguous marker never boots. An empty value counts as unset.
+ *   `marker_not_exact`, an ambiguous marker never boots. An empty value counts as unset;
+ * - without the marker, a name that looks self-hosted but is not exactly one of the two
+ *   ({@link isSelfhostLookalikeName}: `selfhost-dev`, `Production-Selfhost`, `staging-self-host`):
+ *   `selfhost_name_lookalike` (ACA-3982 wave r3). With the marker such a name is already
+ *   `marker_without_selfhost_name`, so a lookalike name never boots, marker or not.
  *
  * Null (boots): the two good pairs (`"1"` with `production-selfhost` or `staging-selfhost`), and every
- * cell without the variable under a name that is not self-hosted (Encore Cloud, local, `encore test`).
+ * cell without the variable under a name that is neither self-hosted nor a lookalike (Encore Cloud,
+ * local, `encore test`).
  */
 export function selfhostBootRefusal(
   marker: string | null | undefined,
@@ -569,6 +584,7 @@ export function selfhostBootRefusal(
   if (isSelfhostMarker(marker)) return selfhostName ? null : "marker_without_selfhost_name";
   if (selfhostName) return "selfhost_name_without_marker";
   if (marker !== undefined && marker !== null && marker !== "") return "marker_not_exact";
+  if (isSelfhostLookalikeName(envName)) return "selfhost_name_lookalike";
   return null;
 }
 

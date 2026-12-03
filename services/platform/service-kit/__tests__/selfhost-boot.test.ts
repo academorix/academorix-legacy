@@ -53,6 +53,23 @@ describe("assertSelfhostBoot: refuses to start", () => {
         );
   });
 
+  it("a lookalike self-host name WITHOUT the marker (ACA-3982 r3)", () => {
+    for (const name of [
+      "selfhost-dev",
+      "Production-Selfhost",
+      "production-selfhost ",
+      "staging-self-host",
+      "production-selfhost-eu",
+    ]) {
+      expect(() => assertSelfhostBoot("files", {}, name), name).toThrow(
+        /\[selfhost-boot\] files refuses to start \(selfhost_name_lookalike\): .*looks self-hosted but is not exactly production-selfhost or staging-selfhost/,
+      );
+      expect(() => assertSelfhostBoot("files", { ACADEMORIX_SELFHOST: "" }, name), name).toThrow(
+        /selfhost_name_lookalike/,
+      );
+    }
+  });
+
   it("an ambiguous marker value on any other name, without echoing the value", () => {
     const error = selfhostBootError("config", { ACADEMORIX_SELFHOST: "true" }, "production");
     expect(error).toMatch(/config refuses to start \(marker_not_exact\)/);

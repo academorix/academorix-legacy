@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  isSelfhostLookalikeName,
   isSelfhostMarker,
   SELFHOST_ENV_NAMES,
   SELFHOST_MARKER_NAME,
   SELFHOST_MARKER_VALUE,
   selfhostBootRefusal,
 } from "../data-regions";
+import * as markerModule from "../selfhost-marker";
 
 /*
  * The self-host boot check (ACA-3982 wave r2, CTO 3 Dec): the marker `ACADEMORIX_SELFHOST=1` and an
@@ -49,10 +51,37 @@ const ENCORE_CLOUD_NAMES = [
 /** Values of the variable that are not the marker (not exactly "1"). */
 const NOT_MARKER = ["0", "true", "yes", "TRUE", " 1", "1 ", " 1 ", "01", "11", "1\n"];
 
+/** Names that look self-hosted (`/self[-_ ]?host/i`) but are not exactly one of the two (ACA-3982 r3). */
+const LOOKALIKE_NAMES = [
+  "selfhost-dev",
+  "my-selfhost",
+  "production-selfhost-x",
+  "PRODUCTION-SELFHOST",
+  "Production-Selfhost",
+  "Staging-Selfhost",
+  " production-selfhost",
+  "staging-selfhost ",
+  "production-self-host",
+  "production-self-hosted",
+  "staging-self-host",
+  "prod-selfhost",
+  "prodselfhost2",
+  "production_selfhost",
+  "self host",
+  "selfhost",
+  "self-host",
+];
+
 describe("isSelfhostMarker: the one marker helper", () => {
   it("names the variable and its one value", () => {
     expect(SELFHOST_MARKER_NAME).toBe("ACADEMORIX_SELFHOST");
     expect(SELFHOST_MARKER_VALUE).toBe("1");
+  });
+
+  it("is defined once, in ./selfhost-marker.ts, and re-exported by the region model", () => {
+    expect(SELFHOST_MARKER_NAME).toBe(markerModule.SELFHOST_MARKER_NAME);
+    expect(SELFHOST_MARKER_VALUE).toBe(markerModule.SELFHOST_MARKER_VALUE);
+    expect(isSelfhostMarker).toBe(markerModule.isSelfhostMarker);
   });
 
   it("is exactly 1: no trimming, no other truthy word", () => {
@@ -89,6 +118,27 @@ describe("selfhostBootRefusal (ACA-3982 r2)", () => {
         expect(selfhostBootRefusal(marker, env), `${env} ${JSON.stringify(marker)}`).toBe(
           "selfhost_name_without_marker",
         );
+  });
+
+  it("refuses a lookalike name WITHOUT the marker (ACA-3982 r3): never boots, marker or not", () => {
+    for (const env of LOOKALIKE_NAMES) {
+      expect(isSelfhostLookalikeName(env), JSON.stringify(env)).toBe(true);
+      expect(selfhostBootRefusal(undefined, env), JSON.stringify(env)).toBe(
+        "selfhost_name_lookalike",
+      );
+      expect(selfhostBootRefusal("", env), JSON.stringify(env)).toBe("selfhost_name_lookalike");
+      expect(selfhostBootRefusal(null, env), JSON.stringify(env)).toBe("selfhost_name_lookalike");
+      expect(selfhostBootRefusal("1", env), JSON.stringify(env)).toBe(
+        "marker_without_selfhost_name",
+      );
+      for (const m of NOT_MARKER)
+        expect(selfhostBootRefusal(m, env), `${env} ${JSON.stringify(m)}`).not.toBeNull();
+    }
+  });
+
+  it("never calls an exact self-hosted name, an Encore Cloud name or an empty one a lookalike", () => {
+    for (const env of [...SELFHOST_ENV_NAMES, ...ENCORE_CLOUD_NAMES, "", undefined, null])
+      expect(isSelfhostLookalikeName(env), JSON.stringify(env)).toBe(false);
   });
 
   it("refuses an ambiguous marker value under any other name", () => {

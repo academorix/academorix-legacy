@@ -110,6 +110,34 @@
       }
     },
     {
+      "id": "academorix.ai.phone",
+      "namespace": "ai.phone",
+      "product": "academorix",
+      "unit": "apps/academorix/mobile",
+      "module": "ai",
+      "surfaces": [
+        "mobile"
+      ],
+      "visibility": "module",
+      "legal": [],
+      "movedFrom": "mobile.ai",
+      "source": "apps/academorix/mobile/src/modules/ai/ai.phone.locale.ts",
+      "locales": {
+        "ar": {
+          "path": "apps/academorix/mobile/assets/lang/ar/ai.phone.json",
+          "entries": 3,
+          "hash": "sha256:6bfd67076b3bb46f795fe4624ff6b93d3fd93fc1018ae1954ba3f84b8c071b68",
+          "coverage": 1
+        },
+        "en": {
+          "path": "apps/academorix/mobile/assets/lang/en/ai.phone.json",
+          "entries": 3,
+          "hash": "sha256:5046e9a03463f011f11d208bf0a761bb8074fb15ae7ce4c1110e7e0bf3b3e5ac",
+          "coverage": 1
+        }
+      }
+    },
+    {
       "id": "academorix.assistant",
       "namespace": "assistant",
       "product": "academorix",

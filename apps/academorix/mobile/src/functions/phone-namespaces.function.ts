@@ -1,5 +1,8 @@
 import { flattenUnder } from "@academorix/i18n/definitions/public";
 
+import aiPhoneAr from "../../assets/lang/ar/ai.phone.json";
+import aiPhoneEn from "../../assets/lang/en/ai.phone.json";
+
 import cardShareEn from "../../assets/lang/en/card.share.json";
 import communityPhoneAr from "../../assets/lang/ar/community.phone.json";
 import communityPhoneEn from "../../assets/lang/en/community.phone.json";
@@ -23,8 +26,9 @@ import videoPhoneEn from "../../assets/lang/en/video.phone.json";
  *
  * The namespaces: `community.phone` (ACA-3163: the community video consent words, en + ar), `medical`
  * (ACA-3195: the on-duty coach's medical card), `medical.access` (ACA-3500: the medical read reason),
- * `card.share` (ACA-3607: the child's card share sheet) and `video.phone` (ACA-3996: the video entry's
- * "waiting for processing capacity" words).
+ * `card.share` (ACA-3607: the child's card share sheet), `video.phone` (ACA-3996: the video entry's
+ * "waiting for processing capacity" words) and `ai.phone` (ACA-3880: the Assistant's saved-conversation
+ * swipe labels and the Connected apps audit line).
  */
 
 /** One phone namespace: its `movedFrom` prefix, its English file and a reader per other catalogue code. */
@@ -128,6 +132,13 @@ const COMMUNITY_PHONE: PhoneNamespace = {
   load: { ar: () => communityPhoneAr },
 };
 
+/** `ai.phone` (src/modules/ai/ai.phone.locale.ts, ACA-3880): en + ar only. */
+const AI_PHONE: PhoneNamespace = {
+  movedFrom: "mobile.ai",
+  en: aiPhoneEn,
+  load: { ar: () => aiPhoneAr },
+};
+
 /** Every phone module namespace; keep in step with the `*.locale.ts` declarations under src/modules. */
 export const PHONE_NAMESPACES: readonly PhoneNamespace[] = [
   COMMUNITY_PHONE,
@@ -135,6 +146,7 @@ export const PHONE_NAMESPACES: readonly PhoneNamespace[] = [
   MEDICAL_ACCESS,
   CARD_SHARE,
   VIDEO_PHONE,
+  AI_PHONE,
 ];
 
 /** The phone namespaces' English files, typed: `MobileMessageKey` is built from them. */
@@ -144,6 +156,8 @@ export type MedicalAccessWords = typeof medicalAccessEn;
 export type CardShareWords = typeof cardShareEn;
 /** The `video.phone` namespace's English file, typed (ACA-3996). */
 export type VideoPhoneWords = typeof videoPhoneEn;
+/** The `ai.phone` namespace's English file, typed (ACA-3880). */
+export type AiPhoneWords = typeof aiPhoneEn;
 
 /**
  * A language's catalogue with the phone's module namespaces' words added under their old dotted keys.

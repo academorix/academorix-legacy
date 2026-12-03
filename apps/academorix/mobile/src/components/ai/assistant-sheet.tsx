@@ -326,6 +326,8 @@ export function AssistantSheet({
                     turns.pickThread(id);
                     setView("chat");
                   }}
+                  onRename={(id, title) => turns.rename(title, id)}
+                  onDelete={(id) => void turns.remove(id)}
                 />
               ) : (
                 <>

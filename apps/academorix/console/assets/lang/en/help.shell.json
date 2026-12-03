@@ -1,0 +1,33 @@
+{
+  "search": {
+    "label": "Search help",
+    "placeholder": "Search help"
+  },
+  "assistant": {
+    "title": "Ask the Assistant how",
+    "hint": "It knows this page",
+    "prompt": "How do I use this page?"
+  },
+  "foot": {
+    "label": "More help",
+    "shortcuts": "Keyboard shortcuts",
+    "whatsNew": "What's new",
+    "whatsNewCount": "{count, plural, one {# new} other {# new}}"
+  },
+  "shortcuts": {
+    "group": {
+      "anywhere": "Anywhere",
+      "goTo": "Go to",
+      "lists": "Lists",
+      "drawers": "Drawers"
+    },
+    "browserKeys": "Browser shortcuts are left alone: {keys} stays full screen."
+  },
+  "whatsNew": {
+    "dated": "Version {version} · {date}",
+    "newChip": "New",
+    "showMe": "Show me",
+    "tryIt": "Try it",
+    "allChanges": "All changes"
+  }
+}

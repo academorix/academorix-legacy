@@ -1,0 +1,33 @@
+{
+  "search": {
+    "label": "Hilfe durchsuchen",
+    "placeholder": "Hilfe durchsuchen"
+  },
+  "assistant": {
+    "title": "Den Assistenten fragen, wie",
+    "hint": "Er kennt diese Seite",
+    "prompt": "Wie nutze ich diese Seite?"
+  },
+  "foot": {
+    "label": "Mehr Hilfe",
+    "shortcuts": "Tastenkürzel",
+    "whatsNew": "Neuigkeiten",
+    "whatsNewCount": "{count, plural, one {# neu} other {# neu}}"
+  },
+  "shortcuts": {
+    "group": {
+      "anywhere": "Überall",
+      "goTo": "Gehe zu",
+      "lists": "Listen",
+      "drawers": "Seitenleisten"
+    },
+    "browserKeys": "Browser-Tastenkürzel bleiben unberührt: {keys} bleibt Vollbild."
+  },
+  "whatsNew": {
+    "dated": "Version {version} · {date}",
+    "newChip": "Neu",
+    "showMe": "Zeig es mir",
+    "tryIt": "Ausprobieren",
+    "allChanges": "Alle Änderungen"
+  }
+}

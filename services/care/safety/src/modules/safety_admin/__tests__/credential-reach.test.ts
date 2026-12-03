@@ -1,8 +1,12 @@
 import {
+  CONSOLE_AREAS,
+  CONSOLE_ROLE_KEYS,
   consoleAreaFor,
+  consoleRoleCanOpen,
   resolvePermissions,
   type AcademorixGrant,
   type AcademorixPermission,
+  type ConsoleArea,
 } from "@academorix/iam";
 import { describe, expect, it } from "vitest";
 
@@ -55,13 +59,89 @@ function seen(role: string, scopePath: string): string[] {
     .map(([k]) => k);
 }
 
-describe("the credential board's gate: explicit CREDENTIAL_READERS", () => {
-  it("the console area rule for the page is a subset of CREDENTIAL_READERS (parity)", () => {
-    for (const page of ["/health/credentials", "/health/credentials/new"]) {
-      const area = consoleAreaFor(page);
-      expect(area, page).not.toBeNull();
-      for (const p of area!.anyOf) expect(CREDENTIAL_READERS as readonly string[]).toContain(p);
+/** What the server's gate needs besides one of CREDENTIAL_READERS (`mayReadCredentialBoard`). */
+const SERVER_ALSO_REQUIRES: readonly string[] = ["console.access"];
+const CREDENTIALS = "/health/credentials";
+const underCredentials = (path: string) =>
+  path === CREDENTIALS || path.startsWith(`${CREDENTIALS}/`);
+
+/**
+ * Wave f7 (Lukas re-review): where an area table breaks parity with the server's gate. Every area
+ * owning a path at or under /health/credentials, and the area each such path (and a page below it)
+ * resolves to, must open only on CREDENTIAL_READERS (`anyOf`) and require nothing the server does
+ * not (`allOf`), so a new, more specific area under the prefix is caught, not only the page itself.
+ */
+function parityProblems(
+  areas: readonly ConsoleArea[],
+  resolve?: (path: string) => ConsoleArea | null,
+): string[] {
+  const owning = areas.filter((a) => a.paths.some(underCredentials));
+  const checked = new Set<ConsoleArea>(owning);
+  const problems: string[] = [];
+  if (resolve) {
+    const probes = new Set([CREDENTIALS, `${CREDENTIALS}/new`]);
+    for (const p of owning.flatMap((a) => a.paths.filter(underCredentials))) {
+      const page = p.replace(/\*/g, "probe");
+      probes.add(page);
+      probes.add(`${page}/probe`);
     }
+    for (const path of probes) {
+      const area = resolve(path);
+      if (area) checked.add(area);
+      else problems.push(`${path}: no area`);
+    }
+  }
+  const readers: readonly string[] = CREDENTIAL_READERS;
+  for (const area of checked) {
+    for (const p of area.anyOf) if (!readers.includes(p)) problems.push(`${area.id} anyOf ${p}`);
+    for (const p of area.allOf ?? [])
+      if (!SERVER_ALSO_REQUIRES.includes(p)) problems.push(`${area.id} allOf ${p}`);
+  }
+  return problems;
+}
+
+describe("the credential board's gate: explicit CREDENTIAL_READERS", () => {
+  it("every console area at or under /health/credentials opens on CREDENTIAL_READERS only (parity)", () => {
+    expect(parityProblems(CONSOLE_AREAS, consoleAreaFor)).toEqual([]);
+  });
+
+  it("the parity check catches a wider anyOf, an allOf and a new, more specific area", () => {
+    const page: ConsoleArea = {
+      id: "credentials",
+      what: "staff credentials",
+      paths: [CREDENTIALS],
+      anyOf: ["safety.manage", "reception.checkin"],
+    };
+    expect(parityProblems([page])).toEqual([]);
+    expect(
+      parityProblems([{ ...page, anyOf: [...page.anyOf, "medical.clearance.manage"] }]),
+    ).toEqual(["credentials anyOf medical.clearance.manage"]);
+    expect(parityProblems([{ ...page, allOf: ["console.workspace"] }])).toEqual([
+      "credentials allOf console.workspace",
+    ]);
+    expect(parityProblems([{ ...page, allOf: ["console.access"] }])).toEqual([]);
+    const exportArea: ConsoleArea = {
+      id: "credentials-export",
+      what: "the credential export",
+      paths: [`${CREDENTIALS}/export`],
+      anyOf: ["audit.view"],
+    };
+    expect(parityProblems([page, exportArea])).toEqual(["credentials-export anyOf audit.view"]);
+    // A sibling prefix is not under the page.
+    expect(parityProblems([page, { ...exportArea, paths: ["/health/credentialsx"] }])).toEqual([]);
+  });
+
+  it("role by role, the console opens every credentials path exactly when the server reads", () => {
+    const paths = [
+      CREDENTIALS,
+      `${CREDENTIALS}/new`,
+      ...CONSOLE_AREAS.flatMap((a) => a.paths.filter(underCredentials)),
+    ];
+    for (const role of CONSOLE_ROLE_KEYS)
+      for (const path of paths)
+        expect(consoleRoleCanOpen(role, path), `${role} ${path}`).toBe(
+          mayReadCredentialBoard(holdsFor(role, ROOT)),
+        );
   });
 
   it.each([

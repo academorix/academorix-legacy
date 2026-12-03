@@ -25,7 +25,6 @@ import {
   toPublicId,
   withTenant,
 } from "@academorix/db";
-import type { AcademorixPermission } from "@academorix/iam";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { files, identity, scheduling } from "~encore/clients";
 
@@ -37,8 +36,8 @@ import {
   CREDENTIAL_READERS,
   credentialBoardLevel,
   mayReadCredentialBoard,
-  staffReachFrom,
 } from "../services/credential-reach.service";
+import { staffReach, teamNodes } from "../services/staff-reach.service";
 import { triageHoursOf } from "../../safety/services/triage-hours";
 import { idempotencyStore } from "../../../infra/cache";
 import {
@@ -104,7 +103,6 @@ import {
   RecipientRow,
   StaffRow,
   type Case,
-  type Staff,
 } from "../../../database/entities/entities";
 import { visibleKindsFor } from "../../safety/listeners/consent-features.listener";
 import {
@@ -183,31 +181,6 @@ function requireCredentialsPage(a: Caller) {
       "missing_permission",
       "missing permission safety.manage or reception.checkin",
     );
-}
-
-/**
- * ACA-3192 follow-up (CTO 3 Dec): whose credentials the caller may see, by node (grants and
- * scope), decided here and never by the client (`staffReachFrom`: root holders see every staff
- * member; a branch or team grant only staff on teams under it; office staff root holders only).
- * RLS keeps every other academy's staff out first.
- */
-async function staffReach(
-  em: Em,
-  a: Caller,
-  perms: readonly AcademorixPermission[],
-  nodes?: ReadonlyMap<string, string>,
-): Promise<(s: Staff) => boolean> {
-  return staffReachFrom(
-    (p, path) => can(a, p, path),
-    academyRootOf(a),
-    perms,
-    nodes ?? (await teamNodes(em)),
-  );
-}
-
-/** The academy's team nodes as safety's read model has them: team id to scope path. */
-async function teamNodes(em: Em): Promise<Map<string, string>> {
-  return new Map((await em.find(AthleteTeamRow, {})).map((r) => [r.teamId as string, r.teamPath]));
 }
 
 // --- safeguarding cases (restricted) ------------------------------------------------------------

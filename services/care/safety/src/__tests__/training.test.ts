@@ -1,10 +1,10 @@
-import { newPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import { stableCodeIn } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
-import { config, safety } from "~encore/clients";
+import { config, safety, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../../../platform/service-kit/auth-data";
-import { gateTestOperator, idem } from "../../../../platform/service-kit/testing";
+import { authAs, gateTestOperator, grant, idem } from "../../../../platform/service-kit/testing";
 import { CredentialRow, TrainingRow } from "../database/entities/entities";
 import { getOrm } from "../database/orm";
 import { careWorld, inYears, type CareWorld } from "./test-world";
@@ -20,6 +20,11 @@ import { TRAINING_FLAG } from "../modules/safety/actions/training";
  * permission_denied; only the newest credential of its kind takes hours, on a day from its issue
  * date to today; minutes, titles and targets are bounded; a replay stores one entry; another academy
  * sees nothing; the wires carry the last 4 of a reference only.
+ *
+ * ACA-3192 wave f7: safety.manage counts by node, as on the Staff credentials board. A branch
+ * manager reads, logs and sets targets for their branch's staff only (another branch's and office
+ * staff answer not_found and store nothing); a root holder (the owner) reaches every staff member;
+ * staff on no team are the root's only.
  */
 
 interface Outcome {
@@ -328,5 +333,134 @@ describe("cycles and isolation", () => {
     expect(
       await outcome(safety.credentialTraining({ credentialId: "nope" }, { authData: A.owner })),
     ).toEqual({ status: "not_found", code: "safety_training_credential_not_found" });
+  });
+});
+
+describe("reach by node (ACA-3192 wave f7: the credential board's rule)", () => {
+  /** Northside: a second branch with one team (U14) and one staff member on it. */
+  let northCred = "";
+  /** Office staff on no team. */
+  let officeCred = "";
+  let downtownManager: AuthData;
+  let northManager: AuthData;
+  const notFound = { status: "not_found", code: "safety_training_credential_not_found" };
+  const target = (who: AuthData, credentialId: string, minutesRequired: number | null) =>
+    safety.setTrainingTarget(
+      { idempotencyKey: idem(), credentialId, minutesRequired },
+      { authData: who },
+    );
+  const boardIds = async (who: AuthData) =>
+    (await safety.trainingHoursBoard({ authData: who })).rows.map((r) => r.credentialId);
+  const required = async (credentialId: string) =>
+    (await safety.credentialTraining({ credentialId }, { authData: A.owner })).credential.progress
+      .minutesRequired;
+
+  beforeAll(async () => {
+    const o = { authData: A.owner };
+    const branch = await tenancy.saveScopeNode(
+      { idempotencyKey: idem(), type: "branch", parentId: A.rootScopeId, name: "Northside" },
+      o,
+    );
+    const team = await tenancy.saveScopeNode(
+      { idempotencyKey: idem(), type: "team", parentId: branch.id, name: "U14 Boys" },
+      o,
+    );
+    const u14 = { id: toPublicId("team", fromPublicId("scope", team.id)), path: team.path };
+    // Safety learns a team's node from the roster sync: one athlete on U14.
+    await safety.syncAthlete(
+      {
+        athleteId: newPublicId("athlete"),
+        scopePath: u14.path,
+        firstName: "North",
+        lastName: "Kid",
+        dateOfBirth: `${new Date().getUTCFullYear() - 13}-01-15`,
+        guardians: [],
+        teams: [{ teamId: u14.id, teamName: "U14 Boys", teamPath: u14.path }],
+      },
+      o,
+    );
+    const northStaff = newPublicId("staff");
+    await safety.syncStaff(
+      { staffId: northStaff, name: "Nabil North", title: "coach", teamIds: [u14.id] },
+      o,
+    );
+    const officeStaff = newPublicId("staff");
+    await safety.syncStaff({ staffId: officeStaff, name: "Hala Office", title: "registrar" }, o);
+    northCred = await credential(A, northStaff, "first_aid", day(-30), inYears(2));
+    officeCred = await credential(A, officeStaff, "first_aid", day(-30), inYears(2));
+    const manager = (path: string) =>
+      authAs({ tenantID: A.tenantId, grants: [grant("branch_manager", path)], name: path });
+    downtownManager = manager(A.branch.path);
+    northManager = manager(branch.path);
+  });
+
+  it("the hours board: a branch manager sees their branch's staff; the owner everyone", async () => {
+    const downtown = await boardIds(downtownManager);
+    expect(downtown).toEqual(expect.arrayContaining([headCred, assistantCred]));
+    expect(downtown).not.toContain(northCred);
+    expect(downtown).not.toContain(officeCred);
+    const north = await boardIds(northManager);
+    expect(north).toContain(northCred);
+    expect(north).not.toContain(headCred);
+    expect(north).not.toContain(assistantCred);
+    expect(north).not.toContain(officeCred);
+    expect(await boardIds(A.owner)).toEqual(
+      expect.arrayContaining([headCred, assistantCred, northCred, officeCred]),
+    );
+    // The counts are over the narrowed rows, never the academy's.
+    const b = await safety.trainingHoursBoard({ authData: northManager });
+    expect(b.counts.done + b.counts.toGo + b.counts.noTarget).toBe(b.rows.length);
+  });
+
+  it("one credential's training: read in reach, not_found outside it", async () => {
+    const own = await safety.credentialTraining(
+      { credentialId: headCred },
+      { authData: downtownManager },
+    );
+    expect(own.canSetTarget).toBe(true);
+    for (const credentialId of [northCred, officeCred])
+      expect(
+        await outcome(safety.credentialTraining({ credentialId }, { authData: downtownManager })),
+        credentialId,
+      ).toEqual(notFound);
+    expect(
+      await outcome(
+        safety.credentialTraining({ credentialId: headCred }, { authData: northManager }),
+      ),
+    ).toEqual(notFound);
+    const office = await safety.credentialTraining(
+      { credentialId: officeCred },
+      { authData: A.owner },
+    );
+    expect(office.canSetTarget).toBe(true);
+  });
+
+  it("logging: a branch manager logs for their branch's staff only, and nothing is stored outside", async () => {
+    const r = await log(downtownManager, assistantCred, { minutes: 30 });
+    expect(r.canSetTarget).toBe(true);
+    const northBefore = (await entriesOf(A, northCred)).length;
+    const officeBefore = (await entriesOf(A, officeCred)).length;
+    expect(await outcome(log(downtownManager, northCred))).toEqual(notFound);
+    expect(await outcome(log(downtownManager, officeCred))).toEqual(notFound);
+    expect(await outcome(log(northManager, headCred))).toEqual(notFound);
+    expect((await entriesOf(A, northCred)).length).toBe(northBefore);
+    expect((await entriesOf(A, officeCred)).length).toBe(officeBefore);
+    expect((await log(northManager, northCred)).entries).toHaveLength(northBefore + 1);
+    expect((await log(A.owner, officeCred)).entries).toHaveLength(officeBefore + 1);
+  });
+
+  it("the target: set in reach only; office staff's is the root's", async () => {
+    expect((await target(downtownManager, headCred, 120)).credential.progress.minutesRequired).toBe(
+      120,
+    );
+    expect(await outcome(target(downtownManager, northCred, 60))).toEqual(notFound);
+    expect(await outcome(target(downtownManager, officeCred, 60))).toEqual(notFound);
+    expect(await outcome(target(northManager, headCred, 60))).toEqual(notFound);
+    expect(await required(northCred)).toBeNull();
+    expect(await required(officeCred)).toBeNull();
+    expect((await target(A.owner, officeCred, 90)).credential.progress.minutesRequired).toBe(90);
+    expect((await target(northManager, northCred, 45)).credential.progress.minutesRequired).toBe(
+      45,
+    );
   });
 });

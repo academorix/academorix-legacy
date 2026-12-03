@@ -874,7 +874,8 @@ export const credentialBoardFixture: Res<safety.ServiceClient, "credentialBoard"
     blocked: 1,
   },
   kinds: ["kinds"],
-  scoped: false,
+  scope: "academy",
+  scopePath: null,
 };
 
 /** `PUT /safety/emergency-broadcasts/:id/discard` (safety.discardEmergencyBroadcast) */

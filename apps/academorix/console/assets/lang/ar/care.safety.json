@@ -8,6 +8,7 @@
     "reasonShort": "اذكر سبب حاجتك إلى رؤية هذه القيم (3 أحرف على الأقل)."
   },
   "credentials": {
-    "scoped": "يُعرض موظفو {teams} {branch}ك"
+    "scopedNode": "يُعرض موظفو {teams} {level}ك",
+    "scopedTeam": "يُعرض موظفو {teams}ك"
   }
 }

@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   CREDENTIAL_READERS,
+  credentialBoardLevel,
   credentialBoardScoped,
   mayReadCredentialBoard,
   staffReachFrom,
@@ -150,5 +151,72 @@ describe("the board's scoped flag (wave f5: the console's branch line follows it
 
   it("fails closed: with no academy root known, even an owner's board is scoped", () => {
     expect(scoped("owner", ROOT, null)).toBe(true);
+  });
+});
+
+describe("the board's level (wave f6: the console's line follows it)", () => {
+  /** The server's answer for one role granted on one node (its only granted path). */
+  const level = (role: string, node: string, root: string | null = ROOT) =>
+    credentialBoardLevel(holdsFor(role, node), root, CREDENTIAL_READERS, [node], TEAMS);
+
+  it("root readers (owner, admin, the academy's front desk) get academy and no path: no line", () => {
+    for (const role of ["owner", "admin", "front_desk"])
+      expect(level(role, ROOT), role).toEqual({ scope: "academy", scopePath: null });
+  });
+
+  it("node readers (front desk, branch manager on a branch) get node and their branch's path", () => {
+    expect(level("front_desk", NORTH)).toEqual({ scope: "node", scopePath: NORTH });
+    expect(level("branch_manager", SOUTH)).toEqual({ scope: "node", scopePath: SOUTH });
+  });
+
+  it("a head coach on a team gets team and no path", () => {
+    expect(level("head_coach", "acad.north.u10")).toEqual({ scope: "team", scopePath: null });
+  });
+
+  it("agrees with the rows: academy exactly when every staff member comes back", () => {
+    for (const [role, node] of [
+      ["owner", ROOT],
+      ["front_desk", ROOT],
+      ["front_desk", NORTH],
+      ["branch_manager", SOUTH],
+      ["head_coach", "acad.north.u10"],
+    ] as const)
+      expect(seen(role, node).length === Object.keys(STAFF).length, `${role}@${node}`).toBe(
+        level(role, node).scope === "academy",
+      );
+  });
+
+  it("a granted node with no reader permission on it does not make a coach a node reader", () => {
+    const holds: HoldsAt = (p, path) =>
+      resolvePermissions(
+        [
+          { id: "g1", subjectId: "usr_1", scopePath: NORTH, role: "coach" },
+          { id: "g2", subjectId: "usr_1", scopePath: "acad.north.u10", role: "head_coach" },
+        ] as unknown as AcademorixGrant[],
+        path,
+      ).has(p);
+    expect(
+      credentialBoardLevel(holds, ROOT, CREDENTIAL_READERS, [NORTH, "acad.north.u10"], TEAMS),
+    ).toEqual({ scope: "team", scopePath: null });
+  });
+
+  it("node readers on two levels get the shallowest node", () => {
+    const holds: HoldsAt = (p, path) =>
+      resolvePermissions(
+        [
+          { id: "g1", subjectId: "usr_1", scopePath: "acad.north.u10", role: "front_desk" },
+          { id: "g2", subjectId: "usr_1", scopePath: SOUTH, role: "branch_manager" },
+        ] as unknown as AcademorixGrant[],
+        path,
+      ).has(p);
+    const teams = new Map([...TEAMS, ["team_n10b", "acad.north.u10.b"]]);
+    expect(
+      credentialBoardLevel(holds, ROOT, CREDENTIAL_READERS, ["acad.north.u10", SOUTH], teams),
+    ).toEqual({ scope: "node", scopePath: SOUTH });
+  });
+
+  it("fails closed: with no academy root known, the board is narrowed (never academy)", () => {
+    expect(level("owner", ROOT, null).scope).not.toBe("academy");
+    expect(level("head_coach", "acad.north.u10", null)).toEqual({ scope: "team", scopePath: null });
   });
 });

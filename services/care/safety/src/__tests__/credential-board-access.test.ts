@@ -227,23 +227,28 @@ describe("a branch reader sees their branch's staff only (batch-48 review)", () 
   });
 });
 
-describe("the board says when it is narrowed (wave f5: scoped, from the server)", () => {
-  const scoped = async (who: AuthData) => (await safety.credentialBoard({ authData: who })).scoped;
+describe("the board's level, from the server (wave f6: academy, node or team)", () => {
+  const level = async (who: AuthData) => {
+    const b = await safety.credentialBoard({ authData: who });
+    return { scope: b.scope, scopePath: b.scopePath };
+  };
 
-  it("root readers get scoped=false: owner, admin, the academy's front desk", async () => {
-    expect(await scoped(w.owner)).toBe(false);
-    expect(await scoped(w.admin)).toBe(false);
-    expect(await scoped(w.frontDesk)).toBe(false);
+  it("root readers get academy and no path: owner, admin, the academy's front desk", async () => {
+    for (const who of [w.owner, w.admin, w.frontDesk])
+      expect(await level(who)).toEqual({ scope: "academy", scopePath: null });
   });
 
-  it("a branch reader and a head coach get scoped=true", async () => {
+  it("a branch front desk and branch manager get node with their branch's path", async () => {
     for (const role of ["front_desk", "branch_manager"])
       expect(
-        await scoped(
+        await level(
           authAs({ tenantID: w.tenantId, grants: [grant(role, w.branch.path)], name: role }),
         ),
         role,
-      ).toBe(true);
-    expect(await scoped(w.headCoach)).toBe(true);
+      ).toEqual({ scope: "node", scopePath: w.branch.path });
+  });
+
+  it("a head coach on their team gets team and no path", async () => {
+    expect(await level(w.headCoach)).toEqual({ scope: "team", scopePath: null });
   });
 });

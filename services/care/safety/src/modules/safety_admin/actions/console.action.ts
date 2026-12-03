@@ -35,7 +35,7 @@ import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { recordAudit } from "../../safety/functions/audit-publish.function";
 import {
   CREDENTIAL_READERS,
-  credentialBoardScoped,
+  credentialBoardLevel,
   mayReadCredentialBoard,
   staffReachFrom,
 } from "../services/credential-reach.service";
@@ -195,11 +195,19 @@ async function staffReach(
   em: Em,
   a: Caller,
   perms: readonly AcademorixPermission[],
+  nodes?: ReadonlyMap<string, string>,
 ): Promise<(s: Staff) => boolean> {
-  const nodes = new Map(
-    (await em.find(AthleteTeamRow, {})).map((r) => [r.teamId as string, r.teamPath]),
+  return staffReachFrom(
+    (p, path) => can(a, p, path),
+    academyRootOf(a),
+    perms,
+    nodes ?? (await teamNodes(em)),
   );
-  return staffReachFrom((p, path) => can(a, p, path), academyRootOf(a), perms, nodes);
+}
+
+/** The academy's team nodes as safety's read model has them: team id to scope path. */
+async function teamNodes(em: Em): Promise<Map<string, string>> {
+  return new Map((await em.find(AthleteTeamRow, {})).map((r) => [r.teamId as string, r.teamPath]));
 }
 
 // --- safeguarding cases (restricted) ------------------------------------------------------------
@@ -625,7 +633,8 @@ export const credentialBoard = api(
       await gate.requireModule("credentials", a.tenantID);
       requireCredentialsPage(a);
       return withTenant(await getOrm(), a, async (em) => {
-        const inReach = await staffReach(em, a, CREDENTIAL_READERS);
+        const nodes = await teamNodes(em);
+        const inReach = await staffReach(em, a, CREDENTIAL_READERS, nodes);
         const staff = (await em.find(StaffRow, {}, { orderBy: { name: "asc" } })).filter(inReach);
         const creds = await credentialsOf(
           em,
@@ -641,12 +650,15 @@ export const credentialBoard = api(
             blocked: rows.filter((r) => !r.verified).length,
           },
           kinds: [...CREDENTIAL_KINDS],
-          // ACA-3192 wave f5: the same root test staffReach narrows by, so the console's
-          // "your branch's teams" line is the server's answer, never a client guess.
-          scoped: credentialBoardScoped(
+          // ACA-3192 wave f6: the reader's level (academy / node / team), on the same root test
+          // staffReach narrows by and the caller's own grants, so the console's line is the
+          // server's answer, never a client guess.
+          ...credentialBoardLevel(
             (p, path) => can(a, p, path),
             academyRootOf(a),
             CREDENTIAL_READERS,
+            a.grantedPaths,
+            nodes,
           ),
         };
       });

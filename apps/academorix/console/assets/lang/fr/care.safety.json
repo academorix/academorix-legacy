@@ -8,6 +8,7 @@
     "reasonShort": "Indiquez pourquoi vous devez voir ces valeurs (au moins 3 caractères)."
   },
   "credentials": {
-    "scoped": "Personnel des {teams} de votre {branch}"
+    "scopedNode": "Personnel des {teams} de votre {level}",
+    "scopedTeam": "Personnel de vos {teams}"
   }
 }

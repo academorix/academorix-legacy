@@ -70,8 +70,13 @@
     },
     {
       "kind": "locale",
-      "from": "console.care.safetyMap.credentials.scoped",
-      "to": "academorix.care.safety::credentials.scoped"
+      "from": "console.care.safetyMap.credentials.scopedNode",
+      "to": "academorix.care.safety::credentials.scopedNode"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.safetyMap.credentials.scopedTeam",
+      "to": "academorix.care.safety::credentials.scopedTeam"
     },
     {
       "kind": "locale",

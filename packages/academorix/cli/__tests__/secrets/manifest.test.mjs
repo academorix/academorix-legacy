@@ -296,6 +296,15 @@ test("the real manifest: every declared secret has staging-aws / production-aws 
   const envTypes = m.encore.env_types;
   assert.equal(envTypes["staging-aws"], "development");
   assert.equal(envTypes["production-aws"], "production");
+  // Google Cloud is retired (owner, 1 Dec: no GCP rolls; ACA-3083): the real manifest names AWS only.
+  assert.deepEqual(Object.keys(envTypes).sort(), ["production-aws", "staging-aws"]);
+  assert.deepEqual(
+    m.encore.destinations
+      .map((d) => d.at)
+      .filter((at) => at.startsWith("env:"))
+      .sort(),
+    ["env:production-aws", "env:staging-aws"],
+  );
   assert.equal(m.selfhost.region, "me-central-1");
   for (const name of declared) {
     const to = m.secrets.find((r) => r.name === name).to;
@@ -304,8 +313,8 @@ test("the real manifest: every declared secret has staging-aws / production-aws 
         .filter((d) => d.target === target && d.env === env)
         .map((d) => d.at)
         .sort();
-    assert.deepEqual(at("encore", "staging"), ["env:staging-aws", "env:staging-gcp"], name);
-    assert.deepEqual(at("encore", "prod"), ["env:production-aws", "env:production-gcp"], name);
+    assert.deepEqual(at("encore", "staging"), ["env:staging-aws"], name);
+    assert.deepEqual(at("encore", "prod"), ["env:production-aws"], name);
     assert.deepEqual(at("ssm", "staging"), [`/academorix/selfhost/staging/secrets/${name}`], name);
     assert.deepEqual(at("ssm", "prod"), [`/academorix/selfhost/production/secrets/${name}`], name);
   }

@@ -85,6 +85,16 @@ export function boxGateVerdict(statuses, { context = BOX_GATE_CONTEXT, posters =
 export function boxGateVerdictFor(statuses, { target = "production", posters = [] } = {}) {
   const full = boxGateVerdict(statuses, { posters });
   if (full.ok || parseTarget(target) !== "staging") return full;
+  // A full gate that judged this commit and found it red is never overridden by the fast verdict (security review
+  // 3 Dec): only a missing or pending box-gate/green lets staging fall back.
+  const fullNewest = Array.isArray(statuses)
+    ? statuses.find((s) => s && s.context === BOX_GATE_CONTEXT)
+    : undefined;
+  if (fullNewest && (fullNewest.state === "failure" || fullNewest.state === "error"))
+    return {
+      ok: false,
+      reason: `${full.reason}; a red full gate is never overridden by the fast verdict`,
+    };
   const fast = boxGateVerdict(statuses, { context: BOX_GATE_STAGING_FAST_CONTEXT, posters });
   if (fast.ok) return { ok: true, reason: `staging: ${fast.reason}` };
   return { ok: false, reason: `${full.reason}; and ${fast.reason}` };

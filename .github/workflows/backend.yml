@@ -687,6 +687,14 @@ jobs:
                   echo "::error::DEV_ENCORE_ENV=$DEV_ENCORE_ENV: dev must be its own Encore environment."; exit 1 ;;
             esac
           fi
+          # Staging may pass the box gate on the fast build-line verdict (owner, 3 Dec 2026), so it must never be
+          # pointed at a production Encore environment, whatever STAGING_ENCORE_ENV says.
+          if [ "$DEPLOY_TARGET" = staging ]; then
+            case "$ENCORE_ENV" in
+              prod|prod-*|production|production-*)
+                  echo "::error::STAGING_ENCORE_ENV=$ENCORE_ENV: staging is never a production Encore environment."; exit 1 ;;
+            esac
+          fi
           # Production is `production-aws` or `production-gcp` only (ACA-2013, ACA-2101): never the Encore Cloud `prod` fallback.
           if [ "$DEPLOY_TARGET" = prod ]; then
             case "$ENCORE_ENV" in

@@ -264,6 +264,13 @@ test("each box-gate caller reads the commit it ships, with statuses: read and no
   assert.equal(job.steps.find((s) => s.run).env.BOX_GATE_TARGET, "${{ inputs.target }}");
 });
 
+test("backend staging refuses a production Encore environment", () => {
+  assert.match(
+    text("backend.yml"),
+    /if \[ "\$DEPLOY_TARGET" = staging \]; then\n\s+case "\$ENCORE_ENV" in\n\s+prod\|prod-\*\|production\|production-\*\)/,
+  );
+});
+
 test("only frontends and backend may pass target staging, and only when the env is exactly staging", () => {
   const STAGING_ONLY =
     "${{ (inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging')) == 'staging' && 'staging' || 'production' }}";
@@ -404,6 +411,14 @@ test("staging may pass on box-gate/staging-fast; production never does", () => {
     boxGateVerdictFor(fastOk, { target: "staging", posters: ["someone-else"] }).ok,
     false,
   );
+  // A red full gate on the commit is never overridden by the fast verdict; a missing or pending one is.
+  const fastAnd = (fullState) => [
+    s("success", BOX_GATE_STAGING_FAST_CONTEXT),
+    s(fullState, BOX_GATE_CONTEXT),
+  ];
+  assert.equal(boxGateVerdictFor(fastAnd("failure"), { target: "staging" }).ok, false);
+  assert.equal(boxGateVerdictFor(fastAnd("error"), { target: "staging" }).ok, false);
+  assert.equal(boxGateVerdictFor(fastAnd("pending"), { target: "staging" }).ok, true);
   // The full gate keeps its meaning for production.
   assert.equal(
     boxGateVerdictFor([s("success", BOX_GATE_CONTEXT)], { target: "production" }).ok,
@@ -591,14 +606,29 @@ test("box-gate-verdict staging-fast: only a green fast gate on the tip, and only
     run(base, "staging-fast", "d", "t1", tip).stderr,
     /neither the tip nor a merge commit/,
   );
-  assert.match(run(evil, "staging-fast", "d", "t1", tip).stderr, /is not the box's clean merge/);
+  assert.match(
+    run(evil, "staging-fast", "d", "t1", tip).stderr,
+    /first parent .* neither in the tip/,
+  );
   assert.equal(out(), "");
-  // The tip itself and the clean merge pass, each one line, never in box-gate-status.tsv.
+  // The tip itself passes. The clean merge's first parent ("dev moved") is not in the tip's history and has no gate
+  // line of its own, so it is refused; once the box passed that parent, the merge passes. Never box-gate-status.tsv.
   assert.equal(run(tip, "staging-fast", "fast gate green", "t1", tip).status, 0);
+  assert.match(
+    run(merge, "staging-fast", "d", "t2", tip).stderr,
+    /first parent .* neither in the tip's history/,
+  );
+  const p1 = git("rev-parse", `${merge}^1`).stdout.trim();
+  writeFileSync(join(state, "box-gate-staging-status.tsv"), `${out()}${p1}\tsuccess\tprev\tp\n`);
+  assert.match(run(evil, "staging-fast", "d", "t1", tip).stderr, /is not the box's clean merge/);
   assert.equal(run(merge, "staging-fast", "fast gate green", "t2", tip).status, 0);
   assert.equal(
     out(),
-    `${tip}\tsuccess\tfast gate green\tt1\n${merge}\tsuccess\tfast gate green\tt2\n`,
+    `${tip}\tsuccess\tfast gate green\tt1\n${p1}\tsuccess\tprev\tp\n${merge}\tsuccess\tfast gate green\tt2\n`,
   );
   assert.throws(() => readFileSync(join(state, "box-gate-status.tsv"), "utf8"));
+  // A full gate that judged the SHA red is never overridden by the fast verdict.
+  writeFileSync(join(state, "box-gate-status.tsv"), `${merge}\tfailure\tchecks red\tfull\n`);
+  assert.match(run(merge, "staging-fast", "d", "t3", tip).stderr, /judged .* red/);
+  assert.doesNotMatch(out(), /\tt3\n/);
 });

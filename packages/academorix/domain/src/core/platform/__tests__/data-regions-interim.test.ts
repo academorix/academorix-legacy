@@ -10,8 +10,11 @@ import {
   interimRegion,
   interimRegionForEncoreEnv,
   isSelfhostEnvName,
+  PRODUCTION_SELFHOST_ENV_NAME,
   regionForEncoreEnv,
   residencyList,
+  SELFHOST_ENV_NAMES,
+  STAGING_SELFHOST_ENV_NAME,
   withInterimHosting,
   type InterimRegion,
   type ProcessorKey,
@@ -123,8 +126,8 @@ describe("regionForEncoreEnv with the host's region", () => {
     expect(dataRegionHosting(m, "ru")?.name).toBe("Милан, Италия");
   });
 
-  it("any self-hosted name in an interim region (case and spaces ignored) is interim", () => {
-    for (const env of ["production-selfhost", "staging-selfhost", "Prod-Self-Host"]) {
+  it("both exact self-hosted names in an interim region (the region's case and spaces ignored) are interim", () => {
+    for (const env of ["production-selfhost", "staging-selfhost"]) {
       expect(isSelfhostEnvName(env)).toBe(true);
       expect(regionForEncoreEnv(env, DATA_REGION_REGISTRY, " EU-SOUTH-1 ").interim?.key).toBe(
         "eu-milan",
@@ -163,6 +166,59 @@ describe("regionForEncoreEnv with the host's region", () => {
     const ksa = dataRegion("ksa")!;
     expect(withInterimHosting(ksa, milan)).toBe(ksa);
     expect(withInterimHosting(ksa, paris)).toBe(ksa);
+  });
+});
+
+/*
+ * Wave h5 (CTO, 3 Dec): the self-hosted names are EXACT, `production-selfhost` (the production image's
+ * env_name, RUNBOOK-PROD.md section 12) and `staging-selfhost` (gen-infra-config.mjs's default, the name
+ * up.sh and docker-compose.yml run under). A lookalike never reads the host region, so it is never
+ * interim and never forces residency.interimEu on.
+ */
+describe("isSelfhostEnvName: the exact names only", () => {
+  const LOOKALIKES: readonly (string | null | undefined)[] = [
+    "selfhost-dev",
+    "my-selfhost",
+    "production-selfhost-x",
+    "PRODUCTION-SELFHOST",
+    "Production-Selfhost",
+    "STAGING-SELFHOST",
+    "staging-selfhost-2",
+    "my-staging-selfhost",
+    " production-selfhost",
+    "production-selfhost ",
+    "production-self-host",
+    "Prod-Self-Host",
+    "selfhost",
+    "self-host",
+    "",
+    undefined,
+    null,
+  ];
+
+  it("matches production-selfhost and staging-selfhost, and the list is exactly those two", () => {
+    expect(isSelfhostEnvName("production-selfhost")).toBe(true);
+    expect(isSelfhostEnvName("staging-selfhost")).toBe(true);
+    expect(PRODUCTION_SELFHOST_ENV_NAME).toBe("production-selfhost");
+    expect(STAGING_SELFHOST_ENV_NAME).toBe("staging-selfhost");
+    expect([...SELFHOST_ENV_NAMES]).toEqual(["production-selfhost", "staging-selfhost"]);
+    for (const env of SELFHOST_ENV_NAMES) expect(isSelfhostEnvName(env)).toBe(true);
+  });
+
+  it("refuses every lookalike, an empty name and an unset one", () => {
+    for (const env of LOOKALIKES) expect(isSelfhostEnvName(env), JSON.stringify(env)).toBe(false);
+  });
+
+  it("a lookalike in an interim region is never interim and reports the default region", () => {
+    for (const env of LOOKALIKES) {
+      if (typeof env !== "string") continue;
+      for (const region of ["eu-south-1", "eu-west-3", " EU-SOUTH-1 "]) {
+        expect(interimRegionForEncoreEnv(env, region), `${env} ${region}`).toBeUndefined();
+        const r = regionForEncoreEnv(env, DATA_REGION_REGISTRY, region);
+        expect(r.interim, `${env} ${region}`).toBeUndefined();
+        expect(r).toBe(regionForEncoreEnv(env));
+      }
+    }
   });
 });
 

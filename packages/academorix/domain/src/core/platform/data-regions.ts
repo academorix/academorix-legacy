@@ -494,12 +494,30 @@ export function interimRegion(key: string | null | undefined): InterimRegion | u
 }
 
 /**
- * Whether an Encore environment name is a self-hosted one (ACA-3137 Plan B: `staging-selfhost`,
- * `production-selfhost`): the name contains `selfhost` or `self-host`, in any case. The same rule
- * as the files service's care-upload gate.
+ * The self-hosted Encore environment names, exactly (ACA-3137 wave h5, CTO 3 Dec): the infra config's
+ * `env_name` for the production image (`build-image.sh <sha> --env-name production-selfhost`,
+ * RUNBOOK-PROD.md section 12) and for staging (`gen-infra-config.mjs`'s default, the name `up.sh` and
+ * docker-compose.yml run under, `STAGING_SELFHOST_ENV_NAME`). Written out, never computed.
  */
-export function isSelfhostEnvName(envName: string): boolean {
-  return /self-?host/i.test(envName);
+export type SelfhostEnvName = "production-selfhost" | "staging-selfhost";
+
+/** The production self-hosted environment name (the one the interim EU rule is pinned to). */
+export const PRODUCTION_SELFHOST_ENV_NAME = "production-selfhost";
+
+/** Both self-hosted environment names, checked against the written-out union. */
+export const SELFHOST_ENV_NAMES = [
+  "production-selfhost",
+  "staging-selfhost",
+] as const satisfies readonly SelfhostEnvName[];
+
+/**
+ * Whether an Encore environment name is a self-hosted one: exactly `production-selfhost` or
+ * `staging-selfhost` (ACA-3137 wave h5). No pattern, no case folding, no trimming: a lookalike
+ * (`selfhost-dev`, `my-selfhost`, `production-selfhost-x`, `PRODUCTION-SELFHOST`), an empty name and
+ * an unset one are not self-hosted, so the host region is never read for them.
+ */
+export function isSelfhostEnvName(envName: string | null | undefined): envName is SelfhostEnvName {
+  return envName === "production-selfhost" || envName === "staging-selfhost";
 }
 
 /**
@@ -509,7 +527,7 @@ export function isSelfhostEnvName(envName: string): boolean {
  * whose region is unset or any other (me-central-1, me-south-1).
  */
 export function interimRegionForEncoreEnv(
-  envName: string,
+  envName: string | null | undefined,
   selfhostRegion: string | null | undefined,
 ): InterimRegion | undefined {
   if (!isSelfhostEnvName(envName)) return undefined;

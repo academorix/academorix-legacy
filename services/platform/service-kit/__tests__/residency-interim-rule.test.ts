@@ -93,7 +93,7 @@ describe("the startup line", () => {
 });
 
 /*
- * Wave h3 (CTO, 3 Dec; RUNBOOK-PROD section 11 pins env_name=production-selfhost): the forced-on rule
+ * Wave h3 (CTO, 3 Dec; RUNBOOK-PROD section 12 pins env_name=production-selfhost): the forced-on rule
  * needs BOTH the self-hosted environment name AND an EU ACADEMORIX_SELFHOST_REGION. Either alone leaves
  * residency.interimEu as stored (off by default). `residencyInterimFromHost` is exactly
  * `interimRegionForEncoreEnv(env, host) !== undefined` (residency-interim.ts `currentInterimRegion`).
@@ -132,5 +132,34 @@ describe("the forced-on rule needs both the selfhost env name and an EU host reg
   it("neither: off", () => {
     expect(forced("production-aws", undefined)).toBe(false);
     expect(forced("prod", "me-central-1")).toBe(false);
+  });
+
+  // Wave h5 (CTO, 3 Dec): the env name must be EXACTLY production-selfhost or staging-selfhost.
+  it("staging-selfhost (the exact staging name) in Milan or Paris: forced on", () => {
+    expect(forced("staging-selfhost", "eu-south-1")).toBe(true);
+    expect(forced("staging-selfhost", "eu-west-3")).toBe(true);
+  });
+
+  it("a lookalike, an empty or an unset env name in Milan or Paris: off", () => {
+    for (const env of [
+      "selfhost-dev",
+      "my-selfhost",
+      "production-selfhost-x",
+      "PRODUCTION-SELFHOST",
+      "Production-Selfhost",
+      " production-selfhost",
+      "production-self-host",
+      "staging-selfhost-2",
+      "",
+    ])
+      for (const host of ["eu-south-1", "eu-west-3"])
+        expect(forced(env, host), `${JSON.stringify(env)} ${host}`).toBe(false);
+    for (const host of ["eu-south-1", "eu-west-3"])
+      expect(
+        residencyRuleOn(
+          { [RESIDENCY_INTERIM_EU_FLAG]: false },
+          interimRegionForEncoreEnv(undefined, host) !== undefined,
+        )[RESIDENCY_INTERIM_EU_FLAG],
+      ).toBe(false);
   });
 });

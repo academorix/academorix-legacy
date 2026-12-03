@@ -630,7 +630,7 @@ export function hostBootstrap(
     "# No -p: the app is reachable only on the private Docker network, by cloudflared and the scheduler.",
     "# ACADEMORIX_SELFHOST=1 is the marker the cron gateway needs; without it every cron call answers not_found.",
     "# ACADEMORIX_SELFHOST_REGION is the stack's region: in an interim EU region the app reports that",
-    "# place and holds residency.interimEu on (RUNBOOK-PROD.md section 11, ACA-3137).",
+    "# place and holds residency.interimEu on (RUNBOOK-PROD.md section 12, ACA-3137).",
     `docker run -d --name academorix-app --restart always --network academorix --env-file "$ENV" -e PORT=8080 -e ${SELFHOST_MARKER.name}=${SELFHOST_MARKER.value} -e ${SELFHOST_REGION_ENV}="$REGION" --read-only --tmpfs /tmp $LOG --log-opt awslogs-stream=app "$REPO:$TAG"`,
     // Token mode: the ingress (cloudflare/tunnel-ingress.production.json, set by the CTO through the
     // Cloudflare API) answers 404 for /internal/cron/* before the app rule.

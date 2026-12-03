@@ -426,10 +426,11 @@ test("v1.0.5 carries the owner-signed interim EU hosting words, changes nothing 
   // (privacy section 10, DPA section 8, the Terms' section 12 sentence) and the sub-processor lines.
   const lines = (slug, lang, version) => md(slug, lang, version).split("\n");
   // Wave e4 (CTO, 3 Dec 2026): the Encore Cloud line keeps what Encore Cloud does and names no hosting
-  // place, word for word (it said "into our Google Cloud project").
+  // place (it said "into our Google Cloud project"); wave e5 (CTO, 3 Dec 2026, RULING-e5 item 5) drops
+  // "receives tracing metadata", word for word.
   const ENCORE = {
-    en: "- Encore Cloud — provisions and deploys the application and receives tracing metadata. It stores no academy data.",
-    ar: "- Encore Cloud — يُجهّز التطبيق وينشره، ويتلقى بيانات التتبّع الوصفية. ولا يخزّن أي بيانات للأكاديميات.",
+    en: "- Encore Cloud — provides build and deployment tooling. It stores no academy data.",
+    ar: "- Encore Cloud — يوفّر أدوات البناء والنشر. ولا يخزّن أي بيانات للأكاديميات.",
   };
   for (const lang of ["en", "ar"])
     for (const slug of ["terms", "privacy", "dpa"]) {
@@ -437,7 +438,7 @@ test("v1.0.5 carries the owner-signed interim EU hosting words, changes nothing 
       const added = lines(slug, lang, "1.0.5").filter((l) => !before.has(l));
       assert.ok(added.length > 0, `${slug}.${lang}: changed`);
       // Every changed line is a version line, or names where data is hosted (or the move rules), or
-      // is the Encore Cloud line in its e4 words.
+      // is the Encore Cloud line in its e5 words.
       for (const l of added.filter((a) => a !== ENCORE[lang]))
         assert.match(
           l,

@@ -188,7 +188,7 @@ We maintain at least these measures:
 Sanity and Google Analytics 4 serve our website only and do not receive Customer Personal Data. The sub-processors are:
 
 - Amazon Web Services — application hosting, databases, file storage and backups, in the locations and with the status set out in section 8.
-- Encore Cloud — provisions and deploys the application and receives tracing metadata. It stores no academy data.
+- Encore Cloud — provides build and deployment tooling. It stores no academy data.
 - Stripe — card and other online payments: plan fees, and, for academies that switch on online payments, family payments and payouts (Stripe Connect).
 - Resend — delivery of transactional email.
 - Twilio — delivery of SMS messages and sign-in verification codes.

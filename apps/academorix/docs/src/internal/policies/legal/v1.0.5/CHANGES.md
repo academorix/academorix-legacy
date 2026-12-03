@@ -32,9 +32,11 @@ published record and is never edited, so the change is a new version, 1.0.5.
 - **Encore Cloud line (wave e4, CTO, 3 Dec 2026).** The line said Encore Cloud deploys the application into a
   project with the former hosting provider. v1.0.5 describes hosting only as the signed package does (Amazon Web
   Services, one location at a time, Milan, Italy, for now), so the line keeps what Encore Cloud does and names no
-  place: "provisions and deploys the application and receives tracing metadata. It stores no academy data." It
-  stays in the list: the interim production in Milan is self-hosted and sends Encore Cloud nothing, but the
-  Encore Cloud production route is still in the release workflow for the return to the Gulf.
+  place. It stays in the list: the interim production in Milan is self-hosted and sends Encore Cloud nothing, but
+  the Encore Cloud production route is still in the release workflow for the return to the Gulf. Wave e5 (CTO,
+  3 Dec 2026) drops "receives tracing metadata", which is not true of the Milan production: the line reads
+  "provides build and deployment tooling. It stores no academy data." If production routes through Encore Cloud
+  again, a new version adds the tracing metadata back.
 - **Terms section 12 and the Arabic date (wave e5, 3 Dec 2026).** The Terms said "at least 14 days' written
   notice before we move" with no exception, more than the signed hosting paragraph says. Section 12 now carries
   the signed part 2 sentences word for word, in English and Arabic: 14 days' notice before a planned move, and

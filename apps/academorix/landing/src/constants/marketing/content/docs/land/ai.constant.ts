@@ -887,7 +887,7 @@ export const DOCS: AnyDoc[] = [
         whereLabel: "Where each part runs",
         regions: [
           {
-            flag: "qa",
+            flag: "it",
             name: "Milan, Italy (Amazon Web Services)",
             body: "Your records, the answers and the drafts are hosted here",
             kind: "stored",

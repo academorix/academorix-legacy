@@ -12400,7 +12400,7 @@ export type AiConsent = {
   }>;
   whereLabel: string;
   regions: Array<{
-    flag: "qa" | "ae" | "us" | "eu";
+    flag: "it" | "qa" | "ae" | "us" | "eu";
     name: string;
     body: string;
     kind: "stored" | "processed";

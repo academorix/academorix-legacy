@@ -57,7 +57,7 @@ export const L = {
   safety: {
     /** The world map: its left edge, top and width (a cell is `w / (columns - 1)` square). */
     map: { x0: 0.04, y0: 0.3, w: 0.92 },
-    /** Where the names sit under the map: the UAE's, and AI processing's under the US. */
+    /** Where the names sit under the map: Milan's, and AI processing's under the US. */
     namesY: 0.69,
     never: [0.24, 0.36, 0.48, 0.6, 0.72],
     kept: [0.3, 0.44, 0.58, 0.72],
@@ -277,17 +277,21 @@ export function landDots(): { x: number; y: number }[] {
 }
 
 /**
- * The places the safety step names: data hosted on Google Cloud in Doha, Qatar (DPA v1.0 §8,
- * ACA-2108); AI processing in the EU or the US.
+ * The places the safety step names: data hosted on Amazon Web Services in Milan, Italy, for now
+ * (legal v1.0.5 DPA §8, the owner-signed interim EU hosting of 3 Dec 2026, ACA-3137); AI processing
+ * in the EU or the US. Pinned by scripts/__tests__/stored-point-milan.test.mjs.
  */
 export const PLACES = {
-  home: geo(51.53, 25.29),
+  home: geo(9.19, 45.46),
   eu: geo(8.7, 50.1),
   us: geo(-77.5, 39),
 };
 
-/** The arcs from Doha: how high each bows, out (requests) and back (drafts). */
-export const ARCS = { eu: { out: 0.07, back: 0.035 }, us: { out: 0.15, back: 0.1 } };
+/**
+ * The arcs from Milan: how high each bows, out (requests) and back (drafts). The EU point is a short
+ * hop north of Milan, so its arcs bow only a little.
+ */
+export const ARCS = { eu: { out: 0.02, back: 0.01 }, us: { out: 0.15, back: 0.1 } };
 
 /** A bowed path from `a` to `b` (lifted by `lift` at its middle), as y for x. */
 export function arc(
@@ -623,7 +627,7 @@ const SCENES: Record<AiSceneKey, Make> = {
           ...o,
         };
       });
-    // The UAE, where personal data is stored: lit, ringed, with a pin down to its name.
+    // Milan, Italy, where academy data is hosted for now: lit, ringed, with a pin down to its name.
     const centre: Target = { x: home.x, y: home.y, w: 0.022, a: 1, t: 0 };
     const placed: Target[] = [
       centre,

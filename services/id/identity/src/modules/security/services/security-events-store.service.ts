@@ -129,6 +129,9 @@ export const SECURITY_ACTIONS = [
   "authority.member.joined",
   "authority.member.changed",
   "authority.member.removed",
+  // ACA-4044: a pending authority invitation cancelled because its sender or its invitee was removed
+  // (authority-members.action.ts): the invitation's id and the reason word only.
+  "authority.invitation.cancelled",
   "realm_host.session_ended",
   // ACA-2773: a person's access to an academy ended (removed, left or deprovisioned): the cause and
   // counts only (sessions ended / moved, grants, invites and API keys revoked).

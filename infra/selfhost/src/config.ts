@@ -100,6 +100,43 @@ export function parseRegion(v: unknown, interimEu = false): SelfhostRegion {
   );
 }
 
+/**
+ * Reads the EU teardown switch of the move back (RUNBOOK-PROD.md §1b step 3; CTO go, 3 Dec: the
+ * signed interim text promises the EU copies are deleted, backups included, within 90 days).
+ * `-c euTeardown=true` turns every protection and RETAIN / SNAPSHOT policy of the stacks off
+ * (src/teardown.ts) so `cdk destroy` deletes everything. It is accepted ONLY with an interim EU
+ * region AND `-c moveBack=true`, the second explicit context the runbook's teardown command sets.
+ * The live interim deploy (an EU region without `moveBack`) and every GCC region refuse it, and
+ * `-c moveBack=true` alone is refused too (it means nothing without the teardown).
+ * @param euTeardown - `-c euTeardown=true`.
+ * @param moveBack - `-c moveBack=true`.
+ * @param region - the region the stacks are synthesised for (already checked by {@link parseRegion}).
+ * @returns whether the teardown policies apply.
+ * @throws when the pair is given anywhere but an interim EU region at the move back.
+ */
+export function parseEuTeardown(
+  euTeardown: boolean,
+  moveBack: boolean,
+  region: SelfhostRegion,
+): boolean {
+  if (!euTeardown) {
+    if (moveBack)
+      throw new Error(
+        "moveBack: -c moveBack=true only goes with -c euTeardown=true, in the teardown of the EU stacks at the move back (RUNBOOK-PROD.md section 1b step 3)",
+      );
+    return false;
+  }
+  if (!isInterimRegion(region))
+    throw new Error(
+      `euTeardown: refused in ${region}. The teardown switch is only for the EU stacks of an interim EU region (${INTERIM_REGIONS.join(", ")}) at the move back; a GCC stack keeps its protections and is never torn down by a context switch`,
+    );
+  if (!moveBack)
+    throw new Error(
+      `euTeardown: refused in ${region} without -c moveBack=true. The live interim deploy keeps its protections (termination protection, RDS deletion protection and final snapshot, RETAIN); only the move-back teardown of RUNBOOK-PROD.md section 1b step 3 sets both -c euTeardown=true and -c moveBack=true`,
+    );
+  return true;
+}
+
 /** Stack ids. Each starts with `Academorix` so the bootstrap's PassRole / role-name rules admit its roles. */
 export const stackIds = {
   data: "AcademorixSelfhostData-production",
@@ -406,6 +443,12 @@ export interface SelfhostConfig {
    */
   interimEu: boolean;
   /**
+   * `-c euTeardown=true` with `-c moveBack=true` ({@link parseEuTeardown}): the EU stacks are synthesised
+   * for deletion at the move back (src/teardown.ts). Always false for a GCC region and for the
+   * live interim deploy.
+   */
+  euTeardown: boolean;
+  /**
    * The AZs the VPC spans, as full names (`-c azs=a,c`; default per region: me-central-1 a,c,
    * me-south-1 a,b,c, eu-south-1 a,b,c, eu-west-3 a,b,c). The app host runs in the first one.
    */
@@ -487,6 +530,7 @@ export function configFromContext(ctx: (k: string) => unknown): SelfhostConfig {
     account,
     region,
     interimEu,
+    euTeardown: parseEuTeardown(bool(ctx, "euTeardown"), bool(ctx, "moveBack"), region),
     azs: parseAzs(ctx("azs"), region),
     vpcCidr: str(ctx, "vpcCidr") ?? "10.60.0.0/16",
     instanceType: str(ctx, "instanceType") ?? "m7i.xlarge",

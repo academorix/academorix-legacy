@@ -27,6 +27,7 @@ import {
   type SelfhostConfig,
 } from "./config.ts";
 import type { EncoreResources } from "./resources.ts";
+import { removalUnlessTeardown } from "./teardown.ts";
 
 /** Props of {@link SelfhostDataStack}. */
 export interface SelfhostDataStackProps extends StackProps {
@@ -340,7 +341,9 @@ export class SelfhostDataStack extends Stack {
           abortIncompleteMultipartUploadAfter: Duration.days(1),
         },
       ],
-      removalPolicy: RemovalPolicy.RETAIN,
+      // RETAIN, except in the move-back teardown of the EU stacks (src/teardown.ts). Never
+      // autoDeleteObjects (a Lambda custom resource): the runbook empties the bucket by name.
+      removalPolicy: removalUnlessTeardown(c, RemovalPolicy.RETAIN),
     });
     // Every Encore bucket is private here, `public: true` ones included (brand-assets): reads go
     // through signed URLs or an edge reader, never a public bucket (RUNBOOK-PROD.md §8).
@@ -366,8 +369,9 @@ export class SelfhostDataStack extends Stack {
               expiredObjectDeleteMarker: true,
             },
           ],
-          removalPolicy: RemovalPolicy.RETAIN,
-          autoDeleteObjects: false,
+          // RETAIN, except in the move-back teardown of the EU stacks; emptied by the runbook,
+          // never by autoDeleteObjects (a Lambda custom resource).
+          removalPolicy: removalUnlessTeardown(c, RemovalPolicy.RETAIN),
         }),
     );
 

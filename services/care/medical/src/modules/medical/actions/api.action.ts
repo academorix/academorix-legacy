@@ -7,6 +7,7 @@ import {
   injuryStatus,
   injuryTimeline,
   cardForScope,
+  contactsForDuty,
   hasEmergencyAlert,
   medicalProfileAccess,
   profileForScope,
@@ -528,6 +529,11 @@ export const medicalCard = api(
             )
           : null;
       await auditRead(a, x, access, "medical_card", req.reason);
+      // D6: the on-duty coach without Medical sharing gets the emergency information only.
+      const shown = cardForScope(
+        cardFields(card),
+        access.cardScope === "full" ? "full" : "emergency",
+      )!;
       return {
         athleteId: x.id,
         athleteName: nameOf(x),
@@ -536,11 +542,8 @@ export const medicalCard = api(
           access.scope === "full" || access.scope === "emergency"
             ? {
                 athleteId: x.id,
-                // D6: the on-duty coach without Medical sharing gets the emergency information only.
-                ...cardForScope(
-                  cardFields(card),
-                  access.cardScope === "full" ? "full" : "emergency",
-                )!,
+                // ACA-3195: the emergency scope is the on-duty coach: numbers masked for the screen.
+                ...(access.scope === "emergency" ? contactsForDuty(shown) : shown),
                 updatedAt: iso(card?.updatedAt) ?? new Date(0).toISOString(),
                 updatedBy: card?.updatedBy ?? "",
                 version: card?.version ?? 0,

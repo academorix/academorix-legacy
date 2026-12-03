@@ -538,6 +538,112 @@
       }
     },
     {
+      "id": "academorix.medical",
+      "namespace": "medical",
+      "product": "academorix",
+      "unit": "apps/academorix/mobile",
+      "module": "medical",
+      "surfaces": [
+        "mobile"
+      ],
+      "visibility": "module",
+      "legal": [],
+      "movedFrom": "mobile.medicalCard",
+      "source": "apps/academorix/mobile/src/modules/medical/medical.locale.ts",
+      "locales": {
+        "ar": {
+          "path": "apps/academorix/mobile/assets/lang/ar/medical.json",
+          "entries": 4,
+          "hash": "sha256:6ef5733720bfb433f4cd2578797fec61a8ed6ce5d688cf182944876cb8853949",
+          "coverage": 1
+        },
+        "bn": {
+          "path": "apps/academorix/mobile/assets/lang/bn/medical.json",
+          "entries": 4,
+          "hash": "sha256:6e6603ae355d5c2b14354633e08f84ef5a6b50f5436ec8d1078afde773daa4c0",
+          "coverage": 1
+        },
+        "de": {
+          "path": "apps/academorix/mobile/assets/lang/de/medical.json",
+          "entries": 4,
+          "hash": "sha256:823f0454f664a9cbad29598c23990934cf2d0b8ad40dcfe2ab798fd7da8257de",
+          "coverage": 1
+        },
+        "en": {
+          "path": "apps/academorix/mobile/assets/lang/en/medical.json",
+          "entries": 4,
+          "hash": "sha256:50986a5300cb98df4dc182b3cc39fcd5256d67fe620284c6d65dc10bbde4d03b",
+          "coverage": 1
+        },
+        "es": {
+          "path": "apps/academorix/mobile/assets/lang/es/medical.json",
+          "entries": 4,
+          "hash": "sha256:5b1bc24aea145f596fb23b34393da6792ff4392e9fac892a9458a1bc28eeb344",
+          "coverage": 1
+        },
+        "fa": {
+          "path": "apps/academorix/mobile/assets/lang/fa/medical.json",
+          "entries": 4,
+          "hash": "sha256:d2de08117bb317bb55048f5d25cbf66b2b4c89209f0037988760a52b931750ab",
+          "coverage": 1
+        },
+        "fil": {
+          "path": "apps/academorix/mobile/assets/lang/fil/medical.json",
+          "entries": 4,
+          "hash": "sha256:91bf5baf5cfc4386bc336e614bac74c3921935d05e766213573f38fdf33ff642",
+          "coverage": 1
+        },
+        "fr": {
+          "path": "apps/academorix/mobile/assets/lang/fr/medical.json",
+          "entries": 4,
+          "hash": "sha256:219b2b5d9ddc1f3875faab311c2a624a938259334787243d1285f401690735b9",
+          "coverage": 1
+        },
+        "hi": {
+          "path": "apps/academorix/mobile/assets/lang/hi/medical.json",
+          "entries": 4,
+          "hash": "sha256:b0b2f86d4d1a9499e4a01796e5471153318658bf4552f5940fb9a518d9432f0d",
+          "coverage": 1
+        },
+        "ml": {
+          "path": "apps/academorix/mobile/assets/lang/ml/medical.json",
+          "entries": 4,
+          "hash": "sha256:b289a4a11aea29b4ff50a008a6f7b947d57fc0b1e4a80fdef9c4432d2eaab1a7",
+          "coverage": 1
+        },
+        "pt-BR": {
+          "path": "apps/academorix/mobile/assets/lang/pt-BR/medical.json",
+          "entries": 4,
+          "hash": "sha256:3858f7489677aef2292b67bd447b75d0c856804744ac8232e056992d4e33876c",
+          "coverage": 1
+        },
+        "ru": {
+          "path": "apps/academorix/mobile/assets/lang/ru/medical.json",
+          "entries": 4,
+          "hash": "sha256:e11780de766277b243ee93fa29711a25fc3bb210004122acbde09b7edc94a52f",
+          "coverage": 1
+        },
+        "tr": {
+          "path": "apps/academorix/mobile/assets/lang/tr/medical.json",
+          "entries": 4,
+          "hash": "sha256:4e20903106c838a356a8a22c1bbde917bc92d835623b785922423644e9645057",
+          "coverage": 1
+        },
+        "ur": {
+          "path": "apps/academorix/mobile/assets/lang/ur/medical.json",
+          "entries": 4,
+          "hash": "sha256:d44179f625ca7a35f0901153d5c8fa3d26fd295258c7578e97e917350c70c4ba",
+          "coverage": 1
+        },
+        "zh-Hans": {
+          "path": "apps/academorix/mobile/assets/lang/zh-Hans/medical.json",
+          "entries": 4,
+          "hash": "sha256:0c79a9ffb90e6c0626e1c5fc079165dcd9c14535010ff60523b32c67f0e35465",
+          "coverage": 1
+        }
+      }
+    },
+    {
       "id": "academorix.organization.sso",
       "namespace": "organization.sso",
       "product": "academorix",

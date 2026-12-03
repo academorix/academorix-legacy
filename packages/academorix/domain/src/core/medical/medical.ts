@@ -21,6 +21,7 @@ import type { Id, Iso, IsoDate } from "../ids";
 import type { Role } from "../people/people";
 import {
   cardForScope,
+  contactsForDuty,
   medicalAccess,
   type DutySession,
   type MedicalAccessDecision,
@@ -509,7 +510,10 @@ export function profileForScope(
   if (access.scope === "emergency")
     return {
       // D6: the emergency plan always; the rest of the card only with Medical sharing.
-      card: cardForScope(p.card, access.cardScope === "full" ? "full" : "emergency")!,
+      // ACA-3195: the emergency scope is the on-duty coach, whose screen shows masked numbers.
+      card: contactsForDuty(
+        cardForScope(p.card, access.cardScope === "full" ? "full" : "emergency")!,
+      ),
       emergencyPlan: p.emergencyPlan,
       immunisations: [],
       clinicalNotes: "",

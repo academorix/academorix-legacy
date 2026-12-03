@@ -113,6 +113,23 @@
       }
     },
     {
+      "key": "medical",
+      "kind": "locale_namespace",
+      "product": "academorix",
+      "unit": "apps/academorix/mobile",
+      "ownerModule": "medical",
+      "source": "apps/academorix/mobile/src/modules/medical/medical.locale.ts",
+      "declaration": {
+        "id": "medical",
+        "surfaces": [
+          "mobile"
+        ],
+        "visibility": "module",
+        "legal": [],
+        "movedFrom": "mobile.medicalCard"
+      }
+    },
+    {
       "key": "organization.sso",
       "kind": "locale_namespace",
       "product": "academorix",

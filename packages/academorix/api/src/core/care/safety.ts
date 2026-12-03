@@ -27,6 +27,7 @@ import type {
   MedicalAccessDecision,
   MedicalCard,
   MedicalCardScope,
+  MedicalReadReason,
   PaperFormRef,
   PickupAuthorisation,
   PickupCode,
@@ -184,6 +185,11 @@ export interface MedicalCardView {
   canEdit: boolean;
   /** True when the caller may read the card and nobody has saved one yet (the card is then all empty). */
   empty?: boolean;
+  /**
+   * ACA-3500 / ACA-3960: the listed reason this read logged for a medical staff reader (what the
+   * family sees in Who viewed); null for any other read.
+   */
+  readReason: MedicalReadReason | null;
 }
 
 /** A child whose guardian is asked to enter or confirm the medical card (J3). No card value. */
@@ -627,10 +633,14 @@ export interface SafetyApi {
   withdrawFamilyConsent(
     input: Idempotent & { channel: FamilyConsentChannel },
   ): Promise<FamilyConsentStatus>;
-  /** Coaches pass the session; every read is access-logged. */
+  /**
+   * Coaches pass the session; every read is access-logged. Medical staff reading someone else's
+   * child pick a listed reason (`reasonCode`, ACA-3500 / ACA-3960): with `care.medicalReadReason`
+   * on (or unreadable) a read without one is refused `medical_read_reason_required`.
+   */
   medicalCard(
     athleteId: Id<"athlete">,
-    query?: { eventId?: Id<"event">; reason?: string },
+    query?: { eventId?: Id<"event">; reason?: string; reasonCode?: MedicalReadReason },
   ): Promise<MedicalCardView>;
   /**
    * Replaces the card. `expectedVersion` is the `MedicalCard.version` the form loaded (0 for a

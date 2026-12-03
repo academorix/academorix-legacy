@@ -1,0 +1,30 @@
+{
+  "reason": {
+    "title": "Pourquoi ouvrir cette fiche ?",
+    "body": "C’est enregistré avec votre nom. Les responsables de l’enfant le voient dans « Qui a consulté ».",
+    "label": "Motif",
+    "placeholder": "Choisissez un motif",
+    "pickFirst": "Choisissez un motif pour ouvrir la fiche.",
+    "open": "Ouvrir la fiche",
+    "cancel": "Annuler"
+  },
+  "reasons": {
+    "preSessionCheck": "Contrôle avant la séance",
+    "injuryFollowUp": "Suivi de blessure",
+    "clearanceReview": "Revue de l’autorisation",
+    "emergency": "Urgence",
+    "familyRequest": "La famille l’a demandé"
+  },
+  "logged": {
+    "openedAt": "Ouverte à {time}",
+    "reason": "Motif : {reason}. Visible par la famille dans « Qui a consulté »."
+  },
+  "team": {
+    "subtitle": "Statuts uniquement. Les détails s’ouvrent une fiche à la fois.",
+    "filter": "Filtrer par statut",
+    "any": "Tous les statuts",
+    "injured": "Blessé",
+    "expired": "Expirée",
+    "noMatch": "Personne avec ce statut."
+  }
+}

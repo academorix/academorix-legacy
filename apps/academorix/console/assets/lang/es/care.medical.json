@@ -1,0 +1,30 @@
+{
+  "reason": {
+    "title": "¿Por qué abres este perfil médico?",
+    "body": "Esto queda registrado con tu nombre. Los tutores del niño lo ven en «Quién lo vio».",
+    "label": "Motivo",
+    "placeholder": "Elige un motivo",
+    "pickFirst": "Elige un motivo para abrir el perfil.",
+    "open": "Abrir el perfil",
+    "cancel": "Cancelar"
+  },
+  "logged": "Esta apertura queda registrada con tu nombre y el motivo «{reason}». Los tutores del niño lo ven en «Quién lo vio».",
+  "notKept": "No se guarda en este dispositivo después de cerrarlo.",
+  "role": {
+    "medicalStaff": "Personal médico"
+  },
+  "tabs": {
+    "profile": "Perfil",
+    "clearances": "Altas y lesiones"
+  },
+  "immunisations": {
+    "name": "Nombre",
+    "given": "Administrada",
+    "nextDue": "Próxima dosis",
+    "overdue": "Vencida",
+    "dueSoon": "Vence pronto",
+    "none": "Ninguna"
+  },
+  "clinicalOnly": "Solo personal médico",
+  "rosterLogged": "Abrir un deportista queda registrado en su historial de acceso con tu nombre y el motivo que indiques."
+}

@@ -8,6 +8,7 @@ import {
   cardShareDecision,
   detectEvolution,
   shareableCard,
+  sharePortrait,
   tierFor,
 } from "../player-card";
 import {
@@ -289,10 +290,52 @@ describe("share safety", () => {
     expect(Object.keys(s)).not.toEqual(expect.arrayContaining(["location"]));
   });
 
+  it("shares the drawn character only, never a photo or cut-out (ACA-3607)", () => {
+    expect(sharePortrait({ kind: "photo", uri: "file://p.png" })).toEqual({
+      kind: "silhouette",
+      reason: "no_photo",
+    });
+    expect(sharePortrait({ kind: "cutout", uri: "file://c.png" })).toEqual({
+      kind: "silhouette",
+      reason: "no_photo",
+    });
+    expect(sharePortrait({ kind: "avatar", uri: "file://a.png" })).toEqual({
+      kind: "avatar",
+      uri: "file://a.png",
+    });
+    expect(sharePortrait({ kind: "silhouette", reason: "no_consent" })).toEqual({
+      kind: "silhouette",
+      reason: "no_consent",
+    });
+  });
+
   it("lets adults share without a guardian", () => {
     const d = cardShareDecision({ age: 19, guardianConsent: false });
     expect(d).toEqual({ allowed: true, minor: false, image: false });
     expect(shareableCard(card, kid, d).athleteName).toBe("Omar Haddad");
+  });
+
+  it("never shares a minor's age group (ratedAgainst, 'vs U10') (ACA-3607)", () => {
+    const rated = { ...card, ratedAgainst: "U10" };
+    const s = shareableCard(rated, kid, cardShareDecision({ age: 9, guardianConsent: true }));
+    expect(s.ratedAgainst).toBeNull();
+    expect(JSON.stringify(s)).not.toMatch(/U10/);
+    // The app's own (unshared) card keeps it.
+    expect(rated.ratedAgainst).toBe("U10");
+  });
+
+  it("firstNameOnly strips an adult's shared card the same way: one rule for every path", () => {
+    const adult = { ...card, ratedAgainst: "U18" };
+    const d = cardShareDecision({ age: 19, guardianConsent: true });
+    const s = shareableCard(adult, kid, d, { firstNameOnly: true });
+    expect(s.athleteName).toBe("Omar");
+    expect(s.group).toBeNull();
+    expect(s.ratedAgainst).toBeNull();
+    // Without it an adult's own card leaves whole (the console's caption path).
+    expect(shareableCard(adult, kid, d).ratedAgainst).toBe("U18");
+    // The consent rule still decides first: a refused share throws whatever the option.
+    const no = cardShareDecision({ age: 11, guardianConsent: false });
+    expect(() => shareableCard(card, kid, no, { firstNameOnly: true })).toThrow();
   });
 });
 

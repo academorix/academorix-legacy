@@ -324,6 +324,9 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "medical_missing_permission_medical_clearance_manage",
   "medical_missing_permission_medical_profile_edit",
   "medical_missing_permission_medical_status_read",
+  // ACA-3500: a medical staff read names its reason first (care.medicalReadReason)
+  "medical_read_reason_required",
+  "medical_read_reason_unknown",
   "medical_team_not_found",
   // people
   "people_academy_added_questions_reload",

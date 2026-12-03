@@ -20,9 +20,11 @@ import {
 import { CloudRunJobRunner } from "../../cloudrun/services/cloudrun-runner.service";
 import {
   BATCH_REFUSED,
+  choiceWaitsForCapacity,
   cloudRunRefusal,
   isCloudRunRunner,
   trialDayRefusal,
+  type RunnerChoice,
 } from "../functions/runner-choice.function";
 
 export { BatchRunner, CloudRunJobRunner };
@@ -237,6 +239,26 @@ export class LocalWorkerRunner implements VideoJobRunner {
     })();
     return { kind: "submitted", externalId: `local-${spec.jobId}` };
   }
+}
+
+/**
+ * Whether a match's runner choice waits for processing capacity (ACA-3996): a Cloud Run value whose
+ * gates passed while this environment can dispatch nowhere (no Cloud Run runtime: Doha and GCP are
+ * retired; no Milan worker target yet). Then the upload or retry queues a waiting job
+ * (`queueWaitingJob`) instead of `runnerFor` refusing it. A trial day, a highlight and a skills clip
+ * keep their refusal (their requests do not queue yet).
+ */
+export function matchWaitsForCapacity(
+  choice: RunnerChoice,
+  opts: { cloudRun?: CloudRunRuntime | null } = {},
+): boolean {
+  const v = choice.value.trim();
+  if (choice.kind !== "match" || !isCloudRunRunner(v)) return false;
+  const primary =
+    opts.cloudRun !== undefined
+      ? opts.cloudRun
+      : cloudRunSelection(v, choice.usFallback === true).primary;
+  return choiceWaitsForCapacity(choice, !!primary);
 }
 
 /** Whether this environment may run the local worker (encore run / encore test only). */

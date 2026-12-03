@@ -1,4 +1,4 @@
-import type { Id } from "@academorix/domain";
+import type { Id, MedicalReadReason } from "@academorix/domain";
 import { useQuery } from "@tanstack/react-query";
 
 import { cacheOptions } from "../endpoint-registry";
@@ -12,8 +12,8 @@ import { useApi } from "./api-context";
  *
  * Generated (row 14.4): the roster, team status and writes come from
  * `generated/hooks/medical.ts` (`pnpm academorix gen hooks`). The profile read stays here: the client's
- * `medicalProfile(athleteId, { eventId, reason })` carries the on-duty session and the reason,
- * which a generated read (one argument) cannot.
+ * `medicalProfile(athleteId, { eventId, reason, reasonCode })` carries the on-duty session, the note
+ * and the picked read reason (ACA-3500), which a generated read (one argument) cannot.
  */
 
 export {
@@ -28,18 +28,20 @@ export {
 export const medicalKeys = {
   roster: (q = "", teamId = "") =>
     endpointKeys.medical.medicalRoster({ ...(q ? { q } : {}), ...(teamId ? { teamId } : {}) }),
-  profile: (athleteId: string, eventId = "") => ["medical", "profile", athleteId, eventId] as const,
+  profile: (athleteId: string, eventId = "", reasonCode = "") =>
+    ["medical", "profile", athleteId, eventId, reasonCode] as const,
   team: (teamId: string) => endpointKeys.medical.teamMedicalStatus(teamId),
 };
 
 /** Every call is an audited read — not cached, not retried, not refetched on focus. */
 export const useMedicalProfile = (
   athleteId: Id<"athlete"> | null | undefined,
-  q: { eventId?: Id<"event">; reason?: string } = {},
+  q: { eventId?: Id<"event">; reason?: string; reasonCode?: MedicalReadReason } = {},
 ) => {
   const api = useApi();
   return useQuery({
-    queryKey: medicalKeys.profile(athleteId ?? "", q.eventId ?? ""),
+    // ACA-3500: a picked reason is part of the read (the phone asks after the server refuses).
+    queryKey: medicalKeys.profile(athleteId ?? "", q.eventId ?? "", q.reasonCode ?? ""),
     queryFn: () => api.medicalProfile(athleteId!, q),
     enabled: !!athleteId,
     staleTime: 0,

@@ -1,5 +1,9 @@
 {
   "upload": {
     "unavailable": "Uploads aren't available yet, so the video can't be sent. Try again later."
+  },
+  "waiting": {
+    "title": "Waiting for processing capacity",
+    "body": "The video is stored. The analysis starts once processing capacity is free; you can leave this page."
   }
 }

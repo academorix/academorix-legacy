@@ -32392,7 +32392,8 @@
      "teamSide",
      "tries",
      "uploadedAt",
-     "videoState"
+     "videoState",
+     "waitingForCapacity"
     ],
     "outputSource": "derived"
    },
@@ -32475,7 +32476,8 @@
      "teamSide",
      "tries",
      "uploadedAt",
-     "videoState"
+     "videoState",
+     "waitingForCapacity"
     ],
     "outputSource": "derived"
    },
@@ -32556,7 +32558,8 @@
      "teamSide",
      "tries",
      "uploadedAt",
-     "videoState"
+     "videoState",
+     "waitingForCapacity"
     ],
     "outputSource": "derived"
    },
@@ -32847,7 +32850,8 @@
      "teamSide",
      "tries",
      "uploadedAt",
-     "videoState"
+     "videoState",
+     "waitingForCapacity"
     ],
     "outputSource": "derived"
    },
@@ -33228,7 +33232,8 @@
      "teamSide",
      "tries",
      "uploadedAt",
-     "videoState"
+     "videoState",
+     "waitingForCapacity"
     ],
     "outputSource": "derived"
    },

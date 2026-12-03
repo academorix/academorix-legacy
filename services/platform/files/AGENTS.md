@@ -50,6 +50,11 @@
   in `mayRead`'s allow list, so `downloadUrl` answers its uploader only; tenancy attaches it to the
   staff record and signs only a derived copy through `ownedFileUrl(s)` (`ownedFileUrl` without a
   variant, or before the copy exists, is `failed_precondition`). Derived like the other photos.
+- Player card photos and cut-outs (`card_photo`, ACA-3979): the uploader reads one only until
+  development attaches it to the athlete; from then on it is sealed in `mayRead` (not even its
+  uploader) and signed only through `ownedFileUrl` by development, which applies its read rule
+  (the athlete themself, guardians, assigned coaches, photo consent standing). A photo consent
+  withdrawal removes them (`removeOwnedFiles`, development `withdrawCardPhoto`).
 - A file is downloadable only when `clean`; never mark a file clean without a verdict from a `ScanProvider` (`scan.ts`).
 - Venue recordings (`venue_recording`, the venue recorder ACA-2832; `venue-recording.ts`): only facilities asks for the
   slot (internal `requestRecordingUpload` / `resignRecordingUpload` / `completeRecordingUpload`, as the person who paired

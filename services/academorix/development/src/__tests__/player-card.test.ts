@@ -1,8 +1,15 @@
+import { fromPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { development } from "~encore/clients";
+import { development, files } from "~encore/clients";
 
+import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem } from "#lib/testing";
 import { auditRecorded } from "../../../../platform/audit/src/infra/topics";
+import { careFiles } from "../../../../platform/files/src/infra/buckets";
+import { onFileUploaded } from "../../../../platform/files/src/modules/files/actions/scan.action";
+import { CardPhotoRow } from "../database/entities/entities";
+import { getOrm } from "../database/orm";
+import { onAthleteUpdated } from "../modules/development/listeners/subscriptions.listener";
 import { code, devWorld, seedGuardian, type DevWorld } from "./test-world";
 
 let W: DevWorld;
@@ -206,10 +213,60 @@ describe("player card: older athletes, consent withdrawal, the athlete's own pho
 // guardians and the coaches assigned to one of their teams. Owner and admin may WRITE it (set the
 // photo, make the stylised avatar) but still read null. Everyone else who may see the athlete
 // gets no ref and falls back to the stylised avatar or initials; other families, other athletes
-// and other teams' coaches get not_found.
+// and other teams' coaches get not_found. The photos here are REAL uploads (`fil_` ids), so the
+// signing path (files' `ownedFileUrl`) and its refusals run, and files' own download route is
+// sealed for an attached card photo, its uploader included.
 describe("player card photo: read by the athlete, guardians and assigned coaches only", () => {
   const as = (role: string, path: string, name: string, conditions: string[] = []) =>
     authAs({ tenantID: W.tenantId, grants: [{ ...grant(role, path), conditions }], name });
+
+  /** A clean `card_photo` upload by `who` (the local scan runs inline). */
+  async function photo(who: AuthData): Promise<string> {
+    const bytes = Buffer.from("png-bytes");
+    const up = await files.requestUpload(
+      {
+        idempotencyKey: idem(),
+        purpose: "card_photo",
+        name: "card.png",
+        mime: "image/png",
+        sizeBytes: bytes.length,
+      },
+      { authData: who },
+    );
+    const key = `${fromPublicId("tenant", W.tenantId)}/${fromPublicId("file", up.file.id)}`;
+    await careFiles.upload(key, bytes, { contentType: "image/png" });
+    await files.completeUpload({ idempotencyKey: idem(), fileId: up.file.id }, { authData: who });
+    await onFileUploaded({
+      version: 1,
+      dedupeKey: `x-${up.file.id}`,
+      tenantId: W.tenantId,
+      fileId: up.file.id,
+      purpose: "card_photo",
+      ownerId: null,
+      mime: "image/png",
+      sizeBytes: bytes.length,
+      occurredAt: new Date().toISOString(),
+    });
+    return up.file.id;
+  }
+
+  /** No trace of these files anywhere on the wire: neither the public id nor the object key. */
+  const noTrace = (x: unknown, ...fileIds: string[]) => {
+    const wire = JSON.stringify(x);
+    for (const id of fileIds) {
+      expect(wire).not.toContain(id);
+      expect(wire).not.toContain(String(fromPublicId("file", id)));
+    }
+  };
+
+  /** files' own download route, as `authData`. */
+  const download = (fileId: string, authData: AuthData) =>
+    code(files.downloadUrl({ fileId }, { authData }));
+
+  const signed = (x: { portrait: unknown }, kind: "photo" | "cutout") => {
+    expect(x.portrait).toMatchObject({ kind });
+    expect((x.portrait as { uri: string }).uri).toMatch(/^https?:/);
+  };
 
   it("serves the photo to the assigned coach, head coach and guardian; null to everyone else", async () => {
     const kid = W.u10.athletes[3]!; // consented, no photo set by the other tests
@@ -222,9 +279,10 @@ describe("player card photo: read by the athlete, guardians and assigned coaches
     });
     const frontDesk = as("front_desk", W.branchPath, "Hala Desk");
     const admin = as("admin", W.rootPath, "Rana Admin");
-    // A coach grant that covers the team without being an assignment to it.
+    // Coach grants that cover the team without being an assignment to it.
     const rootCoach = as("coach", W.rootPath, "Rashid Root Coach");
-    const branchCoach = as("head_coach", W.branchPath, "Badr Branch Coach");
+    const branchCoach = as("coach", W.branchPath, "Bilal Branch Coach");
+    const branchHeadCoach = as("head_coach", W.branchPath, "Badr Branch Head Coach");
     // "Admin, own teams": authority with a condition, neither a coach nor a full admin.
     const ownTeamsAdmin = as("admin", W.rootPath, "Dana Own-teams Admin", ["own-teams"]);
     // Sees the athlete and holds `playercard.assess` over the branch, unconditionally, but has
@@ -237,20 +295,20 @@ describe("player card photo: read by the athlete, guardians and assigned coaches
       ],
       name: "Yousef Assessor",
     });
+    const pic = await photo(W.coach);
+    const cut = await photo(W.coach);
+    // Not attached yet: its uploader may still check it (the upload sheet's preview).
+    expect(await download(pic, W.coach)).toBe("ok");
     await development.setCardPhoto(
-      {
-        idempotencyKey: idem(),
-        athleteId: kid,
-        photoUri: "files/fil_aca3979_photo",
-        cutoutUri: "files/fil_aca3979_cutout",
-      },
+      { idempotencyKey: idem(), athleteId: kid, photoUri: pic, cutoutUri: cut },
       { authData: W.coach },
     );
 
-    // The athlete's assigned coaches and guardian get the cut-out and may change it.
+    // The athlete's assigned coaches and guardian get the cut-out, signed per read, and may
+    // change it.
     for (const authData of [W.coach, W.headCoach, parent]) {
       const x = await development.playerCardExtras({ athleteId: kid }, { authData });
-      expect(x.portrait).toEqual({ kind: "cutout", uri: "files/fil_aca3979_cutout" });
+      signed(x, "cutout");
       expect(x.can.setPhoto).toBe(true);
     }
 
@@ -259,14 +317,16 @@ describe("player card photo: read by the athlete, guardians and assigned coaches
       const x = await development.playerCardExtras({ athleteId: kid }, { authData });
       expect(x.portrait).toEqual({ kind: "silhouette", reason: "no_photo" });
       expect(x.can).toMatchObject({ setPhoto: true, makeAvatar: true });
-      expect(JSON.stringify(x)).not.toContain("fil_aca3979");
+      noTrace(x, pic, cut);
     }
 
-    // Everyone else who may see the athlete but isn't assigned to coach them: no photo ref
-    // anywhere on the wire, and they can't set the photo either. Fails closed.
+    // Everyone else who may see the athlete but isn't assigned to coach them (a branch or root
+    // coach grant included): no photo ref anywhere on the wire, and they can't set the photo
+    // either. Fails closed.
     for (const authData of [
       rootCoach,
       branchCoach,
+      branchHeadCoach,
       ownTeamsAdmin,
       assessor,
       W.branchManager,
@@ -276,7 +336,7 @@ describe("player card photo: read by the athlete, guardians and assigned coaches
       expect(x.photoConsent).toBe(true);
       expect(x.portrait).toEqual({ kind: "silhouette", reason: "no_photo" });
       expect(x.can).toMatchObject({ setPhoto: false, makeAvatar: false });
-      expect(JSON.stringify(x)).not.toContain("fil_aca3979");
+      noTrace(x, pic, cut);
       expect(
         await code(
           development.setCardPhoto(
@@ -287,6 +347,21 @@ describe("player card photo: read by the athlete, guardians and assigned coaches
       ).toBe("permission_denied");
     }
 
+    // Attached, the photo and cut-out are signed only through development: files' own route
+    // answers nobody, the uploading coach, the guardian and the owner / admin included.
+    for (const authData of [
+      W.coach,
+      W.headCoach,
+      parent,
+      W.owner,
+      admin,
+      rootCoach,
+      branchCoach,
+      branchHeadCoach,
+      frontDesk,
+    ])
+      for (const fileId of [pic, cut]) expect(await download(fileId, authData)).toBe("not_found");
+
     // Another team's coach and another family: a miss, not a denial (no existence leak).
     for (const authData of [W.otherCoach, W.guardian])
       expect(await code(development.playerCardExtras({ athleteId: kid }, { authData }))).toBe(
@@ -296,21 +371,17 @@ describe("player card photo: read by the athlete, guardians and assigned coaches
 
   it("the athlete themself sees their own photo; another athlete's login does not", async () => {
     const self = W.u12.athletes[1]!; // 15, own login (W.athleteSelf), consented
+    const mine = await photo(W.otherCoach); // the U12 coach
     await development.setCardPhoto(
-      {
-        idempotencyKey: idem(),
-        athleteId: self,
-        photoUri: "files/fil_aca3979_me",
-        cutoutUri: null,
-      },
-      { authData: W.otherCoach }, // the U12 coach
+      { idempotencyKey: idem(), athleteId: self, photoUri: mine, cutoutUri: null },
+      { authData: W.otherCoach },
     );
-    const mine = await development.playerCardExtras(
-      { athleteId: self },
-      { authData: W.athleteSelf },
-    );
-    expect(mine.portrait).toEqual({ kind: "photo", uri: "files/fil_aca3979_me" });
-    expect(mine.can.setPhoto).toBe(false); // reading is not writing
+    const x = await development.playerCardExtras({ athleteId: self }, { authData: W.athleteSelf });
+    signed(x, "photo");
+    noTrace(x, mine); // a signed link, never the file id
+    expect(x.can.setPhoto).toBe(false); // reading is not writing
+    // Their own photo still never comes from files' generic route.
+    expect(await download(mine, W.athleteSelf)).toBe("not_found");
 
     // A teammate with their own login: someone else's card is a miss, never their photo.
     const mate = authAs({
@@ -335,10 +406,43 @@ describe("player card photo: read by the athlete, guardians and assigned coaches
       { athleteId: W.u12.athletes[2]! },
       { authData: mate },
     );
-    expect(JSON.stringify(own)).not.toContain("fil_aca3979_me");
+    noTrace(own, mine);
+    expect(await download(mine, mate)).toBe("not_found");
   });
 
-  it("owner and admin: write-only, consent-checked and audited by ids", async () => {
+  it("an adult athlete (18+) with no guardians sees their own photo", async () => {
+    // The world links no guardian to this athlete; as an adult they consent for themselves.
+    const adultId = W.u12.athletes[0]!;
+    const adult = authAs({
+      tenantID: W.tenantId,
+      grants: [grant("athlete", W.rootPath)],
+      name: "Adult Self",
+    });
+    await development.syncAthlete({
+      tenantId: W.tenantId,
+      athlete: {
+        id: adultId,
+        firstName: "LaylaU12",
+        lastName: "Family0",
+        dateOfBirth: `${new Date().getUTCFullYear() - 20}-01-15`,
+        gender: "female",
+        photoConsent: true,
+        selfUserId: adult.userID,
+      },
+    });
+    const pic = await photo(W.otherCoach);
+    await development.setCardPhoto(
+      { idempotencyKey: idem(), athleteId: adultId, photoUri: pic, cutoutUri: null },
+      { authData: W.otherCoach },
+    );
+    const x = await development.playerCardExtras({ athleteId: adultId }, { authData: adult });
+    signed(x, "photo");
+    noTrace(x, pic);
+    expect(x.can).toMatchObject({ setPhoto: false, makeAvatar: false });
+    expect(await download(pic, adult)).toBe("not_found");
+  });
+
+  it("owner and admin: write-only, consent-checked, audited by ids, never read back via files", async () => {
     const kid = W.u10.athletes[0]!; // no photo consent
     const consented = W.swim.athletes[1]!;
     const admin = as("admin", W.rootPath, "Rami Admin");
@@ -354,20 +458,21 @@ describe("player card photo: read by the athlete, guardians and assigned coaches
         ),
       ).toBe("failed_precondition");
 
-      for (const [authData, ref] of [
-        [W.owner, "files/fil_aca3979_owner"],
-        [admin, "files/fil_aca3979_admin"],
-      ] as const) {
+      let last = "";
+      for (const authData of [W.owner, admin]) {
+        const pic = await photo(authData);
         const before = audits.mock.calls.length;
         const x = await development.setCardPhoto(
-          { idempotencyKey: idem(), athleteId: consented, photoUri: ref, cutoutUri: null },
+          { idempotencyKey: idem(), athleteId: consented, photoUri: pic, cutoutUri: null },
           { authData },
         );
         // Their reply and their reads never carry the realistic photo.
         expect(x.portrait).toEqual({ kind: "silhouette", reason: "no_photo" });
-        expect(JSON.stringify(x)).not.toContain("fil_aca3979");
+        noTrace(x, pic);
         const read = await development.playerCardExtras({ athleteId: consented }, { authData });
-        expect(JSON.stringify(read)).not.toContain("fil_aca3979");
+        noTrace(read, pic);
+        // The uploader they are does not reopen it through files once it is on the card.
+        expect(await download(pic, authData)).toBe("not_found");
         // The audit line: ids only, no ref, no name.
         const lines = audits.mock.calls
           .slice(before)
@@ -376,19 +481,87 @@ describe("player card photo: read by the athlete, guardians and assigned coaches
         expect(lines).toHaveLength(1);
         expect(lines[0]!.target).toMatchObject({ type: "athlete", id: consented, label: null });
         expect(lines[0]!.actor.userId).toBe(authData.userID);
-        expect(JSON.stringify(lines[0])).not.toContain("fil_aca3979");
+        noTrace(lines[0], pic);
         expect(JSON.stringify(lines[0])).not.toContain("Family1");
+        last = pic;
       }
 
-      // The swim coach (assigned) reads what the admin set.
+      // The swim coach (assigned) reads what the admin set, signed through development.
       const swimCoach = as("coach", W.swim.path, "Sami Swim Coach");
       const seen = await development.playerCardExtras(
         { athleteId: consented },
         { authData: swimCoach },
       );
-      expect(seen.portrait).toEqual({ kind: "photo", uri: "files/fil_aca3979_admin" });
+      signed(seen, "photo");
+      noTrace(seen, last);
     } finally {
       audits.mockRestore();
     }
+  });
+
+  it("a coach who left the team, and a withdrawn consent: the photo is gone for good", async () => {
+    const kid = W.u10.athletes[1]!; // consented; guardian W.otherGuardian
+    const pic = await photo(W.coach);
+    const cut = await photo(W.coach);
+    await development.setCardPhoto(
+      { idempotencyKey: idem(), athleteId: kid, photoUri: pic, cutoutUri: cut },
+      { authData: W.coach },
+    );
+    signed(await development.playerCardExtras({ athleteId: kid }, { authData: W.coach }), "cutout");
+
+    // The same coach moved to the swim squad: the card is a miss, and files never hands back
+    // the photo they uploaded.
+    const left = authAs({
+      tenantID: W.tenantId,
+      userID: W.coach.userID,
+      grants: [grant("coach", W.swim.path)],
+    });
+    expect(await code(development.playerCardExtras({ athleteId: kid }, { authData: left }))).toBe(
+      "not_found",
+    );
+    for (const fileId of [pic, cut]) expect(await download(fileId, left)).toBe("not_found");
+
+    // The guardians withdraw photo consent (people's athlete-updated).
+    const update = (photoConsent: boolean, occurredAt: string) =>
+      onAthleteUpdated({
+        version: 1,
+        dedupeKey: idem(),
+        tenantId: W.tenantId,
+        athleteId: kid,
+        scopePath: W.rootPath,
+        firstName: "Kid1",
+        lastName: "Family1",
+        dateOfBirth: "2017-03-01",
+        gender: "male",
+        photoConsent,
+        selfUserId: null,
+        status: "active",
+        occurredAt,
+      });
+    const withdrawnAt = new Date().toISOString();
+    await update(false, withdrawnAt);
+    // The files and the stored refs are gone: nothing left to sign, through any route.
+    expect((await files.fileInfo({ fileIds: [pic, cut] }, { authData: W.coach })).files).toEqual(
+      [],
+    );
+    for (const fileId of [pic, cut]) expect(await download(fileId, W.coach)).toBe("not_found");
+    const row = await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+      em.findOne(CardPhotoRow, { athleteId: kid as never }),
+    );
+    expect(row).toBeNull();
+    const off = await development.playerCardExtras(
+      { athleteId: kid },
+      { authData: W.otherGuardian },
+    );
+    expect(off.portrait).toEqual({ kind: "silhouette", reason: "no_consent" });
+    noTrace(off, pic, cut);
+    // A redelivery is harmless.
+    await expect(update(false, withdrawnAt)).resolves.toBeUndefined();
+
+    // Consent given again later: the withdrawn photo does not come back.
+    await update(true, new Date(Date.now() + 1000).toISOString());
+    const back = await development.playerCardExtras({ athleteId: kid }, { authData: W.coach });
+    expect(back.photoConsent).toBe(true);
+    expect(back.portrait).toEqual({ kind: "silhouette", reason: "no_photo" });
   });
 });

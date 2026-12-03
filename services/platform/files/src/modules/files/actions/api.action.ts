@@ -899,6 +899,11 @@ function mayRead(a: AuthData, f: FileEntity): boolean {
     // A Showcase output (spec 059) is signed only through Showcase, after it checks again that
     // every picture is still listed and every athlete shown still consents; never by this route.
     f.purpose === SHOWCASE_OUTPUT_PURPOSE ||
+    // A player card photo or its cut-out (ACA-3979), once development attached it to the athlete,
+    // is signed only through development (`ownedFileUrl`), which serves it to the athlete
+    // themself, their guardians and assigned coaches while photo consent stands; never by this
+    // route, not even for its uploader (an owner / admin who set it, a coach who left the team).
+    (f.purpose === "card_photo" && f.ownerId !== null) ||
     // A skills challenge clip is sealed the same way (only the worker reads it).
     f.purpose === SKILL_CLIP_PURPOSE ||
     // A match's tracking file (ADR 0080): only the Doha CPU job reads it, through its own link.

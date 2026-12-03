@@ -167,7 +167,7 @@ export const createCardAvatar = api(
             if (!x.writePhoto)
               throw coded.permissionDenied(
                 "development_only_this_athlete_s_coaches_or_guardians",
-                "Only this athlete's coaches or guardians can make the avatar",
+                "Only this athlete's guardians and coaches, or the academy's owners and admins, can make the avatar",
               );
             const check = checkAvatarRequest({
               photoConsent: x.athlete.photoConsent,

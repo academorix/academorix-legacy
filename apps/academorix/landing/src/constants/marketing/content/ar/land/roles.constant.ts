@@ -503,8 +503,8 @@ export const STRINGS: Record<string, string> = {
   "Guardians see the injury, the return-to-play stage and the restriction, and sign off each return in the family app. Clinical notes stay with medical staff.":
     "يرى أولياء الأمور الإصابة ومرحلة العودة إلى اللعب والقيد، ويوافقون على كل عودة في تطبيق العائلة. وتبقى الملاحظات السريرية لدى الطاقم الطبي.",
   "Where is the data stored?": "أين تُخزَّن البيانات؟",
-  "Personal data, health records included, is hosted on Amazon Web Services in Milan, Italy. Health records are never sent to Academorix AI, so its one exception, processing in the EU or the US, never applies to them.":
-    "تُستضاف البيانات الشخصية، ومنها السجلات الصحية، على Amazon Web Services في ميلانو، إيطاليا. ولا تُرسَل السجلات الصحية إلى أكاديموريكس AI أبداً، فلا ينطبق عليها استثناؤه الوحيد، وهو المعالجة في الاتحاد الأوروبي أو الولايات المتحدة.",
+  "Personal data, health records included, is hosted on Amazon Web Services in Milan, Italy, for now. Health records are never sent to Academorix AI.":
+    "تُستضاف البيانات الشخصية، ومنها السجلات الصحية، حالياً على Amazon Web Services في ميلانو، إيطاليا. ولا تُرسَل السجلات الصحية إلى أكاديموريكس AI أبداً.",
   "Show your medical team": "اعرض على فريقك الطبي",
   "We walk your medical staff through a profile, a clearance and a return to play on a practice academy.":
     "نأخذ طاقمك الطبي في جولة على ملف طبي وتصريح وعودة إلى اللعب في أكاديمية تدريبية.",
@@ -1059,7 +1059,7 @@ export const STRINGS: Record<string, string> = {
   "Set up classes, ratios and passes once": "أعدّ الحصص والنسب والتذاكر مرة واحدة",
   "Invite your coaches and door staff": "ادعُ مدرّبيك وموظفي الباب",
   "Open booking to families in the app": "افتح الحجز للعائلات في التطبيق",
-  "Hosted in Milan, Italy": "مستضافة في ميلانو، إيطاليا",
+  "Hosted in Milan, Italy, for now": "مستضافة حالياً في ميلانو، إيطاليا",
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */

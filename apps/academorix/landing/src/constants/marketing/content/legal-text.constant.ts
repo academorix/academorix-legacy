@@ -223,6 +223,13 @@ export const LANDING_LEGAL_TEXTS: LandingLegalTexts = {
       "page.ai.sections[7:aiConsent].regions[1].body": PROCESSED,
       "page.ai.sections[7:aiConsent].regions[1].chip": PROCESSED,
       "page.demo.sections[4:linkGrid].items[0].body": HOSTED,
+      // ACA-3137 wave e5 (CTO ruling, 3 Dec 2026): the demo details name no place; the answer stays tagged.
+      "page.demo.sections[3:faq].items[3].a": HOSTED,
+      "page.demo.sections[4:linkGrid].items[0].title": HOSTED,
+      "page.enterprise.sections[4:entSecurity].ledger[2].body": HOSTED,
+      "page.enterprise.sections[4:entSecurity].ledger[2].where": HOSTED,
+      "page.enterprise.sections[6:entContact].form.note": HOSTED,
+      "page.oversight.sections[10:ovsBriefing].form.note": HOSTED,
       "page.product-branches.sections[8:moduleChecklist].groups[0].items[5].text": RESIDENCY,
       "page.oversight.sections[5:ovsPrivacy].lede": PROCESSED,
       "page.oversight.sections[7:ovsBuilt].columns[2].items[5]": HOSTED,
@@ -357,8 +364,24 @@ export function withLegalEnglish<T>(
 /** The fields whose words are always the repository's: the Contact map's stored-data mark and its read-out. */
 const REPO_HOSTING_FIELDS: readonly RegExp[] = [/\[\d+:companyFacts\]\.flight\.(?:doha|mapHome)$/];
 
-/** A text naming where academy data is hosted, now or before: English and Arabic. */
-const HOSTING_PLACE = /\b(?:Doha|Milan)\b|الدوحة|ميلانو/;
+/**
+ * A text naming where academy data is hosted, now or before, or a place it must never be said to be
+ * hosted (wave e5, 3 Dec 2026), in English, Arabic and Russian: Doha, Qatar (and Qatari), Google Cloud
+ * or GCP, Milan or Italy, the UAE named as where data is stored or hosted, and the removed "one
+ * exception" claim (the signed rows name every place that processes data). Any string field a dataset
+ * document renders is checked, not only the tagged hosting keys.
+ */
+const HOSTING_PLACE = new RegExp(
+  [
+    String.raw`\b(?:Doha|Qatar|Qatari|Milan|Italy|Google[\s-]?Cloud|GCP|one exception)\b`,
+    "الدوحة|قطر|ميلانو|إيطاليا|جوجل كلاود|غوغل كلاود|قوقل كلاود|سحابة جوجل|خدمات جوجل السحابية|الاستثناء الوحيد|استثناء واحد",
+    "Доха|Катар|Милан|Итали|Google Cloud|единственное исключение|одно исключение",
+    String.raw`\b(?:stored|hosted|kept|stays?|held|data centre)\b[^.;]{0,60}\b(?:UAE|United Arab Emirates|Emirates)\b`,
+    "(?:تُخزَّن|تخزن|تُستضاف|تستضاف|مخزّنة|مخزنة|مستضافة|تبقى|يبقى)[^.؛]{0,60}الإمارات",
+    "(?:хранятся|размещены|размещается)[^.;]{0,60}ОАЭ",
+  ].join("|"),
+  "i",
+);
 
 /** Whether the value at `key` shows the repository's `repo` instead of the dataset's `value`. */
 function repoWins(key: string, value: unknown, repo: unknown): boolean {

@@ -2,7 +2,7 @@
  * Product screens retaken with the hosting the console shows today (ACA-2137, after ACA-2125):
  * academy data is hosted on Amazon Web Services in Milan, Italy, for now (eu-south-1; legal v1.0.5
  * DPA §8, the owner-signed interim EU hosting of 3 Dec 2026, ACA-3137), and the
- * console's data settings read "Data hosted in: Amazon Web Services in Milan, Italy" and "outside Qatar".
+ * console's data settings read "Data hosted in: Amazon Web Services in Milan, Italy" and "outside Italy".
  *
  * These screens were grabbed from design boards that still drew the UAE as the place academy data
  * is stored ("UAE · stored", "Your region: United Arab Emirates", "Backups: UAE", "Outside the UAE").

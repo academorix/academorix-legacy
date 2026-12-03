@@ -523,7 +523,7 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
       authority: "Authorities",
     },
     theme: { label: "Theme", light: "Light", dark: "Dark", system: "System" },
-    dataResidency: "Personal data hosted in Milan, Italy",
+    dataResidency: "Personal data hosted in Milan, Italy, for now",
     hostingFlag: "Flag of Italy",
     menu: { panel: "{menu} menu", clipLength: "{seconds} s" },
     sticky: { label: "Next step" },

@@ -637,7 +637,7 @@ const SCENES: Record<AiSceneKey, Make> = {
       ...ring(PLACES.eu, 6, 0.012, { t: 1, w: 0.01, a: 0.95 }),
       ...ring(PLACES.us, 6, 0.012, { t: 1, w: 0.01, a: 0.95 }),
     ].map((b): Target => ({ ...b, x: mx(b.x) }));
-    // The one exception, AI processing in the EU or the US: requests out, drafts back. These
+    // AI processing in Sweden or the United States: requests out, drafts back. These
     // streams are laid out on the canvas as it faces; their path reads the map.
     const streams: Target[] = [];
     for (const [to, lift, count] of [

@@ -64,8 +64,8 @@ export const STRINGS: Record<string, string> = {
   "Map: where academy data is stored and processed": "خريطة: أين تخزن بيانات الأكاديمية وأين تعالج",
   "Processed, not used to train models": "تعالج ولا تستخدم لتدريب النماذج",
   "The console, the apps and your academy website.": "لوحة التحكم والتطبيقات وموقع أكاديميتك.",
-  "What you enter is hosted on Amazon Web Services in Milan, Italy":
-    "ما تدخله يُستضاف على Amazon Web Services في ميلانو، إيطاليا",
+  "What you enter is hosted on Amazon Web Services in Milan, Italy, for now":
+    "ما تدخله يُستضاف حالياً على Amazon Web Services في ميلانو، إيطاليا",
   [`Assistant questions leave ${DL_EN.country} only while the Assistant is on. It is on from day one, and one switch turns it off`]: `أسئلة المساعد لا تغادر ${DL_AR.country} إلا والمساعد مفعّل. وهو مفعّل من اليوم الأول، ومفتاح واحد يوقفه`,
   "Switch the Assistant off at any time: all AI processing stops and everything else keeps working":
     "أوقف المساعد في أي وقت: تتوقف كل معالجة الذكاء الاصطناعي ويستمر كل شيء آخر بالعمل",
@@ -79,8 +79,7 @@ export const STRINGS: Record<string, string> = {
     "سجلات اللاعبين والعائلات والموظفين، والملفات والصور والفيديو وتحليله، والنسخ الاحتياطية، وسجلات النشاط",
   "Each academy isolated, and again by the database":
     "كل أكاديمية معزولة، ومرة أخرى في قاعدة البيانات",
-  "Encore Cloud deploys the application into our Google Cloud project":
-    "تنشر Encore Cloud التطبيق داخل مشروع Google Cloud الخاص بنا",
+  "Encore Cloud deploys the application": "تنشر Encore Cloud التطبيق",
   "AI processing: Anthropic, through its API":
     "معالجة الذكاء الاصطناعي: Anthropic، عبر واجهتها البرمجية",
   [AI_EN.onFromDayOne]: AI_AR.onFromDayOne,
@@ -103,8 +102,8 @@ export const STRINGS: Record<string, string> = {
   "Fake data only": "بيانات وهمية فقط",
   "Sales demos and screenshots": "عروض المبيعات ولقطات الشاشة",
   "A real academy can never be created there": "لا يمكن إنشاء أكاديمية حقيقية هناك أبدا",
-  "Hosted in Milan, Italy: records, files, backups":
-    "مستضافة في ميلانو، إيطاليا: السجلات والملفات والنسخ الاحتياطية",
+  "Hosted in Milan, Italy, for now: records, files, backups":
+    "مستضافة حالياً في ميلانو، إيطاليا: السجلات والملفات والنسخ الاحتياطية",
   "AI processing: processed, not used to train models":
     "معالجة الذكاء الاصطناعي: تعالج ولا تستخدم لتدريب النماذج",
   "Sub-processor location": "موقع المعالج الفرعي",
@@ -115,8 +114,7 @@ export const STRINGS: Record<string, string> = {
   "Websites:": "المواقع:",
   "Cloudflare, hosting and delivery of our websites": "Cloudflare، لاستضافة مواقعنا وتسليمها",
   "Deployment platform:": "منصة النشر:",
-  "Encore Cloud, deploying the application into our Google Cloud project":
-    "Encore Cloud، تنشر التطبيق داخل مشروع Google Cloud الخاص بنا",
+  "Encore Cloud, deploying the application": "Encore Cloud، تنشر التطبيق",
   "Also on the list:": "وفي القائمة أيضا:",
   "Off for now:": "متوقفة حاليا:",
   "reading scanned documents (Amazon Textract) and Google Wallet passes":
@@ -156,10 +154,10 @@ export const STRINGS: Record<string, string> = {
   Provider: "المزود",
   "Core infrastructure": "البنية التحتية الأساسية",
   "Amazon Web Services": "Amazon Web Services",
-  "Tracing metadata, no academy data": "بيانات التتبّع الوصفية، دون بيانات أكاديميات",
   "Not stated in our DPA": "غير مذكور في اتفاقية معالجة البيانات لدينا",
   Encore: "Encore",
-  [`Website traffic; forms pass through to storage ${DL_EN.short}; community video and audio of people on camera`]: `حركة الموقع؛ وتمر النماذج إلى التخزين ${DL_AR.short}؛ وفيديو المجتمع وصوت من يظهرون أمام الكاميرا`,
+  "Website traffic; forms pass through on the way to our own system; community video and audio of people on camera":
+    "حركة الموقع؛ وتمر النماذج في طريقها إلى نظامنا الخاص؛ وفيديو المجتمع وصوت من يظهرون أمام الكاميرا",
   "Contact details removed. Not used to train models":
     "تحذف بيانات التواصل. لا تستخدم لتدريب النماذج",
   "Same rules. Not used to train models": "القواعد نفسها. لا تستخدم لتدريب النماذج",
@@ -410,11 +408,11 @@ export const STRINGS: Record<string, string> = {
   "Shown in your own settings, checked daily": "يظهر في إعداداتك، ويفحص يوميا",
   "You do not have to take this page's word for it. The console lists each kind of data, where it is stored and where it is processed.":
     "لا يلزمك أن تصدق كلام هذه الصفحة. تعرض لوحة التحكم كل نوع من البيانات، وأين يخزن وأين يعالج.",
-  "Hosted in Milan, Italy: records, files, video, backups and logs":
-    "مستضافة في ميلانو، إيطاليا: السجلات والملفات والفيديو والنسخ الاحتياطية والسجلات",
-  "One exception, switched off by one toggle": "استثناء واحد، يغلق بمفتاح واحد",
-  "Where each kind of data is kept, checked today: athlete, family and staff records, attendance, schedule and money, documents, photos and files, video and video analysis, and backups and activity logs are stored and processed in Italy; Assistant questions are processed in the United States or European Union as the one exception, with a switch to turn the Assistant off.":
-    "أين يحفظ كل نوع من البيانات، وقد فحص اليوم: سجلات اللاعبين والعائلات والموظفين، والحضور والجدول والمال، والمستندات، والصور والملفات، والفيديو وتحليله، والنسخ الاحتياطية وسجلات النشاط، كلها مخزنة ومعالجة في إيطاليا؛ وأسئلة المساعد تعالج في الولايات المتحدة أو الاتحاد الأوروبي بوصفها الاستثناء الوحيد، مع مفتاح لإيقاف المساعد.",
+  "Hosted in Milan, Italy, for now: records, files, video, backups and logs":
+    "مستضافة حالياً في ميلانو، إيطاليا: السجلات والملفات والفيديو والنسخ الاحتياطية والسجلات",
+  "AI processing, switched off by one toggle": "معالجة الذكاء الاصطناعي، تُوقف بمفتاح واحد",
+  "Where each kind of data is kept, checked today: athlete, family and staff records, attendance, schedule and money, documents, photos and files, video and video analysis, and backups and activity logs are stored and processed in Italy; Assistant questions are processed in the United States or European Union, with a switch to turn the Assistant off.":
+    "أين يحفظ كل نوع من البيانات، وقد فحص اليوم: سجلات اللاعبين والعائلات والموظفين، والحضور والجدول والمال، والمستندات، والصور والملفات، والفيديو وتحليله، والنسخ الاحتياطية وسجلات النشاط، كلها مخزنة ومعالجة في إيطاليا؛ وأسئلة المساعد تعالج في الولايات المتحدة أو الاتحاد الأوروبي، مع مفتاح لإيقاف المساعد.",
   "Every academy sees where each kind of its data is kept, checked every day. Sample data.":
     "ترى كل أكاديمية أين يحفظ كل نوع من بياناتها، ويفحص ذلك يوميا. بيانات تجريبية.",
   "In your settings.": "في إعداداتك.",
@@ -530,23 +528,20 @@ export const STRINGS: Record<string, string> = {
   Sentry: "Sentry",
   "No personal data": "لا بيانات شخصية",
   // ACA-2108: hosting on Amazon Web Services in Milan, Italy; sub-processors as DPA v1.0 Annex C
-  "Your data is hosted in Milan, Italy": "بياناتك مستضافة في ميلانو، إيطاليا",
+  "Your data is hosted in Milan, Italy, for now": "بياناتك مستضافة حالياً في ميلانو، إيطاليا",
   Qatar: "قطر",
   Italy: "إيطاليا",
   "Hosted here": "مستضافة هنا",
   "Hosted here: records, files, photos, video, backups and activity logs. Nothing else keeps a copy.":
     "مستضافة هنا: السجلات والملفات والصور والفيديو والنسخ الاحتياطية وسجلات النشاط. ولا يحتفظ أي مكان آخر بنسخة.",
   "Amazon Web Services, Milan (eu-south-1)": "Amazon Web Services، ميلانو (eu-south-1)",
-  "Data centre: Amazon Web Services in Milan, Italy (region eu-south-1). Encore Cloud deploys the application into our Google Cloud project.":
-    "مركز البيانات: Amazon Web Services في ميلانو، إيطاليا (المنطقة eu-south-1). تنشر Encore Cloud التطبيق داخل مشروع Google Cloud الخاص بنا.",
   "Hosted here: Amazon Web Services, Milan (eu-south-1)":
     "مستضافة هنا: Amazon Web Services، ميلانو (eu-south-1)",
   "Copies in the old region, backups included, deleted within 90 days of a move":
     "تُحذف النسخ في المنطقة السابقة، بما فيها النسخ الاحتياطية، خلال 90 يوماً من النقل",
   "Milan, Italy · eu-south-1": "ميلانو، إيطاليا · eu-south-1",
-  "Google Cloud": "Google Cloud",
-  "Provisions and deploys the application into our Google Cloud project and receives tracing metadata. It stores no academy data":
-    "يُجهّز التطبيق وينشره في مشروعنا لدى Google Cloud، ويتلقى بيانات التتبّع الوصفية. ولا يخزّن أي بيانات للأكاديميات",
+  "Provides build and deployment tooling. It stores no academy data":
+    "يوفّر أدوات البناء والنشر. ولا يخزّن أي بيانات للأكاديميات",
   "No academy data": "لا بيانات للأكاديميات",
   "Card and other online payments: plan fees, and, for academies that switch on online payments, family payments and payouts (Stripe Connect)":
     "المدفوعات بالبطاقات وغيرها من المدفوعات الإلكترونية: رسوم الخطط، وكذلك، للأكاديميات التي تفعّل المدفوعات الإلكترونية، مدفوعات العائلات وصرف المستحقات (Stripe Connect)",
@@ -575,7 +570,8 @@ export const STRINGS: Record<string, string> = {
   "Crash and error reports, no personal data": "تقارير الأعطال والأخطاء، دون بيانات شخصية",
   "Academorix AI (the Claude API), on from day one until an academy switches it off. Not used to train AI models":
     "أكاديموريكس AI (واجهة Claude البرمجية)، مفعّل من اليوم الأول حتى توقفه الأكاديمية. ولا يُستخدم لتدريب نماذج الذكاء الاصطناعي",
-  "Where is your children's data? In Milan, Italy.": "أين بيانات أطفالكم؟ في ميلانو، إيطاليا.",
+  "Where is your children's data? In Milan, Italy, for now.":
+    "أين بيانات أطفالكم؟ حالياً في ميلانو، إيطاليا.",
   "Where data is stored": "مكان تخزين البيانات",
   "Milan, Italy": "ميلانو، إيطاليا",
   "On Amazon Web Services (region eu-south-1)": "على Amazon Web Services (المنطقة eu-south-1)",
@@ -617,6 +613,6 @@ export const MARKS: Record<string, string> = {
   "Where academy data is hosted, and the status of each location": "حالة كل موقع",
   "Know who sees your data": "بياناتك",
   "One bug must never open another academy's records": "سجلات أكاديمية أخرى",
-  "Your data is hosted in Milan, Italy": "في ميلانو، إيطاليا",
-  "Where is your children's data? In Milan, Italy.": "في ميلانو، إيطاليا",
+  "Your data is hosted in Milan, Italy, for now": "في ميلانو، إيطاليا",
+  "Where is your children's data? In Milan, Italy, for now.": "في ميلانو، إيطاليا",
 };

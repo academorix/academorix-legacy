@@ -26,7 +26,7 @@ function arLanguages(n: number): string {
 }
 
 export const STRINGS: Record<string, string> = {
-  "Hosted in Milan, Italy": "مستضافة في ميلانو، إيطاليا",
+  "Hosted in Milan, Italy, for now": "مستضافة حالياً في ميلانو، إيطاليا",
   "Our mission, and the Academorix team by role": "مهمتنا، وفريق أكاديموريكس حسب الدور",
   "Our mission": "مهمتنا",
   Founder: "المؤسس",
@@ -47,8 +47,8 @@ export const STRINGS: Record<string, string> = {
   "AED, SAR or USD": "AED أو SAR أو USD",
   "Family invoices follow each academy's own VAT status.":
     "فواتير العائلات تتبع وضع ضريبة القيمة المضافة لكل أكاديمية.",
-  "Records, files and backups. AI processing in the EU or US is the one exception.":
-    "السجلات والملفات والنسخ الاحتياطية. والاستثناء الوحيد هو معالجة الذكاء الاصطناعي في الاتحاد الأوروبي أو الولايات المتحدة.",
+  "Records, files and backups. Some features also process data in other places: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic).":
+    "السجلات والملفات والنسخ الاحتياطية. تعالج بعض الميزات البيانات في أماكن أخرى أيضاً: ميزات الذكاء الاصطناعي في السويد (Amazon Bedrock) والولايات المتحدة (Anthropic).",
   "The platform speaks each sport's language, its sessions, squads, scores and cards, without special-case code.":
     "تتحدث المنصة لغة كل رياضة: حصصها وفرقها ونتائجها وبطاقاتها، دون أي استثناءات برمجية.",
   "Academies subscribe. Guardians and athletes use the app free of charge, in English, Arabic or Russian.":

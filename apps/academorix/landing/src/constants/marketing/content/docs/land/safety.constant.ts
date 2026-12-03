@@ -10,9 +10,9 @@
  * links to the anchors pickup, medical, incidents, safeguarding and access-log; the earlier "On this
  * page" strip is gone.
  *
- * Where data lives (legal v2.2, ACA-2543): `DATA_LOCATION` — academy data is stored in Qatar; AI
- * processing in the United States or the European Union is the one exception, and it is not used to
- * train models.
+ * Where data lives (legal v1.0.5, ACA-3137): `DATA_LOCATION` — academy data is stored in Milan, Italy,
+ * for now; AI features process data in Sweden (Amazon Bedrock) and the United States (Anthropic), and
+ * nothing is used to train models.
  *
  * Children appear by first name only; staff are the sample cast.
  */
@@ -176,7 +176,7 @@ const SAFETY: PageDoc = {
   seo: {
     title: "Guardian safety: the safest place your child trains",
     description:
-      "Pickup by one-time code, photo consent checked before sharing, verified coaches, ratio guard and an access log families read. Personal data is hosted in Milan, Italy.",
+      "Pickup by one-time code, photo consent checked before sharing, verified coaches, ratio guard and an access log families read. Personal data is hosted in Milan, Italy, for now.",
   },
   sections: [
     {
@@ -549,7 +549,7 @@ const SAFETY: PageDoc = {
         },
         {
           icon: "pin",
-          title: "Hosted in Milan, Italy",
+          title: "Hosted in Milan, Italy, for now",
           body: `Records, files and backups are stored ${DL_EN.short}. ${AI_EN.where}`,
         },
         {

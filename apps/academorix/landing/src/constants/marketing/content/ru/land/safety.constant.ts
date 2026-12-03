@@ -12,8 +12,8 @@ const AI_EN = AI_PROCESSING.en;
 const AI_RU = AI_PROCESSING.ru;
 
 export const STRINGS: Record<string, string> = {
-  "Pickup by one-time code, photo consent checked before sharing, verified coaches, ratio guard and an access log families read. Personal data is hosted in Milan, Italy.":
-    "Передача ребёнка по одноразовому коду, согласие на фото проверяется до публикации, проверенные тренеры, контроль соотношения и журнал доступа, который читают семьи. Личные данные размещены в Милане (Италия).",
+  "Pickup by one-time code, photo consent checked before sharing, verified coaches, ratio guard and an access log families read. Personal data is hosted in Milan, Italy, for now.":
+    "Передача ребёнка по одноразовому коду, согласие на фото проверяется до публикации, проверенные тренеры, контроль соотношения и журнал доступа, который читают семьи. Личные данные пока размещены в Милане (Италия).",
   "See how pickup works": "Как работает передача ребёнка",
   "The family app shows a one-time pickup code for the person collecting, with the time it expires.":
     "В семейном приложении показан одноразовый код для того, кто забирает ребёнка, и время, когда он истекает.",

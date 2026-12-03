@@ -481,8 +481,8 @@ const ABOUT: PageDoc = {
           illustration: "fees",
         },
         {
-          title: "Personal data hosted in Milan, Italy",
-          body: "Records, files and backups. AI processing in the EU or US is the one exception.",
+          title: "Personal data hosted in Milan, Italy, for now",
+          body: "Records, files and backups. Some features also process data in other places: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic).",
           flags: ["QA"],
           link: { label: "Trust centre", href: "/trust#data-residency" },
           illustration: "security",
@@ -584,7 +584,7 @@ const ABOUT: PageDoc = {
         details: [
           { label: "Places", value: "Built in the UAE, for academies everywhere" },
           { label: "Languages", value: "English, Arabic, Russian" },
-          { label: "Data", value: "Hosted in Milan, Italy", flag: "IT" },
+          { label: "Data", value: "Hosted in Milan, Italy, for now", flag: "IT" },
         ],
       },
       contact: {

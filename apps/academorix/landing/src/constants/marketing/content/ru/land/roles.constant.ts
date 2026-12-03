@@ -525,8 +525,8 @@ export const STRINGS: Record<string, string> = {
   "Guardians see the injury, the return-to-play stage and the restriction, and sign off each return in the family app. Clinical notes stay with medical staff.":
     "Родители видят травму, этап возвращения к игре и ограничение и подтверждают каждое возвращение в приложении для семей. Клинические заметки остаются у медперсонала.",
   "Where is the data stored?": "Где хранятся данные?",
-  "Personal data, health records included, is hosted on Amazon Web Services in Milan, Italy. Health records are never sent to Academorix AI, so its one exception, processing in the EU or the US, never applies to them.":
-    "Персональные данные, включая медицинские карты, размещены в Amazon Web Services в Милане (Италия). Медицинские карты никогда не отправляются в Academorix AI, поэтому его единственное исключение, обработка в ЕС или США, к ним не применяется.",
+  "Personal data, health records included, is hosted on Amazon Web Services in Milan, Italy, for now. Health records are never sent to Academorix AI.":
+    "Персональные данные, включая медицинские карты, пока размещены в Amazon Web Services в Милане (Италия). Медицинские карты никогда не отправляются в Academorix AI.",
   "Show your medical team": "Покажите вашей медицинской команде",
   "We walk your medical staff through a profile, a clearance and a return to play on a practice academy.":
     "Мы проведём ваш медперсонал по профилю, допуску и возвращению к игре в учебной академии.",
@@ -1108,7 +1108,7 @@ export const STRINGS: Record<string, string> = {
   "Set up classes, ratios and passes once": "Один раз настройте занятия, соотношения и абонементы",
   "Invite your coaches and door staff": "Пригласите тренеров и сотрудников у двери",
   "Open booking to families in the app": "Откройте запись для семей в приложении",
-  "Hosted in Milan, Italy": "Размещены в Милане (Италия)",
+  "Hosted in Milan, Italy, for now": "Пока размещены в Милане (Италия)",
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */

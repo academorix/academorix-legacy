@@ -376,7 +376,7 @@ const AREAS: {
       },
       {
         title: "Data residency",
-        body: "Personal data hosted in Milan, Italy. See where each kind of data lives.",
+        body: "Personal data hosted in Milan, Italy, for now. See where each kind of data lives.",
         href: "/trust/data-residency",
         icon: "database",
       },
@@ -1105,7 +1105,7 @@ const PRODUCT: PageDoc = {
           items: [
             "Arabic right to left, English and Russian",
             "UAE PASS sign-in and a WPS file for UAE payroll",
-            "Data hosted in Milan, Italy",
+            "Data hosted in Milan, Italy, for now",
           ],
         },
         {

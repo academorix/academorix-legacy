@@ -176,7 +176,8 @@ export const STRINGS: Record<string, string> = {
   "From the final whistle to the morning brief": "От финального свистка до утренней сводки",
   "Follow one training session through Academorix AI: what it reads, what it removes before anything leaves, what it has ready by morning and what it will never do. A person approves anything that is saved or sent.":
     "Проследите одну тренировку через Academorix AI: что он читает, что убирает до того, как данные уйдут наружу, что готовит к утру и чего не сделает никогда. Всё, что сохраняется или отправляется, утверждает человек.",
-  "Personal data hosted in Milan, Italy": "Персональные данные размещены в Милане (Италия)",
+  "Personal data hosted in Milan, Italy, for now":
+    "Персональные данные пока размещены в Милане (Италия)",
   "Academorix AI in each sport": "Academorix AI в каждом виде спорта",
   "Pause the slides": "Остановить слайды",
   "Play the slides": "Запустить слайды",
@@ -497,8 +498,8 @@ export const STRINGS: Record<string, string> = {
   "These hold on every plan, for every academy, in every step above.":
     "Это действует на каждом тарифе, для каждой академии и на каждом шаге выше.",
   "Where data lives": "Где хранятся данные",
-  "Hosted in Milan, Italy, with AI processed in the United States or the European Union":
-    "Данные размещены в Милане (Италия), обработка ИИ — в США или Европейском союзе",
+  "Hosted in Milan, Italy, for now, with AI processed in the United States or the European Union":
+    "Данные пока размещены в Милане (Италия), обработка ИИ — в США или Европейском союзе",
   [`${DL_EN.long} ${DL_EN.processing} ${AI_EN.where}`]: `${DL_RU.long} ${DL_RU.processing} ${AI_RU.where}`,
   "AI requests processed in the United States or the European Union":
     "Запросы к ИИ обрабатываются в США или Европейском союзе",
@@ -658,7 +659,7 @@ export const STRINGS: Record<string, string> = {
 
   // The stage: safety
   "AI processing": "Обработка ИИ",
-  "EU or US: the one exception": "ЕС или США: единственное исключение",
+  "Sweden or the United States": "Швеция или США",
   "Not used to train models": "Не используется для обучения моделей",
   Request: "Запрос",
   "Safeguarding records": "Записи о защите детей",

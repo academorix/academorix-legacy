@@ -723,9 +723,15 @@ test("every hosting-claim tag names one landing string, has a reason, and adds w
 
 test("the lines the ruling names are tagged hosting claims", () => {
   for (const [key, english] of [
+    // ACA-3137 wave e5 (CTO ruling, 3 Dec 2026): website form data is not academy data, so the demo
+    // lines name no place; they stay tagged, so a dataset line cannot put one back.
     [
       "page.demo.sections[4:linkGrid].items[0].body",
-      "Your demo details, on Amazon Web Services. Read the privacy notice.",
+      "We use your demo details only to arrange it. Read the privacy notice.",
+    ],
+    [
+      "page.demo.sections[3:faq].items[3].a",
+      "We use these details only to arrange your demo, as the privacy notice explains.",
     ],
     // ACA-3137: Saudi Arabia is a Gulf location, paused due to current circumstances (the
     // owner-signed interim EU hosting package, 3 Dec 2026)

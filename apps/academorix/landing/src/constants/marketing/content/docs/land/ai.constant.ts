@@ -124,7 +124,7 @@ export const DOCS: AnyDoc[] = [
         title: "From the final whistle to the morning brief",
         titleMark: "morning brief",
         body: "Academorix AI is the Assistant at the heart of the console: ask it about your academy, or tell it what to do. It proposes, you approve. Follow one training session to see what it reads, what it removes before anything leaves, what it has ready by morning and what it will never do.",
-        chips: ["Beta", "On every plan", "Personal data hosted in Milan, Italy"],
+        chips: ["Beta", "On every plan", "Personal data hosted in Milan, Italy, for now"],
         ctas: [
           { label: "Book a demo", href: DEMO_HREF, variant: "primary" },
           { label: "Start free trial", href: START_TRIAL_HREF },
@@ -547,11 +547,11 @@ export const DOCS: AnyDoc[] = [
               {
                 label: "Where data lives",
                 title:
-                  "Hosted in Milan, Italy, with AI processed in the United States or the European Union",
+                  "Hosted in Milan, Italy, for now, with AI processed in the United States or the European Union",
                 body: `${DL_EN.long} ${DL_EN.processing} ${AI_EN.where}`,
                 scene: "safety-where",
                 specs: [
-                  "Personal data hosted in Milan, Italy",
+                  "Personal data hosted in Milan, Italy, for now",
                   "AI requests processed in the United States or the European Union",
                   "Not used to train AI models",
                   "Match video analysed on our own servers",
@@ -721,9 +721,9 @@ export const DOCS: AnyDoc[] = [
           { key: "ct-l4", text: "Sunday 19:00 · AI read the schedule · weekly summary" },
           { key: "ct-l5", text: "Last week · AI read progress · term report" },
           // safety
-          { key: "sf-store", text: "Hosted in Milan, Italy" },
+          { key: "sf-store", text: "Hosted in Milan, Italy, for now" },
           { key: "sf-away", text: "AI processing" },
-          { key: "sf-exception", text: "EU or US: the one exception" },
+          { key: "sf-exception", text: "Sweden or the United States" },
           { key: "sf-training", text: "Not used to train models" },
           { key: "sf-out", text: "Request" },
           { key: "sf-back", text: "Draft" },

@@ -33,6 +33,14 @@
  * Google Cloud project in a hosting, deploy or run sentence, in English or Arabic
  * (googleCloudHostingClaims); v1.0.5 keeps its Encore Cloud line with no hosting place.
  *
+ * Wave e5 (Lukas's wording check and the CTO ruling RULING-e5, 3 Dec 2026) adds: the Terms' signed
+ * 72-hour sentences; no "kept as an archive" line; no single-exception claim; "for now" on every short
+ * Milan, Italy label; no storage place for the website, demo and founding forms; no Doha, me-central1
+ * or europe-west4 in the ops lines, the processor register or residency.json; the help article's signed
+ * sentences and «(مؤقتاً)»; the derived catalogue lines carry their nearest signed sentence verbatim and
+ * not the unsigned rewording; the Encore Cloud line has no tracing; and the Sanity override catches the
+ * single-exception and Italy lines too.
+ *
  * Allowed: the region model's paused list (the UAE, Bahrain and Saudi Arabia "paused due to current
  * circumstances" in the `residency` namespace names no Doha); the frozen legal records (v1.0 to v1.0.4,
  * v2.2 and v2.2.1, in `legal-v1.generated.ts`, `legal-v22.generated.ts` and the docs legal folders) are
@@ -384,7 +392,15 @@ describe("wave e3: the academy AI notice names Milan, Italy, for now, with a new
     assert.doesNotMatch(en, /Doha|Qatar(?!i)|Google Cloud|outside/i);
     assert.doesNotMatch(ar, /الدوحة|قطر|Google Cloud|خارج/);
     assert.match(en, /hosted on Amazon Web Services in Milan, Italy, for now\./);
-    assert.match(ar, /تُستضاف بياناتك حالياً على Amazon Web Services في ميلانو، إيطاليا\./);
+    // Signed row 8, verbatim (RULING-e5 items 2(b) and 6).
+    assert.match(
+      en,
+      /^To whom: The data itself is hosted on Amazon Web Services in Milan, Italy, for now\. /,
+    );
+    assert.match(
+      ar,
+      /^إلى من: وتُستضاف البيانات نفسها حالياً على Amazon Web Services في ميلانو، إيطاليا\. /,
+    );
   });
 
   it("no catalogue holds an academy AI notice line naming Doha or Qatar", () => {
@@ -672,6 +688,8 @@ describe("wave e4: legal v1.0.5 and later name no Google Cloud or GCP in a hosti
       "advertising tags on the website (Meta Pixel and Google Ads) run only after you say yes.",
       "Encore Cloud — provisions and deploys the application and receives tracing metadata. It stores no academy data.",
       "Encore Cloud — يُجهّز التطبيق وينشره، ويتلقى بيانات التتبّع الوصفية. ولا يخزّن أي بيانات للأكاديميات.",
+      "Encore Cloud — provides build and deployment tooling. It stores no academy data.",
+      "Encore Cloud — يوفّر أدوات البناء والنشر. ولا يخزّن أي بيانات للأكاديميات.",
       "Google (Firebase Cloud Messaging) — إرسال الإشعارات الفورية إلى أجهزة أندرويد عبر Expo.",
       "Academy data is hosted with Amazon Web Services. For now it is in Milan, Italy.",
     ])
@@ -696,21 +714,236 @@ describe("wave e4: legal v1.0.5 and later name no Google Cloud or GCP in a hosti
     assert.deepEqual(found, []);
   });
 
-  it("v1.0.5 keeps the Encore Cloud line with no hosting place, and names no Google Cloud or GCP at all", () => {
+  it("v1.0.5 keeps the Encore Cloud line with no hosting place and no tracing (wave e5), and names no Google Cloud or GCP at all", () => {
     const DIR = `${ROOT}/v1.0.5`;
     for (const f of readdirSync(join(REPO, DIR)).filter((n) => n.endsWith(".md")))
       assert.doesNotMatch(readRepo(`${DIR}/${f}`), /Google Cloud|\bGCP\b|جوجل كلاود|غوغل كلاود/i, f);
     for (const k of ["privacy", "dpa"]) {
       assert.match(
         readRepo(`${DIR}/${k}.en.md`),
-        /^- Encore Cloud — provisions and deploys the application and receives tracing metadata\. It stores no academy data\.$/m,
+        /^- Encore Cloud — provides build and deployment tooling\. It stores no academy data\.$/m,
         k,
       );
       assert.match(
         readRepo(`${DIR}/${k}.ar.md`),
-        /^- Encore Cloud — يُجهّز التطبيق وينشره، ويتلقى بيانات التتبّع الوصفية\. ولا يخزّن أي بيانات للأكاديميات\.$/m,
+        /^- Encore Cloud — يوفّر أدوات البناء والنشر\. ولا يخزّن أي بيانات للأكاديميات\.$/m,
         k,
       );
+      // CTO, 3 Dec 2026 (RULING-e5 item 5): the Milan production sends Encore Cloud no tracing metadata.
+      assert.doesNotMatch(readRepo(`${DIR}/${k}.en.md`), /tracing metadata/i, k);
+      assert.doesNotMatch(readRepo(`${DIR}/${k}.ar.md`), /بيانات التتبّع/, k);
+    }
+  });
+});
+
+const ABOUT = await import(`${C}/about-paragraph.constant.ts`);
+
+/**
+ * Wave e5 (Lukas's wording check against the owner-signed package, CTO ruling RULING-e5, 3 Dec 2026):
+ * what e5 took out or put back word for word cannot come back.
+ * - legal v1.0.5 Terms section 12 carries the signed 72-hour forced-move sentences (en + ar), and no
+ *   record says the former project "is kept as an archive";
+ * - no public text keeps the single-exception claim ("AI processing in the EU or US is the one
+ *   exception"): signed row 11 puts Cloudflare worldwide, so the signed rows name the places instead;
+ * - every short "Hosted in Milan, Italy" label says "for now" (en, ar «حالياً», ru «пока»);
+ * - the website, demo and founding forms name no storage place (CTO ruling item 3: not academy data);
+ * - the ops lines, the processor register and residency.json name no Doha, no me-central1 and no
+ *   europe-west4 GPU row (Google Cloud is retired);
+ * - the help article says the signed move and processing sentences; the interim Arabic note is «(مؤقتاً)»;
+ * - each derived catalogue line carries its nearest signed sentence verbatim until the owner signs the
+ *   rewording (RULING-e5 item 2(b)), and the rewordings themselves are not shipped;
+ * - the Sanity override also puts the repository's words over a dataset line with the single-exception
+ *   claim or an Italy claim.
+ */
+describe("wave e5: the signed words stay, and what e5 removed cannot come back", () => {
+  const LEGAL = "apps/academorix/docs/src/internal/policies/legal";
+  const flat = (locale) =>
+    JSON.parse(readRepo(`packages/figentra/i18n/assets/lang/${locale}.json`));
+  /** Every served English, Arabic and Russian string of the landing site (keys and values). */
+  const served = () => [
+    ...strings(LOCAL_DOCS, "LOCAL_DOCS"),
+    ...strings(LOCAL_SITE_SETTINGS, "LOCAL_SITE_SETTINGS"),
+    ...strings(AR.strings, "AR"),
+    ...strings(RU.strings, "RU"),
+  ];
+
+  it("Terms v1.0.5 section 12 says the signed 14-day and 72-hour sentences, in English and Arabic", () => {
+    const en = readRepo(`${LEGAL}/v1.0.5/terms.en.md`);
+    const ar = readRepo(`${LEGAL}/v1.0.5/terms.ar.md`);
+    assert.ok(
+      en.includes(
+        "We give academies at least 14 days' written notice before a planned move to another location, naming the location and the date. If an outage or the impairment of a region forces a move, we tell them in writing within 72 hours after the move starts, naming the location and the reason.",
+      ),
+    );
+    assert.ok(
+      ar.includes(
+        "نُرسل إلى الأكاديميات إشعاراً كتابياً قبل ١٤ يوماً على الأقل من أي نقل مخطّط له إلى موقع آخر، نذكر فيه الموقع والتاريخ. وإذا فرض انقطاعٌ أو خللٌ في إحدى المناطق نقلَ البيانات، نُبلغها كتابياً خلال ٧٢ ساعة من بدء النقل، مع ذكر الموقع والسبب.",
+      ),
+    );
+    assert.doesNotMatch(en, /before we move your Customer Data/);
+    assert.doesNotMatch(ar, /من نقل بيانات العميل الخاصة بك إلى منطقة استضافة أخرى/);
+  });
+
+  it("no record says the former project is kept as an archive", () => {
+    for (const f of [`${LEGAL}/v1.0.5/CHANGES.md`, `${LEGAL}/interim-eu-hosting-2026-12-03.md`])
+      assert.doesNotMatch(
+        readRepo(f).replace(/\s+/g, " "),
+        /kept as an archive|is kept as archive/i,
+        f,
+      );
+  });
+
+  it("no served string keeps the single-exception claim, in any of the three languages", () => {
+    const ONE_EXCEPTION =
+      /\bone exception\b|الاستثناء الوحيد|استثناء واحد|единственное исключение|одно исключение/i;
+    const found = served()
+      .filter(([, s]) => ONE_EXCEPTION.test(s))
+      .map(([p, s]) => `${p}: ${s.slice(0, 120)}`);
+    const { ABOUT_PARAGRAPH, ABOUT_PARAGRAPH_AR } = ABOUT;
+    for (const s of [ABOUT_PARAGRAPH, ABOUT_PARAGRAPH_AR])
+      if (ONE_EXCEPTION.test(s)) found.push(`ABOUT_PARAGRAPH: ${s.slice(0, 120)}`);
+    for (const f of ["public/i18n/ar.json", "public/i18n/ru.json"]) {
+      const { strings: dict } = JSON.parse(readFileSync(join(WEB, f), "utf8"));
+      for (const [k, v] of Object.entries(dict))
+        if (ONE_EXCEPTION.test(k) || ONE_EXCEPTION.test(v)) found.push(`${f}: ${k.slice(0, 120)}`);
+    }
+    assert.deepEqual(found, []);
+  });
+
+  it("every short Milan, Italy label says 'for now' (en), «حالياً» (ar) or «пока» (ru)", () => {
+    const LABEL = {
+      en: /^(?:Personal data |Your data is |Your data |Data )?(?:hosted |stored )?in Milan, Italy(?=$|[:.])/i,
+      ar: /^(?:البيانات الشخصية |البيانات |بياناتك )?(?:مستضافة |مخزّنة |مخزنة )?في ميلانو، إيطاليا/,
+      ru: /^(?:Персональные данные |Данные |Ваши данные |Личные данные )?(?:размещены |хранятся )?в Милане/i,
+    };
+    const found = served()
+      .filter(([p]) => !/\.marks\b|MARKS|Mark$/i.test(p))
+      .filter(([, s]) => LABEL.en.test(s) || LABEL.ar.test(s) || LABEL.ru.test(s))
+      .map(([p, s]) => `${p}: ${s}`);
+    assert.deepEqual(found, []);
+    for (const s of [
+      "Hosted in Milan, Italy",
+      "Personal data hosted in Milan, Italy. See where each kind of data lives.",
+      "Hosted in Milan, Italy: records, files, backups",
+      "Data in Milan, Italy",
+    ])
+      assert.ok(LABEL.en.test(s), s);
+    assert.ok(LABEL.ar.test("مستضافة في ميلانو، إيطاليا"));
+    assert.ok(!LABEL.ar.test("مستضافة حالياً في ميلانو، إيطاليا"));
+    assert.ok(LABEL.ru.test("Размещены в Милане (Италия)"));
+    assert.ok(!LABEL.en.test("Hosted in Milan, Italy, for now"));
+  });
+
+  it("the website, demo and founding forms name no place where their entries are stored", () => {
+    const REMOVED =
+      /stored only (?:in )?(?:Italy|Milan)|forms pass through to storage|store them on Amazon Web Services|(?:message|request|application)[^.]{0,80}hosted on Amazon Web Services|Stored in Milan, Italy|Your demo details, on Amazon Web Services|لا تُخزَّن إلا|ونخزّنها على Amazon Web Services|(?:رسالتك|طلبكم|طلبك)[^.]{0,80}Amazon Web Services|хранятся только (?:в Италии|в Милане)|храним их в Amazon Web Services|(?:сообщение|заявка) размещается в Amazon Web Services|размещённой в Amazon Web Services/i;
+    const found = served()
+      .filter(([, s]) => REMOVED.test(s))
+      .map(([p, s]) => `${p}: ${s.slice(0, 140)}`);
+    assert.deepEqual(found, []);
+  });
+
+  it("the ops lines, the processor register and residency.json name no Doha, me-central1 or europe-west4", () => {
+    for (const locale of ["en", "ar", "ru"]) {
+      const offenders = Object.entries(flat(locale))
+        .filter(([, v]) => typeof v === "string" && /\bDoha\b|الدوحة|Доха|\bme-central1\b/.test(v))
+        .map(([k]) => k);
+      assert.deepEqual(offenders, [], locale);
+    }
+    assert.equal(flat("en")["ops.video.runs.kind.blur"], "Face blur (Milan, waiting for capacity)");
+    assert.equal(flat("ar")["ops.video.runs.kind.blur"], "تمويه الوجوه (ميلانو، بانتظار السعة)");
+    const json = readRepo("apps/academorix/docs/src/internal/api/residency.json");
+    assert.doesNotMatch(json, /europe-west4|Google Cloud|Netherlands|videoAnalysisWorker/);
+    const register = readRepo("packages/academorix/domain/src/core/platform/processors.ts");
+    assert.doesNotMatch(register, /europe-west4|key: "videoAnalysisWorker"/);
+  });
+
+  it("the help article says the signed move and processing sentences, and the interim Arabic note «(مؤقتاً)»", () => {
+    const P = "apps/academorix/docs/src/content/docs/start/privacy/where-data-is-stored";
+    const flatText = (f) => readRepo(f).replace(/\s+/g, " ");
+    const en = flatText(`${P}.mdx`);
+    const ar = flatText(`${P}.ar.mdx`);
+    for (const s of [
+      "Some features also process data in other places: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic).",
+      "If an outage or the impairment of a region forces a move, we tell them in writing within 72 hours after the move starts, naming the location and the reason.",
+    ])
+      assert.ok(en.includes(s), s);
+    for (const s of [
+      "تعالج بعض الميزات البيانات في أماكن أخرى أيضاً: ميزات الذكاء الاصطناعي في السويد (Amazon Bedrock) والولايات المتحدة (Anthropic).",
+      "وإذا فرض انقطاعٌ أو خللٌ في إحدى المناطق نقلَ البيانات، نُبلغها كتابياً خلال ٧٢ ساعة من بدء النقل، مع ذكر الموقع والسبب.",
+    ])
+      assert.ok(ar.includes(s), s);
+    assert.doesNotMatch(en, /if an outage forces it|AI and video processing/i);
+    assert.doesNotMatch(ar, /ومعالجة الفيديو في الاتحاد الأوروبي أو الولايات المتحدة/);
+    const regions = readRepo("packages/academorix/domain/src/core/platform/data-regions.ts");
+    assert.match(regions, /"البيانات مخزّنة في ميلانو، إيطاليا \(مؤقتاً\)"/);
+    assert.doesNotMatch(regions, /مؤقتًا/);
+  });
+
+  it("each derived line carries its nearest signed sentence verbatim; the unsigned rewordings are gone", () => {
+    const en = flat("en");
+    const ar = flat("ar");
+    const ROW1_EN =
+      "Video is hosted on Amazon Web Services in Milan, Italy, for now. It returns to the Gulf when service there resumes.";
+    const ROW1_AR =
+      "يُستضاف الفيديو حالياً على Amazon Web Services في ميلانو، إيطاليا، ويعود إلى الخليج حين تُستأنف الخدمة فيه.";
+    const ROW8_EN = "The data itself is hosted on Amazon Web Services in Milan, Italy, for now.";
+    const ROW8_AR = "وتُستضاف البيانات نفسها حالياً على Amazon Web Services في ميلانو، إيطاليا.";
+    const SIGNED = {
+      "console.assistant.notice.to": [ROW8_EN, ROW8_AR],
+      "mobile.safety.consentKind.ai.descriptionSelf": [ROW8_EN, ROW8_AR],
+      "console.video.processedIn.body": [ROW1_EN, ROW1_AR],
+      "mobile.video.processedIn.body": [ROW1_EN, ROW1_AR],
+      "console.video.highlights.privacyNote": [ROW1_EN, ROW1_AR],
+      "console.trialVideo.uploadHelp": [
+        "Video is hosted on Amazon Web Services in Milan, Italy, for now, and raw video is deleted 30 days after upload.",
+        "يُستضاف الفيديو حالياً على Amazon Web Services في ميلانو، إيطاليا، ويُحذف الفيديو الخام بعد ٣٠ يوماً من رفعه.",
+      ],
+      "console.settings.privacy.regionHelper": [
+        "Your data is stored in Milan, Italy, for now. It returns to the Gulf when service there resumes.",
+        "تُخزَّن بياناتك حالياً في ميلانو، إيطاليا، وتعود إلى الخليج حين تُستأنف الخدمة فيه.",
+      ],
+    };
+    for (const [key, [e, a]] of Object.entries(SIGNED)) {
+      assert.ok(String(en[key]).includes(e), `en ${key}`);
+      assert.ok(String(ar[key]).includes(a), `ar ${key}`);
+    }
+    // The e1-e4 rewordings, listed for the owner's signature, are not shipped meanwhile.
+    const REWORDED = [
+      /To whom: your data is hosted/,
+      /إلى من: تُستضاف بياناتك/,
+      /Your data itself is hosted/,
+      /وتُستضاف بياناتك نفسها/,
+      /The video stays stored in Milan/,
+      /يبقى الفيديو مخزّنًا حالياً/,
+      /private storage hosted on Amazon Web Services/,
+      /تخزين خاص مُستضاف حالياً/,
+      /private match video, hosted on/,
+      /فيديو المباراة الخاص المُستضاف حالياً/,
+      /including backups, is hosted in Milan/,
+      /بما فيها النسخ الاحتياطية، حالياً في ميلانو/,
+    ];
+    for (const key of Object.keys(SIGNED))
+      for (const re of REWORDED) {
+        assert.doesNotMatch(String(en[key]), re, `en ${key}`);
+        assert.doesNotMatch(String(ar[key]), re, `ar ${key}`);
+      }
+  });
+
+  it("the Sanity override puts the repository's words over a single-exception or Italy line", () => {
+    const contact = LOCAL_DOCS.page.find((d) => d.slug === "contact");
+    const facts = (doc) => doc.sections.find((s) => s._type === "companyFacts" && s.flight);
+    const repoBody = facts(contact).items[0].body;
+    for (const planted of [
+      "Records, files and backups. AI processing in the EU or US is the one exception.",
+      "Entries pass through the edge and are stored only in Italy (Milan).",
+      "السجلات والملفات والنسخ الاحتياطية. والاستثناء الوحيد هو معالجة الذكاء الاصطناعي.",
+      "Academy data is stored on GCP.",
+    ]) {
+      const dataset = structuredClone(contact);
+      facts(dataset).items[0].body = planted;
+      const shown = withRepoHostingWords(dataset, contact, "page.contact");
+      assert.equal(facts(shown).items[0].body, repoBody, planted);
     }
   });
 });

@@ -481,8 +481,8 @@ export const STRINGS: Record<string, string> = {
   "These hold on every plan, for every academy, in every step above.":
     "تسري هذه على كل خطة، ولكل أكاديمية، في كل خطوة مما سبق.",
   "Where data lives": "أين تُحفظ البيانات",
-  "Hosted in Milan, Italy, with AI processed in the United States or the European Union":
-    "مستضافة في ميلانو، إيطاليا، ومعالجة الذكاء الاصطناعي في الولايات المتحدة أو الاتحاد الأوروبي",
+  "Hosted in Milan, Italy, for now, with AI processed in the United States or the European Union":
+    "مستضافة حالياً في ميلانو، إيطاليا، ومعالجة الذكاء الاصطناعي في الولايات المتحدة أو الاتحاد الأوروبي",
   [`${DL_EN.long} ${DL_EN.processing} ${AI_EN.where}`]: `${DL_AR.long} ${DL_AR.processing} ${AI_AR.where}`,
   "AI requests processed in the United States or the European Union":
     "طلبات الذكاء الاصطناعي تُعالَج في الولايات المتحدة أو الاتحاد الأوروبي",
@@ -638,7 +638,7 @@ export const STRINGS: Record<string, string> = {
 
   // Stage: safety
   "AI processing": "معالجة الذكاء الاصطناعي",
-  "EU or US: the one exception": "الاتحاد الأوروبي أو الولايات المتحدة: الاستثناء الوحيد",
+  "Sweden or the United States": "السويد أو الولايات المتحدة",
   Request: "الطلب",
   "Safeguarding records": "سجلات الحماية",
   "Medical records": "السجلات الطبية",

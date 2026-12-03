@@ -132,7 +132,7 @@ export const STRINGS: Record<string, string> = {
     "مالك أو إداري أو مشاهد، يصل إلى كل الأكاديميات أو إلى أكاديميات محددة. ما هو خارج النطاق غير موجود: لا صف ولا إجمالي ولا تلميح.",
   "The organization's members: Khalid Al Mansoori, owner of every academy; Mariam Saleh, admin of every academy and new ones; Omar Haddad, viewer of the Abu Dhabi academy":
     "أعضاء المنظمة: خالد المنصوري، مالك كل الأكاديميات؛ مريم صالح، إدارية لكل الأكاديميات والجديدة منها؛ عمر حداد، مشاهد لأكاديمية أبوظبي",
-  "Data in Milan, Italy": "البيانات في ميلانو، إيطاليا",
+  "Data in Milan, Italy, for now": "البيانات حالياً في ميلانو، إيطاليا",
   "Where your data is kept, checked today: records, files and video, backups and website form entries in Italy; the Assistant, when on, in the US or EU":
     "أين تُحفظ بياناتك، تم التحقق اليوم: السجلات والملفات والفيديو والنسخ الاحتياطية وإدخالات نماذج الموقع في إيطاليا؛ والمساعد، عند تشغيله، في الولايات المتحدة أو الاتحاد الأوروبي",
   Audit: "التدقيق",
@@ -172,7 +172,9 @@ export const STRINGS: Record<string, string> = {
     "الوقائع التي يحتاجها الطلب فقط، بعد حذف بيانات التواصل. أوقفه فتتوقف هذه المعالجة، ويستمر كل شيء آخر.",
   "Processed in the US or EU": "تُعالَج في الولايات المتحدة أو الاتحاد الأوروبي",
   "Website forms": "نماذج الموقع",
-  [`Entries pass through the edge on the way and are stored only ${DL_EN.short}.`]: `تمرّ الإدخالات عبر الحافة في طريقها، ولا تُخزَّن إلا ${DL_AR.short}.`,
+  "Entries pass through the edge on the way to our own system.":
+    "تمرّ الإدخالات عبر الحافة في طريقها إلى نظامنا الخاص.",
+  "Our own system": "نظامنا الخاص",
   "Passes through the edge": "تمرّ عبر الحافة",
   "Academorix support": "دعم أكاديموريكس",
   "Sees an academy only after the academy allows it, for a set time, and every request is recorded.":
@@ -266,8 +268,7 @@ export const STRINGS: Record<string, string> = {
   "Academorix may contact me about this request. No newsletters unless I ask.":
     "يجوز لأكاديموريكس التواصل معي بشأن هذا الطلب. لا نشرات بريدية إلا إذا طلبتها.",
   "Send to our team": "أرسل إلى فريقنا",
-  "Your message is hosted on Amazon Web Services in Milan, Italy.":
-    "تُستضاف رسالتك على Amazon Web Services في ميلانو، إيطاليا.",
+  "Your message reaches our team in our own system.": "تصل رسالتك إلى فريقنا في نظامنا الخاص.",
   "Thank you, your message is with our team": "شكراً لك، رسالتك وصلت إلى فريقنا",
   "A person from our team reads it and replies to {email}.":
     "يقرأها شخص من فريقنا ويردّ على {email}.",

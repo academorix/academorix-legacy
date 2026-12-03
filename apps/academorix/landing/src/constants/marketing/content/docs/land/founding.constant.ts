@@ -160,7 +160,7 @@ const FOUNDING: PageDoc = {
         },
         {
           icon: "shield",
-          title: "Your data in Milan, Italy",
+          title: "Your data in Milan, Italy, for now",
           body: "Your academy's records, files and backups are hosted on Amazon Web Services in Milan, Italy, like every academy's. We give academies at least 14 days' written notice before a planned move to another location, naming the location and the date. If an outage or the impairment of a region forces a move, we tell them in writing within 72 hours after the move starts, naming the location and the reason.",
           hostingFlag: true,
         },
@@ -284,7 +284,7 @@ const FOUNDING: PageDoc = {
         submit: "Send application",
         submitNote: "You will get an email with your reference.",
         privacyNote:
-          "Your application reaches our team as a request in our own system, hosted on Amazon Web Services in Milan, Italy. We use it only to reply about the founding offer. Read the {link}.",
+          "Your application reaches our team as a request in our own system. We use it only to reply about the founding offer. Read the {link}.",
         privacy: { label: "privacy notice", href: "/legal/privacy" },
         close: "Close",
         noMatches: "No matches for “{query}”",

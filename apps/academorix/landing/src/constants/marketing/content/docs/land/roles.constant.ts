@@ -1435,7 +1435,7 @@ const MEDICAL_STAFF: SolutionDoc = {
           icon: "phone",
         },
         {
-          title: "Hosted in Milan, Italy",
+          title: "Hosted in Milan, Italy, for now",
           body: "Personal data, health records included, is hosted on Amazon Web Services in Milan, Italy.",
           icon: "shield",
         },
@@ -1468,7 +1468,7 @@ const MEDICAL_STAFF: SolutionDoc = {
         },
         {
           q: "Where is the data stored?",
-          a: "Personal data, health records included, is hosted on Amazon Web Services in Milan, Italy. Health records are never sent to Academorix AI, so its one exception, processing in the EU or the US, never applies to them.",
+          a: "Personal data, health records included, is hosted on Amazon Web Services in Milan, Italy, for now. Health records are never sent to Academorix AI.",
         },
       ],
     },

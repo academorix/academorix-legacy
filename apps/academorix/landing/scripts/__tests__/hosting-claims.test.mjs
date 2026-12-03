@@ -239,19 +239,33 @@ test("the storage check catches the dictionaries' old UAE and me-central-1 wordi
  * A provider named as where academy data is kept or deployed (ACA-2623): stored data is on Amazon
  * Web Services in Milan, Italy, for now (legal v1.0.5, ACA-3137), so a storage, hosting or deploy
  * word beside any other provider (Google Cloud, retired; Neon, Encore Cloud, Supabase, Vercel …) is
- * false. Judged clause by clause: Amazon Web Services itself passes. Legal v1.0.5's Encore Cloud line
- * (wave e4, CTO, 3 Dec 2026: "provisions and deploys the application and receives tracing metadata",
- * no hosting place) passes in exactly that wording, and so do the Trust centre's Encore Cloud lines in
- * their unchanged words ("deploys the application into our Google Cloud project").
+ * false. Judged clause by clause: Amazon Web Services itself passes. A clause that names Encore Cloud
+ * and no other provider, whose only hosting words are deploy or provision words, and that names no
+ * place, project, account or region passes: legal v1.0.5's line (wave e5: "provides build and
+ * deployment tooling"; e4's "provisions and deploys the application and receives tracing metadata"
+ * passes too) and the Trust centre's (wave e5: "Encore Cloud deploys the application"). No wording is
+ * kept as an exception any more: "into our Google Cloud project" fails wherever it is (wave e5, CTO,
+ * 3 Dec 2026).
  */
 const NOT_THE_HOST =
   /\b(Google Cloud|Neon|Encore Cloud|Encore|Amazon Bedrock|Bedrock|Supabase|Vercel|Azure|Heroku|Fly\.io|Railway|DigitalOcean|PlanetScale|Firebase|MongoDB)\b/i;
-/**
- * The Encore Cloud clauses kept (see above), word for word: legal v1.0.5's Annex C and privacy section 8
- * line, and the Trust centre's lines and sub-processor row (the provider in its own column).
- */
-const KEPT_ENCORE_CLAUSE =
-  /^\s*Encore Cloud — provisions and deploys the application and receives tracing metadata$|\bEncore Cloud\b[^.;]*?\bdeploy\w* the application into our Google Cloud project\b|^\s*Provisions and deploys the application into our Google Cloud project and receives tracing metadata$/i;
+/** The deploy and provision words: what Encore Cloud does, said with no place. */
+const DEPLOY_WORD = /^(?:deploy|deploys|deployed|deploying|deployment|provision\w*)$/i;
+/** A place, project, account or region: what turns a deploy word into a hosting claim. */
+const PLACE_WORD =
+  /\b(?:in|into|on|onto|at|to|from|inside|within|projects?|regions?|accounts?|data cent(?:re|er)s?)\b/i;
+
+/** Whether `clause` names Encore Cloud and no other provider, only deploy words, and no place. */
+function encoreDeploysOnly(clause) {
+  const providers = clause.match(new RegExp(NOT_THE_HOST.source, "gi")) ?? [];
+  const words = clause.match(new RegExp(HOSTING_WORD.source, "gi")) ?? [];
+  return (
+    providers.length > 0 &&
+    providers.every((p) => /^Encore(?: Cloud)?$/i.test(p)) &&
+    words.every((w) => DEPLOY_WORD.test(w)) &&
+    !PLACE_WORD.test(clause)
+  );
+}
 const HOSTING_WORD =
   /\b(stored|stores?|storing|storage|hosted|hosting|hosts?|deploy|deploys|deployed|deploying|deployment|provision\w*|databases?|backups?|backed up|data cent(re|er)s?|servers?|accounts?)\b/i;
 const PROVIDER_HOSTING = new RegExp(
@@ -264,7 +278,7 @@ export function providerHostingClaim(text) {
   for (const clause of text.split(/[.;](?=\s|$)/)) {
     const m = clause.match(PROVIDER_HOSTING);
     if (!m) continue;
-    if (KEPT_ENCORE_CLAUSE.test(clause)) continue;
+    if (encoreDeploysOnly(clause)) continue;
     return m[0];
   }
   return null;
@@ -314,15 +328,22 @@ test("the provider-hosting check fails on Google Cloud, Neon or Encore as the ho
     "Data centre: Amazon Web Services in Milan, Italy. Backups on Google Cloud.",
     "Google Cloud — application hosting, databases, file storage and backups, in its Doha, Qatar region (me-central1).",
     "Encore Cloud — provisions and deploys the application in Ireland and receives tracing metadata. It stores no academy data.",
+    // The Trust centre's and legal v1.0.5's old Encore Cloud words, kept until wave e5, now fail.
+    "Encore Cloud deploys the application into our Google Cloud project",
+    "Encore Cloud, deploying the application into our Google Cloud project",
+    "Encore Cloud — provisions and deploys the application into our Google Cloud project and receives tracing metadata. It stores no academy data.",
+    "Encore Cloud deploys the application to its own servers",
+    "Encore Cloud deploys the application in its region",
   ])
     assert.ok(providerHostingClaim(text), text);
   for (const text of [
     "Hosted here: Amazon Web Services, Milan (eu-south-1)",
     "Records, files and backups are hosted on Amazon Web Services in Milan, Italy.",
     "Amazon Web Services — application hosting, databases, file storage and backups, in the locations and with the status set out in section 8.",
-    "Encore Cloud deploys the application into our Google Cloud project",
-    "Encore Cloud — provisions and deploys the application into our Google Cloud project and receives tracing metadata. It stores no academy data.",
+    "Encore Cloud deploys the application",
+    "Encore Cloud, deploying the application",
     "Encore Cloud — provisions and deploys the application and receives tracing metadata. It stores no academy data.",
+    "Encore Cloud — provides build and deployment tooling. It stores no academy data.",
     "Amazon Web Services (Amazon Textract) — reading scanned documents an academy imports. Processed in the EU (Ireland).",
     "Assistant questions are processed by Amazon Bedrock in the EU (Sweden).",
     "Staff calendar sync with Google and Microsoft",

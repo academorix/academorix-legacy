@@ -536,7 +536,7 @@ const OVERSIGHT_PAGE: PageDoc = {
           "Three offices and a swimming federation. We want licences and inspections in one place.",
         consent: "Academorix may contact me about this request. No newsletters unless I ask.",
         submit: "Send the request",
-        note: "Your request is hosted on Amazon Web Services in Milan, Italy.",
+        note: "Your request reaches our team in our own system.",
         successTitle: "Request sent",
         successBody:
           "Thank you. A person from our team reads it and replies to {email} to set up the briefing.",

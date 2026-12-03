@@ -259,8 +259,8 @@ export const STRINGS: Record<string, string> = {
   "Academorix may contact me about this request. No newsletters unless I ask.":
     "Academorix может связаться со мной по этому запросу. Без рассылок, пока я сам не попрошу.",
   "Send the request": "Отправить заявку",
-  "Your request is hosted on Amazon Web Services in Milan, Italy.":
-    "Ваша заявка размещается в Amazon Web Services в Милане (Италия).",
+  "Your request reaches our team in our own system.":
+    "Ваша заявка попадает к нашей команде в нашей собственной системе.",
   "Request sent": "Заявка отправлена",
   "Thank you. A person from our team reads it and replies to {email} to set up the briefing.":
     "Спасибо. Человек из нашей команды прочитает её и ответит на {email}, чтобы назначить презентацию.",

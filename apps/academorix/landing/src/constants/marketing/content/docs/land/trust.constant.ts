@@ -116,7 +116,10 @@ const TRUST: PageDoc = {
         { label: "Request a DPA", href: "#dpa", variant: "secondary" },
         { label: "Guardian safety features", href: "/safety", variant: "tertiary" },
       ],
-      chips: [{ text: "Hosted in Milan, Italy", flag: true }, { text: "Isolated per academy" }],
+      chips: [
+        { text: "Hosted in Milan, Italy, for now", flag: true },
+        { text: "Isolated per academy" },
+      ],
       scene: {
         label:
           "A map of where data lives and who touches it: the academy's records are hosted on Amazon Web Services in Milan, Italy; families, coaches, medical staff, academy staff and Academorix support read them within their role; Resend, Twilio and PostHog help run the service; Anthropic (United States) processes Assistant questions only when it is on",
@@ -150,7 +153,7 @@ const TRUST: PageDoc = {
           },
         ],
         hub: {
-          label: "Hosted in Milan, Italy",
+          label: "Hosted in Milan, Italy, for now",
           title: "Your academy's data",
           body: "Records, files, photos, video and backups. Amazon Web Services, Milan, Italy (eu-south-1).",
           chips: ["Encrypted", "Isolated per academy"],
@@ -221,7 +224,7 @@ const TRUST: PageDoc = {
       anchor: "data-residency",
       tone: "night",
       eyebrow: "Data residency",
-      title: "Your data is hosted in Milan, Italy",
+      title: "Your data is hosted in Milan, Italy, for now",
       titleMark: "Milan, Italy",
       lede: `${DL_EN.long} ${MOVE_NOTICE} ${AI_EN.where}`,
       stores: [
@@ -257,7 +260,7 @@ const TRUST: PageDoc = {
           label: "Your academy",
           body: "The console, the apps and your academy website.",
           points: [
-            "What you enter is hosted on Amazon Web Services in Milan, Italy",
+            "What you enter is hosted on Amazon Web Services in Milan, Italy, for now",
             `Assistant questions leave ${DL_EN.country} only while the Assistant is on. It is on from day one, and one switch turns it off`,
             "Switch the Assistant off at any time: all AI processing stops and everything else keeps working",
           ],
@@ -280,8 +283,7 @@ const TRUST: PageDoc = {
             happens:
               "Hosted here: records, files, photos, video, backups and activity logs. Nothing else keeps a copy.",
             providerRegion: "Amazon Web Services, Milan (eu-south-1)",
-            where:
-              "Data centre: Amazon Web Services in Milan, Italy (region eu-south-1). Encore Cloud deploys the application into our Google Cloud project.",
+            where: "Data centre: Amazon Web Services in Milan, Italy (region eu-south-1).",
             points: [
               "Encrypted in transit and at rest",
               "Each academy isolated in the app, and again by the database",
@@ -293,7 +295,7 @@ const TRUST: PageDoc = {
               "Athlete, family and staff records, files, photos, video and video analysis, backups, activity logs",
               "Encrypted in transit and at rest",
               "Each academy isolated, and again by the database",
-              "Encore Cloud deploys the application into our Google Cloud project",
+              "Encore Cloud deploys the application",
             ],
           },
           {
@@ -363,7 +365,7 @@ const TRUST: PageDoc = {
           },
         ],
         legend: {
-          stored: "Hosted in Milan, Italy: records, files, backups",
+          stored: "Hosted in Milan, Italy, for now: records, files, backups",
           ai: "AI processing: processed, not used to train models",
           sub: "Sub-processor location",
           future: PAUSED,
@@ -381,7 +383,7 @@ const TRUST: PageDoc = {
           {
             icon: "server",
             lead: "Deployment platform:",
-            text: "Encore Cloud, deploying the application into our Google Cloud project",
+            text: "Encore Cloud, deploying the application",
           },
           {
             icon: "globe",
@@ -477,9 +479,9 @@ const TRUST: PageDoc = {
               provider: "Amazon Web Services",
             },
             {
-              purpose:
-                "Provisions and deploys the application into our Google Cloud project and receives tracing metadata. It stores no academy data",
-              data: "Tracing metadata, no academy data",
+              // legal v1.0.5 Annex C (CTO, 3 Dec 2026): build and deployment tooling, no tracing metadata
+              purpose: "Provides build and deployment tooling. It stores no academy data",
+              data: "No academy data",
               location: "Not stated in our DPA",
               provider: "Encore Cloud",
             },
@@ -546,7 +548,7 @@ const TRUST: PageDoc = {
               // the owner-signed Cloudflare Stream addition (3 Dec 2026): Cloudflare named for video
               purpose:
                 "Hosting and delivery of our websites, protection against attacks, and routing of traffic to the Service, including academies' own web addresses; and live streams, clips and replays in an academy's community (Cloudflare Stream), only with a guardian's community video yes, off for now",
-              data: `Website traffic; forms pass through to storage ${DL_EN.short}; community video and audio of people on camera`,
+              data: "Website traffic; forms pass through on the way to our own system; community video and audio of people on camera",
               location: "Not stated in our DPA",
               provider: "Cloudflare",
             },
@@ -1101,7 +1103,7 @@ const DATA_RESIDENCY: PageDoc = {
       _key: "hero",
       eyebrow: "Data residency",
       audience: "For procurement and data protection officers",
-      title: "Where is your children's data? In Milan, Italy.",
+      title: "Where is your children's data? In Milan, Italy, for now.",
       titleMark: "In Milan, Italy",
       body: `Your data is stored ${DL_EN.short}. Records, files, video and backups stay there. ${DL_EN.processing} This page names everything that leaves ${DL_EN.country}, and why.`,
       ctas: [
@@ -1196,8 +1198,8 @@ const DATA_RESIDENCY: PageDoc = {
       title: "Shown in your own settings, checked daily",
       lede: "You do not have to take this page's word for it. The console lists each kind of data, where it is stored and where it is processed.",
       checks: [
-        "Hosted in Milan, Italy: records, files, video, backups and logs",
-        "One exception, switched off by one toggle",
+        "Hosted in Milan, Italy, for now: records, files, video, backups and logs",
+        "AI processing, switched off by one toggle",
         "Region fixed per academy at sign-up",
       ],
       flip: true,
@@ -1206,7 +1208,7 @@ const DATA_RESIDENCY: PageDoc = {
         src: "/shots/trust/residency-data-where.webp",
         width: 1600,
         height: 1284,
-        alt: "Where each kind of data is kept, checked today: athlete, family and staff records, attendance, schedule and money, documents, photos and files, video and video analysis, and backups and activity logs are stored and processed in Italy; Assistant questions are processed in the United States or European Union as the one exception, with a switch to turn the Assistant off.",
+        alt: "Where each kind of data is kept, checked today: athlete, family and staff records, attendance, schedule and money, documents, photos and files, video and video analysis, and backups and activity logs are stored and processed in Italy; Assistant questions are processed in the United States or European Union, with a switch to turn the Assistant off.",
         caption:
           "Every academy sees where each kind of its data is kept, checked every day. Sample data.",
       },

@@ -85,7 +85,7 @@ const en: OgFrameWords = {
   trust: {
     title: "Trust · Data residency",
     lines: [
-      "Hosted in Milan, Italy",
+      "Hosted in Milan, Italy, for now",
       "AI processing only",
       "Never children's details in analytics",
     ],
@@ -145,7 +145,7 @@ const ar: OgFrameWords = {
   trust: {
     title: "الثقة · مكان البيانات",
     lines: [
-      "مستضافة في ميلانو، إيطاليا",
+      "مستضافة حالياً في ميلانو، إيطاليا",
       "معالجة الذكاء الاصطناعي فقط",
       "لا تفاصيل أطفال في التحليلات",
     ],
@@ -205,7 +205,7 @@ const ru: OgFrameWords = {
   trust: {
     title: "Доверие · Где хранятся данные",
     lines: [
-      "Размещены в Милане (Италия)",
+      "Пока размещены в Милане (Италия)",
       "Только обработка ИИ",
       "Никаких данных о детях в аналитике",
     ],

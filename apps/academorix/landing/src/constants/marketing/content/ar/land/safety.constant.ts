@@ -12,8 +12,8 @@ const AI_EN = AI_PROCESSING.en;
 const AI_AR = AI_PROCESSING.ar;
 
 export const STRINGS: Record<string, string> = {
-  "Pickup by one-time code, photo consent checked before sharing, verified coaches, ratio guard and an access log families read. Personal data is hosted in Milan, Italy.":
-    "الاستلام برمز لمرة واحدة، وموافقة الصور تُفحص قبل أي مشاركة، ومدربون موثقون، وحارس للنسب، وسجل وصول تقرؤه العائلات. البيانات الشخصية مستضافة في ميلانو، إيطاليا.",
+  "Pickup by one-time code, photo consent checked before sharing, verified coaches, ratio guard and an access log families read. Personal data is hosted in Milan, Italy, for now.":
+    "الاستلام برمز لمرة واحدة، وموافقة الصور تُفحص قبل أي مشاركة، ومدربون موثقون، وحارس للنسب، وسجل وصول تقرؤه العائلات. البيانات الشخصية مستضافة حالياً في ميلانو، إيطاليا.",
   "See how pickup works": "شاهد كيف يعمل الاستلام",
   "The pickup code for Rashid Al Hammadi: 7 3 1 5 9 4, valid for 3 hours 12 minutes":
     "رمز الاستلام لراشد الحمادي: 7 3 1 5 9 4، صالح لمدة 3 ساعات و12 دقيقة",

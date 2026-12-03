@@ -325,6 +325,24 @@
       }
     },
     {
+      "key": "palette.shell",
+      "kind": "locale_namespace",
+      "product": "academorix",
+      "unit": "apps/academorix/console",
+      "ownerModule": "palette",
+      "source": "apps/academorix/console/src/modules/palette/palette.shell.locale.ts",
+      "declaration": {
+        "id": "palette.shell",
+        "surfaces": [
+          "console",
+          "desktop"
+        ],
+        "visibility": "module",
+        "legal": [],
+        "movedFrom": "console.palette.shell"
+      }
+    },
+    {
       "key": "people",
       "kind": "locale_namespace",
       "product": "academorix",

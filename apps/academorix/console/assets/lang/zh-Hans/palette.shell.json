@@ -1,0 +1,5 @@
+{
+  "recentOrder": "最新的在前",
+  "recentFoot": "{count, plural, other {最近 # 个页面和记录，退出登录时清除}}",
+  "onPage": "此页面 · {page}"
+}

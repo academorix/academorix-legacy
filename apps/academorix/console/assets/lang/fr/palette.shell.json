@@ -1,0 +1,5 @@
+{
+  "recentOrder": "Les plus récents d'abord",
+  "recentFoot": "{count, plural, one {Dernière page ou fiche, effacée à la déconnexion} other {# dernières pages et fiches, effacées à la déconnexion}}",
+  "onPage": "Sur cette page · {page}"
+}

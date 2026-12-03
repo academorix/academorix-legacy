@@ -58,8 +58,6 @@ export const revealAuditEventFixture: Res<audit.ServiceClient, "revealAuditEvent
   revealable: null,
   requestId: "requestId",
   idempotencyKey: null,
-  ipHash: null,
-  uaHash: null,
   occurredAt: "occurredAt",
   retention: "retention",
   retainUntil: "retainUntil",

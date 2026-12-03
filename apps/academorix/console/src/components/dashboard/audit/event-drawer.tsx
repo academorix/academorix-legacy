@@ -270,15 +270,8 @@ function EventBody({ event, canReveal }: { event: AuditEventView; canReveal: Aud
                 label: t("console.finance.audit.event.idempotencyKey"),
                 value: <code className="type-caption">{shown.idempotencyKey ?? "—"}</code>,
               },
-              {
-                label: t("console.finance.audit.event.ipHash"),
-                value: <code className="type-caption">{shown.ipHash?.slice(0, 12) ?? "—"}</code>,
-              },
-              {
-                label: t("console.finance.audit.event.deviceHash"),
-                value: <code className="type-caption">{shown.uaHash?.slice(0, 12) ?? "—"}</code>,
-              },
               // ACA-4009: no chain hash rows; the server verifies the chain (the header badge).
+              // No IP / device hash rows either (wave h3): the server keeps them for abuse checks.
             ]}
           />
         </DrawerSection>

@@ -26379,14 +26379,6 @@
          "type": "string",
          "nullable": true
         },
-        "ipHash": {
-         "type": "string",
-         "nullable": true
-        },
-        "uaHash": {
-         "type": "string",
-         "nullable": true
-        },
         "occurredAt": {
          "type": "string"
         },
@@ -26412,8 +26404,6 @@
         "revealable",
         "requestId",
         "idempotencyKey",
-        "ipHash",
-        "uaHash",
         "occurredAt",
         "retention",
         "retainUntil"
@@ -26789,14 +26779,6 @@
          "type": "string",
          "nullable": true
         },
-        "ipHash": {
-         "type": "string",
-         "nullable": true
-        },
-        "uaHash": {
-         "type": "string",
-         "nullable": true
-        },
         "occurredAt": {
          "type": "string"
         },
@@ -26822,8 +26804,6 @@
         "revealable",
         "requestId",
         "idempotencyKey",
-        "ipHash",
-        "uaHash",
         "occurredAt",
         "retention",
         "retainUntil"
@@ -27252,14 +27232,6 @@
       "type": "string",
       "nullable": true
      },
-     "ipHash": {
-      "type": "string",
-      "nullable": true
-     },
-     "uaHash": {
-      "type": "string",
-      "nullable": true
-     },
      "occurredAt": {
       "type": "string"
      },
@@ -27285,8 +27257,6 @@
      "revealable",
      "requestId",
      "idempotencyKey",
-     "ipHash",
-     "uaHash",
      "occurredAt",
      "retention",
      "retainUntil"

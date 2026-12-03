@@ -8,7 +8,8 @@
  *
  * The server redacts before a view leaves it; the console only renders what it
  * was sent and asks for a revealed copy (which is itself audited) on demand. A
- * view leaves without the chain hashes (ACA-4009, `toWireView`).
+ * view leaves without the chain hashes and without the device hashes (ACA-4009,
+ * `toWireView`).
  */
 import type { AuditEvent } from "../log/event";
 import { AUDIT_ACTIONS } from "../log/actions";
@@ -148,10 +149,27 @@ export const AUDIT_CHAIN_FIELDS = [
 ] as const satisfies readonly AuditChainField[];
 
 /**
- * A view as it leaves the server (ACA-4009): no `labelMasked` (that stays server-side; the wire
- * carries `redacted`) and no chain fields. A client never verifies the chain itself.
+ * ACA-4009 (wave h3): the request's device hashes, a keyed hash of the caller's IP and of their user
+ * agent (`clientHash`). The stored event keeps them for the server's abuse checks only (storage is
+ * unchanged); no view carries them: the same value on two events links them to one device, so a
+ * reader could follow a withheld reporter, or a member, across the log.
  */
-export type AuditEventWireView = Omit<AuditEventView, AuditChainField | "labelMasked">;
+export type AuditDeviceHashField = "ipHash" | "uaHash";
+
+export const AUDIT_DEVICE_HASH_FIELDS = [
+  "ipHash",
+  "uaHash",
+] as const satisfies readonly AuditDeviceHashField[];
+
+/**
+ * A view as it leaves the server (ACA-4009): no `labelMasked` (that stays server-side; the wire
+ * carries `redacted`), no chain fields and no device hashes. A client never verifies the chain
+ * itself.
+ */
+export type AuditEventWireView = Omit<
+  AuditEventView,
+  AuditChainField | AuditDeviceHashField | "labelMasked"
+>;
 
 /** The value without its chain fields (any shape that may carry them). */
 export function withoutChain<T extends Partial<Record<AuditChainField, string>>>(
@@ -164,10 +182,11 @@ export function withoutChain<T extends Partial<Record<AuditChainField, string>>>
 /**
  * The wire copy of a view (ACA-4009): without `hash`, `prevHash` and `contentDigest`, whatever this
  * reader may see (a redacted view's own hashes, or an unredacted neighbour's, would test a guess at
- * what was withheld), and without `labelMasked`. The server's chain check is unchanged.
+ * what was withheld), without the device hashes `ipHash` / `uaHash` (wave h3; kept on the stored
+ * event for abuse checks), and without `labelMasked`. The server's chain check is unchanged.
  */
 export function toWireView(v: AuditEventView): AuditEventWireView {
-  const { labelMasked: _l, ...rest } = v;
+  const { labelMasked: _l, ipHash: _i, uaHash: _u, ...rest } = v;
   return withoutChain(rest);
 }
 

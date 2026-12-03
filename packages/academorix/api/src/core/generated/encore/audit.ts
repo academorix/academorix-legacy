@@ -435,8 +435,6 @@ export namespace audit {
         revealable: string | null
         requestId: string
         idempotencyKey: string | null
-        ipHash: string | null
-        uaHash: string | null
         occurredAt: string
         retention: string
         retainUntil: string

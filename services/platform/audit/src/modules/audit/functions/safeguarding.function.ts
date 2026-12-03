@@ -125,13 +125,12 @@ export function redactSafeguardingView(v: AuditEventViewWire): AuditEventViewWir
     revealable: v.revealable,
     requestId: "",
     idempotencyKey: null,
-    ipHash: null,
-    uaHash: null,
     occurredAt: v.occurredAt,
     retention: v.retention,
     retainUntil: v.retainUntil,
     // ACA-4009: no `contentDigest`, `prevHash` or `hash`: they are hashes over the fields this
-    // view withholds (the chain is verified on the server).
+    // view withholds (the chain is verified on the server). No `ipHash` / `uaHash` (wave h3: no
+    // view carries the device hashes).
   };
 }
 
@@ -164,9 +163,9 @@ const REPORTER_LINKS: ReadonlySet<string> = new Set(["reusedFrom"]);
 
 /**
  * The view with a reporter's identity withheld (every other event passes through). Not only the
- * actor: the request id, idempotency key and the salted IP / UA hashes are the same on the
- * reporter's other events, and `reusedFrom` names their own earlier upload, so each would find
- * them again.
+ * actor: the request id and idempotency key are the same on the reporter's other events, and
+ * `reusedFrom` names their own earlier upload, so each would find them again. (The salted IP / UA
+ * hashes never reach a view at all: `toWireView` drops them, ACA-4009 wave h3.)
  */
 export function withholdReporter(v: AuditEventViewWire): AuditEventViewWire {
   if (!isReporterEvent(v)) return v;
@@ -175,8 +174,6 @@ export function withholdReporter(v: AuditEventViewWire): AuditEventViewWire {
     actor: WITHHELD_ACTOR,
     requestId: "",
     idempotencyKey: null,
-    ipHash: null,
-    uaHash: null,
     changes: v.changes.filter((c) => !REPORTER_LINKS.has(c.field)),
   };
 }

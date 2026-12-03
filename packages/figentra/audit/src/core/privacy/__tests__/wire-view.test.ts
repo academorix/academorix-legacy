@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   AUDIT_CHAIN_FIELDS,
+  AUDIT_DEVICE_HASH_FIELDS,
   computeHash,
   contentDigest,
   createAuditLog,
@@ -163,6 +164,19 @@ describe("redacted views carry no chain hashes (ACA-4009)", () => {
       expect(file).not.toContain(e.hash);
       expect(file).not.toContain(e.contentDigest);
     }
+  });
+
+  it("no view carries the device hashes; the stored event keeps them (wave h3)", () => {
+    const device = createAuditLog();
+    const stored = device.append({ ...base, ipHash: "ip_keyed_1", uaHash: "ua_keyed_1" });
+    expect([stored.ipHash, stored.uaHash]).toEqual(["ip_keyed_1", "ua_keyed_1"]);
+    for (const grant of [viewer, piiOnly, special]) {
+      const v = toWireView(redactEvent(stored, grant));
+      for (const f of AUDIT_DEVICE_HASH_FIELDS) expect(Object.hasOwn(v, f)).toBe(false);
+      expect(JSON.stringify(v)).not.toMatch(/ip_keyed_1|ua_keyed_1/);
+    }
+    // The server's chain check over the stored events is unchanged.
+    expect(verifyChain(device.all()).ok).toBe(true);
   });
 
   it("withoutChain drops exactly the three chain fields", () => {

@@ -8,11 +8,13 @@ import { eventView } from "../functions/event-view.function";
  * carries `hash`, `prevHash` or `contentDigest`: each is a hash over what a redacted view
  * withholds, and an unredacted neighbour's `prevHash` is a masked event's `hash`. That holds for a
  * masked medical / incident event, a safeguarding case event, a reporter's event and a plain one,
- * for a reader with or without the reveal permissions. The stored chain still verifies.
+ * for a reader with or without the reveal permissions. The stored chain still verifies. Wave h3: no
+ * view carries the device hashes `ipHash` / `uaHash` either (the stored event keeps them).
  */
 
 const DIAGNOSIS = "Grade 2 ACL tear";
 const CHAIN = ["hash", "prevHash", "contentDigest"] as const;
+const DEVICE = ["ipHash", "uaHash"] as const;
 
 const base: AuditDraft = {
   tenantId: "ten_falcons",
@@ -97,6 +99,18 @@ describe("audit views carry no chain hashes (ACA-4009)", () => {
     const p = eventView(invoice, none);
     expect(p.target.label).toBe("INV-1042");
     expect(p.redacted).toBe(false);
+  });
+
+  it("no view carries ipHash or uaHash, for any grant; the stored events keep them (h3)", () => {
+    for (const e of log.all()) expect([e.ipHash, e.uaHash]).toEqual(["iphash", "uahash"]);
+    for (const grant of [none, { pii: true, special: false }, all])
+      for (const e of log.all()) {
+        const v = eventView(e, grant);
+        for (const f of DEVICE) expect(Object.hasOwn(v, f), `${e.action} ${f}`).toBe(false);
+        const json = JSON.stringify(v);
+        expect(json).not.toContain("iphash");
+        expect(json).not.toContain("uahash");
+      }
   });
 
   it("the chain over the stored events still verifies (the server's check is unchanged)", () => {

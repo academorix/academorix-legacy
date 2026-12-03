@@ -44,14 +44,13 @@ export interface AuditEventViewWire {
   revealable: string | null;
   requestId: string;
   idempotencyKey: string | null;
-  ipHash: string | null;
-  uaHash: string | null;
   occurredAt: string;
   retention: string;
   retainUntil: string;
   // ACA-4009: no `hash`, `prevHash` or `contentDigest`. Each is a hash over what a redacted view
   // withholds (and an unredacted neighbour's `prevHash` is a redacted event's `hash`); the chain is
-  // verified on the server (`chain`, `POST /audit/verify`).
+  // verified on the server (`chain`, `POST /audit/verify`). Wave h3: no `ipHash` / `uaHash` either
+  // (the stored event keeps them for abuse checks; on the wire they link one device's events).
 }
 
 /**

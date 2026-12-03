@@ -5,5 +5,6 @@
   "safety_pickup_code_unavailable": "ഇപ്പോൾ പിക്കപ്പ് കോഡുകൾ നൽകാൻ കഴിയില്ല. ഒരു മിനിറ്റ് കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക.",
   "safety_consent_age_unreadable": "ഈ സമ്മതം ആര് തീരുമാനിക്കണമെന്ന് ഇപ്പോൾ പരിശോധിക്കാൻ കഴിഞ്ഞില്ല. അൽപ്പസമയം കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക.",
   "wearables_consent_age_unreadable": "ഈ സമ്മതം ആര് തീരുമാനിക്കണമെന്ന് ഇപ്പോൾ പരിശോധിക്കാൻ കഴിഞ്ഞില്ല. അൽപ്പസമയം കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക.",
-  "ai_athlete_data_needs_bedrock": "AI isn't available right now for this request: it uses athlete information, which Academorix AI sends only to Amazon Bedrock."
+  "ai_athlete_data_needs_bedrock": "AI isn't available right now for this request: it uses athlete information, which Academorix AI sends only to Amazon Bedrock.",
+  "planner_site_plan_not_found": "ഈ പ്ലാനിന് സൈറ്റ് പ്ലാൻ ഇല്ല. ഇവിടെ കാണിക്കാൻ ഒന്ന് അപ്‌ലോഡ് ചെയ്യുക."
 }

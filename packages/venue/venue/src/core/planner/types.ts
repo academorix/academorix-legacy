@@ -25,6 +25,21 @@ export interface PlanPlot {
   d: number;
   /** Bearing in degrees of the plot's long side, clockwise from north (0 = north to south); null = not set. */
   bearingDeg?: number | null;
+  /**
+   * Where the size came from (the plot step, ACA-3919): traced on the satellite view, measured on an uploaded site plan, or
+   * typed. Absent = typed (every plan made before the plot step).
+   */
+  source?: "satellite" | "site_plan" | "typed";
+  /** The traced corners (satellite only), WGS84 degrees; `w`, `d` and `bearingDeg` are worked out from them on the server. */
+  trace?: { lat: number; lng: number }[];
+  /** The traced outline's area in square metres (satellite only, worked out on the server). */
+  areaSqm?: number;
+  /** The uploaded site plan (site plan only): a platform/files file (`fil_…`, purpose `planner_site_plan`). */
+  sitePlanFileId?: string;
+  /** Whether the academy rents the plot (true) or owns it (false); absent = not said. */
+  rented?: boolean;
+  /** How many gates (ways in) the plot has; absent = not said. */
+  gates?: number;
 }
 
 export interface PlanOption {

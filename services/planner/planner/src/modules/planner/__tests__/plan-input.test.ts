@@ -1,3 +1,4 @@
+import { newPublicId } from "@academorix/db";
 import { errorCodeOf } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
@@ -92,6 +93,90 @@ describe("the plot", () => {
       { w: 100, d: 60, owner: "someone" },
       null,
       [],
+    ])
+      expect({ bad, code: codeOf(() => parsePlot(bad)) }).toEqual({
+        bad,
+        code: "planner_invalid_input",
+      });
+  });
+});
+
+describe("the plot step: traced, from a site plan or typed (ACA-3919)", () => {
+  /** A 100 x 60 m plot in Al Ain, long side east to west, as corners clicked on the satellite view. */
+  const M = (6_371_008.8 * Math.PI) / 180;
+  const lat0 = 24.2075;
+  const lng0 = 55.7447;
+  const kx = M * Math.cos((lat0 * Math.PI) / 180);
+  const TRACE = [
+    [-50, -30],
+    [50, -30],
+    [50, 30],
+    [-50, 30],
+  ].map(([x, y]) => ({ lat: lat0 + y! / M, lng: lng0 + x! / kx }));
+
+  it("works out the sizes from a satellite trace and ignores sizes the client sent", () => {
+    const out = parsePlot({
+      source: "satellite",
+      trace: TRACE,
+      w: 5,
+      d: 5,
+      bearingDeg: 0,
+      areaSqm: 1,
+    });
+    expect(out.source).toBe("satellite");
+    expect(out.w).toBeCloseTo(100, 0);
+    expect(out.d).toBeCloseTo(60, 0);
+    expect(out.bearingDeg).toBeCloseTo(90, 0);
+    expect(out.areaSqm).toBeGreaterThan(5990);
+    expect(out.areaSqm).toBeLessThan(6010);
+    expect(out.trace).toHaveLength(4);
+  });
+
+  it("keeps rented and gates on any plot", () => {
+    expect(parsePlot({ w: 100, d: 60, rented: true, gates: 2 })).toEqual({
+      w: 100,
+      d: 60,
+      bearingDeg: null,
+      rented: true,
+      gates: 2,
+    });
+    expect(parsePlot({ source: "satellite", trace: TRACE, rented: false, gates: 0 })).toMatchObject(
+      {
+        rented: false,
+        gates: 0,
+      },
+    );
+  });
+
+  it("keeps the uploaded site plan with the sizes measured on it", () => {
+    const file = newPublicId("file");
+    expect(parsePlot({ source: "site_plan", sitePlanFileId: file, w: 80, d: 40 })).toEqual({
+      w: 80,
+      d: 40,
+      bearingDeg: null,
+      source: "site_plan",
+      sitePlanFileId: file,
+    });
+  });
+
+  it("refuses a trace that can't be a plot, and fields that belong to another source", () => {
+    const file = newPublicId("file");
+    for (const bad of [
+      { source: "satellite" },
+      { source: "satellite", trace: TRACE.slice(0, 2) },
+      { source: "satellite", trace: [TRACE[0], TRACE[2], TRACE[1], TRACE[3]] },
+      { source: "satellite", trace: [...TRACE.slice(0, 3), { lat: 95, lng: 0 }] },
+      { source: "satellite", trace: TRACE.map((c) => ({ ...c, label: "gate by the school" })) },
+      { source: "satellite", trace: TRACE, sitePlanFileId: file },
+      { source: "site_plan", w: 80, d: 40 },
+      { source: "site_plan", sitePlanFileId: "not-a-file", w: 80, d: 40 },
+      { source: "site_plan", sitePlanFileId: file, w: 80 },
+      { source: "typed", w: 80, d: 40, trace: TRACE },
+      { w: 80, d: 40, sitePlanFileId: file },
+      { source: "drone", w: 80, d: 40 },
+      { w: 80, d: 40, rented: "yes" },
+      { w: 80, d: 40, gates: 21 },
+      { w: 80, d: 40, gates: 1.5 },
     ])
       expect({ bad, code: codeOf(() => parsePlot(bad)) }).toEqual({
         bad,

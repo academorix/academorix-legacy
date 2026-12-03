@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: builds every production-selfhost stack (data, pub/sub chunks, app, monitor) in me-central-1 for the account given in context (ACA-3137 part B).
+// Purpose: builds every production-selfhost stack (data, pub/sub chunks, app, monitor) in the GCC region given in context (`-c region=`, default me-central-1; production in me-south-1) for the account given in context (ACA-3137 part B).
 // Boundary: synth only; the AZ names are recorded in context so synth makes no AWS call. Every role and user carries the permissions boundary academorix-selfhost-boundary.
 // Runtime: node (CDK synth)
 // Governing contract: infra/selfhost/RUNBOOK-PROD.md
@@ -9,7 +9,6 @@ import * as iam from "aws-cdk-lib/aws-iam";
 import { SelfhostAppStack } from "./app-stack.ts";
 import {
   configFromContext,
-  REGION,
   REGION_AZ_SUFFIXES,
   SELFHOST_BOUNDARY,
   stackIds,
@@ -39,21 +38,21 @@ export interface SelfhostStacks {
 export function buildSelfhostApp(app: App, ctx: (key: string) => unknown): SelfhostStacks {
   const config = configFromContext(ctx);
   const resources = loadEncoreResources();
-  const azKey = `availability-zones:account=${config.account}:region=${REGION}`;
+  const { region } = config;
+  const azKey = `availability-zones:account=${config.account}:region=${region}`;
   if (app.node.tryGetContext(azKey) === undefined)
     app.node.setContext(
       azKey,
-      REGION_AZ_SUFFIXES.map((s) => `${REGION}${s}`),
+      REGION_AZ_SUFFIXES[region].map((s) => `${region}${s}`),
     );
-  const env = { account: config.account, region: REGION };
+  const env = { account: config.account, region };
 
   const data = new SelfhostDataStack(app, stackIds.data, {
     env,
     config,
     resources,
     terminationProtection: true,
-    description:
-      "Academorix production-selfhost (Plan B, ACA-3137): VPC, RDS, caches, buckets, keys. Holds personal data: me-central-1 only.",
+    description: `Academorix production-selfhost (Plan B, ACA-3137): VPC, RDS, caches, buckets, keys. Holds personal data: ${region} only.`,
   });
 
   const groups: TopicGroup[] = resources.topics.map((topic) => ({

@@ -33,13 +33,21 @@
 #                      reach the registry; nothing in that checkout is changed)
 #   BASE_IMAGE         default node:22-slim
 #   ECR_REPO           the repository URI the ECR-TAG lines name (default
-#                      <account>.dkr.ecr.me-central-1.amazonaws.com/academorix/backend-selfhost, a placeholder)
+#                      <account>.dkr.ecr.<SELFHOST_REGION>.amazonaws.com/academorix/backend-selfhost, a placeholder)
+#   SELFHOST_REGION    the production-selfhost region of that default (me-central-1 when unset; production runs
+#                      in me-south-1 while me-central-1 is impaired). GCC only: anything else is refused.
 #   KEEP_RUN=1         keep the run folder (to inspect the bundle or re-run a step)
 set -euo pipefail
 
+SELFHOST_REGION="${SELFHOST_REGION:-me-central-1}"
+case "$SELFHOST_REGION" in
+  me-central-1 | me-south-1) ;;
+  *) echo "build-image: SELFHOST_REGION '$SELFHOST_REGION' is not a GCC region (me-central-1 or me-south-1)" >&2; exit 2 ;;
+esac
+
 # The release's three tags in the one ECR repository (src/app-stack.ts schedulerTag / migrateTag).
 ecr_tags() {
-  local sha="$1" repo="${ECR_REPO:-<account>.dkr.ecr.me-central-1.amazonaws.com/academorix/backend-selfhost}"
+  local sha="$1" repo="${ECR_REPO:-<account>.dkr.ecr.$SELFHOST_REGION.amazonaws.com/academorix/backend-selfhost}"
   echo "ECR-TAG academorix-backend:$sha $repo:$sha"
   echo "ECR-TAG infra/selfhost/scheduler $repo:scheduler-$sha"
   echo "ECR-TAG academorix-migrate:$sha $repo:migrate-$sha"

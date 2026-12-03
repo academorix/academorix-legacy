@@ -1,14 +1,15 @@
 // Academorix file contract:
-// Purpose: synth-time IAM assertions for production-selfhost (ACA-3137, CTO IAM rulings 2 Dec): no wildcard Allow outside the documented must-stay list, every created role and user carries academorix-selfhost-boundary, the boundary keeps its region lock and denies, and the host reads SSM only under its stage with kms:Decrypt via SSM only, and every KMS grant carries kms:ViaService (messaging key via SNS and SQS only); the host's exact parameter read list, and academorix-up reading the optional sentry-dsn by NAME (unset = Sentry off).
+// Purpose: synth-time IAM assertions for production-selfhost (ACA-3137, CTO IAM rulings 2 Dec): no wildcard Allow outside the documented must-stay list, every created role and user carries academorix-selfhost-boundary, the boundary keeps its region lock and denies, and the host reads SSM only under its stage with kms:Decrypt via SSM only, and every KMS grant carries kms:ViaService (messaging key via SNS and SQS only); the host's exact parameter read list, and academorix-up reading the optional sentry-dsn by NAME (unset = Sentry off). Every synth assertion runs per GCC region (me-central-1 default, me-south-1 for production, owner FIG-88 3 Dec): ARNs, kms:ViaService and SSM paths name the stack's own region; the bootstrap documents allow exactly the two GCC regions and bootstrap.sh refuses any other.
 // Boundary: synth only, dummy account 000000000000, no AWS call; reads the committed bootstrap documents.
 // Runtime: node --test (type stripping), from infra/selfhost: `pnpm test`
 // Governing contract: infra/selfhost/RUNBOOK-PROD.md
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync } from "node:fs";
+import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
 
 import { App } from "aws-cdk-lib";
 
@@ -24,7 +25,8 @@ import {
 } from "../app-stack.ts";
 import {
   edgeReaderUserName,
-  REGION,
+  GCC_REGIONS,
+  type GccRegion,
   SELFHOST_BOUNDARY,
   ssmPaths,
   ssmRoot,
@@ -118,60 +120,71 @@ function synth(extra: Json = {}) {
   return { principals, grants };
 }
 
+/** An ARN of this account in `region`. */
+const arnIn = (region: GccRegion) => (service: string, resource: string) =>
+  `arn:aws:${service}:${region}:${ACCOUNT}:${resource}`;
+
 /**
  * The documented must-stay list (RUNBOOK-PROD.md §2, "Runtime IAM"): the only Allow statements that
- * may name a `*` in a resource, by Sid, and the exact wildcard resources each may name. No Allow may
- * ever carry a `*` in an action.
+ * may name a `*` in a resource, by Sid, and the exact wildcard resources each may name (in the
+ * stack's own region). No Allow may ever carry a `*` in an action.
  */
-const arn = (service: string, resource: string) =>
-  `arn:aws:${service}:${REGION}:${ACCOUNT}:${resource}`;
-const MUST_STAY: Record<string, { why: string; resources: (string | RegExp)[] }> = {
-  EcrToken: { why: "ecr:GetAuthorizationToken has no resource-level permission", resources: ["*"] },
-  SsmAgentChannels: { why: "ssmmessages / ec2messages have no resource types", resources: ["*"] },
-  ReadSecretParametersPath: {
-    why: "the per-secret SecureString path GetParametersByPath reads",
-    resources: [arn("ssm", `parameter${ssmRoot(STAGE)}/secrets/*`)],
-  },
-  Publish: {
-    why: "138 exact topic ARNs exceed IAM quotas; names asserted at synth",
-    resources: [arn("sns", "academorix-shp-*")],
-  },
-  Consume: {
-    why: "337 exact queue ARNs exceed IAM quotas; names asserted at synth; DLQs denied",
-    resources: [arn("sqs", "academorix-shp-*--*")],
-  },
-  Objects: { why: "object ARN form of the three exact buckets", resources: [/^<ref>\/\*$/] },
-  ReadObjects: { why: "object ARN form of the one public bucket", resources: [/^<ref>\/\*$/] },
-  CreateOwnLogGroup: {
-    why: "log-group ARN form (`:*`) of the custom resource's own log group",
-    resources: [arn("logs", "log-group:/aws/lambda/academorix-shp-restrict-default-sg:*")],
-  },
-  WriteOwnLogGroup: {
-    why: "log-group ARN form (`:*`) of the custom resource's own log group",
-    resources: [arn("logs", "log-group:/aws/lambda/academorix-shp-restrict-default-sg:*")],
-  },
-  OsMetricsLogGroup: {
-    why: "log-group ARN form of RDSOSMetrics",
-    resources: [arn("logs", "log-group:RDSOSMetrics:*")],
-  },
-  OsMetricsLogStreams: {
-    why: "streams are named by the DB resource id, which exists only after the instance",
-    resources: [arn("logs", "log-group:RDSOSMetrics:log-stream:*")],
-  },
-  FailedBatchesObjects: {
-    why: "object ARN form of the one Firehose backup bucket",
-    resources: [/^<ref>\/\*$/],
-  },
+const mustStay = (
+  region: GccRegion,
+): Record<string, { why: string; resources: (string | RegExp)[] }> => {
+  const arn = arnIn(region);
+  return {
+    EcrToken: {
+      why: "ecr:GetAuthorizationToken has no resource-level permission",
+      resources: ["*"],
+    },
+    SsmAgentChannels: { why: "ssmmessages / ec2messages have no resource types", resources: ["*"] },
+    ReadSecretParametersPath: {
+      why: "the per-secret SecureString path GetParametersByPath reads",
+      resources: [arn("ssm", `parameter${ssmRoot(STAGE)}/secrets/*`)],
+    },
+    Publish: {
+      why: "138 exact topic ARNs exceed IAM quotas; names asserted at synth",
+      resources: [arn("sns", "academorix-shp-*")],
+    },
+    Consume: {
+      why: "337 exact queue ARNs exceed IAM quotas; names asserted at synth; DLQs denied",
+      resources: [arn("sqs", "academorix-shp-*--*")],
+    },
+    Objects: { why: "object ARN form of the three exact buckets", resources: [/^<ref>\/\*$/] },
+    ReadObjects: { why: "object ARN form of the one public bucket", resources: [/^<ref>\/\*$/] },
+    CreateOwnLogGroup: {
+      why: "log-group ARN form (`:*`) of the custom resource's own log group",
+      resources: [arn("logs", "log-group:/aws/lambda/academorix-shp-restrict-default-sg:*")],
+    },
+    WriteOwnLogGroup: {
+      why: "log-group ARN form (`:*`) of the custom resource's own log group",
+      resources: [arn("logs", "log-group:/aws/lambda/academorix-shp-restrict-default-sg:*")],
+    },
+    OsMetricsLogGroup: {
+      why: "log-group ARN form of RDSOSMetrics",
+      resources: [arn("logs", "log-group:RDSOSMetrics:*")],
+    },
+    OsMetricsLogStreams: {
+      why: "streams are named by the DB resource id, which exists only after the instance",
+      resources: [arn("logs", "log-group:RDSOSMetrics:log-stream:*")],
+    },
+    FailedBatchesObjects: {
+      why: "object ARN form of the one Firehose backup bucket",
+      resources: [/^<ref>\/\*$/],
+    },
+  };
 };
 
 /**
  * KMS grants that may go without a `kms:ViaService` condition, by Sid, each with its reason
  * (IAM ruling, CTO 2 Dec). Empty: every KMS grant of every role is used through one named AWS
- * service in me-central-1. Key policies (AWS::KMS::Key) are not identity grants and are not read here.
+ * service in the stack's region. Key policies (AWS::KMS::Key) are not identity grants and are not read here.
  */
 const KMS_WITHOUT_VIA_SERVICE: Record<string, string> = {};
-/** A `kms:ViaService` value: one AWS service endpoint in me-central-1. */
-const VIA_SERVICE = new RegExp(`^[a-z0-9-]+\\.${REGION}\\.amazonaws\\.com$`);
+/** A `kms:ViaService` value: one AWS service endpoint in `region`. */
+const viaServiceIn = (region: GccRegion) =>
+  new RegExp(`^[a-z0-9-]+\\.${region}\\.amazonaws\\.com$`);
 
 const boundary = JSON.parse(read("bootstrap/selfhost-boundary.json")) as { Statement: Statement[] };
 const execPolicy = JSON.parse(read("bootstrap/cdk-execution-policy.json")) as {
@@ -183,15 +196,29 @@ const glob = (pattern: string) =>
   new RegExp(`^${pattern.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*")}$`);
 const matches = (patterns: string[], action: string) => patterns.some((p) => glob(p).test(action));
 
-const configs: [string, Json][] = [
-  ["default context", {}],
-  ["betterStackLogs + betterStackAlarms", { betterStackLogs: "true", betterStackAlarms: "true" }],
+/** Each context, in the default region (no `-c region`) and in me-south-1 (`-c region=me-south-1`). */
+const configs: [string, Json, GccRegion][] = [
+  ["default context", {}, "me-central-1"],
+  [
+    "betterStackLogs + betterStackAlarms",
+    { betterStackLogs: "true", betterStackAlarms: "true" },
+    "me-central-1",
+  ],
+  ["-c region=me-south-1", { region: "me-south-1" }, "me-south-1"],
+  [
+    "-c region=me-south-1 + betterStackLogs + betterStackAlarms",
+    { region: "me-south-1", betterStackLogs: "true", betterStackAlarms: "true" },
+    "me-south-1",
+  ],
 ];
 
-for (const [name, extra] of configs) {
+for (const [name, extra, REGION] of configs) {
   describe(`selfhost IAM at synth (${name})`, () => {
     const { principals, grants } = synth(extra);
     const allows = grants.filter((g) => g.statement.Effect === "Allow");
+    const arn = arnIn(REGION);
+    const MUST_STAY = mustStay(REGION);
+    const VIA_SERVICE = viaServiceIn(REGION);
 
     it("creates roles, and every role and user carries academorix-selfhost-boundary", () => {
       assert.ok(principals.some((p) => p.type === "AWS::IAM::Role"));
@@ -270,7 +297,7 @@ for (const [name, extra] of configs) {
         }
     });
 
-    it("decrypts SecureStrings with kms:Decrypt only, via SSM in me-central-1 only", () => {
+    it(`decrypts SecureStrings with kms:Decrypt only, via SSM in ${REGION} only`, () => {
       const host = allows.filter((g) => g.principals.some((p) => p.startsWith("HostRole")));
       const viaSsm = host.filter((g) =>
         JSON.stringify(g.statement.Condition ?? {}).includes(`ssm.${REGION}.amazonaws.com`),
@@ -283,7 +310,7 @@ for (const [name, extra] of configs) {
       });
     });
 
-    it("conditions every KMS grant on kms:ViaService in me-central-1 (no documented exception)", () => {
+    it(`conditions every KMS grant on kms:ViaService in ${REGION} (no documented exception)`, () => {
       const kms = allows.filter((g) => actions(g.statement).some((a) => a.startsWith("kms:")));
       assert.ok(kms.length > 0, "no KMS grants found");
       for (const g of kms) {
@@ -293,11 +320,7 @@ for (const [name, extra] of configs) {
         const via = g.statement.Condition?.StringEquals?.["kms:ViaService"];
         assert.ok(via !== undefined, `${where}: KMS grant without a StringEquals kms:ViaService`);
         for (const v of list(via as string | string[]))
-          assert.match(
-            v,
-            VIA_SERVICE,
-            `${where}: kms:ViaService ${v} is not a me-central-1 service`,
-          );
+          assert.match(v, VIA_SERVICE, `${where}: kms:ViaService ${v} is not a ${REGION} service`);
       }
     });
 
@@ -347,18 +370,25 @@ describe("academorix-selfhost-boundary (bootstrap/selfhost-boundary.json)", () =
   const byDeny = (action: string) =>
     boundary.Statement.filter((s) => s.Effect === "Deny" && matches(list(s.Action), action));
 
-  it("allows the services only in me-central-1", () => {
+  it("allows the services only in the two GCC regions (me-central-1, me-south-1)", () => {
+    assert.deepEqual([...GCC_REGIONS], ["me-central-1", "me-south-1"]);
     for (const s of boundary.Statement.filter((x) => x.Effect === "Allow")) {
       if (!actions(s).some((a) => a.endsWith(":*") || list(s.Resource).includes("*"))) continue;
       if (actions(s).every((a) => a.startsWith("iam:"))) continue;
-      assert.deepEqual(s.Condition, { StringEquals: { "aws:RequestedRegion": REGION } }, s.Sid);
+      assert.deepEqual(
+        s.Condition,
+        { StringEquals: { "aws:RequestedRegion": [...GCC_REGIONS] } },
+        s.Sid,
+      );
     }
   });
 
-  it("denies every other region, exempting only global services", () => {
+  it("denies every region outside the GCC, exempting only global services", () => {
     const lock = boundary.Statement.find((s) => s.Effect === "Deny" && s.NotAction !== undefined);
     assert.ok(lock, "no region lock");
-    assert.deepEqual(lock.Condition, { StringNotEquals: { "aws:RequestedRegion": REGION } });
+    assert.deepEqual(lock.Condition, {
+      StringNotEquals: { "aws:RequestedRegion": [...GCC_REGIONS] },
+    });
     for (const a of list(lock.NotAction))
       assert.ok(["iam:*", "sts:*", "cloudfront:*", "route53:*"].includes(a), `exempt ${a}`);
   });
@@ -420,7 +450,11 @@ describe("academorix-selfhost-boundary (bootstrap/selfhost-boundary.json)", () =
 });
 
 describe("academorix-up on the host (Sentry by NAME, optional)", () => {
-  const userData = hostBootstrap(loadEncoreResources(), "123.dkr.ecr.me-central-1.amazonaws.com/x");
+  const userData = hostBootstrap(
+    loadEncoreResources(),
+    "123.dkr.ecr.me-central-1.amazonaws.com/x",
+    "me-central-1",
+  );
   const up = /<<'ACADEMORIX_UP'\n([\s\S]*?)\nACADEMORIX_UP/.exec(userData.join("\n"))?.[1] ?? "";
 
   it("is valid bash", () => {
@@ -460,8 +494,33 @@ describe("academorix-up on the host (Sentry by NAME, optional)", () => {
   });
 });
 
+describe("academorix-up: region of every AWS call follows the stack", () => {
+  for (const region of GCC_REGIONS) {
+    it(`names only ${region} (${region} host)`, () => {
+      const userData = hostBootstrap(
+        loadEncoreResources(),
+        `123.dkr.ecr.${region}.amazonaws.com/x`,
+        region,
+      ).join("\n");
+      assert.ok(userData.includes(`\nREGION=${region}\n`), "academorix-up sets REGION");
+      assert.ok(userData.includes(`aws ssm get-parameter --region ${region} --name`), "first boot");
+      for (const other of GCC_REGIONS.filter((r) => r !== region))
+        assert.ok(!userData.includes(other), `${other} appears in the ${region} host's user data`);
+      const awsCalls = userData
+        .split("\n")
+        .filter((l) => /\baws (ssm|secretsmanager|ecr) /.test(l));
+      assert.ok(awsCalls.length > 5);
+      for (const l of awsCalls) assert.match(l, /--region ("\$REGION"|\$REGION|me-[a-z]+-1) /, l);
+    });
+  }
+});
+
 describe("academorix-up: Cloudflare Tunnel in token mode (token file, never argv or env)", () => {
-  const userData = hostBootstrap(loadEncoreResources(), "123.dkr.ecr.me-central-1.amazonaws.com/x");
+  const userData = hostBootstrap(
+    loadEncoreResources(),
+    "123.dkr.ecr.me-central-1.amazonaws.com/x",
+    "me-central-1",
+  );
   const up = /<<'ACADEMORIX_UP'\n([\s\S]*?)\nACADEMORIX_UP/.exec(userData.join("\n"))?.[1] ?? "";
   const lines = up.split("\n");
   const tunnelRun = lines.find((l) => l.includes("--name academorix-tunnel")) ?? "";
@@ -529,6 +588,62 @@ describe("bootstrap wiring", () => {
         users.includes(edgeReaderUserName(b.name)),
         `${edgeReaderUserName(b.name)} missing`,
       );
+  });
+
+  it("lets the execution policy act in the two GCC regions only, and read only our secrets there", () => {
+    const allow = execPolicy.Statement.filter(
+      (x) => x.Effect === "Allow" && list(x.Resource).includes("*") && x.Condition !== undefined,
+    ).filter((x) => JSON.stringify(x.Condition).includes("aws:RequestedRegion"));
+    assert.ok(allow.length > 0);
+    for (const s of allow)
+      assert.deepEqual(s.Condition, { StringEquals: { "aws:RequestedRegion": [...GCC_REGIONS] } });
+    for (const doc of [execPolicy, boundary]) {
+      const own = doc.Statement.find((x) => x.Sid === "OnlyOurOwnSecrets");
+      assert.deepEqual(
+        own?.NotResource,
+        GCC_REGIONS.map((r) => `arn:aws:secretsmanager:${r}:ACCOUNT_ID:secret:academorix/*`),
+      );
+    }
+  });
+
+  it("takes the region as an argument or SELFHOST_REGION (default me-central-1), keeps one qualifier", () => {
+    assert.match(script, /^REGION="\$\{1:-\$\{SELFHOST_REGION:-me-central-1\}\}"$/m);
+    assert.match(script, /^ {2}me-central-1 \| me-south-1\) ;;$/m);
+    assert.match(script, /^QUALIFIER=acashp$/m);
+    assert.match(script, /^TOOLKIT=CDKToolkit-AcademorixSelfhost$/m);
+    assert.match(script, /cdk bootstrap "aws:\/\/\$ACCOUNT\/\$REGION"/);
+    assert.match(script, /-c region="\$REGION"/);
+  });
+
+  it("refuses a non-GCC region before any AWS call", () => {
+    // A fake aws that records any call: the refusal must come first.
+    const dir = mkdtempSync(join(tmpdir(), "selfhost-bootstrap-"));
+    const calls = join(dir, "calls");
+    writeFileSync(calls, "");
+    for (const tool of ["aws", "pnpm"]) {
+      writeFileSync(join(dir, tool), `#!/usr/bin/env bash\necho ${tool} >> "${calls}"\nexit 99\n`);
+      chmodSync(join(dir, tool), 0o755);
+    }
+    const path = fileURLToPath(new URL("bootstrap/bootstrap.sh", ROOT));
+    const env = {
+      PATH: `${dir}:/usr/bin:/bin`,
+      OWNER_YES_FIG88: "test-only",
+      ACCOUNT,
+    };
+    for (const [args, extra] of [
+      [["eu-west-1"], {}],
+      [[], { SELFHOST_REGION: "us-east-1" }],
+      [["me-central-2"], {}],
+    ] as [string[], Record<string, string>][]) {
+      const r = spawnSync("bash", [path, ...args], { encoding: "utf8", env: { ...env, ...extra } });
+      assert.equal(r.status, 2, `${args.join(" ")} ${JSON.stringify(extra)}: ${r.stderr}`);
+      assert.match(r.stderr, /not a GCC region/);
+    }
+    assert.equal(readFileSync(calls, "utf8"), "", "no aws or pnpm call");
+    // A GCC region passes the check and reaches the (fake) account check, which stops it.
+    const ok = spawnSync("bash", [path, "me-south-1"], { encoding: "utf8", env });
+    assert.notEqual(ok.status, 2, ok.stderr);
+    assert.equal(readFileSync(calls, "utf8"), "aws\n", "stopped at the first aws call");
   });
 
   it("makes the execution policy require the selfhost boundary on new roles", () => {

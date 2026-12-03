@@ -52,6 +52,30 @@ describe("release images: <sha>, scheduler-<sha>, migrate-<sha> in one repositor
     assert.equal(bad.status, 2);
   });
 
+  it("build-image.sh's placeholder repository follows SELFHOST_REGION, GCC only", () => {
+    const script = fileURLToPath(new URL("build-image.sh", ROOT));
+    const PATH = process.env.PATH ?? "/usr/bin:/bin";
+    const tags = (env: Record<string, string>) =>
+      spawnSync("bash", [script, "--ecr-tags", SHA], { encoding: "utf8", env: { PATH, ...env } });
+    const central = tags({});
+    assert.equal(central.status, 0, central.stderr);
+    assert.ok(
+      central.stdout.includes(
+        `<account>.dkr.ecr.me-central-1.amazonaws.com/${ECR_REPOSITORY}:${SHA}`,
+      ),
+    );
+    const south = tags({ SELFHOST_REGION: "me-south-1" });
+    assert.equal(south.status, 0, south.stderr);
+    assert.ok(
+      south.stdout.includes(`<account>.dkr.ecr.me-south-1.amazonaws.com/${ECR_REPOSITORY}:${SHA}`),
+    );
+    assert.ok(!south.stdout.includes("me-central-1"));
+    const foreign = tags({ SELFHOST_REGION: "eu-west-1" });
+    assert.equal(foreign.status, 2);
+    assert.match(foreign.stderr, /not a GCC region/);
+    assert.equal(foreign.stdout, "");
+  });
+
   it("build-image.sh prints them after every build", () => {
     const script = read("build-image.sh");
     assert.match(script, /^ecr_tags "\$SHA"$/m);
@@ -61,7 +85,8 @@ describe("release images: <sha>, scheduler-<sha>, migrate-<sha> in one repositor
   it("RUNBOOK-PROD §4 pushes all three to the one repository and migrates with migrate-<sha>", () => {
     const doc = read("RUNBOOK-PROD.md");
     const s4 = doc.slice(doc.indexOf("## 4. Deploy a new release"), doc.indexOf("## 5. Roll back"));
-    assert.ok(s4.includes(`REPO=<account>.dkr.ecr.me-central-1.amazonaws.com/${ECR_REPOSITORY}`));
+    assert.ok(s4.includes("REGION=me-south-1"), "production pushes to its region (me-south-1)");
+    assert.ok(s4.includes(`REPO=<account>.dkr.ecr.$REGION.amazonaws.com/${ECR_REPOSITORY}`));
     assert.ok(
       s4.includes(
         'docker push "$REPO:<sha>" && docker push "$REPO:scheduler-<sha>" && docker push "$REPO:migrate-<sha>"',

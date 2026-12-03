@@ -16,8 +16,37 @@ Part B reuses all of them. It adds only the AWS side.
 
 ## 1. What runs where
 
-All of it runs in **me-central-1 (UAE)** in the KS account, given as context `-c account=<id>` and
-never hard-coded.
+All of it runs in **one GCC region** in the KS account. The account is context `-c account=<id>`,
+never hard-coded; the region is context `-c region=<region>`:
+
+- **Residency rule: GCC only.** `-c region=` accepts `me-central-1` (UAE) or `me-south-1` (Bahrain)
+  and refuses anything else at synth (`src/config.ts` `GCC_REGIONS`). The bootstrap policies,
+  `bootstrap.sh`, `sync-to-selfhost-ssm.sh`, `build-image.sh`, `up.sh` and the edge reader refuse a
+  non-GCC region the same way.
+- **Production runs in me-south-1 (Bahrain)** while me-central-1 is impaired. AWS notice, 3 Dec:
+  me-central-1 "is currently unable to reliably support customer applications; customers must
+  operate from alternate Regions". The owner chose Bahrain (via the CTO, FIG-88, 3 Dec). Every
+  production command below passes `-c region=me-south-1` (CDK) or `REGION=me-south-1` (shell).
+- **The default stays me-central-1**, so a synth without `-c region` is unchanged. Move production
+  back only on the owner's word, as a new deploy into me-central-1 (§8 point 1: nothing is copied
+  between regions).
+- **AZs** follow the region (`-c azs=` overrides, a comma list of suffixes or full names, at least
+  two): me-central-1 `a,c` (EC2 refused subnets in me-central-1b on 3 Dec), me-south-1 `a,b,c`.
+  The app host sits in the first AZ.
+- **Sizes and engine** are context too, with unchanged defaults: `-c instanceType=` (m7i.xlarge),
+  `-c rdsInstanceType=` (t4g.large, without `db.`), `-c cacheNodeType=` (cache.t4g.small) and
+  `-c pgMajor=` (18; the parameter group family follows it, and `log_connections` takes the
+  boolean form below 18). The CTO checks what me-south-1 offers and passes overrides only if a
+  default is not offered there; nobody changes a default without the CTO's word.
+
+The production deploy command, with every override spelled out (drop the ones not needed):
+
+```bash
+pnpm --filter @academorix/infra-selfhost exec cdk deploy <stack> \
+  -c account=<KS account id> -c region=me-south-1 -c azs=a,b,c \
+  -c instanceType=m7i.xlarge -c rdsInstanceType=t4g.large -c cacheNodeType=cache.t4g.small \
+  -c pgMajor=18
+```
 
 | Piece                   | Stack                                     | Notes                                                                                                                                                                                                       |
 | ----------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -55,7 +84,7 @@ parameters under `/academorix/selfhost/production/endpoints/`: `db-host`, `cache
 | SQL password                   | `{"$env": "ACADEMORIX_DB_PASSWORD"}`                                        |
 | Redis auth                     | `auth_string` `{"$env": "ACADEMORIX_CACHE_AUTH_ACADEMORIX"}` and `…_ACADEMORIX_STRICT`, with TLS |
 | Pub/Sub                        | `aws_sns_sqs`, ARNs and URLs from the names above                           |
-| Object storage                 | `s3`, region `me-central-1`, the bucket names above                         |
+| Object storage                 | `s3`, the stack's region (`me-south-1` for production), the bucket names above |
 | Secrets                        | `{"$env": "SECRET_JSON"}`                                                   |
 | metadata.cloud / env_type      | `aws` / `production`                                                        |
 
@@ -64,16 +93,27 @@ parameters under `/academorix/selfhost/production/endpoints/`: `db-host`, `cache
 1. **Synth and review.** The account id here is a placeholder; synth only.
 
    ```bash
+   pnpm --filter @academorix/infra-selfhost exec cdk synth -c account=<KS account id> -c region=me-south-1
+   # the default region, unchanged:
    pnpm --filter @academorix/infra-selfhost exec cdk synth -c account=<KS account id>
    ```
 
+   Add `-c azs=`, `-c instanceType=`, `-c rdsInstanceType=`, `-c cacheNodeType=` or `-c pgMajor=`
+   only when the CTO says a default is not offered in the region (§1). `SELFHOST_REGION=me-south-1
+   pnpm --filter @academorix/infra-selfhost synth` does the same with the dummy account.
+
+   **me-south-1 is an opt-in region.** Before the bootstrap, a person with admin rights enables it
+   for the KS account (`account:EnableRegion` is denied by the selfhost boundary, so no stack can).
+
 2. **Bootstrap: PREPARED, AWAITING THE OWNER'S YES.** Selfhost has its own CDK bootstrap in the
-   KS account, me-central-1, so CloudFormation runs these stacks with a narrower policy than
+   KS account, per region (`bootstrap.sh me-south-1` for production; default me-central-1), so
+   CloudFormation runs these stacks with a narrower policy than
    `infra/platform`'s. `infra/platform`'s bootstrap files are not changed.
    - `bootstrap/selfhost-boundary.json` (IAM policy `academorix-selfhost-boundary`, IAM rulings
      CTO 2 Dec): the permissions boundary of the CloudFormation execution role **and of every
-     role the stacks create**. It allows the services below only with `aws:RequestedRegion =
-     me-central-1` and denies every other region for everything except `iam:*` and `sts:*`
+     role the stacks create**. It allows the services below only with `aws:RequestedRegion` in
+     `me-central-1` or `me-south-1` (the GCC regions) and denies every other region for everything
+     except `iam:*` and `sts:*`
      (global); it denies `organizations:*`, `account:*`, `billing:*`, `aws-portal:*`, `ce:*`, the
      budget write actions, `iam:CreateUser`, `iam:CreateAccessKey`, `iam:CreateLoginProfile` (and
      the other long-lived credentials), any change to itself (`iam:CreatePolicyVersion`,
@@ -83,22 +123,30 @@ parameters under `/academorix/selfhost/production/endpoints/`: `db-host`, `cache
      (`PermissionsBoundary`), so every role CloudFormation creates carries it. It is separate from
      `infra/platform`'s `academorix-cdk-boundary`, which selfhost neither uses nor changes.
    - `bootstrap/cdk-execution-policy.json` (IAM policy `academorix-selfhost-cdk-execution`):
-     allows, in me-central-1 only, EC2, SNS, SQS, ECR, SSM parameters, RDS, ElastiCache, S3,
+     allows, in me-central-1 and me-south-1 only, EC2, SNS, SQS, ECR, SSM parameters, RDS, ElastiCache, S3,
      CloudWatch, Logs, KMS, Secrets Manager, Firehose and Lambda (the VPC default-security-group
      custom resource); IAM only for `Academorix*` roles and instance profiles and the inline
      policies of the `academorix-shp-*` reader users. Its denies: no users, access keys or other
      long-lived credentials, every new role carries `academorix-selfhost-boundary`, pass only our
      roles, no managed-policy changes, no CDK bootstrap role changes, no account or Organizations
-     changes, secret values only of `academorix/*`.
+     changes, secret values only of `academorix/*` in the two GCC regions.
    - `bootstrap/bootstrap.sh`: creates or updates the boundary and the execution policy, creates
      the edge reader user `academorix-shp-brand-assets-reader` with the boundary and no policy or
      key (the boundary denies `iam:CreateUser` to CloudFormation; the Data stack only attaches its
-     read policy by name), and runs `cdk bootstrap` with qualifier `acashp`, toolkit stack
+     read policy by name), and runs `cdk bootstrap` in the region it is given (first argument or
+     `SELFHOST_REGION`, default me-central-1; anything outside the GCC is refused before any AWS
+     call) with qualifier `acashp`, toolkit stack
      `CDKToolkit-AcademorixSelfhost` and `--custom-permissions-boundary academorix-selfhost-boundary`.
      `cdk.json` already sets
      `@aws-cdk/core:bootstrapQualifier` to `acashp`, so a deploy before this bootstrap fails
      instead of running under the platform's broader policy. It refuses to run without
-     `OWNER_YES_FIG88` (the FIG-88 entry with the owner's yes) and an explicit `ACCOUNT`.
+     `OWNER_YES_FIG88` (the FIG-88 entry with the owner's yes) and an explicit `ACCOUNT`. The two IAM
+     policies are global, so bootstrapping a second region only re-applies them; the qualifier and
+     toolkit stack name are the same in every region:
+
+     ```bash
+     OWNER_YES_FIG88=<entry> ACCOUNT=<KS account id> bash infra/selfhost/bootstrap/bootstrap.sh me-south-1
+     ```
    - Every stack id starts with `Academorix`, so every role the stacks create passes the PassRole
      rule.
    - **Checked at synth:** `pnpm --filter @academorix/infra-selfhost test`
@@ -106,7 +154,7 @@ parameters under `/academorix/selfhost/production/endpoints/`: `db-host`, `cache
      must-stay list below, a created role lacks the boundary, the boundary loses a deny or its
      region lock, a grant falls outside the boundary, or the host reads SSM outside
      `/academorix/selfhost/<stage>/`, decrypts SecureStrings other than `kms:Decrypt` via SSM, or
-     any KMS grant lacks a `kms:ViaService` condition naming a me-central-1 service (no exception
+     any KMS grant lacks a `kms:ViaService` condition naming a service in the stack's region (no exception
      is documented: the list `KMS_WITHOUT_VIA_SERVICE` in the test is empty). It also pins the
      host's exact one-by-one read list (`image-tag`, `secrets/CloudflareTunnelToken`,
      `secrets/CronGatewayKey`, `betterstack-heartbeat-url`, `sentry-dsn`, `endpoints/db-host`) and
@@ -119,17 +167,23 @@ parameters under `/academorix/selfhost/production/endpoints/`: `db-host`, `cache
      `ec2messages:*` actions, listed one by one) and in key policies, where `Resource: "*"` means
      the key itself. The host reads SSM only under `/academorix/selfhost/<stage>/` (the named
      parameters and the `secrets` path) and decrypts the SecureStrings with `kms:Decrypt` on the
-     data key only via `ssm.me-central-1.amazonaws.com`; Secrets Manager and ECR only decrypt, and
+     data key only via `ssm.<region>.amazonaws.com`; Secrets Manager and ECR only decrypt, and
      S3 encrypts and decrypts only for the three buckets. The messaging key is used only via
-     `sns.me-central-1.amazonaws.com` (publish: `kms:GenerateDataKey` + `kms:Decrypt`) and
-     `sqs.me-central-1.amazonaws.com` (receive: `kms:Decrypt`). The host's Pub/Sub grants are the name
+     `sns.<region>.amazonaws.com` (publish: `kms:GenerateDataKey` + `kms:Decrypt`) and
+     `sqs.<region>.amazonaws.com` (receive: `kms:Decrypt`). `iam.test.ts` runs every one of these
+     checks for both regions, and `region.test.ts` proves a me-south-1 synth names me-central-1
+     nowhere (and a default synth never names me-south-1). The host's Pub/Sub grants are the name
      patterns `academorix-shp-*` (topics)
      and `academorix-shp-*--*` (queues): the exact ARNs of 138 topics and 337 queues would not fit
      IAM's policy size quotas; synth checks every generated name against them, and the alarm
      topic and every `-dlq` queue are denied explicitly. The host has no AWS managed policy
      (AmazonSSMManagedInstanceCore would allow every SSM parameter of the account).
-3. **Quotas.** The EC2 on-demand standard quota in me-central-1 is 5 vCPU, and m7i.xlarge uses 4.
-   Also check: 1 NAT gateway with its Elastic IP, RDS, ElastiCache.
+3. **Quotas and offerings.** The EC2 on-demand standard quota in me-central-1 is 5 vCPU, and
+   m7i.xlarge uses 4. In me-south-1 check the same quota, and that the region offers m7i.xlarge,
+   db.t4g.large, cache.t4g.small, RDS PostgreSQL 18 and Valkey 7.2; when one is missing, the CTO
+   names the replacement and it goes in as `-c instanceType=` / `-c rdsInstanceType=` /
+   `-c cacheNodeType=` / `-c pgMajor=` (§1). Also check: 1 NAT gateway with its Elastic IP, RDS,
+   ElastiCache.
 4. **Pin the AMI.** After the first deploy, pin it with `-c amiId=<ami-…>`. Without a pin,
    CloudFormation resolves the newest AL2023 on each deploy, and a new AMI replaces the host. The
    host is stateless, but the replacement is still an outage.
@@ -141,17 +195,18 @@ parameters under `/academorix/selfhost/production/endpoints/`: `db-host`, `cache
    `AcademorixSelfhostApp-production`, not your own principal. Record both results in FIG-88.
 
    **a. ECR pull with decrypt-only key access.** The repository is encrypted with the data key; the
-   host may only `kms:Decrypt` it, only via `ecr.me-central-1.amazonaws.com` (`DecryptImageLayers`;
+   host may only `kms:Decrypt` it, only via `ecr.<region>.amazonaws.com` (`DecryptImageLayers`;
    no `kms:GenerateDataKey`: the host never pushes).
 
    ```bash
-   REPO=<KS account id>.dkr.ecr.me-central-1.amazonaws.com/academorix/backend-selfhost
-   aws ecr get-login-password --region me-central-1 | docker login --username AWS --password-stdin "${REPO%%/*}"
+   REGION=me-south-1   # the stack's region (production)
+   REPO=<KS account id>.dkr.ecr.$REGION.amazonaws.com/academorix/backend-selfhost
+   aws ecr get-login-password --region $REGION | docker login --username AWS --password-stdin "${REPO%%/*}"
    docker pull "$REPO:<sha>" && docker pull "$REPO:scheduler-<sha>" && docker pull "$REPO:migrate-<sha>"
    ```
 
    - **Expected:** `Login Succeeded`, then all three pulls end with `Status: Downloaded newer image` (or
-     `Image is up to date`). In CloudTrail (`aws cloudtrail lookup-events --region me-central-1
+     `Image is up to date`). In CloudTrail (`aws cloudtrail lookup-events --region $REGION
      --lookup-attributes AttributeKey=EventSource,AttributeValue=kms.amazonaws.com --max-results 50
      --output json | jq -r '.Events[].CloudTrailEvent | fromjson | select(.userIdentity.arn | test("HostRole"))
      | [.eventName, (.errorCode // "ok")] | @tsv'`) no line of the host says `AccessDenied`. A pull
@@ -166,19 +221,19 @@ parameters under `/academorix/selfhost/production/endpoints/`: `db-host`, `cache
      IAM change is applying the App stack of the previous commit.
 
    **b. S3 with the bucket-ARN encryption context.** The host's `ObjectsKey` grant allows the data
-   key only via `s3.me-central-1.amazonaws.com` and only when `kms:EncryptionContext:aws:s3:arn` is
+   key only via `s3.<region>.amazonaws.com` and only when `kms:EncryptionContext:aws:s3:arn` is
    one of the three bucket ARNs. That holds only because the buckets use S3 Bucket Keys
    (`bucketKeyEnabled`), which make the context the bucket ARN instead of each object's ARN.
 
    ```bash
-   ACC=<KS account id>; printf 'first-apply check\n' > /tmp/s3-check.txt
+   ACC=<KS account id>; REGION=me-south-1; printf 'first-apply check\n' > /tmp/s3-check.txt
    for b in account-exports brand-assets care-files; do
      B=academorix-shp-$b-$ACC; K=selfhost-first-apply-check/$(date -u +%Y%m%dT%H%M%SZ).txt
-     aws s3api put-object --region me-central-1 --bucket "$B" --key "$K" --body /tmp/s3-check.txt \
+     aws s3api put-object --region $REGION --bucket "$B" --key "$K" --body /tmp/s3-check.txt \
        --query '[ServerSideEncryption,BucketKeyEnabled]' --output text
-     aws s3api get-object --region me-central-1 --bucket "$B" --key "$K" /dev/null \
+     aws s3api get-object --region $REGION --bucket "$B" --key "$K" /dev/null \
        --query '[ServerSideEncryption,BucketKeyEnabled]' --output text
-     aws s3api delete-object --region me-central-1 --bucket "$B" --key "$K" >/dev/null
+     aws s3api delete-object --region $REGION --bucket "$B" --key "$K" >/dev/null
    done
    rm -f /tmp/s3-check.txt
    ```
@@ -203,8 +258,13 @@ parameters under `/academorix/selfhost/production/endpoints/`: `db-host`, `cache
   SecureString uses the data key:
 
   ```
-  aws ssm put-parameter --type SecureString --key-id alias/academorix-shp-data --name <NAME> --value <typed by the owner>
+  aws ssm put-parameter --region me-south-1 --type SecureString --key-id alias/academorix-shp-data --name <NAME> --value <typed by the owner>
   ```
+
+  Always in the stack's region (me-south-1 for production). The bulk copy from Infisical takes the
+  same region: `packages/academorix/cli/src/core/scripts/secrets/sync-to-selfhost-ssm.sh --stage
+  production --region me-south-1` (default me-central-1; any non-GCC region is refused; the
+  manifest's per-row `region` is the default and is not rewritten).
 
   - `/academorix/selfhost/production/secrets/<Name>` for each Encore `secret("Name")`.
     `encore-resources.json` → `secrets` lists all 119 names. A name left unset makes that
@@ -268,8 +328,9 @@ Run in this order. Every step on the host goes through **SSM Run Command**, neve
    scheduler and the gateway's table always agree):
 
    ```bash
-   REPO=<account>.dkr.ecr.me-central-1.amazonaws.com/academorix/backend-selfhost
-   aws ecr get-login-password --region me-central-1 | docker login --username AWS --password-stdin "${REPO%%/*}"
+   REGION=me-south-1   # the stack's region: production runs in Bahrain while me-central-1 is impaired
+   REPO=<account>.dkr.ecr.$REGION.amazonaws.com/academorix/backend-selfhost
+   aws ecr get-login-password --region $REGION | docker login --username AWS --password-stdin "${REPO%%/*}"
    docker tag academorix-backend:<sha> "$REPO:<sha>"
    docker build -t "$REPO:scheduler-<sha>" infra/selfhost/scheduler
    docker tag academorix-migrate:<sha> "$REPO:migrate-<sha>"
@@ -297,8 +358,8 @@ Run in this order. Every step on the host goes through **SSM Run Command**, neve
    `-e NAME` (no value on a command line, nothing printed):
 
    ```bash
-   REGION=me-central-1
-   REPO=<account>.dkr.ecr.me-central-1.amazonaws.com/academorix/backend-selfhost
+   REGION=me-south-1   # the stack's region (production)
+   REPO=<account>.dkr.ecr.$REGION.amazonaws.com/academorix/backend-selfhost
    aws ecr get-login-password --region $REGION | docker login --username AWS --password-stdin "${REPO%%/*}" >/dev/null
    DBH=$(aws ssm get-parameter --region $REGION --name /academorix/selfhost/production/endpoints/db-host --query Parameter.Value --output text)
    MS=$(aws secretsmanager get-secret-value --region $REGION --secret-id academorix/selfhost/production/rds-master --query SecretString --output text)
@@ -327,8 +388,9 @@ Run in this order. Every step on the host goes through **SSM Run Command**, neve
    the environment, never on a command line, and nothing prints it:
 
    ```bash
-   DBH=$(aws ssm get-parameter --region me-central-1 --name /academorix/selfhost/production/endpoints/db-host --query Parameter.Value --output text)
-   DBP=$(aws secretsmanager get-secret-value --region me-central-1 --secret-id academorix/selfhost/production/db-app --query SecretString --output text)
+   REGION=me-south-1   # the stack's region (production)
+   DBH=$(aws ssm get-parameter --region $REGION --name /academorix/selfhost/production/endpoints/db-host --query Parameter.Value --output text)
+   DBP=$(aws secretsmanager get-secret-value --region $REGION --secret-id academorix/selfhost/production/db-app --query SecretString --output text)
    PGPASSWORD="$DBP" docker run --rm -i -e PGPASSWORD postgres:18.1-alpine \
      psql -X -v ON_ERROR_STOP=1 "host=${DBH%:*} port=${DBH##*:} dbname=config user=academorix_app sslmode=require" <<'SQL'
    WITH prior AS (
@@ -360,7 +422,8 @@ Run in this order. Every step on the host goes through **SSM Run Command**, neve
    - It must print `INSERT 0 1` the first time. From then on the row holds across every restart and
      deploy; nothing else in this runbook writes it.
 5. **Point the host at the new tag:**
-   `aws ssm put-parameter --name /academorix/selfhost/production/image-tag --type String --overwrite --value <sha>`.
+   `aws ssm put-parameter --region me-south-1 --name /academorix/selfhost/production/image-tag --type String --overwrite --value <sha>`
+   (the stack's region).
 6. **Restart:** `systemctl restart academorix`, which re-runs `academorix-up`. If it stops with
    `academorix-up: refused: files.careFiles.requireScanner is … on production-selfhost`, the
    care-files flag is OFF, missing or unreadable (§8.6): nothing was pulled, removed or started.
@@ -455,8 +518,10 @@ A failed restore test blocks the next release.
 
 ## 8. PII rules (special-category data lives here)
 
-1. **Region.** Everything stays in me-central-1. Snapshots and backups are never copied or shared
-   to another region or account.
+1. **Region.** Everything stays in the stack's region, a GCC region only (me-south-1 for
+   production while me-central-1 is impaired; §1). Snapshots and backups are never copied or
+   shared to another region or account; a move between the two GCC regions is a new deploy, never
+   a copy, and needs the owner's word.
 2. **Encryption.** RDS, snapshots, caches, buckets, logs, generated secrets, SecureStrings, SNS
    and SQS are all encrypted with the stack CMKs (`academorix-shp-data`,
    `academorix-shp-messaging`), with rotation on.
@@ -514,7 +579,13 @@ A failed restore test blocks the next release.
 3. **brand-assets edge reader** deployed (§8 point 5) and **upload scanning** (§8 point 6).
 4. **One host means no HA.** A host or AZ failure is an outage until the instance is replaced.
    RDS and the caches are single-AZ too: the owner chose Multi-AZ off.
-5. **Bootstrap** (§2): prepared under `bootstrap/`, awaiting the owner's yes.
+5. **Bootstrap** (§2): prepared under `bootstrap/`, awaiting the owner's yes. For production run it
+   with `me-south-1`, after the region is enabled for the account.
+6. **Inbound email in me-south-1.** SES Mail Manager is offered in me-south-1 (since December 2025),
+   but its optional TLS / mTLS ingress and the Lambda / Bounce rule actions are not (AWS, April
+   2026). The assistant's inbound email channel is off on this stack: it uses classic SES receiving
+   and is switched by `EMAIL_ASSISTANT_INBOUND` in `services/platform/service-kit/env-config.ts`
+   (every entry empty = off). It stays off here until a separate decision.
 
 ## 10. The apply gate
 
@@ -530,11 +601,22 @@ A failed restore test blocks the next release.
   5. both first-apply checks green at the staging apply, recorded in FIG-88 (§2 point 5: ECR pull
      with decrypt-only key access, S3 with the bucket-ARN encryption context).
 
-  The person who applies it runs `cdk deploy` in this order:
+  The person who applies it runs `cdk deploy` in this order, every time with the same context
+  (`-c account=<KS account id> -c region=me-south-1`, plus any override from §1):
   1. `AcademorixSelfhostData-production`
   2. `AcademorixSelfhostPubsub-production-1` to `-5`
   3. `AcademorixSelfhostApp-production`
   4. `AcademorixSelfhostMonitor-production`, with `-c betterStackAlarms=true`
+
+  ```bash
+  CTX="-c account=<KS account id> -c region=me-south-1"   # plus -c azs= / -c instanceType= / -c rdsInstanceType= / -c cacheNodeType= / -c pgMajor= if §1 needs them
+  pnpm --filter @academorix/infra-selfhost exec cdk deploy AcademorixSelfhostData-production $CTX
+  pnpm --filter @academorix/infra-selfhost exec cdk deploy 'AcademorixSelfhostPubsub-production-*' $CTX
+  pnpm --filter @academorix/infra-selfhost exec cdk deploy AcademorixSelfhostApp-production $CTX
+  pnpm --filter @academorix/infra-selfhost exec cdk deploy AcademorixSelfhostMonitor-production $CTX -c betterStackAlarms=true
+  ```
+
+  A deploy without `-c region=me-south-1` targets me-central-1: never mix the two for one stack set.
 
   The tunnel ingress (`cloudflare/tunnel-ingress.production.json`, with the 404 rule for
   `/internal/cron/*` before the app rule) is set by the CTO through the Cloudflare API (§3) with the

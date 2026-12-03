@@ -332,14 +332,16 @@ describe("a stream under child-safety review is evidence", () => {
       await setFacts(W, W.adam, { photoConsent: false });
       expect(deleted(ended.streamRef)).toBe(false);
       await setFacts(W, W.adam, { photoConsent: true });
-      // The lead closes it: never un-paused, and the copy goes 30 days later.
+      // The lead closes it: never un-paused, and the copy goes 29 days later (ACA-3163).
       await decide(W.dsl, live.id, "close", "Reviewed");
       const closed = await rowOf(live.id);
       expect(closed.pausedAt).not.toBeNull();
       expect(
         Math.round((closed.replayUntil!.getTime() - closed.reviewClosedAt!.getTime()) / 86_400_000),
-      ).toBe(30);
-      await purgeTenant(W.tenantId, new Date(Date.now() + 31 * 86_400_000));
+      ).toBe(29);
+      await purgeTenant(W.tenantId, new Date(Date.now() + 29 * 86_400_000 - 3_600_000));
+      expect(deleted(ended.streamRef)).toBe(false);
+      await purgeTenant(W.tenantId, new Date(Date.now() + 29 * 86_400_000));
       expect(deleted(ended.streamRef)).toBe(true);
     } finally {
       await setSetting(W, "community.live.replayDays", 7);

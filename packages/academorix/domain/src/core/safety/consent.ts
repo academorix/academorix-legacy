@@ -88,6 +88,47 @@ export function visibleConsentKinds(
 }
 
 /**
+ * ACA-3163 (CTO ruling 3 Dec 2026, FIG-88): kinds whose signed words speak only as a parent or
+ * guardian ("my child") and have no signed first-person text for an adult athlete deciding for
+ * themself. Until a self-voice text is signed for a kind, it is offered ONLY on the guardian path:
+ * an adult athlete never sees it (phone, console, Consent Centre: `consentKindsShownTo`) and their
+ * write is refused (`selfMayDecideConsentKind`, `safety_consent_not_for_adult_athlete`). Remove a
+ * kind from this list only together with its signed self-voice words and a new wording version.
+ */
+export const GUARDIAN_VOICE_ONLY_CONSENT_KINDS: readonly ConsentCenterKind[] = ["community_video"];
+
+/** Who is looking at a Consent Centre: a guardian, or the adult athlete reading their own (R6). */
+export type ConsentViewer = "guardian" | "self";
+
+/**
+ * May an adult athlete decide this kind for themself? Every kind (R6, `SELF_DECIDED_CONSENT_KINDS`)
+ * except those whose only signed words are a guardian's (`GUARDIAN_VOICE_ONLY_CONSENT_KINDS`):
+ * nobody agrees to words written for someone else. An unknown kind is refused (fails closed).
+ */
+export function selfMayDecideConsentKind(kind: string): boolean {
+  return (
+    (CONSENT_CENTER_KINDS as readonly string[]).includes(kind) &&
+    !(GUARDIAN_VOICE_ONLY_CONSENT_KINDS as readonly string[]).includes(kind)
+  );
+}
+
+/**
+ * The kinds one viewer is shown, from the academy's visible kinds (`visibleConsentKinds`), in the
+ * same order. A guardian sees them all; an adult athlete reading their own never sees a kind with
+ * guardian-only words (ACA-3163). Hiding never clears a stored answer.
+ */
+export function consentKindsShownTo(
+  visible: readonly ConsentCenterKind[],
+  viewer: ConsentViewer,
+): ConsentCenterKind[] {
+  return viewer === "self" ? visible.filter((k) => selfMayDecideConsentKind(k)) : [...visible];
+}
+
+/** Why an adult athlete's write for a guardian-voice-only kind is refused (ACA-3163). */
+export const CONSENT_NOT_FOR_ADULT_ATHLETE =
+  "This consent is asked of a parent or guardian. It is not offered to an adult athlete yet.";
+
+/**
  * ACA-3163: the marker the community video consent words carried while they were a placeholder.
  * The owner signed the words on 3 Dec 2026 (FIG-88) and they replaced it everywhere (this label,
  * the console's `community` and the phone's `community.phone` locale namespaces, en + ar). The

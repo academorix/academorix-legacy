@@ -377390,7 +377390,7 @@
      "rows"
     ]
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1084"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1069"
   },
   {
    "service": "safety",
@@ -381583,7 +381583,7 @@
     ],
     "name": "ConsentReportWire"
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1029"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1014"
   },
   {
    "service": "safety",
@@ -381746,7 +381746,7 @@
      "canReport"
     ]
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1143"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1128"
   },
   {
    "service": "safety",
@@ -382006,7 +382006,7 @@
      "incidents"
     ]
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1164"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1149"
   },
   {
    "service": "safety",
@@ -382165,7 +382165,7 @@
      "nextCursor"
     ]
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:886"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:871"
   },
   {
    "service": "safety",
@@ -386873,7 +386873,7 @@
     ],
     "name": "CredentialTrainingWire"
    },
-   "source": "services/care/safety/src/modules/safety/actions/training.ts:427"
+   "source": "services/care/safety/src/modules/safety/actions/training.ts:442"
   },
   {
    "service": "safety",
@@ -387057,7 +387057,7 @@
     ],
     "name": "CredentialTrainingWire"
    },
-   "source": "services/care/safety/src/modules/safety/actions/training.ts:273"
+   "source": "services/care/safety/src/modules/safety/actions/training.ts:288"
   },
   {
    "service": "safety",
@@ -387287,7 +387287,7 @@
     ],
     "name": "CredentialTrainingWire"
    },
-   "source": "services/care/safety/src/modules/safety/actions/training.ts:327"
+   "source": "services/care/safety/src/modules/safety/actions/training.ts:342"
   },
   {
    "service": "safety",
@@ -387409,19 +387409,29 @@
        "type": "string"
       }
      },
-     "scoped": {
-      "type": "boolean"
+     "scope": {
+      "type": "string",
+      "enum": [
+       "academy",
+       "node",
+       "team"
+      ]
+     },
+     "scopePath": {
+      "type": "string",
+      "nullable": true
      }
     },
     "required": [
      "rows",
      "counts",
      "kinds",
-     "scoped"
+     "scope",
+     "scopePath"
     ],
     "name": "CredentialBoardWire"
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:613"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:594"
   },
   {
    "service": "safety",
@@ -387575,7 +387585,7 @@
     ],
     "name": "CredentialRowWire"
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:656"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:641"
   },
   {
    "service": "safety",
@@ -387945,7 +387955,7 @@
     ],
     "name": "EmergencyBroadcastWire"
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1835"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1820"
   },
   {
    "service": "safety",
@@ -388315,7 +388325,7 @@
     ],
     "name": "EmergencyBroadcastWire"
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1638"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1623"
   },
   {
    "service": "safety",
@@ -388697,7 +388707,7 @@
     ],
     "name": "EmergencyBroadcastWire"
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1752"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1737"
   },
   {
    "service": "safety",
@@ -389067,7 +389077,7 @@
     ],
     "name": "EmergencyBroadcastWire"
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1604"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1589"
   },
   {
    "service": "safety",
@@ -389769,7 +389779,7 @@
      "broadcasts"
     ]
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1411"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1396"
   },
   {
    "service": "safety",
@@ -390176,7 +390186,7 @@
     ],
     "name": "EmergencyBroadcastWire"
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1480"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1465"
   },
   {
    "service": "safety",
@@ -390252,7 +390262,7 @@
      "candidates"
     ]
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1328"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1313"
   },
   {
    "service": "safety",
@@ -391641,7 +391651,7 @@
     ],
     "name": "IncidentWire"
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1199"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1184"
   },
   {
    "service": "safety",
@@ -392963,7 +392973,7 @@
     ],
     "name": "MyTrainingWire"
    },
-   "source": "services/care/safety/src/modules/safety/actions/training.ts:235"
+   "source": "services/care/safety/src/modules/safety/actions/training.ts:248"
   },
   {
    "service": "safety",
@@ -394011,7 +394021,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:412"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:393"
   },
   {
    "service": "safety",
@@ -394233,7 +394243,7 @@
     ],
     "name": "SafeguardingCaseDetailWire"
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:455"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:436"
   },
   {
    "service": "safety",
@@ -394397,7 +394407,7 @@
     ],
     "name": "SafeguardingCaseDetailWire"
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:349"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:330"
   },
   {
    "service": "safety",
@@ -394580,7 +394590,7 @@
     ],
     "name": "SafeguardingQueueWire"
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:258"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:239"
   },
   {
    "service": "safety",
@@ -395744,7 +395754,7 @@
     ],
     "name": "SafetySettingsWire"
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:847"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:832"
   },
   {
    "service": "safety",
@@ -396039,7 +396049,7 @@
     ],
     "name": "SafetySettingsWire"
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:804"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:789"
   },
   {
    "service": "safety",
@@ -396345,7 +396355,7 @@
     ],
     "name": "SafetySettingsWire"
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:768"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:753"
   },
   {
    "service": "safety",
@@ -396603,7 +396613,7 @@
     ],
     "name": "SafetySettingsWire"
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:757"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:742"
   },
   {
    "service": "safety",
@@ -397026,7 +397036,7 @@
     ],
     "name": "TrainingBoardWire"
    },
-   "source": "services/care/safety/src/modules/safety/actions/training.ts:249"
+   "source": "services/care/safety/src/modules/safety/actions/training.ts:262"
   },
   {
    "service": "scheduling",

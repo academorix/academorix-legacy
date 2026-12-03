@@ -12,6 +12,7 @@ import { idem } from "#lib/testing";
 import { MetricReadingRow } from "../../../../../../academorix/development/src/database/entities/entities";
 import { getOrm as devOrm } from "../../../../../../academorix/development/src/database/orm";
 import { storeUpload } from "../../../../../../platform/files/src/modules/files/actions/upload.action";
+import { tokenOf } from "../../../../../../platform/files/src/modules/files/__tests__/upload-token";
 import { coachedFixture } from "../services/access.service";
 import {
   VideoEventRow,
@@ -111,7 +112,7 @@ beforeAll(async () => {
     as(),
   );
   for (const p of up.parts) {
-    const res = await storeUpload(p.url.split("/").pop()!, "video/mp4", Buffer.alloc(p.sizeBytes));
+    const res = await storeUpload(tokenOf(p.url), "video/mp4", Buffer.alloc(p.sizeBytes));
     if (res.status !== 200) throw new Error(`part upload answered ${res.status}`);
   }
   const done = await video_analysis.matchUploaded({ idempotencyKey: idem(), id: m.id }, as());

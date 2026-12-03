@@ -23,6 +23,7 @@ import {
   syncU10IntoSafety,
 } from "../../../../care/safety/src/__tests__/test-world";
 import { storeUpload } from "../../../../platform/files/src/modules/files/actions/upload.action";
+import { tokenOf } from "../../../../platform/files/src/modules/files/__tests__/upload-token";
 import {
   opsWorld,
   soonSession,
@@ -396,13 +397,7 @@ describe("venue recorder: switched on", () => {
       expect(parts.length).toBeGreaterThan(0);
       for (const part of parts)
         expect(
-          (
-            await storeUpload(
-              part.url.split("/").pop() ?? "",
-              "video/mp4",
-              Buffer.alloc(part.sizeBytes),
-            )
-          ).status,
+          (await storeUpload(tokenOf(part.url), "video/mp4", Buffer.alloc(part.sizeBytes))).status,
         ).toBe(200);
       const done = await facilities.recordingUploaded({
         credential,

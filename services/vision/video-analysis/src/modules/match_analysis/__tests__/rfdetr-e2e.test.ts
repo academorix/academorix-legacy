@@ -15,6 +15,7 @@ import {
 } from "../../../../../../academorix/development/src/database/entities/entities";
 import { getOrm as devOrm } from "../../../../../../academorix/development/src/database/orm";
 import { storeUpload } from "../../../../../../platform/files/src/modules/files/actions/upload.action";
+import { tokenOf } from "../../../../../../platform/files/src/modules/files/__tests__/upload-token";
 import { LOCAL_WORKER } from "../services/runner.service";
 import { setTenantFlag, videoWorld, type VideoWorld } from "../../../__tests__/test-world";
 
@@ -96,7 +97,7 @@ describe.skipIf(!READY)("runner rfdetr end to end (opt-in)", () => {
       for (const p of up.parts) {
         const start = (p.partNumber - 1) * up.partSize;
         const res = await storeUpload(
-          p.url.split("/").pop()!,
+          tokenOf(p.url),
           "video/mp4",
           bytes.subarray(start, start + p.sizeBytes),
         );

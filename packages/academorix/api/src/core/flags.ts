@@ -1128,8 +1128,9 @@ export const CAPABILITY_FLAGS = {
    * the rule in `@academorix/domain` reports/export-guard.ts): an export whose rows name people
    * (arrears, coach utilisation, attendance by athlete or coach) needs a reason, kept on its
    * `report.exported` audit record, and a passkey or app code proved in the last 10 minutes; a
-   * report run or export past 10,000 rows stops with "narrow the filters". Read per request; a read
-   * that fails applies the guard (fail closed). Off: today's export (enrolment only, no reason, no
+   * report run or export past 10,000 rows stops with "narrow the filters". Read per request and fail
+   * closed: only an OFF the flag store answers turns it off; an unreadable store or a failed read
+   * applies the guard. Off: today's export (enrolment only, no reason, no
    * row stop). On in development and staging; OFF in production until the test track's adversarial
    * verify (owner law, FIG-88 30 Nov: HIGH items ship with their flag off), then a Platform Operator
    * turns it on. Global only.

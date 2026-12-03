@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   checkReportExportReason,
+  exportGuardFrom,
   overReportRowLimit,
   REPORT_EXPORT_NOTE_MAX,
   REPORT_ROW_LIMIT,
@@ -100,5 +101,18 @@ describe("overReportRowLimit", () => {
     expect(overReportRowLimit(10_000)).toBe(false);
     expect(overReportRowLimit(10_001)).toBe(true);
     expect(overReportRowLimit(0)).toBe(false);
+  });
+});
+
+describe("exportGuardFrom (fail closed)", () => {
+  it("is off only when the flag store itself answers off", () => {
+    expect(exportGuardFrom({ on: false, source: "store" })).toBe(false);
+    expect(exportGuardFrom({ on: true, source: "store" })).toBe(true);
+  });
+
+  it("applies the guard when the flag store can't be read", () => {
+    expect(exportGuardFrom({ on: false, source: "defaults" })).toBe(true);
+    expect(exportGuardFrom({ on: true, source: "defaults" })).toBe(true);
+    expect(exportGuardFrom("unreadable")).toBe(true);
   });
 });

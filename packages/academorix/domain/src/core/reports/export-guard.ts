@@ -106,3 +106,24 @@ export function checkReportExportReason(
   const label = REPORT_EXPORT_REASONS.find((r) => r.id === reason.kind)!.label;
   return { ok: true, kind: reason.kind, text: note ? `${label}: ${note}` : label };
 }
+
+/**
+ * What the platform flag store answered for `reports.exportGuard` (`config.platformCapabilityFlag`):
+ * `source` is "store" when the stored flags were read, "defaults" when the store could not be read
+ * and only the catalogue default (OFF in production) came back.
+ */
+export interface ReportExportGuardRead {
+  on: boolean;
+  source: "store" | "defaults";
+}
+
+/**
+ * Whether the export guard applies (reason, fresh passkey, the 10,000-row stop and CSV-free
+ * schedules), given the flag read. It fails closed: only an OFF the flag store itself answered turns
+ * the guard off. A store that could not be read ("defaults", whose production value is OFF) or a
+ * call that failed ("unreadable") applies the guard.
+ */
+export function exportGuardFrom(read: ReportExportGuardRead | "unreadable"): boolean {
+  if (read === "unreadable" || read.source !== "store") return true;
+  return read.on;
+}

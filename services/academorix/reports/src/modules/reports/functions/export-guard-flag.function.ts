@@ -5,14 +5,16 @@
  * an export whose rows name people needs a reason and a fresh passkey or app code, and a run or
  * export past `REPORT_ROW_LIMIT` rows stops. Scheduled reports follow the same rule: a schedule of
  * a report that names people never attaches its CSV (the email carries a sign-in link only), and a
- * digest past the stop attaches none either. Off: today's export. A read that fails applies the
- * guard (fail closed). Boundary: platform-wide (no academy or member switches it); never logs a value.
+ * digest past the stop attaches none either. Off: today's export. Fail closed (`exportGuardFrom`):
+ * only an OFF the flag store itself answers turns the guard off; an unreadable store (catalogue
+ * defaults only) or a failed call applies it. Boundary: platform-wide (no academy or member switches it); never logs a value.
  * Runtime: Encore service (reports); the call is made in this file because Encore attributes a
  * `~encore/clients` call to the service whose file makes it.
  * Governing contract: Linear ACA-3228; `@academorix/domain` reports/export-guard.ts;
  * packages/academorix/api/src/core/flags.ts.
  */
 import {
+  exportGuardFrom,
   isReportKey,
   overReportRowLimit,
   REPORT_EXPORT_GUARD_FLAG,
@@ -23,12 +25,15 @@ import { config } from "~encore/clients";
 
 import { coded } from "#lib/errors";
 
-/** Whether the export guard applies now (true when the flag can't be read). */
+/**
+ * Whether the export guard applies now. Fail closed: only a stored OFF turns it off; when the flag
+ * store can't be read (`source: "defaults"`) or the call fails, the guard applies.
+ */
 export async function exportGuardOn(): Promise<boolean> {
   try {
-    return (await config.platformCapabilityFlag({ key: REPORT_EXPORT_GUARD_FLAG })).on;
+    return exportGuardFrom(await config.platformCapabilityFlag({ key: REPORT_EXPORT_GUARD_FLAG }));
   } catch {
-    return true;
+    return exportGuardFrom("unreadable");
   }
 }
 

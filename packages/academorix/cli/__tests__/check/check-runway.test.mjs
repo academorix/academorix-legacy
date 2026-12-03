@@ -524,7 +524,17 @@ test("the real repository tree: residency follows the owner's decisions (Doha to
   for (const cls of ["personal", "special"]) {
     assert.ok(root.regions.data[cls].includes("me-central1"), `${cls}: GCP Doha`);
     assert.ok(root.regions.data[cls].includes("me-central-1"), `${cls}: AWS UAE (planned)`);
+    // ACA-3982 r3: the interim EU region the owner signed (3 Dec 2026, FIG-88); the fallback eu-west-3
+    // needs a new owner signature first, so it is in no data class.
+    assert.ok(root.regions.data[cls].includes("eu-south-1"), `${cls}: interim eu-south-1`);
+    assert.ok(!root.regions.data[cls].includes("eu-west-3"), `${cls}: no eu-west-3`);
   }
+  const rawRoot = readFileSync(join(repo, "runway.yaml"), "utf8");
+  assert.equal(
+    rawRoot.match(/^ {6}- eu-south-1 # interim, owner-signed 3 Dec 2026, FIG-88$/gm)?.length,
+    2,
+    "each eu-south-1 entry is marked interim with the owner's signature",
+  );
   assert.equal(root.accounts["gcp-prod"].provider, "gcp");
   assert.equal(root.accounts["figentra-ops"].provider, "gcp");
   assert.deepEqual(root.environments.production.gcp, ["gcp-prod"]);

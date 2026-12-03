@@ -8,6 +8,7 @@
     "reasonShort": "Say why you need to see these values (at least 3 characters)."
   },
   "credentials": {
-    "scoped": "Showing staff of your {branch}'s {teams}"
+    "scopedNode": "Showing staff of your {level} {teams}",
+    "scopedTeam": "Showing staff of your {teams}"
   }
 }

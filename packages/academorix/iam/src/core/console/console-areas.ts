@@ -282,8 +282,12 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
     id: "credentials",
     what: "staff credentials",
     paths: ["/health/credentials"],
-    // ACA-3192 (board SafetyMapP1 "Staff credentials: see"): the server's credentialBoard asks
-    // this same rule (canOpenConsolePath), so a coach or finance never reads the list.
+    // ACA-3192 (board SafetyMapP1 "Staff credentials: see"): this rule decides only the console's
+    // nav and route gate. The server's credentialBoard does NOT read it: it gates on its own written
+    // out CREDENTIAL_READERS (services/care/safety credential-reach.service.ts) and narrows the rows
+    // by node. Never re-couple the two (no canOpenConsolePath on the server): a UI-only widening here
+    // would then widen who reads staff credentials. A parity test (credential-reach.test.ts) keeps
+    // this area's anyOf inside CREDENTIAL_READERS and its allOf inside what the server also requires.
     anyOf: ["safety.manage", "reception.checkin"],
   },
   {

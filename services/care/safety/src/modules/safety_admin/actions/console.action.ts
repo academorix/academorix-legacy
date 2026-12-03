@@ -25,7 +25,6 @@ import {
   toPublicId,
   withTenant,
 } from "@academorix/db";
-import type { AcademorixPermission } from "@academorix/iam";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { files, identity, scheduling } from "~encore/clients";
 
@@ -35,10 +34,10 @@ import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { recordAudit } from "../../safety/functions/audit-publish.function";
 import {
   CREDENTIAL_READERS,
-  credentialBoardScoped,
+  credentialBoardLevel,
   mayReadCredentialBoard,
-  staffReachFrom,
 } from "../services/credential-reach.service";
+import { staffReach, teamNodes } from "../services/staff-reach.service";
 import { triageHoursOf } from "../../safety/services/triage-hours";
 import { idempotencyStore } from "../../../infra/cache";
 import {
@@ -104,7 +103,6 @@ import {
   RecipientRow,
   StaffRow,
   type Case,
-  type Staff,
 } from "../../../database/entities/entities";
 import { visibleKindsFor } from "../../safety/listeners/consent-features.listener";
 import {
@@ -183,23 +181,6 @@ function requireCredentialsPage(a: Caller) {
       "missing_permission",
       "missing permission safety.manage or reception.checkin",
     );
-}
-
-/**
- * ACA-3192 follow-up (CTO 3 Dec): whose credentials the caller may see, by node (grants and
- * scope), decided here and never by the client (`staffReachFrom`: root holders see every staff
- * member; a branch or team grant only staff on teams under it; office staff root holders only).
- * RLS keeps every other academy's staff out first.
- */
-async function staffReach(
-  em: Em,
-  a: Caller,
-  perms: readonly AcademorixPermission[],
-): Promise<(s: Staff) => boolean> {
-  const nodes = new Map(
-    (await em.find(AthleteTeamRow, {})).map((r) => [r.teamId as string, r.teamPath]),
-  );
-  return staffReachFrom((p, path) => can(a, p, path), academyRootOf(a), perms, nodes);
 }
 
 // --- safeguarding cases (restricted) ------------------------------------------------------------
@@ -625,7 +606,8 @@ export const credentialBoard = api(
       await gate.requireModule("credentials", a.tenantID);
       requireCredentialsPage(a);
       return withTenant(await getOrm(), a, async (em) => {
-        const inReach = await staffReach(em, a, CREDENTIAL_READERS);
+        const nodes = await teamNodes(em);
+        const inReach = await staffReach(em, a, CREDENTIAL_READERS, nodes);
         const staff = (await em.find(StaffRow, {}, { orderBy: { name: "asc" } })).filter(inReach);
         const creds = await credentialsOf(
           em,
@@ -641,12 +623,15 @@ export const credentialBoard = api(
             blocked: rows.filter((r) => !r.verified).length,
           },
           kinds: [...CREDENTIAL_KINDS],
-          // ACA-3192 wave f5: the same root test staffReach narrows by, so the console's
-          // "your branch's teams" line is the server's answer, never a client guess.
-          scoped: credentialBoardScoped(
+          // ACA-3192 wave f6: the reader's level (academy / node / team), on the same root test
+          // staffReach narrows by and the caller's own grants, so the console's line is the
+          // server's answer, never a client guess.
+          ...credentialBoardLevel(
             (p, path) => can(a, p, path),
             academyRootOf(a),
             CREDENTIAL_READERS,
+            a.grantedPaths,
+            nodes,
           ),
         };
       });

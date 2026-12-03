@@ -4,7 +4,7 @@ import { SummaryTable, type SummaryColumn } from "@/components/platform/summary-
 import type { CredentialBoard, CredentialCell, CredentialRow } from "@academorix/api";
 import { useCredentialBoard, useSaveCredential } from "@academorix/api/react";
 import { REQUIRED_CREDENTIALS, type CredentialKind, type Id } from "@academorix/domain";
-import { useScopeLabel } from "@academorix/tenancy";
+import { useScopeLabel, useScopeLevels } from "@academorix/tenancy";
 import { CircleExclamation } from "@gravity-ui/icons";
 import { Button, Card } from "@heroui/react";
 import { useMemo, useState } from "react";
@@ -89,9 +89,16 @@ export function CredentialsView() {
   const navigate = useNavigate();
   const canManage = useAllowed("safety-credentials", "create");
   const scopeLabel = useScopeLabel();
+  const { scopes } = useScopeLevels();
   const [status, setStatus] = useState(ALL);
-  // The server says whether the rows are narrowed to the reader's branch or team (ACA-3192).
-  const scopeLine = credentialScopeLine(q.data, t, scopeLabel);
+  // The server says the level the rows are narrowed at (ACA-3192): academy, node or team; the
+  // node's level is named from the academy's own tree.
+  const scopeLine = credentialScopeLine(
+    q.data,
+    t,
+    scopeLabel,
+    (path) => scopes.find((n) => n.path === path)?.type ?? null,
+  );
 
   const rows = useMemo(() => {
     const all = q.data?.rows ?? [];

@@ -898,6 +898,9 @@ export interface LiveStrings {
   today: string;
   /** The phone's row of day links. */
   pickDay: string;
+  /** The full timetable's switch on a desktop: the week as a list, and back to the week grid. */
+  showList: string;
+  showWeek: string;
   /** The phone's day heading, before the count: "Today · 3 groups". */
   todayLead: string;
   /** How many groups train that day, one per plural rule (`Intl.PluralRules`; "{n}" the number). */

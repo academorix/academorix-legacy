@@ -26,6 +26,7 @@ import {
   bandParam,
   filterHref,
   isFiltered,
+  listView,
   matches,
   pageOf,
   readFilter,
@@ -295,6 +296,19 @@ test("filters come from the address's query, every value checked, as shareable l
     "/timetable?sport=tennis&branch=b1#f-s1",
   );
   assert.equal(filterHref("/ar/timetable", { sport: "tennis" }, { sport: null }), "/ar/timetable");
+  // The desktop's "Show as a list" (ACA-3884): `?view=list`, kept by every filter link, and the
+  // switch back clears it with the filters kept.
+  assert.equal(listView({ view: "list" }), true);
+  assert.equal(listView({ view: "grid" }), false);
+  assert.equal(listView(undefined), false);
+  assert.equal(
+    filterHref("/timetable", { view: "list" }, { sport: "tennis" }),
+    "/timetable?sport=tennis&view=list",
+  );
+  assert.equal(
+    filterHref("/timetable", { sport: "tennis", view: "list" }, { view: null }),
+    "/timetable?sport=tennis",
+  );
   // The gallery's page: 1 when absent or out of range.
   assert.equal(pageOf({ photos: "2" }, 2), 2);
   assert.equal(pageOf({ photos: "3" }, 2), 1);

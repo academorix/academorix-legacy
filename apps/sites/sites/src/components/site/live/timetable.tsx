@@ -9,7 +9,7 @@ import { generatedHref, generatedIndex, words } from "./links";
 import { hrefIn, SiteNavLink, sportName } from "../kit";
 import { agesOf, branchName } from "./programme-card";
 import { sportClass } from "./sport";
-import { DAY_PARAMS, dayOf, dayRows, filterHref, wallNow, weekAround } from "./model";
+import { DAY_PARAMS, dayOf, dayRows, filterHref, listView, wallNow, weekAround } from "./model";
 import { siteDate, siteDateRange, sitePlural } from "@/src/functions/intl.function";
 
 /*
@@ -22,6 +22,9 @@ import { siteDate, siteDateRange, sitePlural } from "@/src/functions/intl.functi
  * its sport's kind colour (`p-team` …, from the registry; the accent stays the academy's) and says
  * the sport and the branch. A group links to its generated programme page when it has one; times
  * are the academy's wall clock.
+ * On the full timetable a desktop visitor can switch the week grid to a list ("Show as a list",
+ * `?view=list`, a plain link read on the server): the days one under another, each group a row with
+ * its time, as the phone's day list draws them, but the whole week.
  */
 
 /** The day head's count words by plural rule. */
@@ -56,6 +59,7 @@ export function WeekGrid({
   items,
   weekStart,
   full = false,
+  list = false,
 }: {
   ctx: SiteCtx;
   sectionId: string;
@@ -63,6 +67,8 @@ export function WeekGrid({
   weekStart: SiteWeekStart | undefined;
   /** The full timetable page: the phone's day also gets its Previous and Next day links. */
   full?: boolean;
+  /** The desktop draws the week as a list (`?view=list`); the phone is a list already. */
+  list?: boolean;
 }) {
   const w = words(ctx);
   const { today, days } = sectionWeek(ctx, weekStart);
@@ -116,7 +122,7 @@ export function WeekGrid({
           );
         })}
       </nav>
-      <div className="st-week st-lweek">
+      <div className={list ? "st-week st-lweek st-llist" : "st-week st-lweek"}>
         {days.map((d) => {
           const rows = dayRows(items, d.weekday, label);
           const on = d.date === today.date;
@@ -208,6 +214,27 @@ export function WeekGrid({
         </nav>
       ) : null}
     </>
+  );
+}
+
+/**
+ * The full timetable's switch beside its heading (canvas SiteTimetable, desktop only): "Show as a
+ * list" on the week grid, "Show the week" on the list. A plain link to the same page with `?view=`
+ * changed, the filters kept, so the choice can be shared and Back undoes it.
+ */
+export function ViewSwitch({ ctx }: { ctx: SiteCtx }) {
+  const w = words(ctx);
+  const list = listView(ctx.query);
+  return (
+    <SiteNavLink
+      ctx={ctx}
+      className="st-btn st-btn-sm st-btn-ghost st-lview"
+      href={filterHref(hrefIn(ctx, ctx.path), ctx.query, { view: list ? null : "list" })}
+      rel="nofollow"
+    >
+      <Ic name={list ? "week" : "menu"} />
+      {list ? w.showWeek : w.showList}
+    </SiteNavLink>
   );
 }
 

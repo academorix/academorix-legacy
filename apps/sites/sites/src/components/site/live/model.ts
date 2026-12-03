@@ -169,6 +169,7 @@ export function mapPins(items: readonly Pick<SiteLiveItem, "key" | "location">[]
  *   branch   a branch's public key on this site   ?branch=b1
  *   age      an age band: "4-7", "8-11", "17+"    ?age=8-11
  *   day      the phone timetable's day             ?day=mon
+ *   view     the desktop timetable as a list       ?view=list
  *   photos   the gallery's page, from 2           ?photos=2
  */
 
@@ -183,7 +184,7 @@ export interface LiveFilter {
 }
 
 /** A filter's parameter names, in the order an address writes them. */
-export const FILTER_PARAMS = ["sport", "branch", "age", "day"] as const;
+export const FILTER_PARAMS = ["sport", "branch", "age", "day", "view"] as const;
 export type FilterParam = (typeof FILTER_PARAMS)[number];
 
 const BRANCH_KEY = /^[A-Za-z0-9_-]{1,40}$/;
@@ -253,6 +254,13 @@ export function dayOf(query: LiveQuery | undefined): number | null {
   const i = (DAY_PARAMS as readonly string[]).indexOf(query?.day ?? "");
   return i >= 0 ? i : null;
 }
+
+/**
+ * Whether the address asks for the timetable as a list (`?view=list`, canvas SiteTimetable's "Show
+ * as a list"): the days one under another instead of the week grid. A phone always draws its day
+ * list, so only a desktop sees the difference.
+ */
+export const listView = (query: LiveQuery | undefined): boolean => query?.view === "list";
 
 /** The gallery's page from the query: 1 when absent or out of range. */
 export function pageOf(query: LiveQuery | undefined, pages: number): number {

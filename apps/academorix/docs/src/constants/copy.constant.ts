@@ -229,7 +229,7 @@ export const COPY: Record<Lang, HelpCopy> = {
   ar: {
     title: "مركز المساعدة",
     description:
-      "أدلة Academorix: إعداد أكاديميتك، والأشخاص والعائلات، والجداول، والمدفوعات، والسلامة، وتطبيق الجوال.",
+      "أدلة أكاديموريكس: إعداد أكاديميتك، والأشخاص والعائلات، والجداول، والمدفوعات، والسلامة، وتطبيق الجوال.",
     heroTitle: "كيف يمكننا المساعدة؟",
     chooseLanguage: "اختر لغة",
     theme: { label: "المظهر", light: "فاتح", dark: "داكن", system: "النظام" },
@@ -260,7 +260,7 @@ export const COPY: Record<Lang, HelpCopy> = {
       unavailable: "لا يستطيع المساعد الإجابة الآن. ابحث في الصفحات أو تواصل مع الدعم.",
       contact: "تواصل مع الدعم بدلًا من ذلك",
       back: "العودة إلى نتائج البحث",
-      emptyPrompt: "اكتب سؤالًا عن Academorix في الحقل أعلاه.",
+      emptyPrompt: "اكتب سؤالًا عن أكاديموريكس في الحقل أعلاه.",
       // Written first-hand; the brand per the CTO's 2 Dec Arabic naming table ("Academorix AI").
       notice:
         "يُرجى عدم مشاركة أي بيانات شخصية. يُجيب أكاديموريكس AI عن أسئلتك، وتُعالَج في الولايات المتحدة أو الاتحاد الأوروبي، ولا تُستخدم لتدريب النماذج.",

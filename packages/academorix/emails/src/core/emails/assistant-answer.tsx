@@ -45,7 +45,7 @@ const copy = bilingual({
     preview: "أجاب أكاديموريكس AI عن سؤالك.",
     eyebrow: "إجابة بالذكاء الاصطناعي",
     title: "إليك إجابتك",
-    cta: "افتح في Academorix",
+    cta: "افتح في أكاديموريكس",
   },
   hi: {
     subject: "Academorix AI से आपका जवाब",

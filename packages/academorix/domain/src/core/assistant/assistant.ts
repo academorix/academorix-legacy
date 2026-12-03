@@ -46,6 +46,9 @@ export const ASSISTANT_MAX_PROMPT = 2000;
  * is recorded in the `ai_settings.changed` audit event. Bump it when the notice text changes.
  */
 export const AI_NOTICE_VERSION = "2026-11-30.1"; // processors and places as before; no model named
+// 2 Dec 2026 (owner, FIG-88): the Arabic product name changed from «ذكاء أكاديموريكس» to
+// «أكاديموريكس AI». Name only, non-material: no re-consent, the version stays 2026-11-30.1;
+// counsel confirms after launch.
 // 2026-11-30.1 (ACA-2872 r6): the notice names no model and no "if Academorix switches to it"
 // clause, so it stays true however the model tiers change. Every processor, place, hosting and
 // no-training statement is unchanged word for word. An academy that accepted 2026-11-23.1 reads as

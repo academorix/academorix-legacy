@@ -155,7 +155,7 @@ export const decideOperatorRecovery = api(
 export function approverNotice(locale: string | null): { subject: string; body: string } {
   return locale === "ar"
     ? {
-        subject: "طلب استعادة عامل تحقق ثانٍ في Academorix Ops",
+        subject: "طلب استعادة عامل تحقق ثانٍ في أكاديموريكس Ops",
         body: "طلب أحد المشغّلين استعادة الوصول لأنه لا يستطيع استخدام أي من عوامل التحقق الثاني. تحقّق منه بطريقة أخرى قبل الموافقة. يمكن الموافقة بعد انتهاء فترة الانتظار من صفحة طلبات الاستعادة في Ops.",
       }
     : {

@@ -1,0 +1,11 @@
+{
+  "runs": {
+    "kind": {
+      "blur": "Gesichter unkenntlich machen"
+    },
+    "runner": {
+      "waiting": "Mailand, wartet auf Kapazität"
+    },
+    "workerNote": "Video-Worker: Mailand, wartet auf Kapazität. Anfragen warten in der Warteschlange, und an einen Worker wird nichts gesendet, bis er bereit ist."
+  }
+}

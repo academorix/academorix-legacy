@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
 
+import { ACTIVE_REGION_UNKNOWN } from "@academorix/domain";
+
 import { appMeta } from "encore.dev";
 import { readAppSecret } from "#lib/secrets";
 import { error, info } from "encore.dev/log";
@@ -146,7 +148,10 @@ const offIsUnset = (v: string | undefined) => (v === "off" ? undefined : v);
 export async function sendEmail(input: EmailInput): Promise<SendOutcome> {
   if (emailOverride) return emailOverride(input);
   if (fakeProviders()) return recordEmail(input);
-  const route = emailRoute(envConfig().email, {
+  const cfg = envConfig();
+  // ACA-3982: no known region here (a self-host without its host region) = no email, never a default.
+  if (cfg.activeRegion === null) return regionUnknownOutcome();
+  const route = emailRoute(cfg.email, {
     resendApiKey: readAppSecret(resendApiKey),
     sesAccessKeyId: offIsUnset(readAppSecret(sesAccessKeyId)),
     sesSecretAccessKey: offIsUnset(readAppSecret(sesSecretAccessKey)),
@@ -169,6 +174,20 @@ export async function sendEmail(input: EmailInput): Promise<SendOutcome> {
     return { status: "skipped", error: "demo-world address" };
   }
   return route.send(input);
+}
+
+/**
+ * ACA-3982, fail closed: a self-hosted cell whose host region (`ACADEMORIX_SELFHOST_REGION`) is unset
+ * or not a region the model knows sends NO email, by any provider: `failed` with the coded reason
+ * `region_unknown`, and one `log.error` (alerting watches error logs; no address, no subject in it).
+ * Never a send from a default region. Exported for tests.
+ */
+export function regionUnknownOutcome(): SendOutcome {
+  error(
+    "email not sent: this cell's region is unknown (ACADEMORIX_SELFHOST_REGION unset or not a known region)",
+    { code: ACTIVE_REGION_UNKNOWN },
+  );
+  return { status: "failed", error: ACTIVE_REGION_UNKNOWN };
 }
 
 /**

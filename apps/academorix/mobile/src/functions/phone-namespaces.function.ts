@@ -5,6 +5,7 @@ import communityPhoneAr from "../../assets/lang/ar/community.phone.json";
 import communityPhoneEn from "../../assets/lang/en/community.phone.json";
 import medicalAccessEn from "../../assets/lang/en/medical.access.json";
 import medicalEn from "../../assets/lang/en/medical.json";
+import videoPhoneEn from "../../assets/lang/en/video.phone.json";
 
 /*
  * The phone's own module locale namespaces (ACA-3070; ADR 0084 section 10), under their old dotted keys.
@@ -21,8 +22,9 @@ import medicalEn from "../../assets/lang/en/medical.json";
  * medical namespaces do not all load at start-up.
  *
  * The namespaces: `community.phone` (ACA-3163: the community video consent words, en + ar), `medical`
- * (ACA-3195: the on-duty coach's medical card), `medical.access` (ACA-3500: the medical read reason) and
- * `card.share` (ACA-3607: the child's card share sheet).
+ * (ACA-3195: the on-duty coach's medical card), `medical.access` (ACA-3500: the medical read reason),
+ * `card.share` (ACA-3607: the child's card share sheet) and `video.phone` (ACA-3996: the video entry's
+ * "waiting for processing capacity" words).
  */
 
 /** One phone namespace: its `movedFrom` prefix, its English file and a reader per other catalogue code. */
@@ -98,6 +100,25 @@ const CARD_SHARE: PhoneNamespace = {
     tr: () => require("../../assets/lang/tr/card.share.json"),
   },
 };
+
+/** `video.phone` (src/modules/video/video.phone.locale.ts, ACA-3996): no bn, ml or zh-Hans file yet. */
+const VIDEO_PHONE: PhoneNamespace = {
+  movedFrom: "mobile.video",
+  en: videoPhoneEn,
+  load: {
+    ar: () => require("../../assets/lang/ar/video.phone.json"),
+    hi: () => require("../../assets/lang/hi/video.phone.json"),
+    ur: () => require("../../assets/lang/ur/video.phone.json"),
+    fil: () => require("../../assets/lang/fil/video.phone.json"),
+    fa: () => require("../../assets/lang/fa/video.phone.json"),
+    ru: () => require("../../assets/lang/ru/video.phone.json"),
+    fr: () => require("../../assets/lang/fr/video.phone.json"),
+    es: () => require("../../assets/lang/es/video.phone.json"),
+    "pt-BR": () => require("../../assets/lang/pt-BR/video.phone.json"),
+    de: () => require("../../assets/lang/de/video.phone.json"),
+    tr: () => require("../../assets/lang/tr/video.phone.json"),
+  },
+};
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 /** `community.phone` (src/modules/community/community.phone.locale.ts): en + ar only. */
@@ -113,6 +134,7 @@ export const PHONE_NAMESPACES: readonly PhoneNamespace[] = [
   MEDICAL,
   MEDICAL_ACCESS,
   CARD_SHARE,
+  VIDEO_PHONE,
 ];
 
 /** The phone namespaces' English files, typed: `MobileMessageKey` is built from them. */
@@ -120,6 +142,8 @@ export type CommunityPhoneWords = typeof communityPhoneEn;
 export type MedicalWords = typeof medicalEn;
 export type MedicalAccessWords = typeof medicalAccessEn;
 export type CardShareWords = typeof cardShareEn;
+/** The `video.phone` namespace's English file, typed (ACA-3996). */
+export type VideoPhoneWords = typeof videoPhoneEn;
 
 /**
  * A language's catalogue with the phone's module namespaces' words added under their old dotted keys.

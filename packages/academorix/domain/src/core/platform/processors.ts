@@ -1009,7 +1009,7 @@ export function residencyList(
   readonly leaves: readonly ResidencyRow[];
   /** Names that stay in the UAE (our own cell, the device, a UAE government service): "everything else stays". */
   readonly stays: readonly string[];
-  /** Where the cell runs while on interim hosting (only with `opts.interim`; absent by default). */
+  /** Where the cell runs on interim hosting (a signed `opts.interim` only; absent by default). */
   readonly hostedIn?: ResidencyHostedIn;
 } {
   const leaves: ResidencyRow[] = [];
@@ -1048,7 +1048,8 @@ export function residencyList(
   );
   const base = { asOf: PROCESSOR_CATALOGUE_AS_OF, leaves, stays: stays.sort(cmp) };
   const i = opts.interim;
-  if (!i) return base;
+  // ACA-3982 wave r6: an entry the owner has not signed is never a place the list names.
+  if (!i || i.signed !== true) return base;
   return {
     ...base,
     hostedIn: {

@@ -16,6 +16,7 @@ import {
   SELFHOST_ENV_NAMES,
   STAGING_SELFHOST_ENV_NAME,
   withInterimHosting,
+  isSignedInterimRegion,
   type InterimRegion,
   type ProcessorKey,
 } from "../data-regions";
@@ -28,7 +29,8 @@ import {
  * unchanged, object for object.
  */
 const milan = interimRegion("eu-milan")!;
-const paris = interimRegion("eu-paris")!;
+// ACA-3982 wave r6: the unsigned entry, read from the registry (interimRegion never answers it).
+const paris = INTERIM_REGION_REGISTRY.find((e) => e.key === "eu-paris")!;
 const uae = dataRegion("uae")!;
 const both: readonly [InterimRegion, string, string, string][] = [
   [milan, "eu-south-1", "IT", "Milan, Italy"],
@@ -106,8 +108,8 @@ describe("the interim entries", () => {
 });
 
 describe("regionForEncoreEnv with the host's region", () => {
-  it("production-selfhost in eu-south-1 reports Milan under the uae id, in eu-west-3 Paris", () => {
-    for (const [entry, cloudRegion, country, place] of both) {
+  it("production-selfhost in eu-south-1 reports Milan under the uae id", () => {
+    for (const [entry, cloudRegion, country, place] of both.filter(([e]) => e.signed)) {
       const r = regionForEncoreEnv("production-selfhost", DATA_REGION_REGISTRY, cloudRegion);
       expect(r.id).toBe("uae");
       expect(r.status).toBe("live");
@@ -132,24 +134,39 @@ describe("regionForEncoreEnv with the host's region", () => {
       expect(regionForEncoreEnv(env, DATA_REGION_REGISTRY, " EU-SOUTH-1 ").interim?.key).toBe(
         "eu-milan",
       );
-      expect(regionForEncoreEnv(env, DATA_REGION_REGISTRY, " EU-WEST-3 ").interim?.key).toBe(
-        "eu-paris",
-      );
+      // ACA-3982 wave r6: the unsigned entry's region is refused, no interim place, no words
+      const p = regionForEncoreEnv(env, DATA_REGION_REGISTRY, " EU-WEST-3 ");
+      expect(p.interim).toBeUndefined();
+      expect(p.cloudRegion).toBeNull();
+      expect(p.hosting).toBeNull();
     }
   });
 
-  it("is unchanged, the same object, without an interim host region", () => {
+  it("is unchanged, the same object, in the registry's own region (me-central-1)", () => {
+    expect(regionForEncoreEnv("production-selfhost", DATA_REGION_REGISTRY, "me-central-1")).toBe(
+      uae,
+    );
+  });
+
+  it("ACA-3982: off interim hosting it reports its active region, none when the host says nothing known", () => {
+    // wave r6: me-south-1 (planned bhr, no words of its own) is refused, never given uae's words
     for (const region of [
       undefined,
       null,
       "",
-      "me-central-1",
-      "me-south-1",
       "eu-west-1",
       "eu-north-1",
-    ])
-      expect(regionForEncoreEnv("production-selfhost", DATA_REGION_REGISTRY, region)).toBe(uae);
-    expect(regionForEncoreEnv("production-selfhost")).toBe(uae);
+      "me-south-1",
+      "eu-west-3",
+    ]) {
+      const cell = regionForEncoreEnv("production-selfhost", DATA_REGION_REGISTRY, region);
+      expect(cell.id).toBe("uae");
+      expect(cell.cloudRegion).toBeNull();
+      expect(cell.hosting).toBeNull();
+      expect(cell.interim).toBeUndefined();
+      expect(cell.processors.fileScan.location).toBeNull();
+    }
+    expect(regionForEncoreEnv("production-selfhost").cloudRegion).toBeNull();
   });
 
   it("a cell that is not self-hosted ignores the host region (Encore Cloud never sets it)", () => {
@@ -166,6 +183,35 @@ describe("regionForEncoreEnv with the host's region", () => {
     const ksa = dataRegion("ksa")!;
     expect(withInterimHosting(ksa, milan)).toBe(ksa);
     expect(withInterimHosting(ksa, paris)).toBe(ksa);
+  });
+});
+
+/*
+ * ACA-3982 wave r6 (Lukas security review, 3 Dec): eu-west-3 needs a NEW owner signature (runway.yaml
+ * regions.data does not list it). Until then its entry is refused everywhere, fail closed.
+ */
+describe("wave r6: the unsigned interim entry (eu-west-3) is refused everywhere", () => {
+  it("only the entry whose region runway.yaml lists is signed", () => {
+    expect(INTERIM_REGION_REGISTRY.filter((e) => e.signed).map((e) => e.cloudRegion)).toEqual([
+      "eu-south-1",
+    ]);
+    expect(isSignedInterimRegion(milan)).toBe(true);
+    expect(isSignedInterimRegion(paris)).toBe(false);
+    expect(isSignedInterimRegion(null)).toBe(false);
+    expect(isSignedInterimRegion(undefined)).toBe(false);
+  });
+
+  it("interimRegion and interimRegionForEncoreEnv never answer it", () => {
+    expect(interimRegion("eu-paris")).toBeUndefined();
+    for (const env of SELFHOST_ENV_NAMES)
+      for (const region of ["eu-west-3", " EU-WEST-3 "])
+        expect(interimRegionForEncoreEnv(env, region), `${env} ${region}`).toBeUndefined();
+  });
+
+  it("withInterimHosting, hostedDataRegion and residencyList ignore it", () => {
+    expect(withInterimHosting(uae, paris)).toBe(uae);
+    expect(hostedDataRegion("uae", "eu-paris")).toBe(uae);
+    expect("hostedIn" in residencyList(undefined, { interim: paris })).toBe(false);
   });
 });
 
@@ -229,8 +275,8 @@ describe("hostedDataRegion (the landing's /trust build)", () => {
         expect(hostedDataRegion(id, key)).toBe(dataRegion(id));
   });
 
-  it("shows the true place for the served region when the build names eu-milan or eu-paris", () => {
-    for (const [entry, cloudRegion, country] of both) {
+  it("shows the true place for the served region when the build names eu-milan (signed)", () => {
+    for (const [entry, cloudRegion, country] of both.filter(([e]) => e.signed)) {
       const r = hostedDataRegion("uae", entry.key)!;
       expect(r.cloudRegion).toBe(cloudRegion);
       expect(r.hosting?.country).toBe(country);
@@ -260,6 +306,7 @@ describe("residency.json (residencyList)", () => {
       place: "Milan, Italy",
       serves: "uae",
     });
-    expect(residencyList(undefined, { interim: paris }).hostedIn?.cloudRegion).toBe("eu-west-3");
+    // ACA-3982 wave r6: the unsigned entry is never a place the list names
+    expect(residencyList(undefined, { interim: paris }).hostedIn).toBeUndefined();
   });
 });

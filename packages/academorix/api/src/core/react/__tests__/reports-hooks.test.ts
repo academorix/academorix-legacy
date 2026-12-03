@@ -48,6 +48,9 @@ describe("generated reports hooks", () => {
 
   it("the hand file keeps only the reads that cannot be generated, each with a reason", () => {
     expect(src).toContain("Stays here, with its reason");
-    expect(src.match(/useQuery\(/g)?.length).toBe(5);
+    // + the saved report summary: no endpoint registry entry yet (G7 in
+    // hand-written-hooks.registry.ts);
+    // stale since the structure transplant b7bd9e3c13 merged development's hooks
+    expect(src.match(/useQuery\(/g)?.length).toBe(6);
   });
 });

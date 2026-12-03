@@ -9,23 +9,26 @@
  * (off everywhere, the owner's residency rule). On a self-host (production-selfhost /
  * staging-selfhost; ACA-3137 x7, CTO 3 Dec) the host may call AWS only in its configured self-host
  * region, so the engine could run only where that region offers Textract, and only with the flag on.
- * Of the self-host regions only eu-west-3 offers it (Textract endpoint list,
- * docs.aws.amazon.com/general/latest/gr/textract.html, checked 3 Dec 2026). Even there it stays off
- * today: the engine signs with a key pair, the self-host boundary forbids IAM user keys, and the host
- * role gets no Textract grant. Every job then ends `failed` with `not_configured` and a status line
- * that names the reason; people enter the details by hand.
+ * None of the accepted self-host regions offers it (Textract endpoint list,
+ * docs.aws.amazon.com/general/latest/gr/textract.html, checked 3 Dec 2026). eu-west-3 does, but it is
+ * refused everywhere until a new owner signature (ACA-3982 wave r6), so it is no self-host region here.
+ * It would stay off anyway: the engine signs with a key pair, the self-host boundary forbids IAM user
+ * keys, and the host role gets no Textract grant. Every job then ends `failed` with `not_configured`
+ * and a status line that names the reason; people enter the details by hand.
  */
 
 /** Where the engine runs off a self-host (ADR 0024 decision 2; behind the flag). */
 export const TEXTRACT_REGION = "eu-west-1";
 
 /** The self-host regions (service-kit `SelfhostRegion`; written out, Encore-safe). */
-export type OcrSelfhostRegion = "me-central-1" | "me-south-1" | "eu-south-1" | "eu-west-3";
+export type OcrSelfhostRegion = "me-central-1" | "me-south-1" | "eu-south-1";
 
-/** The self-host regions that offer Amazon Textract (checked 3 Dec 2026). */
-export const TEXTRACT_SELFHOST_REGIONS = [
-  "eu-west-3",
-] as const satisfies readonly OcrSelfhostRegion[];
+/**
+ * The self-host regions that offer Amazon Textract (checked 3 Dec 2026): none. ACA-3982 wave r6: the
+ * one that did (eu-west-3) is refused everywhere until a new owner signature, so the list is empty
+ * and the engine stays off on every self-host (fail closed).
+ */
+export const TEXTRACT_SELFHOST_REGIONS: readonly OcrSelfhostRegion[] = [];
 
 /** Whether the configured self-host region offers Textract (null = no configured region = no). */
 export const textractOfferedIn = (region: OcrSelfhostRegion | null): boolean =>
@@ -67,7 +70,8 @@ export function ocrNotConfiguredReason(
 ): string {
   if (!selfHosted) return NOT_CONFIGURED;
   const region = g.region ?? null;
-  if (region === null) return `${OCR_OFF_ON_SELFHOST}: no configured self-host region (AWS_REGION)`;
+  if (region === null)
+    return `${OCR_OFF_ON_SELFHOST}: no active self-host region (ACADEMORIX_SELFHOST_REGION unset, unknown or not agreeing with AWS_REGION)`;
   if (!textractOfferedIn(region))
     return `${OCR_OFF_ON_SELFHOST}: Amazon Textract is not offered in the configured self-host region (${region})`;
   if (!g.allowed) return `${OCR_OFF_ON_SELFHOST}: the flag documents.ocr.textract is off`;

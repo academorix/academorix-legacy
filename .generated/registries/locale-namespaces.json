@@ -1769,6 +1769,113 @@
       }
     },
     {
+      "id": "academorix.reports.export",
+      "namespace": "reports.export",
+      "product": "academorix",
+      "unit": "apps/academorix/console",
+      "module": "reports",
+      "surfaces": [
+        "console",
+        "desktop"
+      ],
+      "visibility": "module",
+      "legal": [],
+      "movedFrom": "console.reportsExport",
+      "source": "apps/academorix/console/src/modules/reports/reports.export.locale.ts",
+      "locales": {
+        "ar": {
+          "path": "apps/academorix/console/assets/lang/ar/reports.export.json",
+          "entries": 45,
+          "hash": "sha256:42f0d929d4779905db4061480b203aa668c52d512df78e6615be236db6398fcf",
+          "coverage": 1
+        },
+        "bn": {
+          "path": "apps/academorix/console/assets/lang/bn/reports.export.json",
+          "entries": 45,
+          "hash": "sha256:cadbc99dbc22cd08f07f87246b868e62f135ec38c6721d5693b109b9120dc794",
+          "coverage": 1
+        },
+        "de": {
+          "path": "apps/academorix/console/assets/lang/de/reports.export.json",
+          "entries": 45,
+          "hash": "sha256:ce549e73a92b567c608b38012e5a9122943cfb2969106be80d01e2db17462fb3",
+          "coverage": 1
+        },
+        "en": {
+          "path": "apps/academorix/console/assets/lang/en/reports.export.json",
+          "entries": 45,
+          "hash": "sha256:b5c7ffa80d965f746616598dbac250662a3d76fc10f5789ae7da1b40d90be34d",
+          "coverage": 1
+        },
+        "es": {
+          "path": "apps/academorix/console/assets/lang/es/reports.export.json",
+          "entries": 45,
+          "hash": "sha256:d4563d01d84e15cbd3651ad0b7a87b59d6f21ce584342ae67213da5028825f98",
+          "coverage": 1
+        },
+        "fa": {
+          "path": "apps/academorix/console/assets/lang/fa/reports.export.json",
+          "entries": 45,
+          "hash": "sha256:a81cdeada26e228d2b7339a9c0bd7d845a6020a44e8d86c8f0a344143c2a4a8d",
+          "coverage": 1
+        },
+        "fil": {
+          "path": "apps/academorix/console/assets/lang/fil/reports.export.json",
+          "entries": 45,
+          "hash": "sha256:a3b6aa1f1097e5661bf3d3bdff64c69f4aa4467fbeeb657a77f858770fc7ee32",
+          "coverage": 1
+        },
+        "fr": {
+          "path": "apps/academorix/console/assets/lang/fr/reports.export.json",
+          "entries": 45,
+          "hash": "sha256:430f94446bbbfac07ec7e64e80aa9095337a5632c3125736d7ec25f47b76f012",
+          "coverage": 1
+        },
+        "hi": {
+          "path": "apps/academorix/console/assets/lang/hi/reports.export.json",
+          "entries": 45,
+          "hash": "sha256:5e30b543a9f8f825ec7fb5623806bae9e3bd02c63f112a5b30638455c9534113",
+          "coverage": 1
+        },
+        "ml": {
+          "path": "apps/academorix/console/assets/lang/ml/reports.export.json",
+          "entries": 45,
+          "hash": "sha256:eae1510d6d518a7de343aa5011f92c340e2d409765f3fa78c6fbaa2646f2f2ba",
+          "coverage": 1
+        },
+        "pt-BR": {
+          "path": "apps/academorix/console/assets/lang/pt-BR/reports.export.json",
+          "entries": 45,
+          "hash": "sha256:d5ae55fea5e6c910720c9eae24dd85f5f3b91cce266447c434ee4d6bbd90d9e7",
+          "coverage": 1
+        },
+        "ru": {
+          "path": "apps/academorix/console/assets/lang/ru/reports.export.json",
+          "entries": 45,
+          "hash": "sha256:3ef77a2fcb851ea6d4318ad269f9b6c1938b4e87bf55474b945185e85ee37b38",
+          "coverage": 1
+        },
+        "tr": {
+          "path": "apps/academorix/console/assets/lang/tr/reports.export.json",
+          "entries": 45,
+          "hash": "sha256:216072b27e7be42393523d62f765c15bfc8527f2e21aac5d8d012fd9f4679f87",
+          "coverage": 1
+        },
+        "ur": {
+          "path": "apps/academorix/console/assets/lang/ur/reports.export.json",
+          "entries": 45,
+          "hash": "sha256:7a8abd0456d7821b53dfc95ecac2f81fa6152b880d257b6539ff0fe464295771",
+          "coverage": 1
+        },
+        "zh-Hans": {
+          "path": "apps/academorix/console/assets/lang/zh-Hans/reports.export.json",
+          "entries": 45,
+          "hash": "sha256:fe10e55218bc41fd90bbd6171c36a005c5d99859ec16a064965b29bd9aa50589",
+          "coverage": 1
+        }
+      }
+    },
+    {
       "id": "academorix.residency",
       "namespace": "residency",
       "product": "academorix",
@@ -1906,6 +2013,94 @@
       }
     },
     {
+      "id": "academorix.settings.video",
+      "namespace": "settings.video",
+      "product": "academorix",
+      "unit": "apps/academorix/ops",
+      "module": "settings",
+      "surfaces": [
+        "ops"
+      ],
+      "visibility": "module",
+      "legal": [],
+      "movedFrom": "setting.video.metering",
+      "source": "apps/academorix/ops/src/modules/settings/settings.video.locale.ts",
+      "locales": {
+        "ar": {
+          "path": "apps/academorix/ops/assets/lang/ar/settings.video.json",
+          "entries": 1,
+          "hash": "sha256:7333e00b2882d215f91b4bda93f8ee30133cec6658e1fc91e542d7b20e8138f6",
+          "coverage": 1
+        },
+        "de": {
+          "path": "apps/academorix/ops/assets/lang/de/settings.video.json",
+          "entries": 1,
+          "hash": "sha256:8bc44fdf5fb7756ae72277658a0b3131b1172f6e32fc4ea6d88cf219856385a3",
+          "coverage": 1
+        },
+        "en": {
+          "path": "apps/academorix/ops/assets/lang/en/settings.video.json",
+          "entries": 1,
+          "hash": "sha256:e32eb7c3a54182b90e382f3fd80c13dbd33fbde25b12cbb8e190e36c6fb6a3da",
+          "coverage": 1
+        },
+        "es": {
+          "path": "apps/academorix/ops/assets/lang/es/settings.video.json",
+          "entries": 1,
+          "hash": "sha256:4f1bf1d484841fb2d5f25c590903d173fea33af86b5767a58c6e1f036e0e0c73",
+          "coverage": 1
+        },
+        "fa": {
+          "path": "apps/academorix/ops/assets/lang/fa/settings.video.json",
+          "entries": 1,
+          "hash": "sha256:8dbd92c943c0ff01231df1d3379faa73246c10155d0b8c043b007ca3cec8e0ae",
+          "coverage": 1
+        },
+        "fil": {
+          "path": "apps/academorix/ops/assets/lang/fil/settings.video.json",
+          "entries": 1,
+          "hash": "sha256:15d016f6aae37374f5b316422af908e446fc5c7d495bd84acda345ec9fe710ee",
+          "coverage": 1
+        },
+        "fr": {
+          "path": "apps/academorix/ops/assets/lang/fr/settings.video.json",
+          "entries": 1,
+          "hash": "sha256:d4c27b7d4abfabde77619adf1d58c197c895fa92543df969abf4b06022b837e8",
+          "coverage": 1
+        },
+        "hi": {
+          "path": "apps/academorix/ops/assets/lang/hi/settings.video.json",
+          "entries": 1,
+          "hash": "sha256:a7a24febfa9b268fc983999dc2ee0137ddd26eb6b048be97b4bac61253df8425",
+          "coverage": 1
+        },
+        "pt-BR": {
+          "path": "apps/academorix/ops/assets/lang/pt-BR/settings.video.json",
+          "entries": 1,
+          "hash": "sha256:1e5ea26b1762fe4d00452ed1efa5230a62e1d97ea03cc0e6e0eb04df90241b80",
+          "coverage": 1
+        },
+        "ru": {
+          "path": "apps/academorix/ops/assets/lang/ru/settings.video.json",
+          "entries": 1,
+          "hash": "sha256:47a11e086c1e1bb0bdad663e683130fa2f76cd147bfb5e2797308f2d47ba91da",
+          "coverage": 1
+        },
+        "tr": {
+          "path": "apps/academorix/ops/assets/lang/tr/settings.video.json",
+          "entries": 1,
+          "hash": "sha256:dedf233ac772e5d72ebfab72b4e71484badab04c658a51612b7b24dbd0e9e6d7",
+          "coverage": 1
+        },
+        "ur": {
+          "path": "apps/academorix/ops/assets/lang/ur/settings.video.json",
+          "entries": 1,
+          "hash": "sha256:72f58b7e60715b7e825ac868ddb719d3b0277d1344843ecf427c5c1501d05332",
+          "coverage": 1
+        }
+      }
+    },
+    {
       "id": "academorix.video",
       "namespace": "video",
       "product": "academorix",
@@ -1922,74 +2117,268 @@
       "locales": {
         "ar": {
           "path": "apps/academorix/console/assets/lang/ar/video.json",
-          "entries": 1,
-          "hash": "sha256:01e0b35940625c35fc569d47c4d273e70edc1fe93be0ac24898c0af38214228a",
+          "entries": 3,
+          "hash": "sha256:d8f982ba8651c13b8517fba5fd29ec88bf219d7f3b6532bbf8568e7cdfdcbdef",
           "coverage": 1
         },
         "de": {
           "path": "apps/academorix/console/assets/lang/de/video.json",
-          "entries": 1,
-          "hash": "sha256:d1838bdff1c061ee2271da85cbce90a27a666b64c446864713486c9a094700a2",
+          "entries": 3,
+          "hash": "sha256:06f1cb4539a72fa1400e1a10e28c84a13ec5d6fbb2df7a462bdaee9bf35e3e89",
           "coverage": 1
         },
         "en": {
           "path": "apps/academorix/console/assets/lang/en/video.json",
-          "entries": 1,
-          "hash": "sha256:a818513934db67e86e37e6cc5da91f5b676eb07b716f000af2b7d9635cfa948a",
+          "entries": 3,
+          "hash": "sha256:c1285b9dc2fa20684de04faabce7e464c9b9afc90ddb89171620d97f851d6388",
           "coverage": 1
         },
         "es": {
           "path": "apps/academorix/console/assets/lang/es/video.json",
-          "entries": 1,
-          "hash": "sha256:d060f982fa3f5d5fd5b2a881cce3595a5963dda58602434d6062acbdaf5c29e4",
+          "entries": 3,
+          "hash": "sha256:879f44c75d8652871740813b2b2d1d114e5a47b8a14af0967132f77e1b22b722",
           "coverage": 1
         },
         "fa": {
           "path": "apps/academorix/console/assets/lang/fa/video.json",
-          "entries": 1,
-          "hash": "sha256:d5ad8a6a2ae6ad9be43cfa6500ea55e359a9ea03aea248b535d4701def514409",
+          "entries": 3,
+          "hash": "sha256:8ac3659b0b0a8e091a164d7b165d084df1a5e532fb464b7f27c7a88ffd2cc787",
           "coverage": 1
         },
         "fil": {
           "path": "apps/academorix/console/assets/lang/fil/video.json",
-          "entries": 1,
-          "hash": "sha256:abf8ef13afcd35e68fe3304a82cc5d86a0066d738028552553889504b1a6c1cf",
+          "entries": 3,
+          "hash": "sha256:a8cea5e4be62c3b657c8b90bd73c6aa9f0d5a8d8b8b0cd605493fe932e2c3be2",
           "coverage": 1
         },
         "fr": {
           "path": "apps/academorix/console/assets/lang/fr/video.json",
-          "entries": 1,
-          "hash": "sha256:55f58cbf08ac774480e1ada0176a4efd40e53aba57612d53514c7de3f4ae4c9d",
+          "entries": 3,
+          "hash": "sha256:dbf25bcc15328790d7b572db4c7898043951d964047a17ebfebdbd096bdb84d9",
           "coverage": 1
         },
         "hi": {
           "path": "apps/academorix/console/assets/lang/hi/video.json",
-          "entries": 1,
-          "hash": "sha256:196d96d6907e8b0d9f789e1b4be79c1d0313e8431917e373c4a40a1e3ac3bbbb",
+          "entries": 3,
+          "hash": "sha256:b28716793f3f890001f8ef8bcd751deeb8c1c9bf9191143d1b86de08133f4e57",
           "coverage": 1
         },
         "pt-BR": {
           "path": "apps/academorix/console/assets/lang/pt-BR/video.json",
-          "entries": 1,
-          "hash": "sha256:f32d14519359bbb09f213c92b9d8d7ed4c7388762e788fc79b69e62e56c70964",
+          "entries": 3,
+          "hash": "sha256:6a890cfb9979436f56d7a2737e6057c74cefe2bca5bce2e7fbe66f672e99cb10",
           "coverage": 1
         },
         "ru": {
           "path": "apps/academorix/console/assets/lang/ru/video.json",
-          "entries": 1,
-          "hash": "sha256:c97735a17f581d27f818294e3a588eeaef72a5feffd21c90af0f219b98b684e7",
+          "entries": 3,
+          "hash": "sha256:55b1a97d392b8643055899a89304babdae9d55f38f34d67d6740f3d02b313471",
           "coverage": 1
         },
         "tr": {
           "path": "apps/academorix/console/assets/lang/tr/video.json",
-          "entries": 1,
-          "hash": "sha256:4fcdbe0dab11e1ae7b9dcd53b6ed4a8177065325df732f2ea32077ab65ae8899",
+          "entries": 3,
+          "hash": "sha256:8aba745fdd2ede264c2468c132e595384faafbd13298683870c890e8bde96cf6",
           "coverage": 1
         },
         "ur": {
           "path": "apps/academorix/console/assets/lang/ur/video.json",
-          "entries": 1,
-          "hash": "sha256:910adf4e1e67c1df4f3d6d78a408049d4cf18d851e8b2c3bad9877171a61c3b9",
+          "entries": 3,
+          "hash": "sha256:7cc9b944714f79b073a92d5836787e9cae428bbd58ab72b8673144985e3adb00",
+          "coverage": 1
+        }
+      }
+    },
+    {
+      "id": "academorix.video.ops",
+      "namespace": "video.ops",
+      "product": "academorix",
+      "unit": "apps/academorix/ops",
+      "module": "video",
+      "surfaces": [
+        "ops"
+      ],
+      "visibility": "module",
+      "legal": [],
+      "movedFrom": "ops.video",
+      "source": "apps/academorix/ops/src/modules/video/video.ops.locale.ts",
+      "locales": {
+        "ar": {
+          "path": "apps/academorix/ops/assets/lang/ar/video.ops.json",
+          "entries": 3,
+          "hash": "sha256:d3b3c7135d288ffb419349fe5f7fa3b49855d68e6265bdfb315584b097a7ab84",
+          "coverage": 1
+        },
+        "bn": {
+          "path": "apps/academorix/ops/assets/lang/bn/video.ops.json",
+          "entries": 3,
+          "hash": "sha256:014f97d453cbf9a54b1de11bc273ce682afd243e71f16a1143a96d972bb693c5",
+          "coverage": 1
+        },
+        "de": {
+          "path": "apps/academorix/ops/assets/lang/de/video.ops.json",
+          "entries": 3,
+          "hash": "sha256:a12eaa2c7e2a4bcbd6f290d1da3580e734b2dd8aae949e4cbabf3d7e3da8d308",
+          "coverage": 1
+        },
+        "en": {
+          "path": "apps/academorix/ops/assets/lang/en/video.ops.json",
+          "entries": 3,
+          "hash": "sha256:022de161417b8b322f0cf2577e1df9d2ea39a74f8a689083606c5341a8baa03b",
+          "coverage": 1
+        },
+        "es": {
+          "path": "apps/academorix/ops/assets/lang/es/video.ops.json",
+          "entries": 3,
+          "hash": "sha256:0061ed97efa4f2945d3d42be8fa06f1bc8a830966894e817440fc8249d3d0bc3",
+          "coverage": 1
+        },
+        "fa": {
+          "path": "apps/academorix/ops/assets/lang/fa/video.ops.json",
+          "entries": 3,
+          "hash": "sha256:db7d6d6a8cd1a565d98dfe5e4c78ea93746ecbad8b923d91f2470ae0c5816f8d",
+          "coverage": 1
+        },
+        "fil": {
+          "path": "apps/academorix/ops/assets/lang/fil/video.ops.json",
+          "entries": 3,
+          "hash": "sha256:b7439e55e6ca54557957aadc08d961a2b033fb743d41122c99928dfb7ec91c2c",
+          "coverage": 1
+        },
+        "fr": {
+          "path": "apps/academorix/ops/assets/lang/fr/video.ops.json",
+          "entries": 3,
+          "hash": "sha256:57a7a8c1f7f49307ac98128053b8bb3feae833e3c94ba78984c8ccc728bb8648",
+          "coverage": 1
+        },
+        "hi": {
+          "path": "apps/academorix/ops/assets/lang/hi/video.ops.json",
+          "entries": 3,
+          "hash": "sha256:fcae7169c16e3b98bd54ed9e32b3a901e11a83ec14ee2568929e9148fe2583e2",
+          "coverage": 1
+        },
+        "ml": {
+          "path": "apps/academorix/ops/assets/lang/ml/video.ops.json",
+          "entries": 3,
+          "hash": "sha256:b8b38de91fd9dc707f1f1a4c2c393f2eb07095b03c5e909ca74ad4e2b7b53b24",
+          "coverage": 1
+        },
+        "pt-BR": {
+          "path": "apps/academorix/ops/assets/lang/pt-BR/video.ops.json",
+          "entries": 3,
+          "hash": "sha256:9d334402fe6231344832c866fc29f738950d07d0fb105462ea8e1ee07731e168",
+          "coverage": 1
+        },
+        "ru": {
+          "path": "apps/academorix/ops/assets/lang/ru/video.ops.json",
+          "entries": 3,
+          "hash": "sha256:87d203f6cc3ca38158552f2ef509dae2a73a50f921d340411e5467e36462083a",
+          "coverage": 1
+        },
+        "tr": {
+          "path": "apps/academorix/ops/assets/lang/tr/video.ops.json",
+          "entries": 3,
+          "hash": "sha256:822f0f404d53180fc1ef392508ed79ce089c8cc924f6e7f4cccdda74f8d7a7f7",
+          "coverage": 1
+        },
+        "ur": {
+          "path": "apps/academorix/ops/assets/lang/ur/video.ops.json",
+          "entries": 3,
+          "hash": "sha256:2094124781c7e4bdb1664b91a5a2abff9c6c11760c238d1b20e7d5243107d22f",
+          "coverage": 1
+        },
+        "zh-Hans": {
+          "path": "apps/academorix/ops/assets/lang/zh-Hans/video.ops.json",
+          "entries": 3,
+          "hash": "sha256:6f96634c2aa0f0303a6c2a2d93c215444d2016c08764513d77992c064a11b745",
+          "coverage": 1
+        }
+      }
+    },
+    {
+      "id": "academorix.video.phone",
+      "namespace": "video.phone",
+      "product": "academorix",
+      "unit": "apps/academorix/mobile",
+      "module": "video",
+      "surfaces": [
+        "mobile"
+      ],
+      "visibility": "module",
+      "legal": [],
+      "movedFrom": "mobile.video",
+      "source": "apps/academorix/mobile/src/modules/video/video.phone.locale.ts",
+      "locales": {
+        "ar": {
+          "path": "apps/academorix/mobile/assets/lang/ar/video.phone.json",
+          "entries": 2,
+          "hash": "sha256:97ce2e4dd59cada19b6941c456ef0863b1693362230b86548c17800b04bd562c",
+          "coverage": 1
+        },
+        "de": {
+          "path": "apps/academorix/mobile/assets/lang/de/video.phone.json",
+          "entries": 2,
+          "hash": "sha256:0c67bc63260f4bfead3ff07a44696a0ffc4711856dbe29d9790ed26d004d8cee",
+          "coverage": 1
+        },
+        "en": {
+          "path": "apps/academorix/mobile/assets/lang/en/video.phone.json",
+          "entries": 2,
+          "hash": "sha256:5ca92366000197981551546d33857b6a5383567bed624d37c4514bdade69dbdc",
+          "coverage": 1
+        },
+        "es": {
+          "path": "apps/academorix/mobile/assets/lang/es/video.phone.json",
+          "entries": 2,
+          "hash": "sha256:b71c842dfffffd89b4f58aff6a9af3246695995805f5fbab7b4eeb2edd129c16",
+          "coverage": 1
+        },
+        "fa": {
+          "path": "apps/academorix/mobile/assets/lang/fa/video.phone.json",
+          "entries": 2,
+          "hash": "sha256:bf36cd0ec954fe8175efedf022f81d206a11e1638f6adc983f8896c1ee212618",
+          "coverage": 1
+        },
+        "fil": {
+          "path": "apps/academorix/mobile/assets/lang/fil/video.phone.json",
+          "entries": 2,
+          "hash": "sha256:77972089696178f7547fb4f1f97bc4d0f4ccc0683fc86dc03095c892219362ef",
+          "coverage": 1
+        },
+        "fr": {
+          "path": "apps/academorix/mobile/assets/lang/fr/video.phone.json",
+          "entries": 2,
+          "hash": "sha256:8b81166f0b65de71154cae71e927c145251655bd2e89c0df5c8fd6ac2444902d",
+          "coverage": 1
+        },
+        "hi": {
+          "path": "apps/academorix/mobile/assets/lang/hi/video.phone.json",
+          "entries": 2,
+          "hash": "sha256:51b3b2c16420ce72538289287e810652b63fc09e0bb2e51fc96b9ade7ff07997",
+          "coverage": 1
+        },
+        "pt-BR": {
+          "path": "apps/academorix/mobile/assets/lang/pt-BR/video.phone.json",
+          "entries": 2,
+          "hash": "sha256:b593c01a1f5453f4fda5b9bf5d4e7c7935324915ca2a12b4612961e1ab88ecc7",
+          "coverage": 1
+        },
+        "ru": {
+          "path": "apps/academorix/mobile/assets/lang/ru/video.phone.json",
+          "entries": 2,
+          "hash": "sha256:ee60d77166a71e7deed66e1d3eb69ee50a52b7c93ceedb90a3138d73adaef348",
+          "coverage": 1
+        },
+        "tr": {
+          "path": "apps/academorix/mobile/assets/lang/tr/video.phone.json",
+          "entries": 2,
+          "hash": "sha256:164486abe9f73f215b21b21edac6529bd523845094b99c8187b08f6f5160c374",
+          "coverage": 1
+        },
+        "ur": {
+          "path": "apps/academorix/mobile/assets/lang/ur/video.phone.json",
+          "entries": 2,
+          "hash": "sha256:2314f9f5eb49c40f174371ec367c4bb6195faa357f0ca76436fe6c1d0d07915c",
           "coverage": 1
         }
       }
@@ -2195,47 +2584,47 @@
     {
       "path": "packages/figentra/i18n/assets/lang/ar.json",
       "locale": "ar",
-      "entries": 38903
+      "entries": 38897
     },
     {
       "path": "packages/figentra/i18n/assets/lang/bn.json",
       "locale": "bn",
-      "entries": 25537
+      "entries": 25533
     },
     {
       "path": "packages/figentra/i18n/assets/lang/de.json",
       "locale": "de",
-      "entries": 35170
+      "entries": 35166
     },
     {
       "path": "packages/figentra/i18n/assets/lang/en.json",
       "locale": "en",
-      "entries": 38903
+      "entries": 38897
     },
     {
       "path": "packages/figentra/i18n/assets/lang/es.json",
       "locale": "es",
-      "entries": 38399
+      "entries": 38395
     },
     {
       "path": "packages/figentra/i18n/assets/lang/fa.json",
       "locale": "fa",
-      "entries": 35170
+      "entries": 35166
     },
     {
       "path": "packages/figentra/i18n/assets/lang/fil.json",
       "locale": "fil",
-      "entries": 35170
+      "entries": 35166
     },
     {
       "path": "packages/figentra/i18n/assets/lang/fr.json",
       "locale": "fr",
-      "entries": 38381
+      "entries": 38377
     },
     {
       "path": "packages/figentra/i18n/assets/lang/hi.json",
       "locale": "hi",
-      "entries": 38200
+      "entries": 38196
     },
     {
       "path": "packages/figentra/i18n/assets/lang/ml.json",
@@ -2245,22 +2634,22 @@
     {
       "path": "packages/figentra/i18n/assets/lang/pt-BR.json",
       "locale": "pt-BR",
-      "entries": 38399
+      "entries": 38395
     },
     {
       "path": "packages/figentra/i18n/assets/lang/ru.json",
       "locale": "ru",
-      "entries": 38497
+      "entries": 38493
     },
     {
       "path": "packages/figentra/i18n/assets/lang/tr.json",
       "locale": "tr",
-      "entries": 35170
+      "entries": 35166
     },
     {
       "path": "packages/figentra/i18n/assets/lang/ur.json",
       "locale": "ur",
-      "entries": 38200
+      "entries": 38196
     },
     {
       "path": "packages/figentra/i18n/assets/lang/zh-Hans.json",

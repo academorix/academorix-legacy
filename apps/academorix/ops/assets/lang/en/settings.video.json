@@ -1,0 +1,5 @@
+{
+  "cloudRunMicrosPerHour": {
+    "description": "What one hour of the video CPU job costs (8 vCPU, 32 GiB). Milan, waiting for capacity: no CPU job runs yet. Empty until a rate is read: until then CPU runs are not priced."
+  }
+}

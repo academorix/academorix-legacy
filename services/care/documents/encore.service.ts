@@ -6,8 +6,11 @@ import { Service } from "encore.dev/service";
 import { impersonationGuard } from "#lib/impersonation";
 import { principalGuard } from "#lib/principal-guard";
 import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "#lib/read-only";
+import { assertSelfhostBoot } from "#lib/selfhost-boot";
 
 import { supportRecorder } from "./src/modules/documents/functions/support-recorder.function";
+
+assertSelfhostBoot("documents");
 
 /**
  * documents — the document review queue (over people's records, which people owns), reject

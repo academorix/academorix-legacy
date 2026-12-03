@@ -6,8 +6,11 @@ import { Service } from "encore.dev/service";
 import { impersonationGuard } from "#lib/impersonation";
 import { principalGuard } from "#lib/principal-guard";
 import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "#lib/read-only";
+import { assertSelfhostBoot } from "#lib/selfhost-boot";
 
 import { supportRecorder } from "./src/modules/front_desk/functions/support-recorder.function";
+
+assertSelfhostBoot("frontdesk");
 
 /**
  * frontdesk — the reception board (arrivals per session; the desk records Arrived / Checked

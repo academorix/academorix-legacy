@@ -22,7 +22,7 @@ const read = (path: string) => readFileSync(new URL(path, ROOT), "utf8");
 function synthResources(extra: Record<string, unknown> = {}) {
   const cdkJson = JSON.parse(read("cdk.json")) as { context: Record<string, unknown> };
   const app = new App({
-    context: { ...cdkJson.context, account: "000000000000", ...extra },
+    context: { ...cdkJson.context, account: "000000000000", region: "me-central-1", ...extra },
     outdir: mkdtempSync(join(tmpdir(), "selfhost-pg-")),
   });
   buildSelfhostApp(app, (k) => app.node.tryGetContext(k) as unknown);
@@ -71,7 +71,7 @@ describe("PostgreSQL 18 (C2)", () => {
   });
 
   it("follows -c pgMajor=17: engine and parameter group family move together", () => {
-    const resources = synthResources({ pgMajor: "17", region: "me-south-1" });
+    const resources = synthResources({ pgMajor: "17", region: "eu-south-1", interimEu: "true" });
     const db = (resources.find((r) => r.Type === "AWS::RDS::DBInstance")?.Properties ??
       {}) as unknown as { EngineVersion?: string };
     assert.equal(db.EngineVersion, "17");

@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: the production-selfhost region is a parameter (ACA-3137, owner FIG-88 3 Dec: production in me-south-1 while AWS reports me-central-1 impaired; GCC only): a `-c region=me-south-1` synth names me-south-1 everywhere and me-central-1 nowhere (templates and every other cloud-assembly file), a default synth stays in me-central-1 and never names me-south-1, every stack's environment follows the region, and the context overrides (instanceType, rdsInstanceType, cacheNodeType) reach the templates. The interim EU regions (owner FIG-88 3 Dec: me-south-1 unreachable; eu-south-1 Milan preferred, eu-west-3 Paris as fallback) are each refused without -c interimEu=true; with it every stack sits in that region, carries the residency-gap warning naming it (and the warning goes to stderr once), no file names any other selfhost region, a GCC synth never names an EU region, and the EC2 host stays the only instance at 4 vCPU by default. The assistant's mail ingress (-c mailInboundAddress) sits in the stack's region in all four, its ARNs and kms:ViaService name that region, and no file names another selfhost region.
+// Purpose: the production-selfhost region is a parameter (ACA-3137; GCC only: me-central-1; me-south-1 refused by the unsigned-region gate, ACA-3982 wave r7): a `-c region=me-central-1` synth stays in me-central-1 and names no interim or unsigned region (templates and every other cloud-assembly file), an interim eu-south-1 synth names no GCC or unsigned region, there is no default region (ACA-3987: a synth without `-c region`, or with an empty or blank one, is refused with one clear message, with or without -c interimEu=true; each known region synths, the interim EU ones with -c interimEu=true; the package's synth script defaults to no region), every stack's environment follows the region, and the context overrides (instanceType, rdsInstanceType, cacheNodeType) reach the templates. The interim EU region (owner FIG-88 3 Dec: me-south-1 unreachable; eu-south-1) is refused without -c interimEu=true, and eu-west-3 with or without it (ACA-3982 wave r6: it needs a new owner signature); with the flag every stack sits in that region, carries the residency-gap warning naming it (and the warning goes to stderr once), no file names any other selfhost region, a GCC synth never names an EU region, and the EC2 host stays the only instance at 4 vCPU by default. The assistant's mail ingress (-c mailInboundAddress) sits in the stack's region in all four, its ARNs and kms:ViaService name that region, and no file names another selfhost region.
 // Boundary: synth only, dummy account 000000000000, no AWS call.
 // Runtime: node --test (type stripping), from infra/selfhost: `pnpm test`
 // Governing contract: infra/selfhost/RUNBOOK-PROD.md §1
@@ -15,8 +15,10 @@ import { buildSelfhostApp, INTERIM_EU_ANNOTATION_ID } from "../app.ts";
 import {
   GCC_REGIONS,
   INTERIM_REGIONS,
+  UNSIGNED_REGIONS,
   interimEuWarning,
   parseRegion,
+  REGION_REQUIRED,
   SELFHOST_REGIONS,
   stackIds,
 } from "../config.ts";
@@ -72,50 +74,82 @@ const resourcesOf = (templates: { name: string; text: string }[], id: string) =>
   );
 
 describe("production-selfhost region", () => {
-  const south = synth({ region: "me-south-1" });
-  const central = synth();
+  const central = synth({ region: "me-central-1" });
+  const eu = synth({ region: "eu-south-1", interimEu: "true" });
 
-  it("puts every stack of a -c region=me-south-1 synth in me-south-1", () => {
-    assert.ok(south.templates.length >= 4);
-    for (const t of south.templates) assert.equal(t.region, "me-south-1", t.name);
-  });
-
-  it("a me-south-1 synth names me-central-1 in no template", () => {
-    for (const t of south.templates)
-      assert.ok(!t.text.includes("me-central-1"), `${t.name} names me-central-1`);
+  it("puts every stack of a -c region=me-central-1 synth in me-central-1", () => {
+    assert.ok(central.templates.length >= 4);
+    for (const t of central.templates) assert.equal(t.region, "me-central-1", t.name);
     assert.ok(
-      south.templates.some((t) => t.text.includes("me-south-1")),
+      central.templates.some((t) => t.text.includes("me-central-1")),
       "the region itself appears (kms:ViaService, user data)",
     );
   });
 
-  it("a me-south-1 synth names me-central-1 in no cloud-assembly file at all", () => {
-    for (const f of south.files)
-      assert.ok(!f.text.includes("me-central-1"), `${f.path} names me-central-1`);
+  it("a me-central-1 synth names no interim or unsigned region in any cloud-assembly file", () => {
+    for (const f of central.files)
+      for (const r of [...INTERIM_REGIONS, ...UNSIGNED_REGIONS])
+        assert.ok(!f.text.includes(r), `${f.path} names ${r}`);
   });
 
-  it("a default synth stays in me-central-1 and names me-south-1 nowhere", () => {
-    for (const t of central.templates) assert.equal(t.region, "me-central-1", t.name);
-    for (const f of central.files)
-      assert.ok(!f.text.includes("me-south-1"), `${f.path} names me-south-1`);
+  it("an interim eu-south-1 synth names no GCC or unsigned region in any cloud-assembly file", () => {
+    for (const t of eu.templates) assert.equal(t.region, "eu-south-1", t.name);
+    for (const f of eu.files)
+      for (const r of [...GCC_REGIONS, ...UNSIGNED_REGIONS])
+        assert.ok(!f.text.includes(r), `${f.path} names ${r}`);
   });
 
   it("the host's user data and the data stack description follow the region", () => {
-    const host = resourcesOf(south.templates, stackIds.app).find(
+    const host = resourcesOf(central.templates, stackIds.app).find(
       (r) => r.Type === "AWS::EC2::Instance",
     );
     const userData = JSON.stringify(host?.Properties?.UserData ?? "");
-    assert.ok(userData.includes("REGION=me-south-1"), "academorix-up runs in me-south-1");
+    assert.ok(userData.includes("REGION=me-central-1"), "academorix-up runs in me-central-1");
     const data = JSON.parse(
-      south.templates.find((t) => t.name === stackIds.data)?.text ?? "{}",
+      central.templates.find((t) => t.name === stackIds.data)?.text ?? "{}",
     ) as {
       Description?: string;
     };
-    assert.match(data.Description ?? "", /Holds personal data: me-south-1 only\.$/);
+    assert.match(data.Description ?? "", /Holds personal data: me-central-1 only\.$/);
   });
 
-  it("knows exactly the two GCC regions", () => {
-    assert.deepEqual([...GCC_REGIONS], ["me-central-1", "me-south-1"]);
+  it("knows exactly the one GCC region (me-south-1 is unsigned, ACA-3982 wave r7)", () => {
+    assert.deepEqual([...GCC_REGIONS], ["me-central-1"]);
+  });
+});
+
+describe("production-selfhost region is required, no default (ACA-3987)", () => {
+  it("refuses a synth without -c region, naming the rule, with or without -c interimEu=true", () => {
+    for (const extra of [{}, { interimEu: "true" }, { interimEu: "false" }, { azs: "a,b" }])
+      assert.throws(() => synth(extra), { message: REGION_REQUIRED }, JSON.stringify(extra));
+    assert.match(REGION_REQUIRED, /-c region=<region> is required, there is no default/);
+  });
+
+  it("refuses an empty or blank region the same way, at parse and at synth", () => {
+    for (const v of [undefined, null, "", " ", "\t"]) {
+      assert.throws(() => parseRegion(v), { message: REGION_REQUIRED }, JSON.stringify(v));
+      assert.throws(() => parseRegion(v, true), { message: REGION_REQUIRED }, JSON.stringify(v));
+    }
+    assert.throws(() => synth({ region: "" }), { message: REGION_REQUIRED });
+    assert.throws(() => synth({ region: " ", interimEu: "true" }), { message: REGION_REQUIRED });
+  });
+
+  for (const [region, extra] of [
+    ["me-central-1", {}],
+    ["eu-south-1", { interimEu: "true" }],
+  ] as const)
+    it(`synthesises every stack in ${region} when it is named`, () => {
+      const s = synth({ region, ...extra });
+      assert.ok(s.templates.length >= 4);
+      for (const t of s.templates) assert.equal(t.region, region, t.name);
+    });
+
+  it("the package's synth script names no default region", () => {
+    const pkg = JSON.parse(readFileSync(new URL("package.json", ROOT), "utf8")) as {
+      scripts: Record<string, string>;
+    };
+    assert.match(pkg.scripts.synth ?? "", /-c region=\$\{SELFHOST_REGION:-\} /);
+    assert.doesNotMatch(pkg.scripts.synth ?? "", /SELFHOST_REGION:-[a-z]/);
   });
 });
 
@@ -132,7 +166,7 @@ describe("production-selfhost size overrides (defaults unchanged)", () => {
   };
 
   it("keeps m7i.xlarge, db.t4g.large and cache.t4g.small by default", () => {
-    assert.deepEqual(typeOf(synth({ region: "me-south-1" }).templates), {
+    assert.deepEqual(typeOf(synth({ region: "me-central-1" }).templates), {
       host: "m7i.xlarge",
       db: "db.t4g.large",
       cache: "cache.t4g.small",
@@ -141,7 +175,7 @@ describe("production-selfhost size overrides (defaults unchanged)", () => {
 
   it("takes -c instanceType, -c rdsInstanceType and -c cacheNodeType", () => {
     const { templates } = synth({
-      region: "me-south-1",
+      region: "me-central-1",
       instanceType: "m5.xlarge",
       rdsInstanceType: "m5.large",
       cacheNodeType: "cache.m5.large",
@@ -156,17 +190,20 @@ describe("production-selfhost size overrides (defaults unchanged)", () => {
 
 describe("production-selfhost interim EU regions (owner FIG-88 3 Dec)", () => {
   it("refuses -c interimEu=true with a GCC region or a non-interim foreign region", () => {
-    assert.throws(() => synth({ region: "me-south-1", interimEu: "true" }), /GCC region, drop/);
-    assert.throws(() => synth({ interimEu: true }), /me-central-1 is a GCC region/);
+    assert.throws(
+      () => synth({ region: "me-central-1", interimEu: true }),
+      /me-central-1 is a GCC region/,
+    );
     assert.throws(() => synth({ region: "eu-west-1", interimEu: "true" }), /GCC only/);
     assert.throws(() => parseRegion("eu-central-1", true), /GCC only/);
   });
 
   it("a GCC synth never names an interim EU region and carries no interim warning", () => {
-    for (const s of [synth(), synth({ region: "me-south-1" })]) {
+    for (const s of [synth({ region: "me-central-1" })]) {
       assert.deepEqual(s.warned, []);
       for (const f of s.files)
-        for (const r of INTERIM_REGIONS) assert.ok(!f.text.includes(r), `${f.path} names ${r}`);
+        for (const r of [...INTERIM_REGIONS, ...UNSIGNED_REGIONS])
+          assert.ok(!f.text.includes(r), `${f.path} names ${r}`);
       for (const t of s.templates)
         assert.ok(
           !t.warnings.some(
@@ -177,16 +214,28 @@ describe("production-selfhost interim EU regions (owner FIG-88 3 Dec)", () => {
     }
   });
 
-  it("knows exactly four regions: the two GCC ones, then Milan, then Paris", () => {
-    assert.deepEqual(
-      [...SELFHOST_REGIONS],
-      ["me-central-1", "me-south-1", "eu-south-1", "eu-west-3"],
-    );
-    assert.deepEqual([...INTERIM_REGIONS], ["eu-south-1", "eu-west-3"]);
+  it("knows exactly two regions: the GCC one, then the interim one (ACA-3982 waves r6, r7)", () => {
+    assert.deepEqual([...SELFHOST_REGIONS], ["me-central-1", "eu-south-1"]);
+    assert.deepEqual([...INTERIM_REGIONS], ["eu-south-1"]);
+    assert.deepEqual([...UNSIGNED_REGIONS], ["eu-west-3", "me-south-1"]);
+    for (const r of UNSIGNED_REGIONS)
+      assert.ok(!(SELFHOST_REGIONS as readonly string[]).includes(r), `${r} is no selfhost region`);
+  });
+
+  it("refuses eu-west-3 and me-south-1 with and without -c interimEu=true (ACA-3982 waves r6, r7: not signed)", () => {
+    for (const region of ["eu-west-3", "me-south-1"]) {
+      for (const extra of [{}, { interimEu: "true" }, { interimEu: "false" }])
+        assert.throws(
+          () => synth({ region, ...extra }),
+          new RegExp(`region: ${region} is refused: it needs a new owner signature before any use`),
+          `${region} ${JSON.stringify(extra)}`,
+        );
+      assert.throws(() => parseRegion(region, true), /needs a new owner signature/);
+    }
   });
 });
 
-for (const region of ["eu-south-1", "eu-west-3"] as const) {
+for (const region of ["eu-south-1"] as const) {
   describe(`production-selfhost interim EU region ${region} (owner FIG-88 3 Dec)`, () => {
     const warning = interimEuWarning(region);
 
@@ -233,7 +282,7 @@ for (const region of ["eu-south-1", "eu-west-3"] as const) {
 
     it("names no other selfhost region in any template or cloud-assembly file", () => {
       for (const f of eu.files)
-        for (const r of SELFHOST_REGIONS)
+        for (const r of [...SELFHOST_REGIONS, ...UNSIGNED_REGIONS])
           if (r !== region) assert.ok(!f.text.includes(r), `${f.path} names ${r}`);
       assert.ok(eu.templates.some((t) => t.text.includes(region)));
     });
@@ -293,7 +342,7 @@ describe("the assistant's mail ingress follows the region (ACA-3137 m1, no fixed
         "kms:ViaService names the region",
       );
       for (const f of s.files)
-        for (const r of SELFHOST_REGIONS)
+        for (const r of [...SELFHOST_REGIONS, ...UNSIGNED_REGIONS])
           if (r !== region) assert.ok(!f.text.includes(r), `${f.path} names ${r}`);
     });
   }

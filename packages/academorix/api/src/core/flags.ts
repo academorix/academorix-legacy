@@ -1139,6 +1139,28 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * Report export guard (ACA-3228, `services/academorix/reports/src/modules/reports/functions/export-guard-flag.function.ts`,
+   * the rule in `@academorix/domain` reports/export-guard.ts): an export whose rows name people
+   * (arrears, coach utilisation, attendance by athlete or coach) needs a reason, kept on its
+   * `report.exported` audit record, and a passkey or app code proved in the last 10 minutes; a
+   * report run or export past 10,000 rows stops with "narrow the filters". Read per request and fail
+   * closed: only an OFF the flag store answers turns it off; an unreadable store or a failed read
+   * applies the guard. Off: today's export (enrolment only, no reason, no row stop).
+   * An access gate (CTO ruling 3 Dec, ACA-4005): GUARDED by default in every environment,
+   * production and every self-hosted environment included (each maps to one of the three columns
+   * below). No stored row means guarded; a stored global OFF, written by a Platform Operator, is the
+   * only kill switch. Pinned per environment in __tests__/report-export-guard-flag.test.ts. Global
+   * only.
+   */
+  "reports.exportGuard": {
+    label: "Report exports that name people ask why, and reports stop at 10,000 rows",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: true },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
    * Idempotent refusal replay (ACA-2911, `services/platform/iam/src/modules/grants/actions/dsl-refusal-flag.ts`):
    * a refused safeguarding lead grant whose confirmation request is already waiting for an owner
    * (the same request retried, same Idempotency-Key or not) does not send the owners a second

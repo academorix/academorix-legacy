@@ -1,9 +1,10 @@
 import { readFileSync } from "node:fs";
 
 import { DATA_REGION_REGISTRY, workspaceSlugProblem } from "@academorix/domain";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  activeRegionFor,
   ALL_SITE_APEXES,
   androidApkKeyHashOrigin,
   configFor,
@@ -665,5 +666,66 @@ describe("vision GPU jobs (ACA-2506): public ids from the Terraform config, stag
     const c = configFor("staging", "https://staging.api.academorix.com");
     expect(c.signIn.google.startsWith(`${ids.projectNumber}-`)).toBe(true);
     expect(c.calendar.google.startsWith(`${ids.projectNumber}-`)).toBe(true);
+  });
+});
+
+// ACA-3982 (CTO 3 Dec, cutover-blocking): SES sends from the cell's ONE active region (the region model's
+// `activeCloudRegion` from the environment name and ACADEMORIX_SELFHOST_REGION), never a fixed
+// me-central-1; a self-hosted cell with no known region has none and sends nothing.
+describe("email.ses.region is the active region (ACA-3982)", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("production-selfhost + eu-south-1 sends from eu-south-1", () => {
+    vi.stubEnv("ACADEMORIX_SELFHOST_REGION", "eu-south-1");
+    expect(activeRegionFor("production-selfhost")).toBe("eu-south-1");
+    const c = configFor("production", "https://x.test", "production-selfhost");
+    expect(c.activeRegion).toBe("eu-south-1");
+    expect(c.email.ses.region).toBe("eu-south-1");
+  });
+
+  it("staging-selfhost + eu-north-1 sends from eu-north-1", () => {
+    vi.stubEnv("ACADEMORIX_SELFHOST_REGION", "eu-north-1");
+    const c = configFor("staging", "https://x.test", "staging-selfhost");
+    expect(c.activeRegion).toBe("eu-north-1");
+    expect(c.email.ses.region).toBe("eu-north-1");
+  });
+
+  it("the GCC default pair still resolves while it is the active region", () => {
+    vi.stubEnv("ACADEMORIX_SELFHOST_REGION", "me-central-1");
+    expect(configFor("production", "https://x.test", "production-selfhost").email.ses.region).toBe(
+      "me-central-1",
+    );
+    vi.stubEnv("ACADEMORIX_SELFHOST_REGION", "");
+    expect(configFor("production", "https://x.test", "production-aws").email.ses.region).toBe(
+      "me-central-1",
+    );
+  });
+
+  it.each(["", "   ", "us-east-1", "eu-west-1", "nowhere"])(
+    "a self-host with ACADEMORIX_SELFHOST_REGION=%j has no region and no SES region (fail closed)",
+    (host) => {
+      vi.stubEnv("ACADEMORIX_SELFHOST_REGION", host);
+      for (const [name, env] of [
+        ["production", "production-selfhost"],
+        ["staging", "staging-selfhost"],
+      ] as const) {
+        const c = configFor(name, "https://x.test", env);
+        expect(c.activeRegion).toBeNull();
+        expect(c.email.ses.region).toBe("");
+      }
+      // eu-north-1 is the staging place only: production never takes it
+      vi.stubEnv("ACADEMORIX_SELFHOST_REGION", "eu-north-1");
+      expect(
+        configFor("production", "https://x.test", "production-selfhost").activeRegion,
+      ).toBeNull();
+    },
+  );
+
+  it("the self-host marker makes a marked container read the host region whatever its name", () => {
+    vi.stubEnv("ACADEMORIX_SELFHOST", "1");
+    vi.stubEnv("ACADEMORIX_SELFHOST_REGION", "eu-south-1");
+    expect(activeRegionFor("production-aws")).toBe("eu-south-1");
+    vi.stubEnv("ACADEMORIX_SELFHOST_REGION", "");
+    expect(activeRegionFor("production-aws")).toBeNull();
   });
 });

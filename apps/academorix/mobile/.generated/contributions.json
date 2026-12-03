@@ -31,6 +31,13 @@
       "product": "academorix",
       "module": "medical",
       "source": "apps/academorix/mobile/src/modules/medical/medical.access.locale.ts"
+    },
+    {
+      "kind": "locale_namespace",
+      "key": "video.phone",
+      "product": "academorix",
+      "module": "video",
+      "source": "apps/academorix/mobile/src/modules/video/video.phone.locale.ts"
     }
   ]
 }

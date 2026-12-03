@@ -1,6 +1,6 @@
 import { newPublicId, withTenant } from "@academorix/db";
 import { AI_NOTICE_VERSION } from "@academorix/domain";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { ai, assistant, config } from "~encore/clients";
 
@@ -112,7 +112,11 @@ async function sentBrief(tenantID: string, userId: string, localDate: string): P
   return token;
 }
 
-/** A live, verified email link for `userId` (as ACA-2718's linking would leave it). */
+/**
+ * A live, verified email link for `userId` (as ACA-2718's linking would leave it). Each member's
+ * link carries its own sender hash: one live link per sender and channel in an academy
+ * (`assistant_channel_links_sender_live_uidx`, migration 18).
+ */
 async function linkEmail(tenantID: string, userId: string): Promise<void> {
   await withTenant(await getOrm(), { tenantID }, async (em) => {
     em.create(AssistantChannelLinkRow, {
@@ -120,7 +124,7 @@ async function linkEmail(tenantID: string, userId: string): Promise<void> {
       tenantId: tenantID,
       userId,
       channel: "email",
-      senderHash: "0".repeat(64),
+      senderHash: createHash("sha256").update(`brief-test-email:${userId}`).digest("hex"),
       senderHint: "•••.com",
       verifiedAt: new Date(),
       createdAt: new Date(),
@@ -266,6 +270,16 @@ describe("morning brief: switched on", () => {
       reason: "not_linked",
     });
     await linkEmail(w.tenantId, w.owner.userID ?? "");
+    // Linked, but no yes for email yet: still not offered (5bc7384e37, the gate would drop it).
+    expect((await assistant.morningBrief({ authData: w.owner })).channelOptions).toContainEqual({
+      channel: "email",
+      available: false,
+      reason: "not_linked",
+    });
+    await assistant.setAiChannelConsent(
+      { idempotencyKey: idem(), channel: "email", on: true },
+      { authData: w.owner },
+    );
     // A link of another member opens nothing for this one.
     await linkEmail(w.tenantId, w.coach.userID ?? "");
     expect(await set(w.owner, { channels: ["email"] })).toMatchObject({ channels: ["email"] });

@@ -1,6 +1,6 @@
 import { AI_NOTICE_VERSION, connectableMcpUrl } from "@academorix/domain";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { ai, assistant, config } from "~encore/clients";
+import { ai, assistant, config, people } from "~encore/clients";
 
 import {
   careWorld,
@@ -10,6 +10,7 @@ import {
 import type { AuthData } from "../../../../../platform/service-kit/auth-data";
 import { envConfig } from "../../../../../platform/service-kit/env-config";
 import { authAs, idem } from "../../../../../platform/service-kit/testing";
+import { draft } from "../../../../people/src/__tests__/testing";
 import { oauthResources } from "../../../../../id/identity/src/modules/identity/actions/oauth/config";
 import { MCP_SERVER_FLAG } from "../../modules/ai_consent/functions/mcp/endpoint";
 import { loopbackAllowed, resourceForHost } from "../../modules/ai_consent/functions/mcp/resource";
@@ -55,13 +56,42 @@ const savePolicy = async (
   await assistant.setAiPolicy({ idempotencyKey: idem(), version, policy }, { authData: owner });
 };
 
-/** The address this environment's buttons must point at. */
+/**
+ * The address this environment's buttons must point at: the primary resource, read with the same
+ * loopback rule as the server (connectFacts, since f6763f18b4), so a local or test run's
+ * http://localhost address is the expected one, as it is the served one.
+ */
 const expectedUrl = () => {
   const env = envConfig();
-  return connectableMcpUrl(resourceForHost(oauthResources(env), undefined), {
-    loopback: loopbackAllowed(env),
+  const loopback = loopbackAllowed(env);
+  return connectableMcpUrl(resourceForHost(oauthResources(env), undefined, { loopback }), {
+    loopback,
   });
 };
+
+/**
+ * The minors rule reads the caller's own athlete record in people (DPIA C10, `selfAthleteAge`);
+ * the care world's teen exists only in safety, so people would answer "no athlete record" (adult
+ * rules). Give the teen's login a 16-year-old athlete record, as a real own login has.
+ */
+async function teenLogin(w: CareWorld) {
+  const year = new Date().getUTCFullYear();
+  const r = await people.createAthlete(
+    draft(null, {
+      athlete: {
+        firstName: "Teen",
+        lastName: "Connect",
+        dateOfBirth: `${year - 16}-01-15`,
+        gender: "male",
+      },
+    }) as never,
+    { authData: w.owner },
+  );
+  await people.linkAthleteLogin(
+    { athleteId: r.athlete.id, userId: w.teen.userID ?? "" },
+    { authData: w.owner },
+  );
+}
 
 async function openAcademy(w: CareWorld) {
   await ai.updateAiSettings(
@@ -85,6 +115,7 @@ beforeAll(async () => {
   B = await careWorld("connect-b");
   await openAcademy(A);
   await openAcademy(B);
+  await teenLogin(A);
 });
 
 afterAll(async () => {
@@ -126,6 +157,8 @@ describe("hidden for whom it is not", () => {
       hiddenReason: "nothing_to_share",
       mcpUrl: null,
       hosts: [],
+      // 866b0435de: the WhatsApp / Telegram buttons, apart from the MCP gates (none here).
+      chats: [],
     });
   });
 

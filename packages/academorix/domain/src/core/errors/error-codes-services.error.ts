@@ -1337,4 +1337,14 @@ export const SERVICE_ERROR_CODES = [
   "video_season_reel_no_season",
   "video_season_reel_not_found",
   "video_season_reel_too_few_sessions",
+  // reports: an export that names people needs a reason; a run stops past 10,000 rows (ACA-3228)
+  "reports_export_reason_required",
+  "reports_export_reason_unknown",
+  "reports_export_reason_needs_words",
+  "reports_export_reason_too_long",
+  "reports_too_many_rows",
+  // reports: a scheduled email of a report that names people carries a link, never the file
+  "reports_schedule_csv_names_people",
+  // reports: a page of a run naming people asked for with a cursor the server never gave (ACA-3966)
+  "reports_page_cursor_unknown",
 ] as const;

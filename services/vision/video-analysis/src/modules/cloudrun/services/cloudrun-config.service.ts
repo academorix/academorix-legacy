@@ -1,24 +1,18 @@
 // Academorix file contract:
-// Purpose: the Cloud Run jobs' configuration per environment — the Doha CPU job in me-central1 ("cloudrun") and the GPU job in europe-west4 with its US fallback in us-central1 ("cloudrun-gpu", ADR 0073 addendum) — the callback secret their keys derive from, where the worker calls back, and which runtime an execution belongs to.
+// Purpose: the Cloud Run jobs' configuration per environment, RETIRED as dispatch targets by ACA-3996 (every runtime is null outside tests, so nothing is sent to Doha or GCP) — the Doha CPU job in me-central1 ("cloudrun") and the GPU job in europe-west4 with its US fallback in us-central1 ("cloudrun-gpu", ADR 0073 addendum) — the callback secret their keys derive from, where the worker calls back, and which runtime an execution belongs to.
 // Boundary: names only, never a value; the job maps stay empty until infrastructure creates the jobs; no key file (the service's runtime identity); each job validated to its one region at load.
 // Runtime: encore service (video-analysis)
-// Governing contract: apps/academorix/docs/src/internal/adr/0073-video-analysis-cpu-doha.md
+// Governing contract: ACA-3996 (dispatch), apps/academorix/docs/src/internal/adr/0073-video-analysis-cpu-doha.md
 
 import { appMeta } from "encore.dev";
 
-import { envConfig, VIDEO_GPU_JOBS_BY_ENV_NAME, type VideoGpuJobIds } from "#lib/env-config";
-import {
-  readCallbackSecret,
-  WORKER_CALLBACK_PATH,
-} from "../../match_analysis/services/batch-config.service";
+import { VIDEO_GPU_JOBS_BY_ENV_NAME, type VideoGpuJobIds } from "#lib/env-config";
 import {
   checkCloudRunTargets,
   CLOUD_RUN_REGION,
   CloudRunError,
   GPU_REGIONS,
   isExecutionOf,
-  metadataToken,
-  RestCloudRunClient,
   type CloudRunClient,
   type CloudRunExecutionView,
   type CloudRunTarget,
@@ -29,6 +23,10 @@ import {
   CLOUDRUN,
   CLOUDRUN_GPU,
 } from "../../match_analysis/functions/runner-choice.function";
+import {
+  cloudRunDispatchTarget,
+  type CloudRunTargetLike,
+} from "../functions/worker-target.function";
 
 /*
  * The Doha CPU job (ADR 0073): one Cloud Run job per Encore environment NAME, in GCP me-central1.
@@ -44,8 +42,9 @@ import {
  * - The worker's per-job keys derive from `VideoWorkerCallbackSecret` (batch-config.ts), the same
  *   secret and the same signed protocol as the GPU job; no new secret.
  *
- * `cloudRunRuntime()` null means the "cloudrun" runner is refused (runner.ts), whatever the flag
- * and the privacy switch say; the fake stays in use.
+ * `cloudRunRuntime()` null means nothing runs on Cloud Run (runner.ts), whatever the flag and the
+ * privacy switch say: a match whose gates passed queues as "waiting for processing capacity"
+ * (ACA-3996, worker-target.function.ts); every other kind is refused; the fake stays in use.
  */
 export const VIDEO_CLOUD_RUN_JOB_BY_ENV_NAME: Readonly<Record<string, CloudRunTarget>> =
   checkCloudRunTargets({});
@@ -69,7 +68,6 @@ export interface CloudRunRuntime {
 }
 
 let override: CloudRunRuntime | null | undefined;
-let cached: { client: RestCloudRunClient; key: string } | null = null;
 
 /** Tests only: the Cloud Run runtime to use (a fake client and a test secret), or null for none. */
 export function setCloudRunRuntimeForTests(r: CloudRunRuntime | null | undefined): void {
@@ -78,23 +76,25 @@ export function setCloudRunRuntimeForTests(r: CloudRunRuntime | null | undefined
   override = r;
 }
 
-/** The Cloud Run runtime, or null when anything it needs is missing (the runner then refuses). */
+/**
+ * The Cloud Run runtime: always null outside tests (ACA-3996, CTO ruling 3 Dec 2026). Cloud Run is
+ * Google Cloud, and no video job, frame, clip or URL goes to Doha or GCP: a configured job (a stale
+ * Doha value in the map above) is refused by `cloudRunDispatchTarget`, no client is built and
+ * nothing is called. A request that would run here queues as "waiting for processing capacity"
+ * (worker-target.function.ts) until the Milan video lane lands its own target.
+ */
 export function cloudRunRuntime(): CloudRunRuntime | null {
   if (override !== undefined) return override;
-  const env = appMeta().environment;
-  if (env.cloud !== "gcp") return null;
-  const target = cloudRunTargetFor(env.name);
-  const secret = readCallbackSecret();
-  if (!target || !secret) return null;
-  const key = JSON.stringify(target);
-  if (!cached || cached.key !== key)
-    cached = { key, client: new RestCloudRunClient(target, metadataToken()) };
-  return {
-    client: cached.client,
-    target,
-    secret,
-    callbackUrl: `${envConfig().apiBaseUrl}${WORKER_CALLBACK_PATH}`,
-  };
+  return runtimeFrom(cloudRunDispatchTarget(cloudRunTargetFor(appMeta().environment.name)));
+}
+
+/**
+ * The one place a Cloud Run runtime could be built from a dispatch target, kept closed: no client,
+ * no token and no callback URL are made from any target while Cloud Run is retired (ACA-3996), and
+ * an unset target never falls back to a default endpoint.
+ */
+function runtimeFrom(_target: CloudRunTargetLike | null): null {
+  return null;
 }
 
 /*
@@ -136,7 +136,6 @@ export function checkGpuJobs(
 checkGpuJobs(VIDEO_GPU_JOBS_BY_ENV_NAME);
 
 let gpuOverride: Partial<Record<GpuPlace, CloudRunRuntime | null>> | undefined;
-const gpuCached: Partial<Record<GpuPlace, { client: RestCloudRunClient; key: string }>> = {};
 
 /** Tests only: the GPU runtimes to use per place (a fake client in that place's region), or none. */
 export function setGpuRuntimesForTests(
@@ -147,27 +146,13 @@ export function setGpuRuntimesForTests(
   gpuOverride = r;
 }
 
-/** The GPU job's runtime in one place, or null when anything it needs is missing. */
+/**
+ * The GPU job's runtime in one place: always null outside tests (ACA-3996). The GPU jobs are Cloud
+ * Run (Google Cloud, europe-west4 / us-central1): a configured entry is refused, nothing is called.
+ */
 export function gpuRuntime(place: GpuPlace): CloudRunRuntime | null {
   if (gpuOverride !== undefined) return gpuOverride[place] ?? null;
-  const env = appMeta().environment;
-  if (env.cloud !== "gcp") return null;
-  const target = gpuTargetFor(env.name, place);
-  const secret = readCallbackSecret();
-  if (!target || !secret) return null;
-  const key = JSON.stringify(target);
-  const hit = gpuCached[place];
-  const client =
-    hit && hit.key === key
-      ? hit.client
-      : new RestCloudRunClient(target, metadataToken(), fetch, target.region);
-  gpuCached[place] = { key, client };
-  return {
-    client,
-    target,
-    secret,
-    callbackUrl: `${envConfig().apiBaseUrl}${WORKER_CALLBACK_PATH}`,
-  };
+  return runtimeFrom(cloudRunDispatchTarget(gpuTargetFor(appMeta().environment.name, place)));
 }
 
 /** The runner a runtime serves, from its job's region: Doha is "cloudrun", the GPU regions "cloudrun-gpu". */

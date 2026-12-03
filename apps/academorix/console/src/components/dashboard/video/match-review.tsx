@@ -340,7 +340,9 @@ function StagesPanel({ match: m }: { match: VideoMatchView }) {
               credits: job.credits,
               perMinute: formatNumber(m.creditsPerMatchMinute, { maximumFractionDigits: 1 }),
             })
-          : t(`console.video.status.${m.status}`)
+          : m.waitingForCapacity === true
+            ? t("console.video.waiting.title")
+            : t(`console.video.status.${m.status}`)
       }
       title={t("console.video.stagesTitle")}
     >

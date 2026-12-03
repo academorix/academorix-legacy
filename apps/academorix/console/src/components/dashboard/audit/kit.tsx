@@ -97,7 +97,6 @@ export function ChainBadge({ chain }: { chain: AuditChainStatus | undefined }) {
       <span
         title={t("console.finance.audit.chain.tooltip", {
           count: chain.count,
-          head: chain.headHash ?? "—",
           time: formatTime(chain.checkedAt),
         })}
       >

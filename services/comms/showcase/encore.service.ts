@@ -1,5 +1,7 @@
 import { Service } from "encore.dev/service";
 
+import { assertSelfhostBoot } from "#lib/selfhost-boot";
+
 import { impersonationGuard } from "../../platform/service-kit/impersonation";
 import { principalGuard } from "../../platform/service-kit/principal-guard";
 import {
@@ -8,6 +10,8 @@ import {
   readOnlyGuard,
 } from "../../platform/service-kit/read-only";
 import { supportRecorder } from "./src/modules/showcase/functions/support-recorder";
+
+assertSelfhostBoot("showcase");
 
 /**
  * showcase (spec 059) — the academy's studio: pieces (collages, photo sets and clips) made only

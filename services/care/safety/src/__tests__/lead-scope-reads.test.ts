@@ -69,9 +69,9 @@ const rotaNow = async () =>
   withTenant(await getOrm(), { tenantID: w.tenantId }, (em) => dslRota(em));
 
 /** A branch lead: the iam grant on `node`, synced into safety and put on the rota. */
-async function branchLead(name: string, node: { id: string; path: string }) {
+async function branchLead(name: string, node: { scopeId: string; path: string }) {
   const who = authAs({ tenantID: w.tenantId, grants: [grant("dsl", node.path)], name });
-  await writeDslGrantAt(w.tenantId, who.userID, { scopeId: node.id, scopePath: node.path });
+  await writeDslGrantAt(w.tenantId, who.userID, { scopeId: node.scopeId, scopePath: node.path });
   await safety.syncPerson({ userId: who.userID, name, kind: "staff" }, { authData: w.owner });
   return who;
 }

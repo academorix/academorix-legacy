@@ -242,8 +242,10 @@
   (those ask the flag only, never the scanner, as before). It refuses with
   `files_scanning_unavailable` when no scanner is configured here (ACA-2192) or when the platform
   flag `files.careFiles.requireScanner` is ON. On a self-hosted environment
-  (`ACADEMORIX_SELFHOST=1` set by the self-host compose file, OR an Encore environment name
-  containing `selfhost`; both kept, ACA-3137) the self-host guard holds on top, so it never depends
+  (`ACADEMORIX_SELFHOST=1` set by the self-host compose file, OR an Encore environment name that is
+  exactly `production-selfhost` or `staging-selfhost`, the shared `isSelfhostEnvName` in
+  `@academorix/domain`, never a pattern, so a lookalike such as `selfhost-dev` is not one; both
+  signals kept, ACA-3137, ACA-3973) the self-host guard holds on top, so it never depends
   on a runbook step (CTO ruling 2 Dec, flag-off fails closed): a production self-host (production
   as `#lib/seed/policy` `isProduction` decides it: `production-selfhost` is) refuses with the flag
   OFF (`selfhost_requires_scanner`) or unreadable (`flag_unreadable_selfhost`), i.e. it behaves as

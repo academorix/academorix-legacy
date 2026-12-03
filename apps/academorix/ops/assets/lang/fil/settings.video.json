@@ -1,0 +1,5 @@
+{
+  "cloudRunMicrosPerHour": {
+    "description": "Ang halaga ng isang oras ng video CPU job (8 vCPU, 32 GiB). Milan, naghihintay ng kapasidad: wala pang tumatakbong CPU job. Walang laman hanggang mabasa ang isang rate: hanggang doon, walang presyo ang mga CPU run."
+  }
+}

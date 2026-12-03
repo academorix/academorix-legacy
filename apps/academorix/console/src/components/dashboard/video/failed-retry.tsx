@@ -198,12 +198,17 @@ export function FailedRetryPanel({ match: m }: { match: VideoMatchView }) {
   );
 }
 
-/** A run that is going (the first, or a try again): the steps, "you can leave this page", Cancel this run. */
+/**
+ * A run that is going (the first, or a try again): the steps, "you can leave this page", Cancel this run.
+ * A run queued with no video worker yet (ACA-3996, the server's `waitingForCapacity`) says "Waiting for
+ * processing capacity" instead: no step is going, never an error and never an ETA.
+ */
 export function AnalysingPanel({ match: m }: { match: VideoMatchView }) {
   const t = useT();
   const cancel = useCancelMatchAnalysis();
   const [asking, setAsking] = useState(false);
   const again = m.tries > 1;
+  const waiting = m.waitingForCapacity === true;
   const stop = async () => {
     try {
       await cancel.mutateAsync({ id: m.id });
@@ -215,11 +220,17 @@ export function AnalysingPanel({ match: m }: { match: VideoMatchView }) {
   };
   return (
     <Panel
-      description={t("console.video.fail.leaveNote")}
-      title={t(again ? "console.video.fail.analysingAgain" : "console.video.fail.analysing")}
+      description={t(waiting ? "console.video.waiting.body" : "console.video.fail.leaveNote")}
+      title={t(
+        waiting
+          ? "console.video.waiting.title"
+          : again
+            ? "console.video.fail.analysingAgain"
+            : "console.video.fail.analysing",
+      )}
     >
       <div className="space-y-4" aria-live="polite">
-        <Steps match={m} running />
+        <Steps match={m} running={!waiting} />
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="secondary" onPress={() => setAsking(true)}>
             {t("console.video.fail.cancelRun")}

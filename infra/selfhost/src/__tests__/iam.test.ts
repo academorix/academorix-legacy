@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: synth-time IAM assertions for production-selfhost (ACA-3137, CTO IAM rulings 2 Dec): no wildcard Allow outside the documented must-stay list, every created role and user carries academorix-selfhost-boundary, the boundary keeps its region lock and denies, and the host reads SSM only under its stage with kms:Decrypt via SSM only, and every KMS grant carries kms:ViaService (messaging key via SNS and SQS only); the host's exact parameter read list, and academorix-up reading the optional sentry-dsn by NAME (unset = Sentry off). Every synth assertion runs per region (me-central-1 default, me-south-1 for production, owner FIG-88 3 Dec; eu-west-3 the interim EU region with -c interimEu=true, owner FIG-88 3 Dec): ARNs, kms:ViaService and SSM paths name the stack's own region; the bootstrap documents allow exactly the two GCC regions plus eu-west-3, and bootstrap.sh refuses any other region, eu-west-3 without --interim-eu, and --interim-eu with a GCC region.
+// Purpose: synth-time IAM assertions for production-selfhost (ACA-3137, CTO IAM rulings 2 Dec): no wildcard Allow outside the documented must-stay list, every created role and user carries academorix-selfhost-boundary, the boundary keeps its region lock and denies, and the host reads SSM only under its stage with kms:Decrypt via SSM only, and every KMS grant carries kms:ViaService (messaging key via SNS and SQS only); the host's exact parameter read list, and academorix-up reading the optional sentry-dsn by NAME (unset = Sentry off). Every synth assertion runs per region (me-central-1 default, me-south-1 for production, owner FIG-88 3 Dec; the interim EU regions eu-south-1 (Milan, preferred) and eu-west-3 (Paris, fallback) with -c interimEu=true, owner FIG-88 3 Dec): ARNs, kms:ViaService and SSM paths name the stack's own region; the bootstrap documents allow exactly the two GCC regions plus the two EU ones, and bootstrap.sh refuses any other region, an EU region without --interim-eu, and --interim-eu with a GCC region.
 // Boundary: synth only, dummy account 000000000000, no AWS call; reads the committed bootstrap documents.
 // Runtime: node --test (type stripping), from infra/selfhost: `pnpm test`
 // Governing contract: infra/selfhost/RUNBOOK-PROD.md
@@ -203,7 +203,7 @@ const matches = (patterns: string[], action: string) => patterns.some((p) => glo
 
 /**
  * Each context, in the default region (no `-c region`), in me-south-1 (`-c region=me-south-1`) and
- * in the interim EU region (`-c region=eu-west-3 -c interimEu=true`).
+ * in each interim EU region (`-c region=eu-south-1|eu-west-3 -c interimEu=true`).
  */
 const configs: [string, Json, SelfhostRegion][] = [
   ["default context", {}, "me-central-1"],
@@ -217,6 +217,16 @@ const configs: [string, Json, SelfhostRegion][] = [
     "-c region=me-south-1 + betterStackLogs + betterStackAlarms",
     { region: "me-south-1", betterStackLogs: "true", betterStackAlarms: "true" },
     "me-south-1",
+  ],
+  [
+    "-c region=eu-south-1 -c interimEu=true",
+    { region: "eu-south-1", interimEu: "true" },
+    "eu-south-1",
+  ],
+  [
+    "-c region=eu-south-1 -c interimEu=true + betterStackLogs + betterStackAlarms",
+    { region: "eu-south-1", interimEu: "true", betterStackLogs: "true", betterStackAlarms: "true" },
+    "eu-south-1",
   ],
   [
     "-c region=eu-west-3 -c interimEu=true",
@@ -388,9 +398,12 @@ describe("academorix-selfhost-boundary (bootstrap/selfhost-boundary.json)", () =
   const byDeny = (action: string) =>
     boundary.Statement.filter((s) => s.Effect === "Deny" && matches(list(s.Action), action));
 
-  it("allows the services only in the two GCC regions and the interim EU region (exactly three)", () => {
+  it("allows the services only in the two GCC regions and the two interim EU regions (exactly four)", () => {
     assert.deepEqual([...GCC_REGIONS], ["me-central-1", "me-south-1"]);
-    assert.deepEqual([...SELFHOST_REGIONS], ["me-central-1", "me-south-1", "eu-west-3"]);
+    assert.deepEqual(
+      [...SELFHOST_REGIONS],
+      ["me-central-1", "me-south-1", "eu-south-1", "eu-west-3"],
+    );
     for (const s of boundary.Statement.filter((x) => x.Effect === "Allow")) {
       if (!actions(s).some((a) => a.endsWith(":*") || list(s.Resource).includes("*"))) continue;
       if (actions(s).every((a) => a.startsWith("iam:"))) continue;
@@ -402,7 +415,7 @@ describe("academorix-selfhost-boundary (bootstrap/selfhost-boundary.json)", () =
     }
   });
 
-  it("denies every region outside the three, exempting only global services", () => {
+  it("denies every region outside the four, exempting only global services", () => {
     const lock = boundary.Statement.find((s) => s.Effect === "Deny" && s.NotAction !== undefined);
     assert.ok(lock, "no region lock");
     assert.deepEqual(lock.Condition, {
@@ -530,7 +543,7 @@ describe("academorix-up: region of every AWS call follows the stack", () => {
         .filter((l) => /\baws (ssm|secretsmanager|ecr) /.test(l));
       assert.ok(awsCalls.length > 5);
       for (const l of awsCalls)
-        assert.match(l, /--region ("\$REGION"|\$REGION|me-[a-z]+-1|eu-west-3) /, l);
+        assert.match(l, /--region ("\$REGION"|\$REGION|me-[a-z]+-1|eu-(south-1|west-3)) /, l);
     });
   }
 });
@@ -610,7 +623,7 @@ describe("bootstrap wiring", () => {
       );
   });
 
-  it("lets the execution policy act in the two GCC regions and eu-west-3 only, and read only our secrets there", () => {
+  it("lets the execution policy act in the two GCC regions and the two EU regions only, and read only our secrets there", () => {
     const allow = execPolicy.Statement.filter(
       (x) => x.Effect === "Allow" && list(x.Resource).includes("*") && x.Condition !== undefined,
     ).filter((x) => JSON.stringify(x.Condition).includes("aws:RequestedRegion"));
@@ -631,7 +644,7 @@ describe("bootstrap wiring", () => {
   it("takes the region as an argument or SELFHOST_REGION (default me-central-1), keeps one qualifier", () => {
     assert.match(script, /^REGION="\$\{POSITIONAL\[0\]:-\$\{SELFHOST_REGION:-me-central-1\}\}"$/m);
     assert.match(script, /^ {2}me-central-1 \| me-south-1\)$/m);
-    assert.match(script, /^ {2}eu-west-3\)$/m);
+    assert.match(script, /^ {2}eu-south-1 \| eu-west-3\)$/m);
     assert.match(script, /^ {4}CTX_INTERIM=\(-c interimEu=true\)$/m);
     assert.match(script, /^QUALIFIER=acashp$/m);
     assert.match(script, /^TOOLKIT=CDKToolkit-AcademorixSelfhost$/m);
@@ -670,7 +683,7 @@ describe("bootstrap wiring", () => {
     assert.equal(readFileSync(calls, "utf8"), "aws\n", "stopped at the first aws call");
   });
 
-  it("admits eu-west-3 only with --interim-eu / INTERIM_EU=1, loudly, and the flag only with eu-west-3", () => {
+  it("admits eu-south-1 and eu-west-3 only with --interim-eu / INTERIM_EU=1, loudly, and the flag only with them", () => {
     const dir = mkdtempSync(join(tmpdir(), "selfhost-bootstrap-eu-"));
     const calls = join(dir, "calls");
     writeFileSync(calls, "");
@@ -682,33 +695,43 @@ describe("bootstrap wiring", () => {
     const env = { PATH: `${dir}:/usr/bin:/bin`, OWNER_YES_FIG88: "test-only", ACCOUNT };
     const run = (args: string[], extra: Record<string, string> = {}) =>
       spawnSync("bash", [path, ...args], { encoding: "utf8", env: { ...env, ...extra } });
-    for (const [args, extra, why] of [
-      [["eu-west-3"], {}, /needs --interim-eu/],
-      [[], { SELFHOST_REGION: "eu-west-3" }, /needs --interim-eu/],
-      [["me-south-1", "--interim-eu"], {}, /only for the interim EU region eu-west-3/],
+    const refused: [string[], Record<string, string>, RegExp][] = [
+      [
+        ["me-south-1", "--interim-eu"],
+        {},
+        /only for an interim EU region \(eu-south-1, eu-west-3\)/,
+      ],
       [["--interim-eu"], {}, /me-central-1 is a GCC region/],
-      [["me-central-1"], { INTERIM_EU: "1" }, /only for the interim EU region/],
+      [["me-central-1"], { INTERIM_EU: "1" }, /only for an interim EU region/],
       [["eu-west-1", "--interim-eu"], {}, /not a GCC region/],
-      [["eu-west-3", "--interim"], {}, /unknown option/],
-      [["eu-west-3", "me-south-1", "--interim-eu"], {}, /one region at most/],
-      [["eu-west-3"], { INTERIM_EU: "yes" }, /INTERIM_EU must be 1/],
-    ] as [string[], Record<string, string>, RegExp][]) {
+      [["eu-central-1", "--interim-eu"], {}, /not a GCC region/],
+    ];
+    for (const eu of ["eu-south-1", "eu-west-3"])
+      refused.push(
+        [[eu], {}, new RegExp(`'${eu}' is not a GCC region.*needs --interim-eu`)],
+        [[], { SELFHOST_REGION: eu }, /needs --interim-eu/],
+        [[eu, "--interim"], {}, /unknown option/],
+        [[eu, "me-south-1", "--interim-eu"], {}, /one region at most/],
+        [[eu], { INTERIM_EU: "yes" }, /INTERIM_EU must be 1/],
+      );
+    for (const [args, extra, why] of refused) {
       const r = run(args, extra);
       assert.equal(r.status, 2, `${args.join(" ")} ${JSON.stringify(extra)}: ${r.stderr}`);
       assert.match(r.stderr, why, args.join(" "));
     }
     assert.equal(readFileSync(calls, "utf8"), "", "no aws or pnpm call");
-    for (const [args, extra] of [
-      [["eu-west-3", "--interim-eu"], {}],
-      [["--interim-eu", "eu-west-3"], {}],
-      [[], { SELFHOST_REGION: "eu-west-3", INTERIM_EU: "1" }],
-    ] as [string[], Record<string, string>][]) {
-      writeFileSync(calls, "");
-      const r = run(args, extra);
-      assert.notEqual(r.status, 2, r.stderr);
-      assert.match(r.stderr, /WARNING: INTERIM EU REGION eu-west-3: .*OUTSIDE THE GCC/);
-      assert.equal(readFileSync(calls, "utf8"), "aws\n", "stopped at the first aws call");
-    }
+    for (const eu of ["eu-south-1", "eu-west-3"])
+      for (const [args, extra] of [
+        [[eu, "--interim-eu"], {}],
+        [["--interim-eu", eu], {}],
+        [[], { SELFHOST_REGION: eu, INTERIM_EU: "1" }],
+      ] as [string[], Record<string, string>][]) {
+        writeFileSync(calls, "");
+        const r = run(args, extra);
+        assert.notEqual(r.status, 2, r.stderr);
+        assert.match(r.stderr, new RegExp(`WARNING: INTERIM EU REGION ${eu}: .*OUTSIDE THE GCC`));
+        assert.equal(readFileSync(calls, "utf8"), "aws\n", "stopped at the first aws call");
+      }
   });
 
   it("makes the execution policy require the selfhost boundary on new roles", () => {

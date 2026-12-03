@@ -56,8 +56,9 @@ scheduler container (supercronic, UTC)                   app container (ACADEMOR
 - **The key** is a random value (`openssl rand -hex 32`) in the SSM SecureString
   `/academorix/selfhost/staging/secrets/CronGatewayKey` (me-central-1 unless `SELFHOST_SSM_REGION` says
   me-south-1; GCC only, `up.sh` refuses any other region). Production-selfhost's key sits in the stack's region,
-  me-south-1 while me-central-1 is impaired (RUNBOOK-PROD.md §1), or eu-west-3 for the interim EU production
-  (`--region eu-west-3 --interim-eu`, RUNBOOK-PROD.md §1a). `up.sh` reads it by name at every bring-up with every other Encore secret (the whole
+  me-south-1 while me-central-1 is impaired (RUNBOOK-PROD.md §1), or the interim EU region for the interim
+  production: eu-south-1, Milan (`--region eu-south-1 --interim-eu`), or the fallback eu-west-3, Paris
+  (`--region eu-west-3 --interim-eu`), RUNBOOK-PROD.md §1a. `up.sh` reads it by name at every bring-up with every other Encore secret (the whole
   `/academorix/selfhost/staging/secrets/` path) into `SECRET_JSON`, the app's tmpfs env file (the infra config
   reads `{"$env": "SECRET_JSON"}`), and writes it as `CRON_GATEWAY_KEY` into the scheduler's own tmpfs env file
   (nobody hand-sets it). The scheduler's entrypoint moves

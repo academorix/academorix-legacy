@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: builds every production-selfhost stack (data, pub/sub chunks, app, monitor) in the region given in context (`-c region=`, default me-central-1; GCC only, or the interim EU region eu-west-3 with `-c interimEu=true`, which warns loudly on stderr and on every stack) for the account given in context (ACA-3137 part B).
+// Purpose: builds every production-selfhost stack (data, pub/sub chunks, app, monitor) in the region given in context (`-c region=`, default me-central-1; GCC only, or an interim EU region, eu-south-1 Milan first or eu-west-3 Paris as fallback, with `-c interimEu=true`, which warns loudly on stderr and on every stack, naming the region) for the account given in context (ACA-3137 part B).
 // Boundary: synth only; the AZ names are recorded in context so synth makes no AWS call. Every role and user carries the permissions boundary academorix-selfhost-boundary.
 // Runtime: node (CDK synth)
 // Governing contract: infra/selfhost/RUNBOOK-PROD.md
@@ -9,7 +9,7 @@ import * as iam from "aws-cdk-lib/aws-iam";
 import { SelfhostAppStack } from "./app-stack.ts";
 import {
   configFromContext,
-  INTERIM_EU_WARNING,
+  interimEuWarning,
   isInterimRegion,
   REGION_AZ_SUFFIXES,
   SELFHOST_BOUNDARY,
@@ -55,8 +55,9 @@ export function buildSelfhostApp(
   const config = configFromContext(ctx);
   const resources = loadEncoreResources();
   const { region } = config;
-  const interim = isInterimRegion(region);
-  if (interim) warn(INTERIM_EU_WARNING);
+  const interimWarning = isInterimRegion(region) ? interimEuWarning(region) : undefined;
+  const interim = interimWarning !== undefined;
+  if (interimWarning !== undefined) warn(interimWarning);
   const azKey = `availability-zones:account=${config.account}:region=${region}`;
   if (app.node.tryGetContext(azKey) === undefined)
     app.node.setContext(
@@ -116,11 +117,11 @@ export function buildSelfhostApp(
     iam.PermissionsBoundary.of(stack).apply(
       iam.ManagedPolicy.fromManagedPolicyName(stack, "SelfhostBoundary", SELFHOST_BOUNDARY),
     );
-  // The interim EU region is outside the GCC residency rule: every stack says so (the CDK CLI
-  // prints each warning at synth and deploy; `--strict` turns them into errors).
-  if (interim)
+  // An interim EU region is outside the GCC residency rule: every stack says so, naming the region
+  // (the CDK CLI prints each warning at synth and deploy; `--strict` turns them into errors).
+  if (interimWarning !== undefined)
     for (const stack of all)
-      Annotations.of(stack).addWarningV2(INTERIM_EU_ANNOTATION_ID, INTERIM_EU_WARNING);
+      Annotations.of(stack).addWarningV2(INTERIM_EU_ANNOTATION_ID, interimWarning);
 
   return {
     config,

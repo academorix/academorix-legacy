@@ -57,9 +57,10 @@ The CTO provisions the machine (one KS host; 4 vCPU / 16 GB is plenty: see "Size
    **me-central-1** by default (no staging-host region is documented; set `SELFHOST_SSM_REGION=me-south-1` for
    `up.sh`, and `--region me-south-1` for the sync script, if they live in Bahrain, where production-selfhost runs
    while me-central-1 is impaired, AWS notice 3 Dec, owner FIG-88). GCC residency: `up.sh` refuses any region but
-   me-central-1 or me-south-1. The interim EU region eu-west-3 (production only, while me-south-1 is unreachable;
-   owner FIG-88, 3 Dec; RUNBOOK-PROD.md §1a) is not a staging region: `up.sh` refuses it, and the sync script takes
-   it only as `--region eu-west-3 --interim-eu`. `app.env.example` lists the 119 names. The owner
+   me-central-1 or me-south-1. The interim EU regions eu-south-1 (Milan) and eu-west-3 (Paris, fallback)
+   (production only, while me-south-1 is unreachable; owner FIG-88, 3 Dec; RUNBOOK-PROD.md §1a) are not staging
+   regions: `up.sh` refuses them, and the sync script takes them only as `--region eu-south-1 --interim-eu` or
+   `--region eu-west-3 --interim-eu`. `app.env.example` lists the 119 names. The owner
    fills them with **test-mode** values from the staging vault with
    `packages/academorix/cli/src/core/scripts/secrets/sync-to-selfhost-ssm.sh --stage staging [--region me-south-1]` (never a production
    value; a provider whose parameter is absent stays off). One of them is the cron gateway key

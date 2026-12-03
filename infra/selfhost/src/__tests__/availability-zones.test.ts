@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: pins the AZs of the production-selfhost VPC per region (ACA-3137, CTO 3 Dec): me-central-1 spans a and c by default (EC2 refused subnets in me-central-1b, mec1-az2), me-south-1 (Bahrain, production while me-central-1 is impaired) spans a, b and c; -c azs= is honoured in both, the app host sits in the first AZ, and bad values and non-GCC regions are refused. The interim EU region eu-west-3 (owner FIG-88 3 Dec) spans a, b and c, honours -c azs=, and is refused without -c interimEu=true.
+// Purpose: pins the AZs of the production-selfhost VPC per region (ACA-3137, CTO 3 Dec): me-central-1 spans a and c by default (EC2 refused subnets in me-central-1b, mec1-az2), me-south-1 (Bahrain, production while me-central-1 is impaired) spans a, b and c; -c azs= is honoured in both, the app host sits in the first AZ, and bad values and non-GCC regions are refused. The interim EU regions (owner FIG-88 3 Dec), eu-south-1 (Milan, preferred) and eu-west-3 (Paris, fallback), each span a, b and c, honour -c azs=, and are refused without -c interimEu=true.
 // Boundary: synth only, dummy account 000000000000, no AWS call; reads committed files.
 // Runtime: node --test (type stripping), from infra/selfhost: `pnpm test`
 // Governing contract: infra/selfhost/RUNBOOK-PROD.md
@@ -145,53 +145,60 @@ describe("production-selfhost availability zones, me-south-1 (Bahrain)", () => {
   });
 });
 
-describe("production-selfhost availability zones, eu-west-3 (interim EU, -c interimEu=true)", () => {
-  const R = "eu-west-3";
-  const EU = { region: R, interimEu: "true" };
+for (const R of ["eu-south-1", "eu-west-3"] as const) {
+  const other = R === "eu-south-1" ? "eu-west-3" : "eu-south-1";
+  describe(`production-selfhost availability zones, ${R} (interim EU, -c interimEu=true)`, () => {
+    const EU = { region: R, interimEu: "true" };
 
-  it("spans eu-west-3a, 3b and 3c by default, in eu-west-3", () => {
-    const { assembly, resources } = synth(EU);
-    for (const s of assembly.stacks) assert.equal(s.environment.region, R, s.stackName);
-    assert.deepEqual([...subnetAzs(resources(stackIds.data))].sort(), [`${R}a`, `${R}b`, `${R}c`]);
-  });
+    it(`spans ${R}a, b and c by default, in ${R}`, () => {
+      const { assembly, resources } = synth(EU);
+      for (const s of assembly.stacks) assert.equal(s.environment.region, R, s.stackName);
+      assert.deepEqual([...subnetAzs(resources(stackIds.data))].sort(), [
+        `${R}a`,
+        `${R}b`,
+        `${R}c`,
+      ]);
+    });
 
-  it("puts the app host in a private subnet of the first AZ", () => {
-    assert.deepEqual(hostAzs(synth(EU).resources), [`${R}a`]);
-    assert.deepEqual(hostAzs(synth({ ...EU, azs: "b,c" }).resources), [`${R}b`]);
-  });
+    it("puts the app host in a private subnet of the first AZ", () => {
+      assert.deepEqual(hostAzs(synth(EU).resources), [`${R}a`]);
+      assert.deepEqual(hostAzs(synth({ ...EU, azs: "b,c" }).resources), [`${R}b`]);
+    });
 
-  it("follows -c azs= when given", () => {
-    const { resources } = synth({ ...EU, azs: "a,c" });
-    assert.deepEqual([...subnetAzs(resources(stackIds.data))].sort(), [`${R}a`, `${R}c`]);
-  });
+    it("follows -c azs= when given", () => {
+      const { resources } = synth({ ...EU, azs: "a,c" });
+      assert.deepEqual([...subnetAzs(resources(stackIds.data))].sort(), [`${R}a`, `${R}c`]);
+    });
 
-  it("records a, b and c as the region's AZs in context, never a GCC region's", () => {
-    const { app } = synth(EU);
-    assert.deepEqual(
-      app.node.tryGetContext(`availability-zones:account=000000000000:region=${R}`),
-      [`${R}a`, `${R}b`, `${R}c`],
-    );
-    for (const gcc of ["me-central-1", "me-south-1"])
-      assert.equal(
-        app.node.tryGetContext(`availability-zones:account=000000000000:region=${gcc}`),
-        undefined,
+    it("records a, b and c as the region's AZs in context, never another region's", () => {
+      const { app } = synth(EU);
+      assert.deepEqual(
+        app.node.tryGetContext(`availability-zones:account=000000000000:region=${R}`),
+        [`${R}a`, `${R}b`, `${R}c`],
       );
-  });
+      for (const r of ["me-central-1", "me-south-1", other])
+        assert.equal(
+          app.node.tryGetContext(`availability-zones:account=000000000000:region=${r}`),
+          undefined,
+        );
+    });
 
-  it("parses suffixes and full names, and refuses bad lists", () => {
-    assert.deepEqual(parseAzs(undefined, R), [`${R}a`, `${R}b`, `${R}c`]);
-    assert.deepEqual(parseAzs("c, a", R), [`${R}c`, `${R}a`]);
-    assert.throws(() => parseAzs("a", R), /at least two/);
-    assert.throws(() => parseAzs("a,d", R), /not an AZ/);
-    assert.throws(() => parseAzs("me-south-1a,me-south-1b", R), /not an AZ of eu-west-3/);
-  });
+    it("parses suffixes and full names, and refuses bad lists", () => {
+      assert.deepEqual(parseAzs(undefined, R), [`${R}a`, `${R}b`, `${R}c`]);
+      assert.deepEqual(parseAzs("c, a", R), [`${R}c`, `${R}a`]);
+      assert.throws(() => parseAzs("a", R), /at least two/);
+      assert.throws(() => parseAzs("a,d", R), /not an AZ/);
+      assert.throws(() => parseAzs("me-south-1a,me-south-1b", R), new RegExp(`not an AZ of ${R}`));
+      assert.throws(() => parseAzs(`${other}a,${other}b`, R), new RegExp(`not an AZ of ${R}`));
+    });
 
-  it("is refused without -c interimEu=true, even with -c azs", () => {
-    assert.throws(() => parseRegion(R), /without -c interimEu=true\. Residency rule/);
-    assert.equal(parseRegion(R, true), R);
-    assert.throws(() => synth({ region: R, azs: "a,b" }), /without -c interimEu=true/);
+    it("is refused without -c interimEu=true, even with -c azs", () => {
+      assert.throws(() => parseRegion(R), /without -c interimEu=true\. Residency rule/);
+      assert.equal(parseRegion(R, true), R);
+      assert.throws(() => synth({ region: R, azs: "a,b" }), /without -c interimEu=true/);
+    });
   });
-});
+}
 
 describe("production-selfhost region (GCC only)", () => {
   it("accepts me-central-1 and me-south-1", () => {

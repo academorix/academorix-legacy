@@ -7,7 +7,7 @@ on its host, and production needs the owner's own word (`RUNBOOK-PROD.md` §10).
 | Environment | Shape | Runbook | Crons |
 | --- | --- | --- | --- |
 | **staging-selfhost** (Part A) | docker compose on one KS host, test data only | [`RUNBOOK.md`](RUNBOOK.md) | [`CRONS.md`](CRONS.md) |
-| **production-selfhost** (Part B) | AWS CDK app in one GCC region (KS account; `-c region=`, default me-central-1, **production in me-south-1, Bahrain**, while me-central-1 is impaired; **interim: eu-west-3, Paris, with `-c interimEu=true`** while me-south-1 is unreachable, outside the GCC, RUNBOOK-PROD.md §1a): VPC, RDS, ElastiCache, SNS/SQS, S3, one EC2 host behind a Cloudflare Tunnel | [`RUNBOOK-PROD.md`](RUNBOOK-PROD.md) | [`CRONS-PROD.md`](CRONS-PROD.md) |
+| **production-selfhost** (Part B) | AWS CDK app in one GCC region (KS account; `-c region=`, default me-central-1, **production in me-south-1, Bahrain**, while me-central-1 is impaired; **interim: eu-south-1, Milan (eu-west-3, Paris, as fallback), with `-c interimEu=true`** while me-south-1 is unreachable, outside the GCC, RUNBOOK-PROD.md §1a): VPC, RDS, ElastiCache, SNS/SQS, S3, one EC2 host behind a Cloudflare Tunnel | [`RUNBOOK-PROD.md`](RUNBOOK-PROD.md) | [`CRONS-PROD.md`](CRONS-PROD.md) |
 
 ## Crons: one design for both
 
@@ -44,7 +44,8 @@ node infra/selfhost/scripts/scheduler-crontab.mjs --check    # production cronta
 pnpm --filter @academorix/infra-selfhost typecheck           # CDK app
 pnpm --filter @academorix/infra-selfhost synth               # offline synth, placeholder account, me-central-1
 SELFHOST_REGION=me-south-1 pnpm --filter @academorix/infra-selfhost synth   # the same in me-south-1 (production)
-SELFHOST_REGION=eu-west-3 SELFHOST_INTERIM_EU=true pnpm --filter @academorix/infra-selfhost synth   # interim EU (warns: outside the GCC)
+SELFHOST_REGION=eu-south-1 SELFHOST_INTERIM_EU=true pnpm --filter @academorix/infra-selfhost synth  # interim EU, Milan (warns: outside the GCC)
+SELFHOST_REGION=eu-west-3 SELFHOST_INTERIM_EU=true pnpm --filter @academorix/infra-selfhost synth   # interim EU fallback, Paris
 pnpm --filter @academorix/infra-selfhost test                # IAM assertions at synth for the three regions (boundary, no wildcard Allow, per-stage SSM, kms:ViaService, exact parameter read list, optional sentry-dsn); region and AZs (GCC only, no me-central-1 string in a me-south-1 synth); image contents (no tests or test fixtures)
 ```
 
@@ -55,12 +56,14 @@ customer applications (AWS notice, 3 Dec; owner FIG-88). The AZs (`-c azs=`), si
 unchanged: RUNBOOK-PROD.md §1. The shell tools follow the same rule: `bootstrap/bootstrap.sh [region]`,
 `build-image.sh` (`SELFHOST_REGION`), `up.sh` (`SELFHOST_SSM_REGION`) and `sync-to-selfhost-ssm.sh --region`.
 
-**Interim EU region (owner ruling via the CTO, FIG-88, 3 Dec).** me-south-1 is unreachable and me-central-1 is
-impaired, so production goes to **eu-west-3 (Paris)** for now. That region is outside the GCC, and every tool refuses
-it without an explicit flag: `-c interimEu=true` (CDK), `bootstrap.sh eu-west-3 --interim-eu`, `sync-to-selfhost-ssm.sh
---region eu-west-3 --interim-eu`, `build-image.sh` with `INTERIM_EU=1`, and the edge reader's `INTERIM_EU` var.
-With the flag, each tool warns loudly. No real academy data goes in until the owner signs interim wording.
-`up.sh` (staging) stays GCC only. The gap, the vCPU note and the move back: RUNBOOK-PROD.md §1a.
+**Interim EU regions (owner ruling via the CTO, FIG-88, 3 Dec).** me-south-1 is unreachable and me-central-1 is
+impaired, so production goes to **eu-south-1 (Milan)**, the owner's choice, for now, with **eu-west-3 (Paris)** kept
+as the fallback. Both are outside the GCC, and every tool refuses either without an explicit flag:
+`-c interimEu=true` (CDK), `bootstrap.sh eu-south-1 --interim-eu`, `sync-to-selfhost-ssm.sh --region eu-south-1
+--interim-eu`, `build-image.sh` with `INTERIM_EU=1`, and the edge reader's `INTERIM_EU` var (Paris: the same with
+eu-west-3). With the flag, each tool warns loudly, naming the region. No real academy data goes in until the owner
+signs interim wording. eu-south-1 is an opt-in region, enabled for the account first. `up.sh` (staging) stays GCC
+only. The gap, the opt-in and vCPU notes and the move back: RUNBOOK-PROD.md §1a.
 
 No value is ever written into this folder: `.env` (infra values) and `app.env` (non-secret config) stay on the
 host (git-ignored); the Encore secrets are read by NAME from SSM into `SECRET_JSON` on tmpfs on both hosts; the tunnel

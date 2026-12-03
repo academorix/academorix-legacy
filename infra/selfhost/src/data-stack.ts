@@ -202,7 +202,9 @@ export class SelfhostDataStack extends Stack {
         // Statement text only, never bound values: no personal data in the database log.
         log_parameter_max_length: "0",
         log_parameter_max_length_on_error: "0",
-        log_connections: "1",
+        // PostgreSQL 18 made log_connections a list, not a boolean ("1" is refused): log the
+        // connection receipt, authentication and authorization steps. log_disconnections stays a boolean.
+        log_connections: "receipt,authentication,authorization",
         log_disconnections: "1",
       },
     });

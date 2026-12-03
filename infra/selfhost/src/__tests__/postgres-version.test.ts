@@ -45,8 +45,23 @@ describe("PostgreSQL 18 (C2)", () => {
     assert.equal(db.EngineVersion, "18");
     const groups = resources.filter((r) => r.Type === "AWS::RDS::DBParameterGroup");
     assert.equal(groups.length, 1);
-    const group = (groups[0]?.Properties ?? {}) as unknown as { Family?: string };
+    const group = (groups[0]?.Properties ?? {}) as unknown as {
+      Family?: string;
+      Parameters?: Record<string, string>;
+    };
     assert.equal(group.Family, "postgres18");
+    // PostgreSQL 18: log_connections is a list (receipt, authentication, authorization,
+    // setup_durations, all); a boolean value makes the RDS parameter group deploy fail.
+    const params = group.Parameters ?? {};
+    assert.ok(params.log_connections, "log_connections is set");
+    assert.doesNotMatch(params.log_connections, /^(0|1|on|off|true|false|yes|no)$/i);
+    for (const v of params.log_connections.split(",")) {
+      assert.ok(
+        ["receipt", "authentication", "authorization", "setup_durations", "all"].includes(v.trim()),
+        `log_connections value ${v} is allowed on PostgreSQL 18`,
+      );
+    }
+    assert.equal(params.log_disconnections, "1");
   });
 
   it("runs staging compose on a -pg18 image, mounted the 18+ way", () => {

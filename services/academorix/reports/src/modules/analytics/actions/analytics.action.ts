@@ -11,7 +11,7 @@ import { isTeamScopedConsoleRole } from "@academorix/iam";
 import { api, APIError, type Query } from "encore.dev/api";
 
 import type { AuthData } from "#lib/auth-data";
-import { can, tenantCaller } from "#lib/authz";
+import { can, tenantCaller, toIamGrants } from "#lib/authz";
 import { guard, coded } from "#lib/errors";
 import { coversPath } from "#lib/relations";
 import {
@@ -26,6 +26,7 @@ import {
   type Store,
 } from "../../reports/services/engine.service";
 import { gate } from "../../reports/functions/gate.function";
+import { pathsHolding } from "../../reports/functions/report-reach.function";
 import { getOrm } from "../../../database/orm";
 import type {
   AnalyticsOverviewWire,
@@ -112,6 +113,28 @@ const inRange = (d: string | null | undefined, r: RangeWire) =>
 /** A team-scoped console role (a coach) without `reports.view`: their own teams only. */
 const isCoach = (a: AuthData) => a.grants.some((g) => isTeamScopedConsoleRole(g.role));
 
+/**
+ * The paths these figures cover (ACA-4047): the granted paths where the caller holds
+ * `reports.view` (and `reports.finance` for money figures), plus, where a coach may look, the
+ * teams of their own team-scoped grants. Never every granted path: a member with reports.view on
+ * one branch and only another role on a second branch sees none of the second branch's rows.
+ */
+function visibleTo(
+  a: Caller,
+  opts: { allowCoach: boolean; need?: "reports.finance" },
+): { grantedPaths: string[] } {
+  const reach = pathsHolding(toIamGrants(a), a.grantedPaths, [
+    "reports.view",
+    ...(opts.need ? [opts.need] : []),
+  ]);
+  const own = opts.allowCoach
+    ? a.grants
+        .filter((g) => isTeamScopedConsoleRole(g.role) && a.grantedPaths.includes(g.scopePath))
+        .map((g) => g.scopePath)
+    : [];
+  return { grantedPaths: [...new Set([...reach, ...own])] };
+}
+
 interface Scope {
   a: Caller;
   s: Store;
@@ -136,7 +159,7 @@ async function scopeOf(
       "reports_finance_figures_are_for_owners_admins",
       "Finance figures are for owners, admins and finance",
     );
-  const s = await loadStore(em, (path) => coversPath(a, path));
+  const s = await loadStore(em, (path) => coversPath(visibleTo(a, opts), path));
   const teams = [...s.teams.values()];
   // A filter outside the caller's reach answers like one that doesn't exist.
   if (q.teamId && !s.teams.has(q.teamId))

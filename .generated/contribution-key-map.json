@@ -70,6 +70,26 @@
     },
     {
       "kind": "locale",
+      "from": "console.care.safetyMap.restricted.body",
+      "to": "academorix.care.safety::restricted.body"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.safetyMap.reveal.logged",
+      "to": "academorix.care.safety::reveal.logged"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.safetyMap.reveal.reasonShort",
+      "to": "academorix.care.safety::reveal.reasonShort"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.safetyMap.reveal.title",
+      "to": "academorix.care.safety::reveal.title"
+    },
+    {
+      "kind": "locale",
       "from": "error.code.ai_athlete_data_needs_bedrock",
       "to": "academorix.errors::ai_athlete_data_needs_bedrock"
     },

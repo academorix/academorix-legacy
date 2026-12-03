@@ -1,0 +1,10 @@
+{
+  "restricted": {
+    "body": "Vaka kaydını yalnızca atanmış koruma sorumlusu ve onun eklediği kişiler açabilir."
+  },
+  "reveal": {
+    "title": "Gizli değerleri göster",
+    "logged": "Değerleri yalnızca siz görürsünüz. Bu gösterim adınız ve gerekçeyle kaydedilir.",
+    "reasonShort": "Bu değerleri neden görmeniz gerektiğini yazın (en az 3 karakter)."
+  }
+}

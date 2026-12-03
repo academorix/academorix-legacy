@@ -1,0 +1,10 @@
+{
+  "restricted": {
+    "body": "Nur die benannte Kinderschutzbeauftragte Person und die von ihr hinzugefügten Personen können das Fallprotokoll öffnen."
+  },
+  "reveal": {
+    "title": "Verborgene Werte anzeigen",
+    "logged": "Nur Sie sehen die Werte. Diese Anzeige wird mit Ihrem Namen und dem Grund protokolliert.",
+    "reasonShort": "Geben Sie an, warum Sie diese Werte sehen müssen (mindestens 3 Zeichen)."
+  }
+}

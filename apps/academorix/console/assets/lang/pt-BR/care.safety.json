@@ -1,0 +1,10 @@
+{
+  "restricted": {
+    "body": "Só a pessoa designada como responsável pela proteção e as pessoas que ela adicionar podem abrir o registro de casos."
+  },
+  "reveal": {
+    "title": "Mostrar valores ocultos",
+    "logged": "Só você vê os valores. Isto fica registrado com seu nome e o motivo.",
+    "reasonShort": "Diga por que você precisa ver estes valores (pelo menos 3 caracteres)."
+  }
+}

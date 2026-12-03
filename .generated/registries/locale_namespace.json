@@ -58,6 +58,24 @@
       }
     },
     {
+      "key": "care.safety",
+      "kind": "locale_namespace",
+      "product": "academorix",
+      "unit": "apps/academorix/console",
+      "ownerModule": "care",
+      "source": "apps/academorix/console/src/modules/care/care.safety.locale.ts",
+      "declaration": {
+        "id": "care.safety",
+        "surfaces": [
+          "console",
+          "desktop"
+        ],
+        "visibility": "module",
+        "legal": [],
+        "movedFrom": "console.care.safetyMap"
+      }
+    },
+    {
       "key": "common",
       "kind": "locale_namespace",
       "product": "platform",

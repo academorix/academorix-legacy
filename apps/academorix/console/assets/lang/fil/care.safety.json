@@ -1,0 +1,10 @@
+{
+  "restricted": {
+    "body": "Ang itinalagang Safeguarding Lead lang at ang mga taong idinagdag nila ang makakapagbukas ng case log."
+  },
+  "reveal": {
+    "title": "Ipakita ang mga nakatagong value",
+    "logged": "Ikaw lang ang makakakita ng mga value. Itinatala ang pagpapakitang ito kasama ang pangalan mo at ang dahilan.",
+    "reasonShort": "Sabihin kung bakit kailangan mong makita ang mga value na ito (hindi bababa sa 3 character)."
+  }
+}

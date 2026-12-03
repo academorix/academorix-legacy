@@ -65,6 +65,26 @@
           }
         },
         {
+          "id": "academorix.care.safety",
+          "files": {
+            "ar": "apps/academorix/console/assets/lang/ar/care.safety.json",
+            "bn": "apps/academorix/console/assets/lang/bn/care.safety.json",
+            "de": "apps/academorix/console/assets/lang/de/care.safety.json",
+            "en": "apps/academorix/console/assets/lang/en/care.safety.json",
+            "es": "apps/academorix/console/assets/lang/es/care.safety.json",
+            "fa": "apps/academorix/console/assets/lang/fa/care.safety.json",
+            "fil": "apps/academorix/console/assets/lang/fil/care.safety.json",
+            "fr": "apps/academorix/console/assets/lang/fr/care.safety.json",
+            "hi": "apps/academorix/console/assets/lang/hi/care.safety.json",
+            "ml": "apps/academorix/console/assets/lang/ml/care.safety.json",
+            "pt-BR": "apps/academorix/console/assets/lang/pt-BR/care.safety.json",
+            "ru": "apps/academorix/console/assets/lang/ru/care.safety.json",
+            "tr": "apps/academorix/console/assets/lang/tr/care.safety.json",
+            "ur": "apps/academorix/console/assets/lang/ur/care.safety.json",
+            "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/care.safety.json"
+          }
+        },
+        {
           "id": "academorix.errors",
           "files": {
             "ar": "packages/academorix/domain/assets/lang/ar/errors.json",
@@ -443,6 +463,26 @@
             "tr": "apps/academorix/console/assets/lang/tr/billing.json",
             "ur": "apps/academorix/console/assets/lang/ur/billing.json",
             "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/billing.json"
+          }
+        },
+        {
+          "id": "academorix.care.safety",
+          "files": {
+            "ar": "apps/academorix/console/assets/lang/ar/care.safety.json",
+            "bn": "apps/academorix/console/assets/lang/bn/care.safety.json",
+            "de": "apps/academorix/console/assets/lang/de/care.safety.json",
+            "en": "apps/academorix/console/assets/lang/en/care.safety.json",
+            "es": "apps/academorix/console/assets/lang/es/care.safety.json",
+            "fa": "apps/academorix/console/assets/lang/fa/care.safety.json",
+            "fil": "apps/academorix/console/assets/lang/fil/care.safety.json",
+            "fr": "apps/academorix/console/assets/lang/fr/care.safety.json",
+            "hi": "apps/academorix/console/assets/lang/hi/care.safety.json",
+            "ml": "apps/academorix/console/assets/lang/ml/care.safety.json",
+            "pt-BR": "apps/academorix/console/assets/lang/pt-BR/care.safety.json",
+            "ru": "apps/academorix/console/assets/lang/ru/care.safety.json",
+            "tr": "apps/academorix/console/assets/lang/tr/care.safety.json",
+            "ur": "apps/academorix/console/assets/lang/ur/care.safety.json",
+            "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/care.safety.json"
           }
         },
         {

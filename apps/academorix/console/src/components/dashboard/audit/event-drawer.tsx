@@ -2,7 +2,7 @@ import type { AuditEventView, AuditRevealGrant } from "@academorix/api";
 import { useRevealAuditEvent } from "@academorix/api/react";
 import { FIELD_CLASS_LABELS, RETENTION_CLASSES } from "@academorix/audit";
 import { Eye, Lock } from "@gravity-ui/icons";
-import { Button, Chip, Input, Label, TextField } from "@heroui/react";
+import { Button, Chip } from "@heroui/react";
 import { SummaryTable } from "@/components/platform/summary-table";
 import { notify } from "@/components/platform/notify";
 import { DisplayId } from "@/components/platform/records/display-id";
@@ -10,8 +10,9 @@ import { lazy, Suspense, useState } from "react";
 
 import { useT } from "@/components/i18n/i18n";
 
-import { errorMessage } from "../crud/use-resource";
-import { DrawerFacts, DrawerSection, OverlayForm, OverlaySheet, ResourceDrawer } from "../drawer";
+import { DecisionDialog } from "../crud/decision-dialog";
+import { DrawerFacts, DrawerSection, OverlaySheet, ResourceDrawer } from "../drawer";
+import { revealReasonMissing } from "./reveal-model";
 import {
   actionLabel,
   auditRecordId,
@@ -29,9 +30,11 @@ const isComplex = (v: unknown) => typeof v === "object" && v !== null;
 
 /*
  * One audit event: who / what / when, the before → after diff and the request trail.
- * Personal and special-category values arrive masked; "Reveal" asks the server for the
- * values this user's grant allows (a stated reason is required and the reveal is itself
- * logged). The button only shows where the server says `canReveal` covers the class.
+ * Personal and special-category values arrive masked, for every reader (ACA-3192: lists stay
+ * masked for everyone); "Reveal values" opens an AlertDialog (board SafetyMapP2: the logged
+ * warning, a reason field) that asks the server for the values this user's grant allows. The
+ * reason is required and the reveal is itself logged. The button only shows where the server
+ * says `canReveal` covers the class.
  */
 
 export function AuditEventDrawer({
@@ -59,7 +62,7 @@ export function AuditEventDrawer({
 function EventBody({ event, canReveal }: { event: AuditEventView; canReveal: AuditRevealGrant }) {
   const [shown, setShown] = useState<AuditEventView>(event);
   const recordId = auditRecordId(shown);
-  const [reason, setReason] = useState("");
+  const [asking, setAsking] = useState(false);
   const reveal = useRevealAuditEvent();
   const t = useT();
 
@@ -74,18 +77,14 @@ function EventBody({ event, canReveal }: { event: AuditEventView; canReveal: Aud
     ((shown.revealable === "pii" && canReveal.pii) ||
       (shown.revealable === "special" && canReveal.special));
 
-  const doReveal = async () => {
-    try {
-      setShown(await reveal.mutateAsync({ eventId: event.id, reason: reason.trim() }));
-      setReason("");
-      notify.success(t("console.finance.audit.event.revealed"), {
-        description: t("console.finance.audit.event.revealedHint"),
-      });
-    } catch (e) {
-      notify.danger(t("console.finance.audit.event.revealFailed"), {
-        description: errorMessage(e),
-      });
-    }
+  // A throw keeps the dialog open with the server's message (DecisionDialog); a short reason is
+  // refused here first with the same rule the server applies (at least 3 characters).
+  const doReveal = async (note: string) => {
+    if (revealReasonMissing(note)) throw new Error(t("console.care.safetyMap.reveal.reasonShort"));
+    setShown(await reveal.mutateAsync({ eventId: event.id, reason: note.trim() }));
+    notify.success(t("console.finance.audit.event.revealed"), {
+      description: t("console.finance.audit.event.revealedHint"),
+    });
   };
 
   return (
@@ -210,32 +209,36 @@ function EventBody({ event, canReveal }: { event: AuditEventView; canReveal: Aud
         {shown.redacted ? (
           <DrawerSection title={t("console.finance.audit.event.hiddenValues")}>
             {mayReveal ? (
-              <OverlayForm
-                className="space-y-2"
-                id={`audit-reveal-${event.id}`}
-                isDirty={reason.trim() !== ""}
-                onSubmit={() => {
-                  if (reason.trim().length >= 3) void doReveal();
-                }}
-              >
-                <TextField className="w-full" value={reason} onChange={setReason}>
-                  <Label>{t("console.finance.audit.event.reasonLabel")}</Label>
-                  <Input
-                    className="w-full"
-                    placeholder={t("console.finance.audit.event.reasonPlaceholder")}
-                  />
-                </TextField>
-                <Button
-                  isDisabled={reason.trim().length < 3}
-                  isPending={reveal.isPending}
-                  size="sm"
-                  type="submit"
-                  variant="secondary"
-                >
+              <>
+                <Button size="sm" variant="secondary" onPress={() => setAsking(true)}>
                   <Eye aria-hidden className="size-4" />
                   {t("console.finance.audit.event.reveal")}
                 </Button>
-              </OverlayForm>
+                <DecisionDialog
+                  body={t("console.care.safetyMap.reveal.logged")}
+                  cancelLabel={t("common.cancel")}
+                  confirmLabel={
+                    <>
+                      <Eye aria-hidden className="size-4" />
+                      {t("console.finance.audit.event.reveal")}
+                    </>
+                  }
+                  isOpen={asking}
+                  neutralVariant="primary"
+                  note={{
+                    label: t("console.finance.audit.event.reasonLabel"),
+                    hint: t("console.finance.audit.event.reasonPlaceholder"),
+                    required: true,
+                    requiredMessage: t("console.care.safetyMap.reveal.reasonShort"),
+                    name: "reason",
+                    maxLength: 500,
+                  }}
+                  title={t("console.care.safetyMap.reveal.title")}
+                  tone="default"
+                  onConfirm={doReveal}
+                  onOpenChange={setAsking}
+                />
+              </>
             ) : (
               <p className="type-small text-muted">
                 {t(

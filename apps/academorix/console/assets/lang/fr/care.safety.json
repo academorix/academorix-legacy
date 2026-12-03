@@ -1,0 +1,10 @@
+{
+  "restricted": {
+    "body": "Seuls la personne désignée responsable de la protection et les personnes qu’elle ajoute peuvent ouvrir le journal des dossiers."
+  },
+  "reveal": {
+    "title": "Afficher les valeurs masquées",
+    "logged": "Vous seul voyez les valeurs. Cet affichage est enregistré avec votre nom et le motif.",
+    "reasonShort": "Indiquez pourquoi vous devez voir ces valeurs (au moins 3 caractères)."
+  }
+}

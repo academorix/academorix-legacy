@@ -1,11 +1,11 @@
 import { newPublicId } from "@academorix/db";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { audit, tenancy } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { appendAuditEvent } from "../services/chain.service";
-import type { AuditRecordedV1 } from "../../../infra/topics";
+import { auditRecorded, type AuditRecordedV1 } from "../../../infra/topics";
 
 /*
  * Ported from packages/academorix/api/src/fixtures/audit.test.ts, against the real audit service. The
@@ -409,5 +409,81 @@ describe("audit log", () => {
       target: { type: "refund", id: refundId, parent: { type: "order", id: orderId } },
       reason: "Late kit delivery",
     });
+  });
+});
+
+describe("medical labels are special category (ACA-4003)", () => {
+  it("audit.view without reveal_special never sees nor finds an old injury row's diagnosis; a reveal with a reason shows it and is logged", async () => {
+    const hex = newPublicId("event").slice(-8);
+    // An old row, written before the neutral label: the diagnosis is the target label.
+    const diagnosis = `Diagnosis-${hex} ACL tear`;
+    const athleteId = `ath_d${hex}`;
+    const injuryId = `inj_d${hex}`;
+    await appendAuditEvent(
+      msg(tenantId, rootPath, {
+        action: "injury.recorded",
+        target: {
+          type: "injury",
+          id: injuryId,
+          label: diagnosis,
+          athleteId,
+          eventId: null,
+          parent: null,
+        },
+        changes: [{ field: "label", after: diagnosis, class: "special" }],
+      }),
+    );
+    // Owner: audit.view, no reveal grant.
+    const log = await audit.auditLog({ athleteId }, { authData: owner });
+    const hist = await audit.recordHistory(
+      { targetType: "injury", targetId: injuryId },
+      { authData: owner },
+    );
+    for (const [name, page] of [
+      ["log", log],
+      ["history", hist],
+    ] as const) {
+      expect(JSON.stringify(page), name).not.toContain(hex);
+      const ev = page.items.find((e) => e.target.id === injuryId)!;
+      expect(ev.target.label, name).not.toBeNull();
+      expect(ev.target.label, name).not.toContain("ACL");
+      expect(ev.redacted, name).toBe(true);
+      expect(ev.revealable, name).toBe("special");
+    }
+    // Search never matches the masked label (no oracle), for a reveal holder neither: lists are
+    // masked for everyone (ACA-3192).
+    const holder = authAs({
+      tenantID: tenantId,
+      grants: [grant("owner", rootPath), grant("dsl", rootPath)],
+    });
+    for (const who of [owner, holder]) {
+      const found = await audit.auditLog({ q: `Diagnosis-${hex}` }, { authData: who });
+      expect(found.items.some((e) => e.target.id === injuryId)).toBe(false);
+    }
+    // The action label still finds it, masked.
+    const byAction = await audit.auditLog({ q: "injury.recorded", athleteId }, { authData: owner });
+    expect(byAction.items.map((e) => e.target.id)).toContain(injuryId);
+
+    // A reveal: reveal_special + a reason. The value shows; the reveal is itself logged, and its
+    // own record carries the neutral type label, never the diagnosis.
+    const eventId = log.items.find((e) => e.target.id === injuryId)!.id;
+    const published = vi.spyOn(auditRecorded, "publish");
+    try {
+      const shown = await audit.revealAuditEvent(
+        { idempotencyKey: idem(), eventId, reason: "Checking the injury record" },
+        { authData: holder },
+      );
+      expect(shown.target.label).toBe(diagnosis);
+      expect(shown.redacted).toBe(false);
+      const viewed = published.mock.calls
+        .map(([m]) => m)
+        .filter((m) => m.action === "record.viewed" && m.target.id === injuryId);
+      expect(viewed).toHaveLength(1);
+      expect(viewed[0]!.reason).toContain("Checking the injury record");
+      expect(JSON.stringify(viewed[0])).not.toContain(hex);
+      expect(viewed[0]!.target.label).toBe("Injury");
+    } finally {
+      published.mockRestore();
+    }
   });
 });

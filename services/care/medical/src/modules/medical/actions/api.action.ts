@@ -37,7 +37,7 @@ import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { sendIntents } from "#lib/notify-intents";
 import { allowedOn } from "#lib/relations";
 import { latestDayAnywhere } from "#lib/latest-day";
-import { recordAudit } from "../functions/audit-publish.function";
+import { NEUTRAL_AUDIT_LABEL, recordAudit } from "../functions/audit-publish.function";
 import { idempotencyStore } from "../../../infra/cache";
 import {
   CardRow,
@@ -1015,7 +1015,12 @@ export const recordClearance = api(
             await recordAudit(a, a.tenantID, {
               action: "clearance.recorded",
               scopePath: x.scopePath,
-              target: { type: "clearance", id: c.id, label: req.kind, athleteId: x.id },
+              target: {
+                type: "clearance",
+                id: c.id,
+                label: NEUTRAL_AUDIT_LABEL.clearance,
+                athleteId: x.id,
+              },
               changes: [
                 { field: "kind", after: req.kind, class: "special" },
                 { field: "outcome", after: req.outcome, class: "special" },
@@ -1088,7 +1093,13 @@ export const recordInjury = api(
             await recordAudit(a, a.tenantID, {
               action: "injury.recorded",
               scopePath: x.scopePath,
-              target: { type: "injury", id: i.id, label: i.label, athleteId: x.id },
+              // ACA-4003: the injury's label is its diagnosis: it goes in the (special) diff only.
+              target: {
+                type: "injury",
+                id: i.id,
+                label: NEUTRAL_AUDIT_LABEL.injury,
+                athleteId: x.id,
+              },
               changes: [{ field: "label", after: i.label, class: "special" }],
               idempotencyKey: req.idempotencyKey,
             });
@@ -1154,7 +1165,8 @@ export const addInjuryEntry = api(
           const entryId = newPublicId("injuryEntry");
           if (req.fileId) {
             // A scan / photo must be a `medical_media` upload; attaching it (only the caller's own,
-            // finished upload) is what lets medical staff (`medical.profile.read`) download it.
+            // finished upload) lets medical staff open it, and only inside the reason-gated,
+            // audited, family-logged profile read (ACA-3992 f5) — never `medical.profile.read` alone.
             const [f] = (await files.fileInfo({ fileIds: [req.fileId] })).files;
             if (!f || f.purpose !== "medical_media")
               throw coded.invalidArgument(
@@ -1184,7 +1196,12 @@ export const addInjuryEntry = api(
             await recordAudit(a, a.tenantID, {
               action: "injury.updated",
               scopePath: x.scopePath,
-              target: { type: "injury", id: injury.id, label: injury.label, athleteId: x.id },
+              target: {
+                type: "injury",
+                id: injury.id,
+                label: NEUTRAL_AUDIT_LABEL.injury,
+                athleteId: x.id,
+              },
               changes: [{ field: "timeline", after: req.kind, class: "special" }],
               idempotencyKey: req.idempotencyKey,
             });

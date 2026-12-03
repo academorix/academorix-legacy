@@ -32,6 +32,13 @@ export interface FieldClassification {
   /** The minimum class for every field of a target type. */
   targets: Partial<Record<AuditTargetType, FieldClass>>;
   fields: readonly FieldRule[];
+  /**
+   * ACA-4003: the class of a target type's human label (`target.label`). Absent = public (the
+   * label is shown to every reader of the log). A medical record's label is special category:
+   * an injury's label was its diagnosis, so it is masked like any special value and never
+   * matched by a text search for a reader who may not see it.
+   */
+  labels?: Partial<Record<AuditTargetType, FieldClass>>;
 }
 
 export function defineFieldClassification(c: FieldClassification): FieldClassification {
@@ -68,6 +75,15 @@ export const DEFAULT_CLASSIFICATION = defineFieldClassification({
     { match: /^(iban|routingCode|wpsPersonId|accountName|bank)$/i, class: "pii" },
     { match: /^(version|updatedAt|createdAt|id)$/i, class: "internal" },
   ],
+  // ACA-4003: medical targets (the card, the profile with its clinical notes and scans, a
+  // clearance, an injury). New writers put a neutral label there ("Injury record"); an old event
+  // may still carry a diagnosis, so the label is masked on every read, whatever it says.
+  labels: {
+    medical_card: "special",
+    medical_profile: "special",
+    clearance: "special",
+    injury: "special",
+  },
 });
 
 export function maxClass(a: FieldClass, b: FieldClass): FieldClass {
@@ -90,4 +106,21 @@ export function classifyField(
 
 export function classRank(c: FieldClass): number {
   return RANK[c];
+}
+
+/** The class of a target's label (ACA-4003): `public` unless the classification raises it. */
+export function labelClass(
+  targetType: AuditTargetType,
+  c: FieldClassification = DEFAULT_CLASSIFICATION,
+): FieldClass {
+  return c.labels?.[targetType] ?? "public";
+}
+
+/** The target types whose label is special category (the server's search leaves them out). */
+export function specialLabelTargets(
+  c: FieldClassification = DEFAULT_CLASSIFICATION,
+): AuditTargetType[] {
+  return (Object.keys(c.labels ?? {}) as AuditTargetType[]).filter(
+    (t) => c.labels?.[t] === "special",
+  );
 }

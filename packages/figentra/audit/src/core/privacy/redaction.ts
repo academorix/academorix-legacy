@@ -2,7 +2,9 @@
  * Redaction. Every reader of the audit log sees *that* a field changed; the
  * values of personal and special-category fields are masked unless the reader
  * holds the matching reveal permission. The free-text reason of an event on a
- * special-category record (a safeguarding case, a medical card) is masked too.
+ * special-category record (a safeguarding case, a medical card) is masked too,
+ * and so is the label of a medical record (ACA-4003: an injury's label was its
+ * diagnosis), old events included.
  *
  * The server redacts before a view leaves it; the console only renders what it
  * was sent and asks for a revealed copy (which is itself audited) on demand.
@@ -13,6 +15,7 @@ import {
   classifyField,
   classRank,
   DEFAULT_CLASSIFICATION,
+  labelClass,
   type FieldClass,
   type FieldClassification,
 } from "./classification";
@@ -62,6 +65,13 @@ export interface AuditEventView extends Omit<AuditEvent, "changes" | "reason"> {
   changes: FieldChangeView[];
   reason: string | null;
   reasonMasked: boolean;
+  /**
+   * ACA-4003: the target's label was withheld (`target.label` is then the mask). The label is
+   * part of the hashed header, so such a view verifies by its links only (`isHeaderRedacted`).
+   * Set by `redactEvent`; the audit API keeps it server-side (its wire carries `redacted` and the
+   * masked label), so a client copy may not have it.
+   */
+  labelMasked?: boolean;
   /** Any value on this event was withheld from this reader. */
   redacted: boolean;
   /** Withheld values the reader could reveal with a permission they lack — or have. */
@@ -103,11 +113,18 @@ export function redactEvent(
   const tcls = targetClass(e, c);
   const reasonMasked = !!e.reason && tcls === "special" && !grant.special;
   if (reasonMasked && (!top || classRank("special") > classRank(top))) top = "special";
+  // ACA-4003: classified by the target type at read time, so an old event whose label carries a
+  // diagnosis is masked like a new one with a neutral label.
+  const lcls = labelClass(e.target.type, c);
+  const labelMasked = e.target.label !== null && !canSee(lcls, grant);
+  if (labelMasked && (!top || classRank(lcls) > classRank(top))) top = lcls;
   return {
     ...e,
+    target: labelMasked ? { ...e.target, label: MASK } : e.target,
     changes,
     reason: reasonMasked ? MASK : e.reason,
     reasonMasked,
+    labelMasked,
     redacted: top !== null,
     revealable: top,
   };
@@ -115,6 +132,6 @@ export function redactEvent(
 
 /** Shape a redacted view back into an event for `verifyChain` (links only). */
 export function viewAsEvent(v: AuditEventView): AuditEvent {
-  const { reasonMasked: _r, redacted: _d, revealable: _v, changes, ...rest } = v;
+  const { reasonMasked: _r, labelMasked: _l, redacted: _d, revealable: _v, changes, ...rest } = v;
   return { ...rest, changes: changes.map(({ masked: _m, ...c }) => c) };
 }

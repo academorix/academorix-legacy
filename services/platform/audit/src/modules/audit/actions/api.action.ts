@@ -5,7 +5,9 @@ import {
   decodeCursor,
   encodeCursor,
   isAuditAction,
+  labelClass,
   redactEvent,
+  specialLabelTargets,
   type AuditEvent,
   type RetentionClass,
   type RevealGrant,
@@ -65,8 +67,18 @@ const LIST_GRANT: RevealGrant = Object.freeze({ pii: false, special: false });
 const canReadCases = (a: AuthData): boolean => can(a, "safeguarding.cases.read", null);
 
 function view(e: AuditEvent, grant: RevealGrant): AuditEventViewWire {
-  return withholdReporter(redactSafeguardingView(redactEvent(e, grant) as AuditEventViewWire));
+  // ACA-4003: a medical record's label arrives masked (`target.label` is the mask) unless the grant
+  // reveals special category; `labelMasked` stays server-side (the wire carries `redacted`).
+  const { labelMasked: _l, ...v } = redactEvent(e, grant);
+  return withholdReporter(redactSafeguardingView(v as AuditEventViewWire));
 }
+
+/**
+ * ACA-4003: the target types whose label is special category (a medical record's; an old injury's
+ * label is its diagnosis). The text search never looks at their label: lists are masked for every
+ * reader (ACA-3192), so a match would tell the searcher what the masked label says.
+ */
+const SPECIAL_LABEL_TYPES: readonly string[] = specialLabelTargets();
 
 interface AuditLogRequest {
   actorUserId?: Query<"actorUserId">;
@@ -142,11 +154,12 @@ export const auditLog = api(
           and.push({ [raw((al) => notReporterSql(al), [])]: [] });
         if (req.q?.trim()) {
           const like = `%${req.q.trim().replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+          const marks = SPECIAL_LABEL_TYPES.map(() => "?").join(", ");
           and.push({
             [raw(
               (al) =>
-                `(${al}.event->'actor'->>'name' ILIKE ? OR ${al}.event->'target'->>'label' ILIKE ? OR ${al}.action ILIKE ?)`,
-              [like, like, like],
+                `(${al}.event->'actor'->>'name' ILIKE ? OR (${al}.event->'target'->>'label' ILIKE ? AND ${al}.target_type NOT IN (${marks})) OR ${al}.action ILIKE ?)`,
+              [like, like, ...SPECIAL_LABEL_TYPES, like],
             )]: [],
           });
         }
@@ -299,7 +312,15 @@ export const revealAuditEvent = api(
               // child's id and first name.
               ...(isSafeguardingEvent(e)
                 ? caseTarget(e.target)
-                : { type: e.target.type, id: e.target.id, label: e.target.label }),
+                : {
+                    type: e.target.type,
+                    id: e.target.id,
+                    // ACA-4003: never copy a medical label (an old one may be a diagnosis).
+                    label:
+                      labelClass(e.target.type) === "special"
+                        ? AUDIT_TARGET_LABELS[e.target.type]
+                        : e.target.label,
+                  }),
               // A reveal of a case event never carries the child, even for an old event that does.
               athleteId: isSafeguardingEvent(e) ? null : (e.target.athleteId ?? null),
               eventId: null,

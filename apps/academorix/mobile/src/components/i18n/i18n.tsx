@@ -1,6 +1,5 @@
 import { createI18n, isolate, tenantLabelOverrides, type Digits } from "@academorix/i18n";
 import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/definitions/locales";
-import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import {
   applyNativeDirection,
   createI18nHooks,
@@ -33,6 +32,7 @@ import {
 } from "react-native";
 
 import { MOBILE_CATALOGS } from "../../functions/catalogs.function";
+import type { MobileMessageKey } from "./namespaces";
 import { applyScriptTypography, type Script } from "../../functions/typography.function";
 
 import { bindFormatLocale } from "@/src/functions/format.function";
@@ -138,7 +138,7 @@ export function applyStoredDirection(): void {
   void reloadApp().catch(() => undefined);
 }
 
-const i18nHooks = createI18nHooks<AcademorixMessageKey, AcademorixLocale>();
+const i18nHooks = createI18nHooks<MobileMessageKey, AcademorixLocale>();
 /**
  * `useTn` / `<T>`: a key's text as a node, drawn as a nested `<Text>` with `accessibilityLanguage`
  * "en" and `writingDirection` "ltr" when it shows the approved English a catalogue leaves out (legal
@@ -173,7 +173,7 @@ const warnMissing = __DEV__ ? (key: string) => console.warn(`[i18n] missing "${k
 const APPLY_COVER_MS = 350;
 
 function translatorFor(locale: AcademorixLocale) {
-  return createI18n<AcademorixLocale, AcademorixMessageKey>({
+  return createI18n<AcademorixLocale, MobileMessageKey>({
     locales: ACADEMORIX_LOCALES,
     catalogs: MOBILE_CATALOGS,
     locale,
@@ -283,7 +283,7 @@ export function TenantLabels({ children }: { children: ReactNode }) {
 export function useTabTitle() {
   const { t, locale } = useI18n();
   return useCallback(
-    (key: AcademorixMessageKey) => t(key).toLocaleUpperCase(ACADEMORIX_LOCALES.get(locale).catalog),
+    (key: MobileMessageKey) => t(key).toLocaleUpperCase(ACADEMORIX_LOCALES.get(locale).catalog),
     [t, locale],
   );
 }

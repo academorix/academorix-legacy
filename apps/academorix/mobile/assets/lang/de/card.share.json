@@ -1,0 +1,17 @@
+{
+  "sheet": {
+    "title": "Karte von {name} teilen",
+    "body": "Ein Bild zum Speichern oder Senden. Ob Sie es teilen, entscheiden Sie.",
+    "bodyText": "Eine Nachricht zum Senden. Ob Sie sie teilen, entscheiden Sie.",
+    "shareImage": "Bild teilen",
+    "shareMessage": "Nachricht teilen",
+    "previewA11y": "Das Bild, das Ihr Telefon verlässt: die Karte von {name} mit einer gezeichneten Figur."
+  },
+  "checks": {
+    "label": "Datenschutz-Prüfungen",
+    "firstName": "Nur der Vorname. Kein Team- oder Akademiename.",
+    "drawn": "Eine gezeichnete Figur, kein Foto.",
+    "noPicture": "Kein Bild: Es gibt keine Fotoeinwilligung.",
+    "link": "Ein öffentlicher Link, der von selbst abläuft."
+  }
+}

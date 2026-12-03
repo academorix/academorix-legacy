@@ -8,6 +8,7 @@ import {
   cardShareDecision,
   detectEvolution,
   shareableCard,
+  sharePortrait,
   tierFor,
 } from "../player-card";
 import {
@@ -287,6 +288,25 @@ describe("share safety", () => {
     expect(JSON.stringify(s)).not.toMatch(/Haddad|School/);
     expect(Object.keys(s)).not.toEqual(expect.arrayContaining(["school"]));
     expect(Object.keys(s)).not.toEqual(expect.arrayContaining(["location"]));
+  });
+
+  it("shares the drawn character only, never a photo or cut-out (ACA-3607)", () => {
+    expect(sharePortrait({ kind: "photo", uri: "file://p.png" })).toEqual({
+      kind: "silhouette",
+      reason: "no_photo",
+    });
+    expect(sharePortrait({ kind: "cutout", uri: "file://c.png" })).toEqual({
+      kind: "silhouette",
+      reason: "no_photo",
+    });
+    expect(sharePortrait({ kind: "avatar", uri: "file://a.png" })).toEqual({
+      kind: "avatar",
+      uri: "file://a.png",
+    });
+    expect(sharePortrait({ kind: "silhouette", reason: "no_consent" })).toEqual({
+      kind: "silhouette",
+      reason: "no_consent",
+    });
   });
 
   it("lets adults share without a guardian", () => {

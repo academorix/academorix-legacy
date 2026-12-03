@@ -41,6 +41,29 @@ export function shortPublicName(input: { minor: boolean; viewerIsSubject: boolea
   return input.minor || !input.viewerIsSubject;
 }
 
+/** One privacy check the card share sheet lists (ACA-3607, board MobileFamilyPlayerCard frame 9). */
+export type CardShareCheck = "firstName" | "drawn" | "noPicture" | "link";
+
+/**
+ * The privacy checks the card share sheet lists, each one true of what leaves the phone:
+ * - `firstName`: the name is shortened (`short`, see `shortPublicName`), so the picture, the
+ *   caption and the link's snapshot carry the first name alone (`cardShareName`), never a team or
+ *   academy name;
+ * - `drawn`: a picture goes, and it carries the drawn character only (`sharePortrait`);
+ * - `noPicture`: no photo consent, so no picture goes at all (an adult's caption-only share);
+ * - `link`: a public link that expires goes with it.
+ */
+export function cardShareChecks(input: {
+  gate: Extract<ShareGate, { kind: "allowed" }>;
+  short: boolean;
+}): CardShareCheck[] {
+  const out: CardShareCheck[] = [];
+  if (input.short) out.push("firstName");
+  out.push(input.gate.image ? "drawn" : "noPicture");
+  if (input.gate.link) out.push("link");
+  return out;
+}
+
 /** The share sheet's text: the message, then the link on its own line (when there is one). */
 export function shareMessage(text: string, url: string | null | undefined): string {
   return url ? `${text}\n${url}` : text;

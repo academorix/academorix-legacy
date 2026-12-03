@@ -1,0 +1,17 @@
+{
+  "sheet": {
+    "title": "Compartir la tarjeta de {name}",
+    "body": "Una imagen que puedes guardar o enviar. Compartirla es decisión tuya.",
+    "bodyText": "Un mensaje que puedes enviar. Compartirlo es decisión tuya.",
+    "shareImage": "Compartir imagen",
+    "shareMessage": "Compartir mensaje",
+    "previewA11y": "La imagen que sale de tu teléfono: la tarjeta de {name}, con un personaje dibujado."
+  },
+  "checks": {
+    "label": "Comprobaciones de privacidad",
+    "firstName": "Solo el nombre. Sin nombre de equipo ni de academia.",
+    "drawn": "Un personaje dibujado, no una foto.",
+    "noPicture": "Sin imagen: no hay consentimiento de fotos.",
+    "link": "Un enlace público que deja de funcionar solo."
+  }
+}

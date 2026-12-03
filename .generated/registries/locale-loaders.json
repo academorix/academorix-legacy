@@ -183,6 +183,26 @@
     "mobile": {
       "namespaces": [
         {
+          "id": "academorix.card.share",
+          "files": {
+            "ar": "apps/academorix/mobile/assets/lang/ar/card.share.json",
+            "bn": "apps/academorix/mobile/assets/lang/bn/card.share.json",
+            "de": "apps/academorix/mobile/assets/lang/de/card.share.json",
+            "en": "apps/academorix/mobile/assets/lang/en/card.share.json",
+            "es": "apps/academorix/mobile/assets/lang/es/card.share.json",
+            "fa": "apps/academorix/mobile/assets/lang/fa/card.share.json",
+            "fil": "apps/academorix/mobile/assets/lang/fil/card.share.json",
+            "fr": "apps/academorix/mobile/assets/lang/fr/card.share.json",
+            "hi": "apps/academorix/mobile/assets/lang/hi/card.share.json",
+            "ml": "apps/academorix/mobile/assets/lang/ml/card.share.json",
+            "pt-BR": "apps/academorix/mobile/assets/lang/pt-BR/card.share.json",
+            "ru": "apps/academorix/mobile/assets/lang/ru/card.share.json",
+            "tr": "apps/academorix/mobile/assets/lang/tr/card.share.json",
+            "ur": "apps/academorix/mobile/assets/lang/ur/card.share.json",
+            "zh-Hans": "apps/academorix/mobile/assets/lang/zh-Hans/card.share.json"
+          }
+        },
+        {
           "id": "academorix.errors",
           "files": {
             "ar": "packages/academorix/domain/assets/lang/ar/errors.json",

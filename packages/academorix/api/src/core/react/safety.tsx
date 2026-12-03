@@ -73,8 +73,8 @@ export const safetyKeys = {
     ["safety", "paperFormFile", athleteId, paperFormId] as const,
   accessLog: (athleteId: string) => endpointKeys.safety.accessLog(athleteId),
   familyConsent: endpointKeys.safety.familyConsentStatus(),
-  medical: (athleteId: string, eventId?: string, reasonCode?: string) =>
-    ["safety", "medical", athleteId, eventId ?? null, reasonCode ?? null] as const,
+  medical: (athleteId: string, eventId?: string, reasonKind?: string) =>
+    ["safety", "medical", athleteId, eventId ?? null, reasonKind ?? null] as const,
   medicalPrompts: endpointKeys.safety.medicalCardPrompts(),
   incidents: (athleteId?: string) =>
     endpointKeys.safety.incidentList(athleteId ? { athleteId } : {}),
@@ -167,15 +167,15 @@ export const usePaperFormFileUrl = (
 /**
  * Coaches pass the session; the server logs the read and returns `card: null` outside the window.
  * ACA-3500 / ACA-3960: medical staff reading someone else's child pass the reason they picked
- * (`reasonCode`) once the server asked for one (`medical_read_reason_required`).
+ * (`reasonKind`) once the server asked for one (`medical_read_reason_required`).
  */
 export const useMedicalCard = (
   athleteId: Id<"athlete"> | null,
-  q?: { eventId?: Id<"event">; reason?: string; reasonCode?: MedicalReadReason },
+  q?: { eventId?: Id<"event">; reasonKind?: MedicalReadReason },
 ) => {
   const api = useApi();
   return useQuery({
-    queryKey: safetyKeys.medical(athleteId ?? "", q?.eventId, q?.reasonCode),
+    queryKey: safetyKeys.medical(athleteId ?? "", q?.eventId, q?.reasonKind),
     queryFn: () => {
       if (!athleteId) throw new Error("useMedicalCard: no athlete (the read is disabled)");
       return api.medicalCard(athleteId, q);

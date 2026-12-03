@@ -512,7 +512,7 @@ describe("profile, clinical notes and clearances", () => {
         clinicalNotes: "Mild exercise-induced bronchospasm; review in spring.",
         expectedVersion: 0,
         // ACA-3500: the answer carries the profile only with a picked reason (`writeAnswer`).
-        reasonCode: "clearance_review",
+        reasonKind: "clearance_review",
       },
       { authData: w.medic },
     );
@@ -564,7 +564,7 @@ describe("profile, clinical notes and clearances", () => {
         outcome: "cleared",
         issuedOn: day(-5),
         reference: "CL-1",
-        reasonCode: "clearance_review",
+        reasonKind: "clearance_review",
       },
       m,
     );
@@ -613,7 +613,7 @@ describe("profile, clinical notes and clearances", () => {
         outcome: "cleared",
         issuedOn: day(0),
         injuryId: hurt.recordId!,
-        reasonCode: "injury_follow_up",
+        reasonKind: "injury_follow_up",
       },
       m,
     );
@@ -654,7 +654,7 @@ describe("profile, clinical notes and clearances", () => {
     });
     await medical.addInjuryEntry(entry("diagnosis", "Grade 1 MCL sprain"), m);
     const v = await medical.addInjuryEntry(
-      { ...entry("restriction", "No contact drills"), reasonCode: "injury_follow_up" },
+      { ...entry("restriction", "No contact drills"), reasonKind: "injury_follow_up" },
       m,
     );
     expect(v.view?.injuryEntries.map((e) => e.kind)).toEqual(["diagnosis", "restriction"]);
@@ -704,7 +704,7 @@ describe("profile, clinical notes and clearances", () => {
     expect(await code(medical.addInjuryEntry(media(theirs), m))).toBe("not_found");
 
     const scan = await cleanUpload(w.medic, "medical_media");
-    const v = await medical.addInjuryEntry({ ...media(scan), reasonCode: "injury_follow_up" }, m);
+    const v = await medical.addInjuryEntry({ ...media(scan), reasonKind: "injury_follow_up" }, m);
     expect(v.view?.injuryEntries.find((e) => e.kind === "media")?.fileId).toBe(scan);
     // The guardian's timeline never carries the clinical scan.
     const g = await medical.medicalProfile({ athleteId: adam }, { authData: w.guardian });
@@ -721,7 +721,7 @@ describe("profile, clinical notes and clearances", () => {
     for (const who of [otherMedic, w.owner, w.medic])
       expect(await code(files.downloadUrl({ fileId: scan }, { authData: who }))).toBe("not_found");
     const read = await medical.medicalProfile(
-      { athleteId: adam, reasonCode: "injury_follow_up" },
+      { athleteId: adam, reasonKind: "injury_follow_up" },
       { authData: otherMedic },
     );
     expect(read.readReason).toBe("injury_follow_up");
@@ -750,7 +750,7 @@ describe("profile, clinical notes and clearances", () => {
     expect(JSON.stringify(internal)).not.toMatch(/clavicle/i);
     // Medical staff (with a reason) and the family still read the label.
     const medic = await medical.medicalProfile(
-      { athleteId: adam, reasonCode: "injury_follow_up" },
+      { athleteId: adam, reasonKind: "injury_follow_up" },
       m,
     );
     expect(medic.injuries.some((i) => i.label === "Fractured clavicle")).toBe(true);

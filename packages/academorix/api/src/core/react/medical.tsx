@@ -12,8 +12,9 @@ import { useApi } from "./api-context";
  *
  * Generated (row 14.4): the roster, team status and writes come from
  * `generated/hooks/medical.ts` (`pnpm academorix gen hooks`). The profile read stays here: the client's
- * `medicalProfile(athleteId, { eventId, reason, reasonCode })` carries the on-duty session, the note
- * and the picked read reason (ACA-3500), which a generated read (one argument) cannot.
+ * `medicalProfile(athleteId, { eventId, reasonKind })` carries the on-duty session and the picked
+ * read reason (ACA-3500; ACA-4042: a listed kind, never free text), which a generated read (one
+ * argument) cannot.
  */
 
 export {
@@ -28,20 +29,20 @@ export {
 export const medicalKeys = {
   roster: (q = "", teamId = "") =>
     endpointKeys.medical.medicalRoster({ ...(q ? { q } : {}), ...(teamId ? { teamId } : {}) }),
-  profile: (athleteId: string, eventId = "", reasonCode = "") =>
-    ["medical", "profile", athleteId, eventId, reasonCode] as const,
+  profile: (athleteId: string, eventId = "", reasonKind = "") =>
+    ["medical", "profile", athleteId, eventId, reasonKind] as const,
   team: (teamId: string) => endpointKeys.medical.teamMedicalStatus(teamId),
 };
 
 /** Every call is an audited read — not cached, not retried, not refetched on focus. */
 export const useMedicalProfile = (
   athleteId: Id<"athlete"> | null | undefined,
-  q: { eventId?: Id<"event">; reason?: string; reasonCode?: MedicalReadReason } = {},
+  q: { eventId?: Id<"event">; reasonKind?: MedicalReadReason } = {},
 ) => {
   const api = useApi();
   return useQuery({
     // ACA-3500: a picked reason is part of the read (the phone asks after the server refuses).
-    queryKey: medicalKeys.profile(athleteId ?? "", q.eventId ?? "", q.reasonCode ?? ""),
+    queryKey: medicalKeys.profile(athleteId ?? "", q.eventId ?? "", q.reasonKind ?? ""),
     queryFn: () => api.medicalProfile(athleteId!, q),
     enabled: !!athleteId,
     staleTime: 0,

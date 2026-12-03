@@ -433,14 +433,16 @@ const openingMarks: OpeningMarks = {
  * `record.viewed` on the chain for EVERY read; the family's log for non-guardian content reads,
  * once per opening (ACA-3500 f3, `recordMedicalRead`): the card screen re-reads every 60 s, and
  * the family sees one "Who viewed" line per viewer, per record, per opening, not one a minute.
+ * ACA-4042: a typed note only ever arrives in a POST body; a GET read never takes one (its query
+ * carries the session id and the listed `reasonKind` only), so the reads pass none.
  */
 async function auditRead(
   a: Caller,
   x: CareAthlete,
   access: MedicalProfileDecision,
   target: "medical_profile" | "medical_card",
-  reason: string | undefined,
   picked: MedicalReadReason | null = null,
+  note?: string,
 ): Promise<void> {
   const basis =
     access.basis === "on_duty"
@@ -448,9 +450,9 @@ async function auditRead(
       : access.basis === "medical_staff"
         ? "Medical staff"
         : access.reason;
-  // F-11: the client's reason is a capped, marked note after the server's basis, never the reason.
+  // F-11: a client's note is a capped, marked note after the server's basis, never the reason.
   // ACA-3500: a picked reason is the server's own words for its code, right after the basis.
-  const why = readReason(basisWithReadReason(basis, picked), reason);
+  const why = readReason(basisWithReadReason(basis, picked), note);
   const guardian = x.guardianUserIds.includes(a.userID) || x.athleteUserId === a.userID;
   await recordMedicalRead(
     {
@@ -490,7 +492,7 @@ async function auditRead(
       target,
       eventId: access.eventId,
       basis: access.basis,
-      reasonCode: picked,
+      reasonKind: picked,
     }),
     !guardian && (access.scope === "full" || access.scope === "emergency"),
   );
@@ -527,12 +529,11 @@ export const medicalCard = api(
   async (req: {
     athleteId: string;
     eventId?: Query<string>;
-    reason?: Query<string>;
     /**
      * ACA-3500 / ACA-3960: the listed reason a medical staff reader picked, as on the profile read
      * (the card is part of the same record). Required for them with `care.medicalReadReason` on.
      */
-    reasonCode?: Query<string>;
+    reasonKind?: Query<string>;
   }): Promise<MedicalCardViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -552,14 +553,14 @@ export const medicalCard = api(
       // ACA-3500 / ACA-3960: a medical staff read of someone else's child names a listed reason
       // here as on the profile; without one (flag on, or the flag store unreadable) it is refused
       // before the card is read or anything is logged. Guardians and the on-duty coach never are.
-      const picked = await pickedReadReason(a, x, access, req.reasonCode);
+      const picked = await pickedReadReason(a, x, access, req.reasonKind);
       const card =
         access.scope === "full" || access.scope === "emergency"
           ? await withTenant(await getOrm(), a, (em) =>
               em.findOne(CardRow, { athleteId: x.id as never }),
             )
           : null;
-      await auditRead(a, x, access, "medical_card", req.reason, picked);
+      await auditRead(a, x, access, "medical_card", picked);
       // D6 + ACA-3195 (`cardPartFor`): the scope decides what leaves; outside full / emergency
       // nothing of the card does (an emergency number included).
       const part = cardPartFor(access, cardFields(card));
@@ -835,7 +836,7 @@ async function signMedicalMedia(f: { fileId: string; entryId: string }): Promise
 
 /**
  * ACA-3500: the reason a profile read carries. Medical staff reading someone else's child pick one
- * of the listed reasons (`reasonCode`); with `care.medicalReadReason` on, a read without one is
+ * of the listed reasons (`reasonKind`); with `care.medicalReadReason` on, a read without one is
  * refused before anything is read or logged, and the phone asks on that refusal. A code that is not
  * listed is refused for everyone.
  */
@@ -865,8 +866,8 @@ async function pickedReadReason(
  */
 const idOf = (made: unknown): string | null => (typeof made === "string" ? made : null);
 
-/** A `reasonCode` a write carries must be a listed one: checked before anything is written. */
-function checkWriteReasonCode(code: string | undefined): void {
+/** A `reasonKind` a write carries must be a listed one: checked before anything is written. */
+function checkWriteReasonKind(code: string | undefined): void {
   if (code && !isMedicalReadReason(code))
     throw coded.invalidArgument("medical_read_reason_unknown", "Pick one of the listed reasons");
 }
@@ -875,14 +876,14 @@ function checkWriteReasonCode(code: string | undefined): void {
  * ACA-3500 (rule-4 review, SHOULD-FIX): a write's answer. Without a picked reason it is an
  * acknowledgement only: the ids and the status words (never a diagnosis), so a save, a no-op resave
  * or an idempotent replay included, is never a reasonless read of the child's record. With
- * `reasonCode` the profile comes back, read and logged (`record.viewed`, the family's Who viewed)
+ * `reasonKind` the profile comes back, read and logged (`record.viewed`, the family's Who viewed)
  * with that reason exactly as the profile read logs it.
  */
 async function writeAnswer(
   a: Caller,
   x: CareAthlete,
   recordId: string | null,
-  reasonCode: string | undefined,
+  reasonKind: string | undefined,
 ): Promise<MedicalWriteAckWire> {
   const rec = await withTenant(await getOrm(), a, async (em) =>
     (await load(em, [x.id])).get(x.id)!,
@@ -894,11 +895,11 @@ async function writeAnswer(
     status: listStatus(s.status, false),
     clearance: s.clearance,
   };
-  if (!reasonCode) return { ...ack, view: null };
+  if (!reasonKind) return { ...ack, view: null };
   const access = await decide(a, x, {});
   if (access.scope === "none") return { ...ack, view: null };
-  const picked = await pickedReadReason(a, x, access, reasonCode);
-  await auditRead(a, x, access, "medical_profile", undefined, picked);
+  const picked = await pickedReadReason(a, x, access, reasonKind);
+  await auditRead(a, x, access, "medical_profile", picked);
   return { ...ack, view: { ...(await profileView(a, x, access)), readReason: picked } };
 }
 
@@ -915,9 +916,8 @@ export const medicalProfile = api(
   async (req: {
     athleteId: string;
     eventId?: Query<string>;
-    reason?: Query<string>;
     /** ACA-3500: the listed reason a medical staff reader picked (`@academorix/domain` read-reason). */
-    reasonCode?: Query<string>;
+    reasonKind?: Query<string>;
   }): Promise<MedicalProfileViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -926,8 +926,8 @@ export const medicalProfile = api(
       const access = await decide(a, x, { eventId: req.eventId ?? null });
       if (access.scope === "none")
         throw coded.notFound("medical_athlete_not_found", "athlete not found");
-      const picked = await pickedReadReason(a, x, access, req.reasonCode);
-      await auditRead(a, x, access, "medical_profile", req.reason, picked);
+      const picked = await pickedReadReason(a, x, access, req.reasonKind);
+      await auditRead(a, x, access, "medical_profile", picked);
       return { ...(await profileView(a, x, access)), readReason: picked };
     }),
 );
@@ -953,7 +953,7 @@ export const updateMedicalProfile = api(
     /** `profile.cardVersion` as the form loaded it; required when `card` is sent. */
     expectedCardVersion?: number;
     /** ACA-3500: a listed read reason; only then does the answer carry the profile (`writeAnswer`). */
-    reasonCode?: string;
+    reasonKind?: string;
   }): Promise<MedicalWriteAckWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -964,7 +964,7 @@ export const updateMedicalProfile = api(
           "medical_missing_permission_medical_profile_edit",
           "missing permission medical.profile.edit",
         );
-      checkWriteReasonCode(req.reasonCode);
+      checkWriteReasonKind(req.reasonKind);
       const card = req.card ? cleanCard(req.card) : null;
       if (card && req.expectedCardVersion === undefined)
         throw coded.invalidArgument(
@@ -1063,7 +1063,7 @@ export const updateMedicalProfile = api(
         },
       );
       await publishStatus(a.tenantID, x.id, card ? "card" : "profile");
-      return writeAnswer(a, x, null, req.reasonCode);
+      return writeAnswer(a, x, null, req.reasonKind);
     }),
 );
 
@@ -1087,7 +1087,7 @@ export const recordClearance = api(
     reference?: string | null;
     injuryId?: string | null;
     /** ACA-3500: a listed read reason; only then does the answer carry the profile (`writeAnswer`). */
-    reasonCode?: string;
+    reasonKind?: string;
   }): Promise<MedicalWriteAckWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1098,7 +1098,7 @@ export const recordClearance = api(
           "medical_missing_permission_medical_clearance_manage",
           "missing permission medical.clearance.manage",
         );
-      checkWriteReasonCode(req.reasonCode);
+      checkWriteReasonKind(req.reasonKind);
       const before = await statusSnapshot(a.tenantID, x.id);
       let recorded: string | null = null;
       const madeId = await idempotent(
@@ -1159,7 +1159,7 @@ export const recordClearance = api(
       );
       await publishStatus(a.tenantID, x.id, "clearance");
       await tellAvailability(a, x, recorded, before);
-      return writeAnswer(a, x, idOf(madeId), req.reasonCode);
+      return writeAnswer(a, x, idOf(madeId), req.reasonKind);
     }),
 );
 
@@ -1179,7 +1179,7 @@ export const recordInjury = api(
     occurredOn: string;
     incidentId?: string | null;
     /** ACA-3500: a listed read reason; only then does the answer carry the profile (`writeAnswer`). */
-    reasonCode?: string;
+    reasonKind?: string;
   }): Promise<MedicalWriteAckWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1190,7 +1190,7 @@ export const recordInjury = api(
           "medical_missing_permission_medical_clearance_manage",
           "missing permission medical.clearance.manage",
         );
-      checkWriteReasonCode(req.reasonCode);
+      checkWriteReasonKind(req.reasonKind);
       const why = validateInjury(req, latestDayAnywhere());
       if (why) throw coded.invalidArgument("medical_invalid_argument", why);
       const before = await statusSnapshot(a.tenantID, x.id);
@@ -1232,7 +1232,7 @@ export const recordInjury = api(
       );
       await publishStatus(a.tenantID, x.id, "injury");
       await tellAvailability(a, x, recorded, before);
-      return writeAnswer(a, x, idOf(madeId), req.reasonCode);
+      return writeAnswer(a, x, idOf(madeId), req.reasonKind);
     }),
 );
 
@@ -1258,13 +1258,13 @@ export const addInjuryEntry = api(
     fileId?: string | null;
     enteredOn: string;
     /** ACA-3500: a listed read reason; only then does the answer carry the profile (`writeAnswer`). */
-    reasonCode?: string;
+    reasonKind?: string;
   }): Promise<MedicalWriteAckWire> =>
     guard(async () => {
       const a = tenantCaller();
       await gate.requireModule("medicalRecords", a.tenantID);
       fromPublicId("injury", req.injuryId);
-      checkWriteReasonCode(req.reasonCode);
+      checkWriteReasonKind(req.reasonKind);
       if (req.fileId) fromPublicId("file", req.fileId);
       const injury = await withTenant(await getOrm(), a, (em) =>
         em.findOne(InjuryRow, { id: req.injuryId as never }),
@@ -1329,7 +1329,7 @@ export const addInjuryEntry = api(
           return entryId;
         },
       );
-      return writeAnswer(a, x, idOf(madeId), req.reasonCode);
+      return writeAnswer(a, x, idOf(madeId), req.reasonKind);
     }),
 );
 

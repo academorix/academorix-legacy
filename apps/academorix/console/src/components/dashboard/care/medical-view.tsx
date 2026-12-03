@@ -491,7 +491,7 @@ function ProfileReadGate({
   return (
     <ProfileDrawerBody
       athleteId={athleteId}
-      reasonCode={next.reasonCode}
+      reasonKind={next.reasonKind}
       onReasonRequired={() => setRefused(true)}
     />
   );
@@ -556,17 +556,17 @@ function ReadReasonPrompt({
 
 function ProfileDrawerBody({
   athleteId,
-  reasonCode,
+  reasonKind,
   onReasonRequired,
 }: {
   athleteId: Id<"athlete">;
-  reasonCode: MedicalReadReason | null;
+  reasonKind: MedicalReadReason | null;
   onReasonRequired: () => void;
 }) {
   const t = useT();
-  const q = useMedicalProfile(athleteId, reasonCode ? { reasonCode } : {});
+  const q = useMedicalProfile(athleteId, reasonKind ? { reasonKind } : {});
   // The server asked for a reason (flag on): nothing was read or logged; go back and ask.
-  const askAgain = !reasonCode && needsReadReason(q.error);
+  const askAgain = !reasonKind && needsReadReason(q.error);
   useEffect(() => {
     if (askAgain) onReasonRequired();
   }, [askAgain, onReasonRequired]);

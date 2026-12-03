@@ -30,7 +30,7 @@ describe("Who viewed is one line per opening (ACA-3500 f3)", () => {
     const audits = vi.spyOn(auditRecorded, "publish");
     const accessed = vi.spyOn(medicalAccessed, "publish");
     const readCard = () =>
-      medical.medicalCard({ athleteId: kid, reasonCode: "emergency" }, { authData: w.medic });
+      medical.medicalCard({ athleteId: kid, reasonKind: "emergency" }, { authData: w.medic });
     const counts = () => [
       audits.mock.calls.filter(
         ([m]) =>
@@ -56,7 +56,7 @@ describe("Who viewed is one line per opening (ACA-3500 f3)", () => {
         target: "medical_card",
         eventId: line.eventId,
         basis: "medical_staff",
-        reasonCode: "emergency",
+        reasonKind: "emergency",
       }),
     );
     await readCard();
@@ -64,7 +64,7 @@ describe("Who viewed is one line per opening (ACA-3500 f3)", () => {
 
     // Another picked reason is another opening.
     await medical.medicalCard(
-      { athleteId: kid, reasonCode: "pre_session_check" },
+      { athleteId: kid, reasonKind: "pre_session_check" },
       { authData: w.medic },
     );
     expect(counts()).toEqual([7, 3]);
@@ -74,7 +74,7 @@ describe("Who viewed is one line per opening (ACA-3500 f3)", () => {
     const accessed = vi.spyOn(medicalAccessed, "publish");
     const readCard = () =>
       medical.medicalCard(
-        { athleteId: kid, reasonCode: "injury_follow_up" },
+        { athleteId: kid, reasonKind: "injury_follow_up" },
         { authData: w.medic },
       );
     const lines = () =>
@@ -93,7 +93,7 @@ describe("Who viewed is one line per opening (ACA-3500 f3)", () => {
         target: "medical_card",
         eventId: line.eventId,
         basis: "medical_staff",
-        reasonCode: "injury_follow_up",
+        reasonKind: "injury_follow_up",
       }),
       String(Date.now() - 30 * 60 * 1000),
     );

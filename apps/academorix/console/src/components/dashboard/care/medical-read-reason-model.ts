@@ -6,7 +6,7 @@
  *
  * The console used to send a fixed note ("Console medical page") with every profile read, so the
  * child's access log never said why a profile was opened. Now medical staff pick one of the server's
- * listed reasons (`@academorix/domain` read-reason); the console sends its code (`reasonCode`),
+ * listed reasons (`@academorix/domain` read-reason); the console sends its code (`reasonKind`),
  * never free text, and the server logs its own words for it ("Medical staff · Pre-session check")
  * in the audit log and the family's Who viewed.
  *
@@ -65,7 +65,7 @@ export function readReasonOptions(
 /** What the profile drawer does next: ask for a reason, or read (with the picked code, if any). */
 export type ReadReasonStep =
   | { step: "ask" }
-  | { step: "read"; reasonCode: MedicalReadReason | null };
+  | { step: "read"; reasonKind: MedicalReadReason | null };
 
 /**
  * The profile drawer's next step. It asks before the first read when the roster says the reader is
@@ -81,9 +81,9 @@ export function readReasonStep(facts: {
   refused: boolean;
   picked: MedicalReadReason | null;
 }): ReadReasonStep {
-  if (facts.picked) return { step: "read", reasonCode: facts.picked };
+  if (facts.picked) return { step: "read", reasonKind: facts.picked };
   if (facts.askFirst || facts.refused) return { step: "ask" };
-  return { step: "read", reasonCode: null };
+  return { step: "read", reasonKind: null };
 }
 
 /** An immunisation's due state, in words on a chip: past its date, or due within `within` days. */

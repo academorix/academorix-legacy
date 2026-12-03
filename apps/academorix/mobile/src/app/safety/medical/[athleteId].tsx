@@ -36,12 +36,13 @@ export default function MedicalScreen() {
     athleteId: Id<"athlete">;
     eventId?: Id<"event">;
   }>();
-  const [reasonCode, setReasonCode] = useState<MedicalReadReason>();
+  const [reasonKind, setReasonKind] = useState<MedicalReadReason>();
   // Stamped with the moment the card opened (the logged line shows its time).
   const [readAt] = useState(() => new Date().toISOString());
   const q = useMedicalCard(athleteId, {
-    ...(eventId ? { eventId, reason: t("mobile.safety.medical.onDutyReason") } : {}),
-    ...(reasonCode ? { reasonCode } : {}),
+    // ACA-4042: a GET carries no typed note; the server logs its own words for the duty basis.
+    ...(eventId ? { eventId } : {}),
+    ...(reasonKind ? { reasonKind } : {}),
   });
 
   if (needsReadReason(q.error))
@@ -49,7 +50,7 @@ export default function MedicalScreen() {
       <>
         <Stack.Screen options={{ title: t("mobile.safety.common.medicalCard") }} />
         <Screen>
-          <MedicalReadReasonPrompt onOpen={setReasonCode} onCancel={() => router.back()} />
+          <MedicalReadReasonPrompt onOpen={setReasonKind} onCancel={() => router.back()} />
         </Screen>
       </>
     );

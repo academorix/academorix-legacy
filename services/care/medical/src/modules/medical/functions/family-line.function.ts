@@ -55,7 +55,7 @@ export function openingKey(input: {
   target: "medical_card" | "medical_profile";
   eventId: string | null;
   basis: string;
-  reasonCode: string | null;
+  reasonKind: string | null;
 }): OpeningKey {
   return {
     tenant: input.tenantId,
@@ -63,7 +63,7 @@ export function openingKey(input: {
     athlete: input.athleteId,
     target: input.target,
     event: input.eventId || "-",
-    reason: `${input.basis || "-"}.${input.reasonCode || "-"}`,
+    reason: `${input.basis || "-"}.${input.reasonKind || "-"}`,
   };
 }
 

@@ -140,7 +140,7 @@ export const CARE_SCENARIOS: readonly Scenario[] = [
       await api.me();
       const roster = await api.medicalRoster();
       const athleteId = roster.rows[0]!.athleteId;
-      const profile = await api.medicalProfile(athleteId, { reason: "Pre-season review" });
+      const profile = await api.medicalProfile(athleteId, { reasonKind: "clearance_review" });
       const p = profile.profile;
       const saved = p
         ? await api.updateMedicalProfile({

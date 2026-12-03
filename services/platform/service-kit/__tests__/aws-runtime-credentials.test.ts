@@ -205,10 +205,12 @@ describe("activeSelfHostRegion (ACA-3982 r3): the ACTIVE region, never AWS_REGIO
   const HOST = "ACADEMORIX_SELFHOST_REGION";
   const marked = { ACADEMORIX_SELFHOST: "1" };
 
-  it("is the host's active region on a self-host, any of the four, AWS_REGION unset or agreeing", () => {
+  it("is the host's active region on a self-host, AWS_REGION unset or agreeing", () => {
     for (const r of SELFHOST_REGIONS)
       for (const name of ["production-selfhost", "staging-selfhost"]) {
         if (name === "staging-selfhost" && r.startsWith("eu-")) continue; // staging's own rule
+        // ACA-3982 wave r6: me-south-1 (no hosting words of its own) is never active
+        if (r === "me-south-1") continue;
         expect(activeSelfHostRegion({ ...marked, [HOST]: r }, name), `${name} ${r}`).toBe(r);
         expect(
           activeSelfHostRegion({ ...marked, [HOST]: r, [SELFHOST_REGION_ENV]: r }, name),
@@ -261,6 +263,18 @@ describe("activeSelfHostRegion (ACA-3982 r3): the ACTIVE region, never AWS_REGIO
         "production-selfhost",
       ),
     ).toBeNull();
+  });
+
+  it("ACA-3982 wave r6: me-south-1 and eu-west-3 are never active (fail closed)", () => {
+    expect([...SELFHOST_REGIONS]).toEqual(["me-central-1", "me-south-1", "eu-south-1"]);
+    for (const r of ["me-south-1", "eu-west-3", " EU-WEST-3 "])
+      for (const name of ["production-selfhost", "staging-selfhost"]) {
+        expect(activeSelfHostRegion({ ...marked, [HOST]: r }, name), `${name} ${r}`).toBeNull();
+        expect(
+          activeSelfHostRegion({ ...marked, [HOST]: r, AWS_REGION: r.trim().toLowerCase() }, name),
+          `${name} ${r} + AWS_REGION`,
+        ).toBeNull();
+      }
   });
 
   it("is null for staging's own place (not a self-host region of the CDK app)", () => {

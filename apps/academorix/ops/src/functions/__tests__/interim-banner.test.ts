@@ -33,14 +33,16 @@ test("the banner shows when the host rule holds the flag on, or an operator stor
   assert.equal(interimBanner([row(true, null)], "eu-milan")?.running?.key, "eu-milan");
   // a stored OFF does not turn it off where the host rule holds it (config forces it on)
   assert.equal(interimBanner([row(true, false)], "eu-milan")?.running?.key, "eu-milan");
-  assert.equal(interimBanner([row(false, true)], "eu-paris")?.running?.key, "eu-paris");
+  // ACA-3982 wave r6: the unsigned entry is never the running place (the banner names none)
+  assert.equal(interimBanner([row(false, true)], "eu-paris")?.running, null);
 });
 
 test("the text follows the running region, neutral, from the residency namespace", () => {
   const milan = interimBanner([row(true, null)], "eu-milan")!;
   const paris = interimBanner([row(true, null)], "eu-paris")!;
   assert.equal(interimBannerText(milan, en, en), "Interim EU hosting (Milan, eu-south-1)");
-  assert.equal(interimBannerText(paris, en, en), "Interim EU hosting (Paris, eu-west-3)");
+  // ACA-3982 wave r6: never Paris (unsigned); the unplaced line
+  assert.equal(interimBannerText(paris, en, en), "Interim EU hosting");
   assert.equal(
     interimBannerText(milan, ar, en),
     "استضافة مؤقتة في الاتحاد الأوروبي (ميلانو، eu-south-1)",

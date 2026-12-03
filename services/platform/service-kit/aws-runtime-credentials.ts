@@ -193,14 +193,16 @@ export function runningSelfHosted(env: Env, encoreEnvName: string | null | undef
 
 /**
  * The regions a self-host may run in (infra/selfhost config.ts `SELFHOST_REGIONS`: the GCC pair and
- * the interim EU pair). Written out (Encore-safe), checked against the list with `satisfies`.
+ * the interim EU region). Written out (Encore-safe), checked against the list with `satisfies`.
+ * ACA-3982 wave r6: eu-west-3 is not one (it needs a new owner signature), and a listed region is
+ * only ever ACTIVE when the region model accepts it (`activeCloudRegion`: me-south-1 has no hosting
+ * words of its own, so it is refused there and {@link activeSelfHostRegion} answers null for it).
  */
-export type SelfhostRegion = "me-central-1" | "me-south-1" | "eu-south-1" | "eu-west-3";
+export type SelfhostRegion = "me-central-1" | "me-south-1" | "eu-south-1";
 export const SELFHOST_REGIONS = [
   "me-central-1",
   "me-south-1",
   "eu-south-1",
-  "eu-west-3",
 ] as const satisfies readonly SelfhostRegion[];
 
 /**

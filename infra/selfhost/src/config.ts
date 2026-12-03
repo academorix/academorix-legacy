@@ -34,24 +34,36 @@ export const GCC_REGIONS = ["me-central-1", "me-south-1"] as const satisfies rea
 /**
  * The interim EU regions. AWS me-south-1 is unreachable and me-central-1 is impaired (3 Dec), so
  * the owner ruled, through the CTO on FIG-88 (3 Dec), that production goes to an EU region "until
- * we figure this out": eu-south-1 (Milan, the owner's choice, closer to the Gulf; an opt-in region)
- * first, eu-west-3 (Paris) kept as the fallback. Both are OUTSIDE the GCC residency rule, so each
- * is accepted only with `-c interimEu=true` and every synth with it carries
- * {@link interimEuWarning} naming the region. Written out, not computed from {@link INTERIM_REGIONS}.
+ * we figure this out": eu-south-1 (Milan, the owner's choice, closer to the Gulf; an opt-in region).
+ * It is OUTSIDE the GCC residency rule, so it is accepted only with `-c interimEu=true` and every
+ * synth with it carries {@link interimEuWarning} naming the region. Written out, not computed from
+ * {@link INTERIM_REGIONS}. ACA-3982 wave r6: eu-west-3 is not an interim region: the root
+ * runway.yaml `regions.data` does not list it, it needs a new owner signature before any use, and
+ * until then {@link parseRegion} refuses it with or without the flag ({@link UNSIGNED_REGIONS}).
  */
-export type InterimRegion = "eu-south-1" | "eu-west-3";
+export type InterimRegion = "eu-south-1";
 
-/** Every interim (non-GCC) region, the preferred one (Milan) first; each needs `-c interimEu=true`. */
-export const INTERIM_REGIONS = [
-  "eu-south-1",
-  "eu-west-3",
-] as const satisfies readonly InterimRegion[];
+/** Every interim (non-GCC) region; each needs `-c interimEu=true`. */
+export const INTERIM_REGIONS = ["eu-south-1"] as const satisfies readonly InterimRegion[];
+
+/**
+ * Regions refused everywhere until the owner signs them (ACA-3982 wave r6, Lukas review 3 Dec):
+ * eu-west-3 needs a new owner signature (runway.yaml `regions.data` does not list it). Refused by
+ * {@link parseRegion} with and without `-c interimEu=true`, by bootstrap.sh, build-image.sh, the
+ * edge reader and the secret sync. Signing one is a change to runway.yaml first, then here.
+ */
+export const UNSIGNED_REGIONS = ["eu-west-3"] as const;
+
+/** The refusal for an {@link UNSIGNED_REGIONS} entry (the same words in every script). */
+export const unsignedRegionRefusal = (region: string): string =>
+  `region: ${region} is refused: it needs a new owner signature before any use (runway.yaml regions.data does not list it; ACA-3982), with or without -c interimEu=true`;
 
 /** A region a production-selfhost stack may be synthesised for: a GCC region, or an interim EU region. */
 export type SelfhostRegion = GccRegion | InterimRegion;
 
 /**
- * Every region a selfhost stack may run in: the two GCC regions and the two interim EU regions.
+ * Every region a selfhost stack may run in: the two GCC regions and the interim EU region
+ * (never an {@link UNSIGNED_REGIONS} entry).
  * The bootstrap has two global IAM document pairs (CTO, 3 Dec): the default pair allows
  * {@link GCC_REGIONS} only; the EU-interim pair (`*-eu-interim.json`, applied only by
  * `bootstrap.sh <eu> --interim-eu`) allows all of these. The interim gate lives in the scripts, in
@@ -102,6 +114,8 @@ export function parseRegion(v: unknown, interimEu = false): SelfhostRegion {
       );
     return gcc;
   }
+  if ((UNSIGNED_REGIONS as readonly string[]).includes(r))
+    throw new Error(unsignedRegionRefusal(r));
   const interim = INTERIM_REGIONS.find((g) => g === r);
   if (interim !== undefined) {
     if (!interimEu)
@@ -360,7 +374,6 @@ export const REGION_AZ_SUFFIXES: Record<SelfhostRegion, readonly AzSuffix[]> = {
   "me-central-1": ["a", "b", "c"],
   "me-south-1": ["a", "b", "c"],
   "eu-south-1": ["a", "b", "c"],
-  "eu-west-3": ["a", "b", "c"],
 };
 
 /**
@@ -370,13 +383,12 @@ export const REGION_AZ_SUFFIXES: Record<SelfhostRegion, readonly AzSuffix[]> = {
  *   "Availability Zone mec1-az2 is unavailable", even though describe-availability-zones listed it
  *   as available. That rolled back the production Data deploy (CTO, ACA-3137).
  * - me-south-1: a, b and c (no AZ known to refuse subnets).
- * - eu-south-1 and eu-west-3 (interim EU, only with `-c interimEu=true`): a, b and c.
+ * - eu-south-1 (interim EU, only with `-c interimEu=true`): a, b and c.
  */
 export const DEFAULT_AZ_SUFFIXES: Record<SelfhostRegion, readonly AzSuffix[]> = {
   "me-central-1": ["a", "c"],
   "me-south-1": ["a", "b", "c"],
   "eu-south-1": ["a", "b", "c"],
-  "eu-west-3": ["a", "b", "c"],
 };
 
 /** Full AZ names, at least two (the first holds the app host). */
@@ -440,7 +452,7 @@ export interface SelfhostConfig {
   /**
    * The region of every stack (`-c region=`, required, no default; GCC only). Production runs in
    * me-south-1 while me-central-1 is impaired (RUNBOOK-PROD.md §1), or in an interim EU region
-   * (eu-south-1 Milan first, eu-west-3 Paris as fallback) with `-c interimEu=true` (§1a).
+   * (eu-south-1) with `-c interimEu=true` (§1a). eu-west-3 is refused (ACA-3982 wave r6).
    */
   region: SelfhostRegion;
   /**
@@ -456,7 +468,7 @@ export interface SelfhostConfig {
   euTeardown: boolean;
   /**
    * The AZs the VPC spans, as full names (`-c azs=a,c`; default per region: me-central-1 a,c,
-   * me-south-1 a,b,c, eu-south-1 a,b,c, eu-west-3 a,b,c). The app host runs in the first one.
+   * me-south-1 a,b,c, eu-south-1 a,b,c). The app host runs in the first one.
    */
   azs: AzList;
   vpcCidr: string;

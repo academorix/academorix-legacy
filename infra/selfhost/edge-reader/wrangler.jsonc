@@ -6,7 +6,7 @@
 // NOT DEPLOYED by this branch, and no agent deploys it. Before the first deploy (CTO, after the data stack
 // exists): replace the account id in BUCKET, set REGION to the stack's region (`-c region=`: me-south-1 for
 // production while me-central-1 is impaired; the Worker refuses any non-GCC value, except the interim EU
-// regions eu-south-1 / eu-west-3 with INTERIM_EU "true", RUNBOOK-PROD.md §1a), create the reader's
+// region eu-south-1 with INTERIM_EU "true", RUNBOOK-PROD.md §1a; eu-west-3 never, ACA-3982), create the reader's
 // access key in IAM and put it in the Worker's two secrets BY NAME (`wrangler secret put S3_ACCESS_KEY_ID`, `wrangler secret put
 // S3_SECRET_ACCESS_KEY`, values typed by the person), then deploy with the edge Worker's wrangler:
 //   pnpm --filter @academorix/edge exec wrangler deploy -c ../../../infra/selfhost/edge-reader/wrangler.jsonc

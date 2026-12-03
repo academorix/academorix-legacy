@@ -3,8 +3,8 @@
 // and reported missing; --check calls describe-parameters only (no GetParameter, no Infisical); --dry-run calls
 // nothing; a wrong stage, a foreign AWS profile / region, xtrace and an undeclared name are refused before any read;
 // --region me-south-1 moves every call to Bahrain and a non-GCC --region is refused (ACA-3137, owner FIG-88 3 Dec);
-// --region eu-south-1 (Milan) or eu-west-3 (Paris), the interim EU regions, works only together with --interim-eu,
-// warns on stderr naming the region, and --interim-eu with any other region is refused.
+// --region eu-south-1, the interim EU region, works only together with --interim-eu, warns on stderr naming the
+// region, and --interim-eu with any other region is refused; eu-west-3 is refused with or without it (ACA-3982 r6).
 // --region eu-north-1 (the staging box's region, CTO 3 Dec) works only as --stage staging with --interim-eu (test
 // data only) and is refused for production in every combination of flags and modes.
 import assert from "node:assert/strict";
@@ -411,10 +411,24 @@ test("--region me-south-1 (Bahrain) writes and checks there; a non-GCC or empty 
   );
 });
 
-for (const [EU, OTHER] of [
-  ["eu-south-1", "eu-west-3"],
-  ["eu-west-3", "eu-south-1"],
-]) {
+test("--region eu-west-3 is refused in every combination (ACA-3982 wave r6: needs a new owner signature)", () => {
+  const values = { [A]: VALUES[A] };
+  const present = [A];
+  for (const args of [
+    ["--stage", "production", "--region", "eu-west-3", A],
+    ["--stage", "production", "--region", "eu-west-3", "--interim-eu", A],
+    ["--stage", "production", "--interim-eu", "--region=eu-west-3", "--check", A],
+    ["--stage", "production", "--region", "eu-west-3", "--interim-eu", "--dry-run"],
+    ["--stage", "staging", "--region", "eu-west-3", "--interim-eu", A],
+  ]) {
+    const r = run(args, { values, present, env: { AWS_REGION: "eu-west-3" } });
+    assert.equal(r.status, 2, `${args.join(" ")}: ${r.out}`);
+    assert.equal(r.argv, "", "no infisical or aws call");
+    assert.match(r.stderr, /eu-west-3 is refused: it needs a new owner signature/, args.join(" "));
+  }
+});
+
+for (const [EU, OTHER] of [["eu-south-1", "eu-west-3"]]) {
   test(`--region ${EU} (interim EU) only with --interim-eu`, () => {
     const values = { [A]: VALUES[A] };
     const present = [A];
@@ -483,7 +497,7 @@ test("--interim-eu only with an interim EU region", () => {
   for (const [args, why] of [
     [
       ["--stage", "production", "--interim-eu", A],
-      /only for an interim EU region \(eu-south-1, eu-west-3; staging also eu-north-1\)/,
+      /only for the interim EU region \(eu-south-1; staging also eu-north-1\)/,
     ],
     [
       ["--stage", "production", "--region", "me-south-1", "--interim-eu", A],

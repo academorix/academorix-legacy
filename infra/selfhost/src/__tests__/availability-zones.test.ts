@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: pins the AZs of the production-selfhost VPC per region (ACA-3137, CTO 3 Dec): me-central-1 spans a and c by default (EC2 refused subnets in me-central-1b, mec1-az2), me-south-1 (Bahrain, production while me-central-1 is impaired) spans a, b and c; -c azs= is honoured in both, the app host sits in the first AZ, and bad values and non-GCC regions are refused. The interim EU regions (owner FIG-88 3 Dec), eu-south-1 (Milan, preferred) and eu-west-3 (Paris, fallback), each span a, b and c, honour -c azs=, and are refused without -c interimEu=true.
+// Purpose: pins the AZs of the production-selfhost VPC per region (ACA-3137, CTO 3 Dec): me-central-1 spans a and c by default (EC2 refused subnets in me-central-1b, mec1-az2), me-south-1 (Bahrain, production while me-central-1 is impaired) spans a, b and c; -c azs= is honoured in both, the app host sits in the first AZ, and bad values and non-GCC regions are refused. The interim EU region (owner FIG-88 3 Dec), eu-south-1, spans a, b and c, honours -c azs=, and is refused without -c interimEu=true; eu-west-3 is refused with and without it (ACA-3982 wave r6: it needs a new owner signature).
 // Boundary: synth only, dummy account 000000000000, no AWS call; reads committed files.
 // Runtime: node --test (type stripping), from infra/selfhost: `pnpm test`
 // Governing contract: infra/selfhost/RUNBOOK-PROD.md
@@ -145,8 +145,9 @@ describe("production-selfhost availability zones, me-south-1 (Bahrain)", () => {
   });
 });
 
-for (const R of ["eu-south-1", "eu-west-3"] as const) {
-  const other = R === "eu-south-1" ? "eu-west-3" : "eu-south-1";
+for (const R of ["eu-south-1"] as const) {
+  // ACA-3982 wave r6: the unsigned region, never an AZ of the interim one
+  const other = "eu-west-3";
   describe(`production-selfhost availability zones, ${R} (interim EU, -c interimEu=true)`, () => {
     const EU = { region: R, interimEu: "true" };
 
@@ -199,6 +200,19 @@ for (const R of ["eu-south-1", "eu-west-3"] as const) {
     });
   });
 }
+
+describe("eu-west-3 (ACA-3982 wave r6): refused until a new owner signature", () => {
+  it("is refused at parse and at synth, with and without -c interimEu=true, even with -c azs", () => {
+    for (const interim of [false, true])
+      assert.throws(() => parseRegion("eu-west-3", interim), /needs a new owner signature/);
+    assert.throws(() => parseRegion(" eu-west-3 ", true), /needs a new owner signature/);
+    for (const extra of [{}, { interimEu: "true" }, { interimEu: "true", azs: "a,b" }])
+      assert.throws(
+        () => synth({ region: "eu-west-3", ...extra }),
+        /eu-west-3 is refused: it needs a new owner signature/,
+      );
+  });
+});
 
 describe("production-selfhost region (GCC only)", () => {
   it("accepts me-central-1 and me-south-1", () => {

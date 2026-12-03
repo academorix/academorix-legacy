@@ -27,15 +27,21 @@ test("the backend reads the same variable name", () => {
 });
 
 test("every interim EU region the stack accepts reports an interim place in the backend", async () => {
-  // development's region model (config.ts INTERIM_REGIONS: eu-south-1 Milan, eu-west-3 Paris) and the
-  // domain's interim entries (INTERIM_REGION_REGISTRY cloudRegion) name the same regions, so a stack in
-  // either reports its true place and holds residency.interimEu on (wave h2).
-  const { INTERIM_REGIONS, GCC_REGIONS } = await import("../config.ts");
+  // development's region model (config.ts INTERIM_REGIONS: eu-south-1) and the domain's SIGNED interim
+  // entries (INTERIM_REGION_REGISTRY cloudRegion with `signed: true`) name the same regions, so a stack
+  // there reports its true place and holds residency.interimEu on (wave h2). ACA-3982 wave r6: the
+  // domain's unsigned entries are exactly the regions this stack refuses (UNSIGNED_REGIONS, eu-west-3).
+  const { INTERIM_REGIONS, GCC_REGIONS, UNSIGNED_REGIONS } = await import("../config.ts");
   const domain = read("../../../../packages/academorix/domain/src/core/platform/data-regions.ts");
-  const entries = registryRegions(domain, "INTERIM_REGION_REGISTRY");
-  assert.deepEqual([...entries].sort(), [...INTERIM_REGIONS].sort());
-  assert.deepEqual([...INTERIM_REGIONS], ["eu-south-1", "eu-west-3"]);
-  for (const gcc of GCC_REGIONS) assert.ok(!entries.includes(gcc), `${gcc} is no interim place`);
+  const signed = registryRegions(domain, "INTERIM_REGION_REGISTRY", true);
+  const unsigned = registryRegions(domain, "INTERIM_REGION_REGISTRY", false);
+  assert.deepEqual([...signed].sort(), [...INTERIM_REGIONS].sort());
+  assert.deepEqual([...INTERIM_REGIONS], ["eu-south-1"]);
+  assert.deepEqual([...unsigned].sort(), [...UNSIGNED_REGIONS].sort());
+  for (const gcc of GCC_REGIONS) {
+    assert.ok(!signed.includes(gcc), `${gcc} is no interim place`);
+    assert.ok(!unsigned.includes(gcc), `${gcc} is no interim place`);
+  }
 });
 
 test("the staging place (eu-north-1, wave h4) is no region a production stack accepts", async () => {
@@ -53,10 +59,17 @@ test("the staging place (eu-north-1, wave h4) is no region a production stack ac
   }
 });
 
-/** The `cloudRegion` values of one `export const <name>` array in data-regions.ts (up to its closing `];`). */
-function registryRegions(domain: string, name: string): string[] {
+/**
+ * The `cloudRegion` values of one `export const <name>` array in data-regions.ts (up to its closing
+ * `];`); with `signed`, only the entries whose `signed:` is that value (ACA-3982 wave r6).
+ */
+function registryRegions(domain: string, name: string, signed?: boolean): string[] {
   const start = domain.indexOf(`export const ${name}`);
   assert.ok(start >= 0, name);
   const body = domain.slice(start, domain.indexOf("\n];\n", start));
-  return [...body.matchAll(/cloudRegion: "([a-z0-9-]+)"/g)].map((m) => m[1] ?? "");
+  // One chunk per top-level entry (`  {` at two spaces of indent).
+  const entries = body.split(/\n {2}\{\n/).slice(1);
+  return entries
+    .filter((e) => signed === undefined || new RegExp(`\n {4}signed: ${signed},`).test(e))
+    .flatMap((e) => [...e.matchAll(/cloudRegion: "([a-z0-9-]+)"/g)].map((m) => m[1] ?? ""));
 }

@@ -1,5 +1,6 @@
 import { appMeta } from "encore.dev";
 
+import { runningSelfHosted } from "#lib/aws-runtime-credentials";
 import { envConfig, selectEnvName, type EnvName } from "#lib/env-config";
 import { readAppSecret } from "#lib/secrets";
 import {
@@ -40,7 +41,8 @@ export const VIDEO_GPU_REGION = GPU_REGIONS.eu;
 
 /**
  * The AWS region of the superseded, refused AWS Batch seam (ADR 0045, never deployed): only so a
- * Batch row from before the ruling can still be terminated. Not where any video is processed.
+ * Batch row from before the ruling can still be terminated. Not where any video is processed, and
+ * never used on a self-host ({@link batchTargetFor} refuses there, ACA-3982 wave r6).
  */
 export const SUPERSEDED_BATCH_REGION = "me-central-1";
 
@@ -56,8 +58,14 @@ export const VIDEO_GPU_MICROS_PER_HOUR = 1_006_500;
 /** The app-side monthly GPU spend cap, US$150 (read by the operator runs API). No platform budgets-stack budget backs it: the AWS GPU stack never deployed. */
 export const VIDEO_GPU_MONTHLY_BUDGET_MICROS = 150_000_000;
 
-export const batchTargetFor = (env: EnvName): BatchTarget | null =>
-  env === "staging" || env === "production"
+/**
+ * The superseded Batch target of an environment, or null. ACA-3982 wave r6: null on a self-host
+ * (`selfHosted`, the marker or an exact self-hosted name, `runningSelfHosted`): its region is the
+ * hard-coded {@link SUPERSEDED_BATCH_REGION}, never the cell's active region, so a self-host never
+ * signs a call there (fail closed; the "batch" runner is refused at selection anyway).
+ */
+export const batchTargetFor = (env: EnvName, selfHosted = false): BatchTarget | null =>
+  !selfHosted && (env === "staging" || env === "production")
     ? {
         region: SUPERSEDED_BATCH_REGION,
         jobQueue: `academorix-video-${env}`,
@@ -93,7 +101,13 @@ export const WORKER_CALLBACK_PATH = "/video/worker/callback";
 /** The batch runtime, or null when anything it needs is missing (the runner then refuses). */
 export function batchRuntime(): BatchRuntime | null {
   if (override !== undefined) return override;
-  const target = batchTargetFor(selectEnvName(appMeta().environment));
+  const target = batchTargetFor(
+    selectEnvName(appMeta().environment),
+    runningSelfHosted(
+      process.env as Record<string, string | undefined>,
+      appMeta().environment.name,
+    ),
+  );
   const s = readAppSecret(callbackSecret);
   if (!target || !s) return null;
   const key = JSON.stringify(target);

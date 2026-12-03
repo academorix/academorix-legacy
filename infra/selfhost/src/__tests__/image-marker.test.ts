@@ -226,7 +226,6 @@ describe("production: academorix-up runs every container of our image with the m
     ["me-central-1", { region: "me-central-1" }],
     ["me-south-1", { region: "me-south-1" }],
     ["eu-south-1 interim", { region: "eu-south-1", interimEu: true }],
-    ["eu-west-3 interim", { region: "eu-west-3", interimEu: true }],
   ] as const)
     it(`${label}: app and scheduler from our repository carry ACADEMORIX_SELFHOST=1`, () => {
       const runs = hostUserData(context)

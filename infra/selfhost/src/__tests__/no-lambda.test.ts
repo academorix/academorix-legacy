@@ -41,7 +41,6 @@ const MAIL = "ai@mail.academorix.test";
 const TEARDOWN = { interimEu: true, euTeardown: true, moveBack: true };
 const TEARDOWN_SYNTHS: [string, Record<string, unknown>][] = [
   ["eu-south-1 teardown", { region: "eu-south-1", ...TEARDOWN }],
-  ["eu-west-3 teardown", { region: "eu-west-3", ...TEARDOWN }],
   [
     "eu-south-1 teardown, betterStackLogs",
     { region: "eu-south-1", ...TEARDOWN, betterStackLogs: true },
@@ -51,27 +50,18 @@ const TEARDOWN_SYNTHS: [string, Record<string, unknown>][] = [
     "eu-south-1 teardown + mail ingress",
     { region: "eu-south-1", ...TEARDOWN, mailInboundAddress: MAIL },
   ],
-  [
-    "eu-west-3 teardown + mail ingress",
-    { region: "eu-west-3", ...TEARDOWN, mailInboundAddress: MAIL },
-  ],
 ];
 
 const SYNTHS: [string, Record<string, unknown>][] = [
   ["default (me-central-1)", {}],
   ["me-south-1", { region: "me-south-1" }],
   ["eu-south-1 interim", { region: "eu-south-1", interimEu: true }],
-  ["eu-west-3 interim", { region: "eu-west-3", interimEu: true }],
   // The assistant's mail ingress (off by default) adds an S3 bucket and Mail Manager: still no Lambda.
   ["default + mail ingress", { mailInboundAddress: MAIL }],
   ["me-south-1 + mail ingress", { region: "me-south-1", mailInboundAddress: MAIL }],
   [
     "eu-south-1 interim + mail ingress",
     { region: "eu-south-1", interimEu: true, mailInboundAddress: MAIL },
-  ],
-  [
-    "eu-west-3 interim + mail ingress",
-    { region: "eu-west-3", interimEu: true, mailInboundAddress: MAIL },
   ],
   ...TEARDOWN_SYNTHS,
 ];

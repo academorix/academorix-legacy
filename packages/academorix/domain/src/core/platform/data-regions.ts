@@ -389,6 +389,19 @@ export interface InterimRegion {
    * `residency` locale namespace (`banner`), in the operator's language.
    */
   readonly notice: string;
+  /**
+   * Whether the owner's signature covers this entry (ACA-3982 wave r6, Lukas review of 3 Dec): the
+   * root `runway.yaml` lists its cloud region under `regions.data`. An entry without it is REFUSED
+   * everywhere, fail closed: {@link interimRegion} and {@link interimRegionForEncoreEnv} never answer
+   * it, {@link activeCloudRegion} never takes its cloud region, {@link withInterimHosting} and the
+   * residency display ignore it. Flipping it needs the owner's new signature first.
+   */
+  readonly signed: boolean;
+}
+
+/** Whether an interim entry may be used at all: the owner signed it ({@link InterimRegion.signed}). */
+export function isSignedInterimRegion(entry: InterimRegion | null | undefined): boolean {
+  return entry?.signed === true;
 }
 
 /** The served region's policy, use for use, with `in_region` rows moved into the interim cell. */
@@ -413,8 +426,9 @@ function interimProcessors(
  * The interim hosting entries, the owner's choice first (FIG-88, 3 Dec 2026): AWS EU Milan
  * (eu-south-1), with Paris (eu-west-3) kept as the fallback. Both serve the `uae` region. Which one
  * a cell reports follows the region it runs in (`interimRegionForEncoreEnv`), so the active entry
- * is always the running one; Paris shows only while a cell runs there. The owner signed the interim
- * EU package on 3 Dec: real academy data may be imported (no import refusal), and medical stays on.
+ * is always the running one. The owner signed the interim EU package on 3 Dec for eu-south-1 only:
+ * real academy data may be imported (no import refusal), and medical stays on. ACA-3982 wave r6: an
+ * entry with `signed: false` (eu-west-3, not listed in runway.yaml `regions.data`) is never used.
  */
 export const INTERIM_REGION_REGISTRY: readonly InterimRegion[] = [
   {
@@ -451,6 +465,7 @@ export const INTERIM_REGION_REGISTRY: readonly InterimRegion[] = [
     processors: interimProcessors("uae", "eu-south-1"),
     flag: "residency.interimEu",
     notice: "Interim EU hosting (Milan, eu-south-1)",
+    signed: true,
   },
   {
     key: "eu-paris",
@@ -486,12 +501,20 @@ export const INTERIM_REGION_REGISTRY: readonly InterimRegion[] = [
     processors: interimProcessors("uae", "eu-west-3"),
     flag: "residency.interimEu",
     notice: "Interim EU hosting (Paris, eu-west-3)",
+    // ACA-3982 wave r6: not signed (runway.yaml regions.data does not list eu-west-3; it needs a new
+    // owner signature before any use), so this entry is refused everywhere until then.
+    signed: false,
   },
 ];
 
-/** One interim entry by key; undefined for any other key (an empty or unset build value included). */
+/**
+ * One SIGNED interim entry by key; undefined for any other key (an empty or unset build value
+ * included) and for an entry the owner has not signed ({@link InterimRegion.signed}: `eu-paris`).
+ */
 export function interimRegion(key: string | null | undefined): InterimRegion | undefined {
-  return key ? INTERIM_REGION_REGISTRY.find((r) => r.key === key) : undefined;
+  if (!key) return undefined;
+  const entry = INTERIM_REGION_REGISTRY.find((r) => r.key === key);
+  return isSignedInterimRegion(entry) ? entry : undefined;
 }
 
 /**
@@ -609,7 +632,8 @@ export function selfhostBootRefusal(
  * The interim entry a cell runs in: a self-hosted environment whose host says it runs in an
  * interim entry's cloud region (`ACADEMORIX_SELFHOST_REGION`, set by the host's `academorix-up`,
  * infra/selfhost RUNBOOK-PROD.md). Undefined for any other environment, and for a self-hosted one
- * whose region is unset or any other (me-central-1, me-south-1).
+ * whose region is unset or any other (me-central-1, me-south-1), or the cloud region of an entry
+ * the owner has not signed (ACA-3982 wave r6: eu-west-3).
  */
 export function interimRegionForEncoreEnv(
   envName: string | null | undefined,
@@ -617,16 +641,19 @@ export function interimRegionForEncoreEnv(
 ): InterimRegion | undefined {
   if (!isSelfhostEnvName(envName)) return undefined;
   const r = selfhostRegion?.trim().toLowerCase();
-  return r ? INTERIM_REGION_REGISTRY.find((e) => e.cloudRegion === r) : undefined;
+  return r
+    ? INTERIM_REGION_REGISTRY.find((e) => isSignedInterimRegion(e) && e.cloudRegion === r)
+    : undefined;
 }
 
 /**
  * `region` as a cell running in `interim` reports it: the same id, name and status (the academy's
  * region does not change), with the interim entry's cloud region, hosting place and processor
- * policy, and `interim` set. `region` unchanged when the entry serves another region.
+ * policy, and `interim` set. `region` unchanged when the entry serves another region, and when the
+ * owner has not signed the entry (ACA-3982 wave r6: its words are never reported).
  */
 export function withInterimHosting(region: DataRegion, interim: InterimRegion): DataRegion {
-  if (interim.serves !== region.id) return region;
+  if (!isSignedInterimRegion(interim) || interim.serves !== region.id) return region;
   return {
     ...region,
     cloudRegion: interim.cloudRegion,
@@ -773,11 +800,14 @@ const CLOUD_REGION_CODE = /^[a-z]{2}(?:-[a-z]+)+-\d{1,2}$/;
  * - A self-hosted cell (an exact self-hosted environment name, `isSelfhostEnvName`, or `selfHosted`
  *   when the caller saw the self-host marker): the region its host says it runs in
  *   (`ACADEMORIX_SELFHOST_REGION`, set by `academorix-up` from the stack's `-c region`), trimmed,
- *   any case, and only when the model knows it: a data region's own cloud region (the GCC pair,
- *   me-central-1 and me-south-1), an interim entry's (eu-south-1, eu-west-3), or the staging place's
- *   (eu-north-1) for the exact `staging-selfhost` name alone (`selfhostRegionRefused`). Unset, empty,
- *   malformed or any other region: null. FAIL CLOSED: the caller refuses (email not sent, upload
- *   refused, {@link ACTIVE_REGION_UNKNOWN}); it never falls back to the default region.
+ *   any case, and only when the model knows it: the cloud region of a LIVE data region with its own
+ *   reviewed hosting words (me-central-1), a SIGNED interim entry's (eu-south-1), or the staging
+ *   place's (eu-north-1) for the exact `staging-selfhost` name alone (`selfhostRegionRefused`).
+ *   Unset, empty, malformed or any other region: null. ACA-3982 wave r6: a region without its own
+ *   reviewed hosting words is never active, so it never borrows another region's: a `planned` or
+ *   `coming_soon` region's cloud region (me-south-1) and an unsigned interim entry's (eu-west-3) are
+ *   refused. FAIL CLOSED: the caller refuses (email not sent, upload refused,
+ *   {@link ACTIVE_REGION_UNKNOWN}); it never falls back to the default region.
  * - Any other cell (Encore Cloud, local, `encore test`): the cloud region of the data region that
  *   serves its environment name (`regionForEncoreEnv` without a host), read from the registry. The
  *   host variable is never read for it.
@@ -799,17 +829,24 @@ export function activeCloudRegion(
   if (!r || !CLOUD_REGION_CODE.test(r)) return null;
   if (selfhostRegionRefused(name, r)) return null;
   if (stagingRegionForEncoreEnv(name, r)) return r;
-  if (INTERIM_REGION_REGISTRY.some((e) => e.cloudRegion === r)) return r;
-  if (registry.some((d) => d.cloudRegion === r)) return r;
+  if (INTERIM_REGION_REGISTRY.some((e) => isSignedInterimRegion(e) && e.cloudRegion === r))
+    return r;
+  if (registry.some((d) => d.cloudRegion === r && d.status === "live" && d.hosting !== null))
+    return r;
   return null;
 }
 
 /**
  * `region` as a cell whose active cloud region is `active` reports it (ACA-3982): the same id,
- * name, status and hosting words, with `cloudRegion` and every `in_region` processor's location
- * (the file scan) moved to `active`. Null `active` (a self-hosted cell with no known host region)
- * reports no cloud region and no in-region location, never the registry's. `region` itself, the
- * same object, when `active` already is its cloud region.
+ * name and status, with `cloudRegion` and every `in_region` processor's location (the file scan)
+ * moved to `active`. Null `active` (a self-hosted cell with no known host region) reports no cloud
+ * region and no in-region location, never the registry's. `region` itself, the same object, when
+ * `active` already is its cloud region.
+ *
+ * ACA-3982 wave r6: the hosting words belong to `region`'s own cloud region, so a cell moved
+ * anywhere else (or nowhere) reports NO hosting words (`hosting: null`), never `region`'s: no region
+ * ever reports another region's hosting words. A place with its own words reports them through its
+ * own entry (a signed interim entry, `withInterimHosting`).
  */
 export function withActiveCloudRegion(region: DataRegion, active: string | null): DataRegion {
   if (active === region.cloudRegion) return region;
@@ -818,7 +855,7 @@ export function withActiveCloudRegion(region: DataRegion, active: string | null)
     const p = region.processors[key];
     processors[key] = p.use === "in_region" ? { ...p, location: active } : p;
   }
-  return { ...region, cloudRegion: active, processors };
+  return { ...region, cloudRegion: active, hosting: null, processors };
 }
 
 /**
@@ -863,13 +900,14 @@ export function liveDataRegions(
  * a preview) belongs to the default region, so with one region every environment is the UAE.
  *
  * A self-hosted environment whose host runs in an interim entry's cloud region (`selfhostRegion`,
- * ACA-3137: production-selfhost in eu-south-1 or eu-west-3) reports the served region with the
- * interim entry's cloud region, hosting place and processor policy (`withInterimHosting`): Milan
- * or Paris never reports as me-central-1 or Doha. Any other self-hosted environment (ACA-3982) reports its
- * ACTIVE cloud region (`activeCloudRegion`: the host's region when the model knows it, else none) as its
- * `cloudRegion` and in-region processor locations (`withActiveCloudRegion`), with the served region's
- * hosting words unchanged; so a self-hosted cell with no host region never reports me-central-1. Every
- * environment that is not self-hosted answers exactly as before.
+ * ACA-3137: production-selfhost in eu-south-1; a signed entry only, ACA-3982 wave r6) reports the
+ * served region with the interim entry's cloud region, hosting place and processor policy
+ * (`withInterimHosting`). Any other self-hosted environment (ACA-3982) reports its ACTIVE cloud region
+ * (`activeCloudRegion`: the host's region when the model knows it, else none) as its `cloudRegion` and
+ * in-region processor locations (`withActiveCloudRegion`); away from the served region's own cloud
+ * region it reports no hosting words at all (wave r6), never the served region's. So a self-hosted
+ * cell with no host region never reports me-central-1. Every environment that is not self-hosted
+ * answers exactly as before.
  */
 export function regionForEncoreEnv(
   envName: string,

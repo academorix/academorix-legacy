@@ -29,7 +29,11 @@ describe("release images: <sha>, scheduler-<sha>, migrate-<sha> in one repositor
       [fileURLToPath(new URL("build-image.sh", ROOT)), "--ecr-tags", SHA],
       {
         encoding: "utf8",
-        env: { PATH: process.env.PATH ?? "/usr/bin:/bin", ECR_REPO: REPO },
+        env: {
+          PATH: process.env.PATH ?? "/usr/bin:/bin",
+          ECR_REPO: REPO,
+          SELFHOST_REGION: "me-central-1",
+        },
       },
     );
     assert.equal(r.status, 0, r.stderr);
@@ -57,7 +61,18 @@ describe("release images: <sha>, scheduler-<sha>, migrate-<sha> in one repositor
     const PATH = process.env.PATH ?? "/usr/bin:/bin";
     const tags = (env: Record<string, string>) =>
       spawnSync("bash", [script, "--ecr-tags", SHA], { encoding: "utf8", env: { PATH, ...env } });
-    const central = tags({});
+    // ACA-3982 wave r6: no default region; unset or empty is refused, with or without ECR_REPO
+    for (const env of [{}, { SELFHOST_REGION: "" }, { ECR_REPO: REPO }] as Record<
+      string,
+      string
+    >[]) {
+      const none = tags(env);
+      assert.equal(none.status, 2, JSON.stringify(env));
+      assert.match(none.stderr, /SELFHOST_REGION is required/);
+      assert.match(none.stderr, /no default/);
+      assert.equal(none.stdout, "");
+    }
+    const central = tags({ SELFHOST_REGION: "me-central-1" });
     assert.equal(central.status, 0, central.stderr);
     assert.ok(
       central.stdout.includes(
@@ -76,15 +91,22 @@ describe("release images: <sha>, scheduler-<sha>, migrate-<sha> in one repositor
     assert.equal(foreign.stdout, "");
   });
 
-  it("build-image.sh takes the interim EU regions eu-south-1 and eu-west-3 only with INTERIM_EU=1", () => {
+  it("build-image.sh takes the interim EU region eu-south-1 only with INTERIM_EU=1; eu-west-3 never", () => {
     const script = fileURLToPath(new URL("build-image.sh", ROOT));
     const PATH = process.env.PATH ?? "/usr/bin:/bin";
     const tags = (env: Record<string, string>) =>
       spawnSync("bash", [script, "--ecr-tags", SHA], { encoding: "utf8", env: { PATH, ...env } });
-    for (const [region, other] of [
-      ["eu-south-1", "eu-west-3"],
-      ["eu-west-3", "eu-south-1"],
-    ] as const) {
+    // ACA-3982 wave r6: eu-west-3 needs a new owner signature, refused with or without INTERIM_EU
+    for (const env of [
+      { SELFHOST_REGION: "eu-west-3" },
+      { SELFHOST_REGION: "eu-west-3", INTERIM_EU: "1" },
+    ] as Record<string, string>[]) {
+      const r = tags(env);
+      assert.equal(r.status, 2, JSON.stringify(env));
+      assert.match(r.stderr, /'eu-west-3' needs a new owner signature before any use/);
+      assert.equal(r.stdout, "");
+    }
+    for (const [region, other] of [["eu-south-1", "eu-west-3"]] as const) {
       const eu = tags({ SELFHOST_REGION: region, INTERIM_EU: "1" });
       assert.equal(eu.status, 0, eu.stderr);
       assert.ok(
@@ -104,8 +126,8 @@ describe("release images: <sha>, scheduler-<sha>, migrate-<sha> in one repositor
       }
     }
     for (const [env, why] of [
-      [{ SELFHOST_REGION: "me-south-1", INTERIM_EU: "1" }, /only for an interim EU region/],
-      [{ INTERIM_EU: "1" }, /only for an interim EU region/],
+      [{ SELFHOST_REGION: "me-south-1", INTERIM_EU: "1" }, /only for the interim EU region/],
+      [{ INTERIM_EU: "1" }, /only for the interim EU region/],
       [{ SELFHOST_REGION: "eu-west-1", INTERIM_EU: "1" }, /not a GCC region/],
       [{ SELFHOST_REGION: "eu-central-1", INTERIM_EU: "1" }, /not a GCC region/],
     ] as [Record<string, string>, RegExp][]) {
@@ -114,7 +136,11 @@ describe("release images: <sha>, scheduler-<sha>, migrate-<sha> in one repositor
       assert.match(r.stderr, why, JSON.stringify(env));
       assert.equal(r.stdout, "");
     }
-    assert.equal(tags({ INTERIM_EU: "0" }).status, 0, "INTERIM_EU=0 is the same as unset");
+    assert.equal(
+      tags({ SELFHOST_REGION: "me-central-1", INTERIM_EU: "0" }).status,
+      0,
+      "INTERIM_EU=0 is the same as unset",
+    );
   });
 
   it("build-image.sh prints them after every build", () => {

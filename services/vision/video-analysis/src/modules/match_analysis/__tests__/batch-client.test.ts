@@ -94,6 +94,22 @@ describe("SigV4BatchClient", () => {
     expect(batchTargetFor("test")).toBeNull();
   });
 
+  it("ACA-3982 wave r6: no Batch target on a self-host, whatever the environment", () => {
+    for (const env of ["staging", "production", "local", "test"] as const)
+      expect(batchTargetFor(env, true), env).toBeNull();
+    expect(batchTargetFor("production", false)?.region).toBe(SUPERSEDED_BATCH_REGION);
+  });
+
+  it("batchRuntime passes runningSelfHosted to batchTargetFor (never the hard-coded region on a self-host)", () => {
+    const src = readFileSync(
+      join(dirname(fileURLToPath(import.meta.url)), "../services/batch-config.service.ts"),
+      "utf8",
+    );
+    expect(src).toMatch(
+      /batchTargetFor\(\s*selectEnvName\(appMeta\(\)\.environment\),\s*runningSelfHosted\(/,
+    );
+  });
+
   it("assumes the submit role in its own account and signs Batch calls with that session", async () => {
     const aws = fakeAws();
     const c = new SigV4BatchClient(target, () => Promise.resolve(source), aws.send);

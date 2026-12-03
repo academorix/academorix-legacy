@@ -10,14 +10,13 @@ export interface Env {
   BUCKET: string;
   /**
    * The bucket's region, the stack's `-c region=`: me-central-1 or me-south-1 (GCC only,
-   * {@link GCC_REGIONS}), or an interim EU region (eu-south-1, eu-west-3) only while INTERIM_EU is
-   * "true".
+   * {@link GCC_REGIONS}), or the interim EU region (eu-south-1) only while INTERIM_EU is "true".
+   * eu-west-3 is refused with or without it (ACA-3982 wave r6: it needs a new owner signature).
    */
   REGION: string;
   /**
-   * "true" admits the interim EU regions eu-south-1 (Milan, preferred) and eu-west-3 (Paris,
-   * fallback) (owner FIG-88, 3 Dec; outside the GCC, RUNBOOK-PROD.md §1a). Absent or anything else:
-   * GCC regions only.
+   * "true" admits the interim EU region eu-south-1 (owner FIG-88, 3 Dec; outside the GCC,
+   * RUNBOOK-PROD.md §1a). Absent or anything else: GCC regions only.
    */
   INTERIM_EU?: string;
   /** Edge cache lifetime in seconds for a found object. */
@@ -46,8 +45,11 @@ declare const caches: {
  */
 export const GCC_REGIONS: readonly string[] = ["me-central-1", "me-south-1"];
 
-/** The interim EU regions (src/config.ts INTERIM_REGIONS): admitted only with INTERIM_EU "true". */
-export const INTERIM_REGIONS: readonly string[] = ["eu-south-1", "eu-west-3"];
+/**
+ * The interim EU region (src/config.ts INTERIM_REGIONS): admitted only with INTERIM_EU "true".
+ * eu-west-3 is not one (ACA-3982 wave r6, src/config.ts UNSIGNED_REGIONS): it answers a bare 502.
+ */
+export const INTERIM_REGIONS: readonly string[] = ["eu-south-1"];
 
 /** True when the Worker may sign for `env.REGION`. */
 export const regionAllowed = (env: Pick<Env, "REGION" | "INTERIM_EU">): boolean =>

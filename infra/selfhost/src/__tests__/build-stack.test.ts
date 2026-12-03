@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: an image for the wrong self-hosted stack cannot be built (ACA-3982 wave r5 (l), CTO 3 Dec): build-image.sh needs `--stack production|staging` (no default) and refuses a production build unless gen-infra-config.mjs targets exactly production-selfhost, and a staging build unless exactly staging-selfhost, before anything runs and again on the name the generator wrote.
+// Purpose: an image for the wrong self-hosted stack cannot be built (ACA-3982 wave r5 (l), CTO 3 Dec): build-image.sh needs `--stack production|staging` (no default) and refuses a production build unless gen-infra-config.mjs targets exactly production-selfhost, and a staging build unless exactly staging-selfhost, before anything runs and again on the name the generator wrote. ACA-3982 wave r6: SELFHOST_REGION has no default: a production build (and --ecr-tags, release-tags.test.ts) refuses without it, a staging build may leave it unset, eu-west-3 is refused with or without INTERIM_EU, and an ECR_REPO naming another region is refused.
 // Boundary: runs the real build-image.sh with GIT_DIR_HUB pointing at a folder that does not exist, so a build the stack check lets through stops at the next step (the sha is not in that hub) before any archive, install, docker or encore; nothing is created or removed.
 // Runtime: node --test (type stripping), from infra/selfhost: `pnpm test`
 // Governing contract: Linear ACA-3982; infra/selfhost/RUNBOOK-PROD.md §4 step 1, RUNBOOK.md "Deploy a new sha"
@@ -24,16 +24,20 @@ const gen = (await import(
   new URL("../../gen-infra-config.mjs", import.meta.url).href
 )) as InfraConfigGen;
 
+/** The region the stack tests build for (required for production since ACA-3982 wave r6). */
+const REGION_ENV: Record<string, string> = { SELFHOST_REGION: "me-south-1" };
+
 /**
  * Runs build-image.sh for SHA with the given arguments after the sha.
  *
  * @param args - `--stack …` and the generator options.
+ * @param env - extra environment (default: a production region, {@link REGION_ENV}).
  * @returns the exit status and both streams.
  */
-function build(args: string[]) {
+function build(args: string[], env: Record<string, string> = REGION_ENV) {
   const r = spawnSync("bash", [SCRIPT, SHA, ...args], {
     encoding: "utf8",
-    env: { PATH: process.env.PATH ?? "/usr/bin:/bin", GIT_DIR_HUB: NO_HUB },
+    env: { PATH: process.env.PATH ?? "/usr/bin:/bin", GIT_DIR_HUB: NO_HUB, ...env },
   });
   return { status: r.status, out: r.stdout, err: r.stderr };
 }
@@ -165,6 +169,67 @@ describe("build-image.sh: a wrong-stack image is refused", () => {
       "dev",
     ])
       assertRefused(build(["--stack", stack]), /--stack is exactly production or staging/);
+  });
+});
+
+describe("build-image.sh: the region (ACA-3982 wave r6, no default)", () => {
+  const PROD = ["--stack", "production", "--env-name", "production-selfhost"];
+  const STAGING = ["--stack", "staging"];
+
+  it("a production build without SELFHOST_REGION (unset or empty) is refused before anything runs", () => {
+    for (const env of [{}, { SELFHOST_REGION: "" }] as Record<string, string>[])
+      assertRefused(
+        build(PROD, env),
+        /SELFHOST_REGION is required for --stack production, there is no default region/,
+      );
+  });
+
+  it("a production build names its region: each accepted one passes the check", () => {
+    for (const env of [
+      { SELFHOST_REGION: "me-central-1" },
+      { SELFHOST_REGION: "me-south-1" },
+      { SELFHOST_REGION: "eu-south-1", INTERIM_EU: "1" },
+    ] as Record<string, string>[]) {
+      const r = build(PROD, env);
+      assertPassed(r, "production", "production-selfhost");
+    }
+  });
+
+  it("a staging build may leave it unset (staging pushes nothing)", () => {
+    assertPassed(build(STAGING, {}), "staging", "staging-selfhost");
+  });
+
+  it("eu-west-3 is refused for every stack, with or without INTERIM_EU", () => {
+    for (const args of [PROD, STAGING])
+      for (const env of [
+        { SELFHOST_REGION: "eu-west-3" },
+        { SELFHOST_REGION: "eu-west-3", INTERIM_EU: "1" },
+      ] as Record<string, string>[])
+        assertRefused(build(args, env), /'eu-west-3' needs a new owner signature before any use/);
+  });
+
+  it("an ECR_REPO in another region than SELFHOST_REGION is refused", () => {
+    const repo = (r: string) =>
+      `000000000000.dkr.ecr.${r}.amazonaws.com/academorix/backend-selfhost`;
+    assertRefused(
+      build(PROD, { SELFHOST_REGION: "me-south-1", ECR_REPO: repo("me-central-1") }),
+      /ECR_REPO names another region than SELFHOST_REGION/,
+    );
+    assertRefused(
+      build(STAGING, { ECR_REPO: repo("me-central-1") }),
+      /ECR_REPO names a region, so SELFHOST_REGION is required with it/,
+    );
+    assertPassed(
+      build(PROD, { SELFHOST_REGION: "me-south-1", ECR_REPO: repo("me-south-1") }),
+      "production",
+      "production-selfhost",
+    );
+  });
+
+  it("the script has no default region", () => {
+    const script = readFileSync(SCRIPT, "utf8");
+    assert.match(script, /^SELFHOST_REGION="\$\{SELFHOST_REGION:-\}"$/m);
+    assert.doesNotMatch(script, /SELFHOST_REGION:-[a-z]/);
   });
 });
 

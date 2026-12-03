@@ -45,6 +45,26 @@
           }
         },
         {
+          "id": "academorix.athletes.list",
+          "files": {
+            "ar": "apps/academorix/console/assets/lang/ar/athletes.list.json",
+            "bn": "apps/academorix/console/assets/lang/bn/athletes.list.json",
+            "de": "apps/academorix/console/assets/lang/de/athletes.list.json",
+            "en": "apps/academorix/console/assets/lang/en/athletes.list.json",
+            "es": "apps/academorix/console/assets/lang/es/athletes.list.json",
+            "fa": "apps/academorix/console/assets/lang/fa/athletes.list.json",
+            "fil": "apps/academorix/console/assets/lang/fil/athletes.list.json",
+            "fr": "apps/academorix/console/assets/lang/fr/athletes.list.json",
+            "hi": "apps/academorix/console/assets/lang/hi/athletes.list.json",
+            "ml": "apps/academorix/console/assets/lang/ml/athletes.list.json",
+            "pt-BR": "apps/academorix/console/assets/lang/pt-BR/athletes.list.json",
+            "ru": "apps/academorix/console/assets/lang/ru/athletes.list.json",
+            "tr": "apps/academorix/console/assets/lang/tr/athletes.list.json",
+            "ur": "apps/academorix/console/assets/lang/ur/athletes.list.json",
+            "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/athletes.list.json"
+          }
+        },
+        {
           "id": "academorix.billing",
           "files": {
             "ar": "apps/academorix/console/assets/lang/ar/billing.json",
@@ -477,6 +497,26 @@
             "tr": "apps/academorix/console/assets/lang/tr/assistant.json",
             "ur": "apps/academorix/console/assets/lang/ur/assistant.json",
             "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/assistant.json"
+          }
+        },
+        {
+          "id": "academorix.athletes.list",
+          "files": {
+            "ar": "apps/academorix/console/assets/lang/ar/athletes.list.json",
+            "bn": "apps/academorix/console/assets/lang/bn/athletes.list.json",
+            "de": "apps/academorix/console/assets/lang/de/athletes.list.json",
+            "en": "apps/academorix/console/assets/lang/en/athletes.list.json",
+            "es": "apps/academorix/console/assets/lang/es/athletes.list.json",
+            "fa": "apps/academorix/console/assets/lang/fa/athletes.list.json",
+            "fil": "apps/academorix/console/assets/lang/fil/athletes.list.json",
+            "fr": "apps/academorix/console/assets/lang/fr/athletes.list.json",
+            "hi": "apps/academorix/console/assets/lang/hi/athletes.list.json",
+            "ml": "apps/academorix/console/assets/lang/ml/athletes.list.json",
+            "pt-BR": "apps/academorix/console/assets/lang/pt-BR/athletes.list.json",
+            "ru": "apps/academorix/console/assets/lang/ru/athletes.list.json",
+            "tr": "apps/academorix/console/assets/lang/tr/athletes.list.json",
+            "ur": "apps/academorix/console/assets/lang/ur/athletes.list.json",
+            "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/athletes.list.json"
           }
         },
         {

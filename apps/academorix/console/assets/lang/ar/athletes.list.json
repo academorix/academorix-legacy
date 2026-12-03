@@ -1,0 +1,7 @@
+{
+  "nextSession": "الحصة القادمة",
+  "nextSessionNone": "لا شيء مجدول",
+  "nextSessionOn": "الحصة القادمة {when}",
+  "daysLate": "{count, plural, zero {متأخرة # يوم} one {متأخرة يومًا واحدًا} two {متأخرة يومين} few {متأخرة # أيام} many {متأخرة # يومًا} other {متأخرة # يوم}}",
+  "amountOverdue": "{amount} متأخرة السداد"
+}

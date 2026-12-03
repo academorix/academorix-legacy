@@ -6,10 +6,11 @@ import { readReasonRequiredFrom } from "../functions/read-reason.function";
 /*
  * ACA-3500 (HIGH: medical data): medical reads `care.medicalReadReason`. With it on, a medical staff
  * read of someone else's child is refused with `medical_read_reason_required` until the reader picks
- * a listed reason (`@academorix/domain` read-reason.ts); the phone asks on that refusal. Off (as
- * read from the store): a read without a reason is answered as before, and a picked reason is still
- * logged. A store that cannot be read FAILS CLOSED (CTO 3 Dec): the reason is asked for
- * (`readReasonRequiredFrom`). Off everywhere until the console sends a reason code (ACA-3465).
+ * a listed reason (`@academorix/domain` read-reason.ts); the phone and the console (ACA-3465) ask on
+ * that refusal. An access gate (ACA-4005): ON by default in every environment, so no stored row asks;
+ * a store that cannot be read FAILS CLOSED too (CTO 3 Dec, `readReasonRequiredFrom`). Only a stored
+ * global OFF (the kill switch) answers a read without a reason as before; a picked reason is still
+ * logged.
  */
 
 /** The platform flag that turns the requirement on. */

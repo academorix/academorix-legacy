@@ -101339,7 +101339,7 @@
     ],
     "name": "CardAvatarWire"
    },
-   "source": "services/academorix/development/src/modules/development/actions/api-avatars.action.ts:134"
+   "source": "services/academorix/development/src/modules/development/actions/api-avatars.action.ts:171"
   },
   {
    "service": "development",
@@ -101549,7 +101549,7 @@
     ],
     "name": "PlayerCardExtrasWire"
    },
-   "source": "services/academorix/development/src/modules/development/actions/api-player-card.action.ts:247"
+   "source": "services/academorix/development/src/modules/development/actions/api-player-card.action.ts:355"
   },
   {
    "service": "development",
@@ -101888,7 +101888,7 @@
     ],
     "name": "PlayerCardExtrasWire"
    },
-   "source": "services/academorix/development/src/modules/development/actions/api-player-card.action.ts:357"
+   "source": "services/academorix/development/src/modules/development/actions/api-player-card.action.ts:482"
   },
   {
    "service": "development",
@@ -102004,7 +102004,7 @@
     ],
     "name": "SpecialCardViewWire"
    },
-   "source": "services/academorix/development/src/modules/development/actions/api-player-card.action.ts:272"
+   "source": "services/academorix/development/src/modules/development/actions/api-player-card.action.ts:380"
   },
   {
    "service": "development",
@@ -113878,7 +113878,7 @@
     ],
     "name": "CardSettingsViewWire"
    },
-   "source": "services/academorix/development/src/modules/development/actions/api-player-card.action.ts:181"
+   "source": "services/academorix/development/src/modules/development/actions/api-player-card.action.ts:289"
   },
   {
    "service": "development",
@@ -113951,7 +113951,7 @@
     ],
     "name": "CardSettingsViewWire"
    },
-   "source": "services/academorix/development/src/modules/development/actions/api-player-card.action.ts:204"
+   "source": "services/academorix/development/src/modules/development/actions/api-player-card.action.ts:312"
   },
   {
    "service": "development",
@@ -142080,7 +142080,7 @@
     ],
     "name": "StoredFileWire"
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:695"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:700"
   },
   {
    "service": "files",
@@ -142193,7 +142193,7 @@
      "file"
     ]
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:939"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:949"
   },
   {
    "service": "files",
@@ -142283,7 +142283,7 @@
     ],
     "name": "StoredFileWire"
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1007"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1017"
   },
   {
    "service": "files",
@@ -142731,7 +142731,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:509"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:514"
   },
   {
    "service": "files",
@@ -143057,7 +143057,7 @@
      "files"
     ]
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1135"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1149"
   },
   {
    "service": "files",
@@ -143108,7 +143108,7 @@
      "base64"
     ]
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1370"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1397"
   },
   {
    "service": "files",
@@ -143900,7 +143900,7 @@
      "file"
     ]
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1434"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1461"
   },
   {
    "service": "files",
@@ -143999,7 +143999,7 @@
      "files"
     ]
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1326"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1353"
   },
   {
    "service": "files",
@@ -144443,7 +144443,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1609"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1636"
   },
   {
    "service": "files",
@@ -144540,7 +144540,7 @@
      "urls"
     ]
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1682"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1709"
   },
   {
    "service": "files",
@@ -144597,7 +144597,7 @@
      "owners"
     ]
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1344"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1371"
   },
   {
    "service": "files",
@@ -144695,7 +144695,7 @@
      "files"
     ]
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1231"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1245"
   },
   {
    "service": "files",
@@ -145154,6 +145154,27 @@
        "type": "string"
       }
      }
+    },
+    {
+     "name": "keepFileIds",
+     "wireName": "keepFileIds",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    {
+     "name": "createdBefore",
+     "wireName": "createdBefore",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "string"
+     }
     }
    ],
    "response": {
@@ -145167,7 +145188,7 @@
      "removed"
     ]
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1260"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1278"
   },
   {
    "service": "files",
@@ -146989,7 +147010,7 @@
      "file"
     ]
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1553"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1580"
   },
   {
    "service": "files",
@@ -375083,7 +375104,7 @@
      "blocked"
     ]
    },
-   "source": "services/care/safety/src/modules/read_model/actions/internal.action.ts:1609"
+   "source": "services/care/safety/src/modules/read_model/actions/internal.action.ts:1611"
   },
   {
    "service": "safety",
@@ -375129,7 +375150,7 @@
      "blocked"
     ]
    },
-   "source": "services/care/safety/src/modules/read_model/actions/internal.action.ts:1587"
+   "source": "services/care/safety/src/modules/read_model/actions/internal.action.ts:1589"
   },
   {
    "service": "safety",

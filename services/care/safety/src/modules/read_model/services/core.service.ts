@@ -792,6 +792,65 @@ const TARGET_BY_RESOURCE: Record<AccessResource, string> = {
 };
 
 /**
+ * Writes one access-log line unless the same viewer already has one for this child and resource in
+ * the last 10 minutes (a screen refresh is not a new access). With `sameReasonOnly`, only a line with
+ * the same reason counts as that line (the medical openings, `recordMedicalAccess`).
+ *
+ * @returns whether a line was written.
+ */
+async function writeAccessLine(
+  em: Em,
+  actor: { userId: string; name: string; role: string },
+  tenantId: string,
+  athlete: Pick<Athlete, "id">,
+  resource: AccessResource,
+  reason: string,
+  eventId: string | null,
+  sameReasonOnly: boolean,
+): Promise<boolean> {
+  const recent = await em.findOne(AccessRow, {
+    actorUserId: actor.userId as never,
+    athleteId: athlete.id as never,
+    resource,
+    ...(sameReasonOnly ? { reason } : {}),
+    at: { $gt: new Date(Date.now() - 10 * MIN) },
+  });
+  if (recent) return false;
+  em.create(AccessRow, {
+    id: newPublicId("accessLogEntry") as never,
+    tenantId: tenantId as never,
+    athleteId: athlete.id as never,
+    actorUserId: actor.userId as never,
+    actorName: actor.name,
+    actorRole: actor.role,
+    resource,
+    action: "view",
+    at: new Date(),
+    reason,
+    eventId: (eventId ?? null) as never,
+  });
+  return true;
+}
+
+/**
+ * The family's "Who viewed" line for a medical read (ACA-3500). Medical decides when a line is due:
+ * once per opening (`recordMedicalRead`: one viewer, one record, one basis and picked reason), and
+ * it has already sealed `record.viewed` on the chain. So this drops only a repeat of the SAME line
+ * (a redelivered message, the same reason again within 10 minutes); another reason is another
+ * opening, and the family sees it even when the first line is minutes old.
+ */
+export async function recordMedicalAccess(
+  em: Em,
+  actor: { userId: string; name: string; role: string },
+  tenantId: string,
+  athlete: Pick<Athlete, "id">,
+  reason: string,
+  eventId: string | null,
+): Promise<void> {
+  await writeAccessLine(em, actor, tenantId, athlete, "medical_card", reason, eventId, true);
+}
+
+/**
  * A staff read of a child's sensitive record: one access-log line per viewer / resource per
  * 10 minutes (screen refreshes aren't new accesses) and `record.viewed` on the audit chain.
  */
@@ -807,26 +866,8 @@ export async function recordAccess(
   /** For a safeguarding case read: the case, which the audit event names instead of the child. */
   caseRef?: { id: string; reference: string },
 ): Promise<void> {
-  const recent = await em.findOne(AccessRow, {
-    actorUserId: actor.userId as never,
-    athleteId: athlete.id as never,
-    resource,
-    at: { $gt: new Date(Date.now() - 10 * MIN) },
-  });
-  if (recent) return;
-  em.create(AccessRow, {
-    id: newPublicId("accessLogEntry") as never,
-    tenantId: tenantId as never,
-    athleteId: athlete.id as never,
-    actorUserId: actor.userId as never,
-    actorName: actor.name,
-    actorRole: actor.role,
-    resource,
-    action: "view",
-    at: new Date(),
-    reason,
-    eventId: (eventId ?? null) as never,
-  });
+  if (!(await writeAccessLine(em, actor, tenantId, athlete, resource, reason, eventId, false)))
+    return;
   if (!audit) return;
   if (resource === "safeguarding_case") {
     // A read of a safeguarding case names the CASE on the chain, never the child (ACA-2200): no

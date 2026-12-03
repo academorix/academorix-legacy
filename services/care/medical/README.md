@@ -18,7 +18,8 @@ to it; other services get status words and an alert flag through events / `statu
 
 - **Every read is audited** (`record.viewed` on the chain); non-guardian content reads also
   publish `medical-accessed`, which safety appends to the family's access log.
-- **Read reasons** (ACA-3500, flag `care.medicalReadReason`, off everywhere at first): a medical
+- **Read reasons** (ACA-3500, flag `care.medicalReadReason`, guarded by default in every environment,
+  ACA-4005; a stored global OFF is the only kill switch): a medical
   staff read of someone else's child (`medicalProfile` and `medicalCard`, basis `medical_staff`,
   not the child's guardian or the adult athlete themself) carries a listed `reasonCode` (`@academorix/domain`
   `MEDICAL_READ_REASONS`). The audit line and the family's access log read "Medical staff ·

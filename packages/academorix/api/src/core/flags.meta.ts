@@ -500,7 +500,7 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     owner: "safety",
     expires: "2027-03-31",
     reason:
-      "a medical staff read of someone else's child names a listed reason before the profile opens (ACA-3500): off everywhere until the console asks too (ACA-3465), then staging, then production after its staging run; then on for good and removed",
+      "a medical staff read of someone else's child names a listed reason before the profile opens (ACA-3500): an access gate, guarded by default in every environment (ACA-4005), a stored global OFF the only kill switch; the phone and the console (ACA-3465) ask for the reason; then on for good and removed",
     removal: "services/care/medical/README.md (Read reasons)",
   },
   "wearables.footbarConsentFromEighteen": {

@@ -34,10 +34,11 @@ import type { AuthData } from "#lib/auth-data";
 import { can, holdsAsStaff, tenantCaller } from "#lib/authz";
 import { coded, guard } from "#lib/errors";
 import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { NEUTRAL_AUDIT_LABEL } from "../functions/audit-label.function";
 import { sendIntents } from "#lib/notify-intents";
 import { allowedOn } from "#lib/relations";
 import { latestDayAnywhere } from "#lib/latest-day";
-import { NEUTRAL_AUDIT_LABEL, recordAudit } from "../functions/audit-publish.function";
+import { recordAudit } from "../functions/audit-publish.function";
 import { idempotencyStore } from "../../../infra/cache";
 import {
   CardRow,

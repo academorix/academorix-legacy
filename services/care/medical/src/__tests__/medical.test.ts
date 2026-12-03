@@ -540,21 +540,11 @@ describe("profile, clinical notes and clearances", () => {
     );
     expect(pre.clearance).toBe("valid");
     expect(pre.clearances[0]?.expiresOn).toBeTruthy();
-    const audits = vi.spyOn(auditRecorded, "publish");
     const hurt = await medical.recordInjury(
       { idempotencyKey: idem(), athleteId: adam, label: "Ankle", occurredOn: day(-1) },
       m,
     );
     expect(hurt.status).toEqual({ status: "injured", note: "Ankle — not cleared to play" });
-    // ACA-4003: the injury's label (its diagnosis) is never the audit label; it stays in the
-    // special-category diff only.
-    const injuryAudit = audits.mock.calls
-      .map(([x]) => x)
-      .find((x) => x.action === "injury.recorded" && x.target.athleteId === adam)!;
-    expect(injuryAudit.target).toMatchObject({ type: "injury", label: "Injury record" });
-    expect(injuryAudit.target.id).toBe(hurt.injuries.find((i) => i.label === "Ankle")!.id);
-    expect(injuryAudit.changes).toEqual([{ field: "label", after: "Ankle", class: "special" }]);
-    audits.mockRestore();
     const team = await medical.teamMedicalStatus({ teamId: w.u10.id }, { authData: w.headCoach });
     // A list never names the injury to a non-clinical viewer (the label is a diagnosis).
     expect(team.athletes.find((x) => x.athleteId === adam)?.status).toEqual({

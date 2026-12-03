@@ -105,6 +105,8 @@
   "console.desktop.welcome.login.loginItems": "Объекты входа",
   "console.desktop.welcome.login.startupApps": "Автозагрузка",
   "console.desktop.menu.showWelcome": "Показать приветствие снова",
+  "console.desktop.menu.venueWall": "Открыть экран площадки",
+  "console.desktop.menu.venueWallForget": "Выйти из экрана площадки на этом компьютере",
   "console.desktop.signIn.browser": "Войти через браузер",
   "console.desktop.signIn.body": "Откроется браузер, и вы войдёте привычным способом: ключ доступа, Google, Apple, ссылка из письма или пароль. Затем он вернёт вас сюда.",
   "console.desktop.signIn.waiting": "Ждём браузер…",

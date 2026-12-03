@@ -121,6 +121,8 @@
   "console.desktop.welcome.login.loginItems": "عناصر تسجيل الدخول",
   "console.desktop.welcome.login.startupApps": "تطبيقات بدء التشغيل",
   "console.desktop.menu.showWelcome": "إظهار الترحيب مجددًا",
+  "console.desktop.menu.venueWall": "فتح شاشة الملعب",
+  "console.desktop.menu.venueWallForget": "تسجيل خروج شاشة الملعب على هذا الحاسوب",
   "console.desktop.signIn.browser": "سجّل الدخول عبر المتصفح",
   "console.desktop.signIn.body": "يفتح متصفحك لتسجّل الدخول بالطريقة التي اعتدتها: مفتاح مرور أو Google أو Apple أو رابط مرسل بالبريد أو كلمة المرور. ثم يعيدك إلى هنا.",
   "console.desktop.signIn.waiting": "في انتظار المتصفح…",

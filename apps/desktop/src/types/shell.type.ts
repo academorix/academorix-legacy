@@ -90,4 +90,7 @@ export type MenuCommand =
   | { kind: "zoom"; change: number | null }
   | { kind: "open"; url: string }
   | { kind: "show-welcome" }
+  /** The venue wall (ACA-1236): main opens it, or signs its own session out on this computer. */
+  | { kind: "wall" }
+  | { kind: "wall-forget" }
   | { kind: "none" };

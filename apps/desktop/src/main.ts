@@ -21,17 +21,21 @@ import {
   nativeImage,
   net,
   Notification,
+  powerSaveBlocker,
   protocol,
+  screen,
   session,
   shell,
   Tray,
   type IpcMainInvokeEvent,
   type MenuItemConstructorOptions,
+  type Session,
   type WebContents,
 } from "electron";
 
+import { guardWall } from "./boot/guard-wall.function.ts";
 import { guardContents } from "./boot/harden-contents.function.ts";
-import { hardenSession } from "./boot/harden-session.function.ts";
+import { hardenSession, hardenWallSession } from "./boot/harden-session.function.ts";
 import { answerAppRequest } from "./boot/register-app-protocol.function.ts";
 import { authBridges } from "./bridges/auth.bridge.ts";
 import {
@@ -47,6 +51,7 @@ import { launcherBridges } from "./bridges/launcher.bridge.ts";
 import { peripheralsBridges } from "./bridges/peripherals.bridge.ts";
 import { shellBridges } from "./bridges/shell.bridge.ts";
 import { APP_ORIGIN, APP_PROTOCOL } from "./constants/origin.constant.ts";
+import { WALL_PARTITION } from "./constants/venue-wall.constant.ts";
 import type { WindowLabel } from "./constants/windows.constant.ts";
 import { appIdentity, parseAppEnv } from "./functions/app-env.function.ts";
 import { buildCsp } from "./functions/build-csp.function.ts";
@@ -72,6 +77,14 @@ import {
 } from "./functions/shell-state.function.ts";
 import { callDesktopSignOut, type FetchLike } from "./functions/sign-out-call.function.ts";
 import { sessionWiring } from "./functions/session-wiring.function.ts";
+import {
+  wallDisplay,
+  wallOrigin,
+  wallPinOfAppUrl,
+  wallPinOfPath,
+  wallUrl,
+  wallWindowOptions,
+} from "./functions/venue-wall.function.ts";
 import { mainWindowOptions } from "./functions/window-options.function.ts";
 import {
   academySwitchReader,
@@ -263,6 +276,15 @@ async function start(): Promise<void> {
   let heldPath: string | null = null;
   /** Set once the window and the launcher exist; before that a link is only remembered. */
   let followLink: ((link: Link) => void) | null = null;
+  // The venue wall (ACA-1236, README "The venue wall"): the web wall page in its own window and session (the wall's
+  // own limited account), kiosk on the screen beside the desk. It never gets the preload, a bridge or the token.
+  let wall: BrowserWindow | null = null;
+  /** The wall's own session (set once the app is ready); its pages get the wall guard, never the console's. */
+  let wallSession: Session | null = null;
+  const wallHome = wallOrigin(env);
+  /** The venue the last link pinned (null: the page picks). */
+  let wallVenue: string | null = null;
+  let wallAt = wallUrl(wallHome, null);
   rescueWindow = () => {
     if (main && !main.isDestroyed()) return;
     started = true;
@@ -340,6 +362,12 @@ async function start(): Promise<void> {
   }
   /** An in-app path: sent to a page that listens; otherwise held for the page (or the window) that comes next. */
   const route = (path: string) => {
+    // The console build has no wall (Venue is another build): a link to it opens the wall window.
+    const pin = wallPinOfPath(path);
+    if (pin) {
+      openWall(pin.venue);
+      return;
+    }
     if (main && !main.isDestroyed() && pageListening) {
       reveal();
       send("desktop:navigate", { path });
@@ -489,6 +517,12 @@ async function start(): Promise<void> {
       case "open":
         openExternal(command.url);
         return;
+      case "wall":
+        openWall(wallVenue);
+        return;
+      case "wall-forget":
+        forgetWall();
+        return;
       case "show-welcome":
         void welcome.forget().then((forgot) => {
           if (!forgot) return;
@@ -542,6 +576,20 @@ async function start(): Promise<void> {
     },
     csp,
   );
+  // The venue wall's own session: the same locks; its page keeps the console web host's own CSP.
+  const wallStore = session.fromPartition(WALL_PARTITION);
+  wallSession = wallStore;
+  hardenWallSession({
+    setPermissionRequestHandler: (handler) =>
+      wallStore.setPermissionRequestHandler((_contents, permission, done) =>
+        handler(permission, done),
+      ),
+    setPermissionCheckHandler: (handler) =>
+      wallStore.setPermissionCheckHandler((_contents, permission) => handler(permission)),
+    setDevicePermissionHandler: (handler) => wallStore.setDevicePermissionHandler(() => handler()),
+    onWillDownload: (handler) =>
+      wallStore.on("will-download", (_event, item) => handler(() => item.cancel())),
+  });
 
   protocol.handle(APP_PROTOCOL, async (request) => {
     const answer = await answerAppRequest(request.url, RENDERER_ROOT, csp, {
@@ -551,10 +599,71 @@ async function start(): Promise<void> {
   });
 
   app.on("web-contents-created", (_event, contents) => {
+    if (contents.session === wallSession) {
+      guardWall(
+        {
+          onNavigate: (listener) => {
+            contents.on("will-navigate", (e) => listener(e.url, () => e.preventDefault()));
+            contents.on("will-frame-navigate", (e) => listener(e.url, () => e.preventDefault()));
+            contents.on("will-redirect", (e) => listener(e.url, () => e.preventDefault()));
+          },
+          onAttachWebview: (listener) => {
+            contents.on("will-attach-webview", (e) => listener(() => e.preventDefault()));
+          },
+          setWindowOpenHandler: (handler) =>
+            contents.setWindowOpenHandler((details) => {
+              handler(details.url);
+              return { action: "deny" };
+            }),
+          onSettled: (listener) => {
+            contents.on("did-navigate", (_e, url) => listener(url));
+            contents.on("did-navigate-in-page", (_e, url, isMainFrame) => {
+              if (isMainFrame) listener(url);
+            });
+          },
+          onKey: (listener) => {
+            contents.on("before-input-event", (e, input) =>
+              listener(
+                {
+                  type: input.type,
+                  key: input.key,
+                  shift: input.shift,
+                  control: input.control,
+                  meta: input.meta,
+                  alt: input.alt,
+                },
+                () => e.preventDefault(),
+              ),
+            );
+          },
+        },
+        {
+          origin: wallHome,
+          platform: process.platform,
+          home: () => {
+            if (!contents.isDestroyed()) void contents.loadURL(wallAt);
+          },
+          close: () => BrowserWindow.fromWebContents(contents)?.close(),
+        },
+      );
+      return;
+    }
     guardContents(
       {
         onNavigate: (listener) => {
-          contents.on("will-navigate", (e) => listener(e.url, () => e.preventDefault()));
+          // The console build has no wall (Venue is another build): its own /venue/wall opens the wall window,
+          // and the console window goes back to the page it came from.
+          const check = (url: string, prevent: () => void) => {
+            const pin = wallPinOfAppUrl(url);
+            if (pin) {
+              prevent();
+              openWall(pin.venue);
+              if (contents.navigationHistory.canGoBack()) contents.navigationHistory.goBack();
+              return;
+            }
+            listener(url, prevent);
+          };
+          contents.on("will-navigate", (e) => check(e.url, () => e.preventDefault()));
           contents.on("will-frame-navigate", (e) => listener(e.url, () => e.preventDefault()));
           contents.on("will-redirect", (e) => listener(e.url, () => e.preventDefault()));
         },
@@ -702,6 +811,47 @@ async function start(): Promise<void> {
     return win;
   }
 
+  /** Opens the venue wall on the screen beside the desk at `venue`, or shows the one that is open there. */
+  function openWall(venue: string | null): void {
+    wallVenue = venue;
+    wallAt = wallUrl(wallHome, venue);
+    if (wall && !wall.isDestroyed()) {
+      void wall.loadURL(wallAt);
+      wall.show();
+      wall.focus();
+      return;
+    }
+    if (!wallSession) return;
+    const primary = screen.getPrimaryDisplay();
+    const bounds =
+      wallDisplay(
+        screen.getAllDisplays().map((d) => ({ id: d.id, bounds: d.bounds })),
+        primary.id,
+      ) ?? primary.bounds;
+    const win = new BrowserWindow(
+      wallWindowOptions({
+        title: identity.productName,
+        backgroundColor: "#0b0d0c",
+        bounds,
+      }),
+    );
+    wall = win;
+    // An unattended screen: the display stays awake while the wall is open, and only then.
+    const awake = powerSaveBlocker.start("prevent-display-sleep");
+    win.once("ready-to-show", () => win.show());
+    win.on("closed", () => {
+      powerSaveBlocker.stop(awake);
+      if (wall === win) wall = null;
+    });
+    void win.loadURL(wallAt);
+  }
+
+  /** Closes the wall and drops its session's cookies and storage on this computer (runbook: retiring the device). */
+  function forgetWall(): void {
+    if (wall && !wall.isDestroyed()) wall.close();
+    void wallSession?.clearStorageData();
+  }
+
   // From here a link goes to the window: a route to the page (or held for it), anything else brings the app forward.
   followLink = (link) => {
     if (link.kind === "route") route(link.path);
@@ -721,6 +871,12 @@ async function start(): Promise<void> {
   // The window menu, signed out until the console says otherwise (its words follow the console's language).
   applyMenu();
   showBadge();
+  // A link that asked for the venue wall before the window existed opens the wall, not a console page.
+  const heldWall = heldPath === null ? null : wallPinOfPath(heldPath);
+  if (heldWall) {
+    heldPath = null;
+    openWall(heldWall.venue);
+  }
   // A link that launched the app (or came while it started) opens the window at its task. The window comes first: a
   // sign-out an earlier run left marked is settled beside it and never holds it back (CTO launch fix, 29 Nov).
   started = true;

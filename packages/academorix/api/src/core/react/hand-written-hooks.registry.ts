@@ -363,6 +363,12 @@ export const HAND_WRITTEN_HOOKS: readonly HandWrittenHook[] = [
     "the write under `useAttachDocumentFile`: the file endpoint is the whole upload flow",
     "runtime",
   ),
+  site(
+    "G6",
+    "documents.tsx",
+    "useOpenDocument",
+    "a child's document opened on a press, reason first (a GET as a mutation): each call is an access-log line, never cached or refetched",
+  ),
 
   // endpoint-hooks.ts
   site(

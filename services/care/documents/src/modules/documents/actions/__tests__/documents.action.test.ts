@@ -1,9 +1,10 @@
 import { fromPublicId, withTenant } from "@academorix/db";
+import { encodeDocumentOpenNote } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 import { documents, files, people, safety } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
-import { idem } from "#lib/testing";
+import { authAs, grant, idem } from "#lib/testing";
 import { careFiles } from "../../../../../../../platform/files/src/infra/buckets";
 import { onFileUploaded } from "../../../../../../../platform/files/src/modules/files/actions/scan.action";
 import {
@@ -512,5 +513,238 @@ describe("documents isolation", () => {
     ])
       expect((await conn.execute(`SELECT count(*)::int AS n FROM ${t}`))[0]?.n, t).toBe(0);
     await expect((await getOrm()).em.fork().find(DocRow, {})).rejects.toThrow(/filter 'tenant'/);
+  });
+});
+
+/*
+ * ACA-3225: staff open a child's document reason first. The open signs a five-minute link only
+ * after the family's access log has its line; another family's document is not_found; the
+ * child's guardian opens without a family line; with `documents.openWithReason` on (development
+ * and staging default) the generic signed download refuses the document to staff and still
+ * answers the guardian who uploaded it. The athlete's own login is not a reader (not_found).
+ */
+
+describe("documents.openDocument (ACA-3225)", () => {
+  let fileId: string;
+  beforeAll(async () => {
+    const up = await files.requestUpload(
+      {
+        idempotencyKey: idem(),
+        purpose: "document",
+        name: "passport.jpg",
+        mime: "image/jpeg",
+        sizeBytes: 5,
+      },
+      { authData: w.guardian },
+    );
+    fileId = up.file.id;
+    const key = `${fromPublicId("tenant", w.W.tenantId)}/${fromPublicId("file", up.file.id)}`;
+    await careFiles.upload(key, Buffer.from("12345"), { contentType: "image/jpeg" });
+    await files.completeUpload({ idempotencyKey: idem(), fileId }, { authData: w.guardian });
+    await onFileUploaded({
+      version: 1,
+      dedupeKey: "open-doc",
+      tenantId: w.W.tenantId,
+      fileId,
+      purpose: "document",
+      ownerId: null,
+      mime: "image/jpeg",
+      sizeBytes: 5,
+      occurredAt: new Date().toISOString(),
+    });
+    await documents.attachDocumentFile(
+      { idempotencyKey: idem(), documentId: w.documentId, fileId },
+      { authData: w.guardian },
+    );
+  });
+
+  const familyLines = async () =>
+    (await safety.accessLog({ athleteId: w.athleteId }, { authData: w.guardian })).entries.filter(
+      (e) => e.resource === "documents",
+    );
+
+  describe("open a document", () => {
+    it("refuses an open with no reason, an unknown one, or Other without words", async () => {
+      const desk = { authData: w.W.frontDesk };
+      expect(
+        await code(documents.openDocument({ documentId: w.documentId, reason: "" }, desk)),
+      ).toBe("invalid_argument");
+      expect(
+        await code(documents.openDocument({ documentId: w.documentId, reason: "browsing" }, desk)),
+      ).toBe("invalid_argument");
+      expect(
+        await code(
+          documents.openDocument({ documentId: w.documentId, reason: "other", note: " " }, desk),
+        ),
+      ).toBe("invalid_argument");
+      expect(await familyLines()).toHaveLength(0);
+    });
+
+    it("staff get a five-minute link, and the family's log gets the reason", async () => {
+      const before = Date.now();
+      const r = await documents.openDocument(
+        { documentId: w.documentId, reason: "checking_upload" },
+        { authData: w.W.frontDesk },
+      );
+      expect(r.url).toBeTruthy();
+      expect(r.loggedForFamily).toBe(true);
+      const ttl = Date.parse(r.expiresAt) - before;
+      expect(ttl).toBeGreaterThan(0);
+      expect(ttl).toBeLessThanOrEqual(5 * 60_000 + 5_000);
+      const lines = await familyLines();
+      expect(lines).toHaveLength(1);
+      expect(lines[0]!.actorUserId).toBe(w.W.frontDesk.userID);
+      expect(lines[0]!.reason).toBe("Passport: Checking the upload");
+    });
+
+    it("another family's guardian gets not_found, as if it did not exist", async () => {
+      expect(
+        await code(
+          documents.openDocument(
+            { documentId: w.documentId, reason: "family_asked" },
+            { authData: w.other },
+          ),
+        ),
+      ).toBe("not_found");
+    });
+
+    it("the child's guardian opens without a family line", async () => {
+      const r = await documents.openDocument(
+        { documentId: w.documentId, reason: "family_asked" },
+        { authData: w.guardian },
+      );
+      expect(r.loggedForFamily).toBe(false);
+      expect(await familyLines()).toHaveLength(1);
+    });
+
+    it("the generic download refuses staff a child's document, not its uploader", async () => {
+      const e = await files.downloadUrl({ fileId }, { authData: w.W.frontDesk }).catch((x) => x);
+      expect(e).toMatchObject({ code: "failed_precondition" });
+      expect(
+        (e as { details?: { fields?: { field: string; message: string }[] } }).details?.fields,
+      ).toContainEqual({ field: "code", message: "files_document_opens_from_its_record" });
+      expect(await code(files.downloadUrl({ fileId }, { authData: w.guardian }))).toBe("ok");
+    });
+
+    // Fix round 1: the athlete's own login is no reader of their documents, at any age. The
+    // file's readers are the guardians (attachDocumentFile) and the PII table names the child's
+    // guardians and documents.manage staff only; an open by the child would leave no family line.
+    it("the athlete's own login gets not_found, under 18 and over", async () => {
+      const born = (years: number) => `${new Date().getUTCFullYear() - years}-01-01`;
+      for (const years of [15, 19]) {
+        const login = authAs({
+          tenantID: w.W.tenantId,
+          grants: [grant("athlete", w.W.rootPath)],
+          name: `Own ${years}`,
+        });
+        await safety.syncAthlete(
+          {
+            athleteId: w.athleteId,
+            scopePath: w.W.teams.u10.scopePath,
+            firstName: "Tariq",
+            lastName: "Own",
+            dateOfBirth: born(years),
+            athleteUserId: login.userID,
+            guardians: [{ userId: w.guardian.userID, name: "Mona Nasser", isPrimary: true }],
+            teams: [
+              { teamId: w.W.teams.u10.id, teamName: "U10 Boys", teamPath: w.W.teams.u10.scopePath },
+            ],
+          },
+          { authData: w.W.owner },
+        );
+        expect(
+          await code(
+            documents.openDocument(
+              { documentId: w.documentId, reason: "family_asked" },
+              { authData: login },
+            ),
+          ),
+        ).toBe("not_found");
+      }
+      expect(await familyLines()).toHaveLength(1);
+    });
+
+    // p2 (a): the Other note rides in the X-Document-Open-Note header, percent-encoded, never in
+    // the URL; it reads back in the staff member's own words, in any language.
+    it("reads the Other note from its header, percent-encoded, and refuses a broken one", async () => {
+      const desk = { authData: w.W.frontDesk };
+      const before = (await familyLines()).length;
+      expect(
+        await code(
+          documents.openDocument(
+            { documentId: w.documentId, reason: "other", note: "%E0%A4%A" },
+            desk,
+          ),
+        ),
+      ).toBe("invalid_argument");
+      expect(await familyLines()).toHaveLength(before);
+      const r = await documents.openDocument(
+        {
+          documentId: w.documentId,
+          reason: "other",
+          note: encodeDocumentOpenNote("ولي الأمر سأل عن الوثيقة"),
+        },
+        desk,
+      );
+      expect(r.loggedForFamily).toBe(true);
+      const lines = await familyLines();
+      expect(lines).toHaveLength(before + 1);
+      expect(lines.map((l) => l.reason)).toContain(
+        'Passport: Other reason, in their words: "ولي الأمر سأل عن الوثيقة"',
+      );
+    });
+
+    // p2 (b): a staff member who uploads the document's file reads it through the generic link
+    // only until it is attached; then they open it from its record, reason first, like any staff.
+    it("the generic download refuses the staff uploader once the file is attached", async () => {
+      const desk = { authData: w.W.frontDesk };
+      const up = await files.requestUpload(
+        {
+          idempotencyKey: idem(),
+          purpose: "document",
+          name: "passport-staff.jpg",
+          mime: "image/jpeg",
+          sizeBytes: 5,
+        },
+        desk,
+      );
+      const staffFileId = up.file.id;
+      const key = `${fromPublicId("tenant", w.W.tenantId)}/${fromPublicId("file", staffFileId)}`;
+      await careFiles.upload(key, Buffer.from("12345"), { contentType: "image/jpeg" });
+      await files.completeUpload({ idempotencyKey: idem(), fileId: staffFileId }, desk);
+      await onFileUploaded({
+        version: 1,
+        dedupeKey: "open-doc-staff-upload",
+        tenantId: w.W.tenantId,
+        fileId: staffFileId,
+        purpose: "document",
+        ownerId: null,
+        mime: "image/jpeg",
+        sizeBytes: 5,
+        occurredAt: new Date().toISOString(),
+      });
+      // attached to nothing yet: the upload's own preview still answers its uploader
+      expect(await code(files.downloadUrl({ fileId: staffFileId }, desk))).toBe("ok");
+      await documents.attachDocumentFile(
+        { idempotencyKey: idem(), documentId: w.documentId, fileId: staffFileId },
+        desk,
+      );
+      const e = await files.downloadUrl({ fileId: staffFileId }, desk).catch((x) => x);
+      expect(e).toMatchObject({ code: "failed_precondition" });
+      expect(
+        (e as { details?: { fields?: { field: string; message: string }[] } }).details?.fields,
+      ).toContainEqual({ field: "code", message: "files_document_opens_from_its_record" });
+      // the guardians are its granted readers; staff open it from the record, and the family sees it
+      expect(await code(files.downloadUrl({ fileId: staffFileId }, { authData: w.guardian }))).toBe(
+        "ok",
+      );
+      const before = (await familyLines()).length;
+      const r = await documents.openDocument(
+        { documentId: w.documentId, reason: "checking_upload" },
+        desk,
+      );
+      expect(r.loggedForFamily).toBe(true);
+      expect(await familyLines()).toHaveLength(before + 1);
+    });
   });
 });

@@ -27,6 +27,7 @@ import { useSignedIn } from "@/src/components/session/session";
 import {
   cardShareChecks,
   shareGate,
+  sharePictureCard,
   shortPublicName,
   type CardShareCheck,
   type ShareGate,
@@ -94,7 +95,7 @@ export function ShareCardButton({
       title={t("mobile.share.title.card", { sport: sportName })}
       picture={
         <ShareCardPicture
-          card={safeCard(card, firstName)}
+          card={sharePictureCard(card, firstName, decision)}
           portrait={portrait ? sharePortrait(portrait) : undefined}
         />
       }
@@ -243,10 +244,4 @@ function CardShareSheet({
       </BottomSheet>
     </>
   );
-}
-
-/** The card as it leaves the app: the first name everywhere it appears, and no group. */
-function safeCard<C extends PlayerCardView>(card: C, name: string): C {
-  const summary = card.summary.split(card.athleteName).join(name);
-  return { ...card, athleteName: name, group: null, summary };
 }

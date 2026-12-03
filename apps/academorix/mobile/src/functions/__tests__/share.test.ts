@@ -1,4 +1,4 @@
-import { cardShareDecision } from "@academorix/domain";
+import { cardShareDecision, type PlayerCardView } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -7,6 +7,7 @@ import {
   shareLocale,
   shareMessage,
   sharePathOf,
+  sharePictureCard,
   shortPublicName,
 } from "../share.function";
 
@@ -110,6 +111,26 @@ describe("cardShareChecks (ACA-3607)", () => {
     if (gate.kind !== "allowed") throw new Error("expected allowed");
     const short = shortPublicName({ minor: false, viewerIsSubject: true });
     expect(cardShareChecks({ gate, short })).toEqual(["noPicture"]);
+  });
+
+  it("the shared picture uses the consent decision's own rule: first name, no group, no age group (ACA-3607)", () => {
+    const card = {
+      athleteName: "Omar Haddad",
+      group: "Al Noor School U10",
+      ratedAgainst: "U10",
+      summary: "Omar Haddad, quick on the ball",
+    } as unknown as PlayerCardView;
+    for (const age of [9, 25]) {
+      const s = sharePictureCard(card, "Omar", cardShareDecision({ age, guardianConsent: true }));
+      expect(s.athleteName).toBe("Omar");
+      expect(s.group).toBeNull();
+      expect(s.ratedAgainst).toBeNull();
+      expect(JSON.stringify(s)).not.toMatch(/Haddad|School|U10/);
+    }
+    // No consent for a minor: the picture can't be built at all.
+    expect(() =>
+      sharePictureCard(card, "Omar", cardShareDecision({ age: 9, guardianConsent: false })),
+    ).toThrow();
   });
 
   it("someone else's adult card is shortened too", () => {

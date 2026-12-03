@@ -1128,15 +1128,16 @@ export const CAPABILITY_FLAGS = {
    * fresh passkey or app code with their own window, and the academy's own rows (`security.stepUp.actions`:
    * refunds above an amount, deleting a team, messaging all families, changing a role) ask too. Read
    * per request by each service; a read that fails applies the policy (fail closed). Off: every act
-   * keeps today's guard. On in development and staging; OFF in production until the test track's
-   * adversarial verify (owner law, FIG-88 30 Nov: HIGH items ship with their flag off), then a
-   * Platform Operator turns it on. Global only.
+   * keeps today's guard. An ACCESS GATE (CTO 3 Dec, ACA-4005): guarded by default in every
+   * environment, production included; a missing stored row or an unreadable flag store reads as
+   * guarded (`stepUpPolicyEnforced`, @academorix/domain step-up-policy.ts), and a stored OFF row is
+   * the only kill switch. Global only.
    */
   "security.stepUpPolicy": {
     label: "Confirm it's you policy for sensitive actions",
     kind: "capability",
     type: "boolean",
-    default: { development: true, staging: true, production: false },
+    default: { development: true, staging: true, production: true },
     tenantOverridable: false,
     userOverridable: false,
   },

@@ -465,7 +465,7 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     owner: "platform",
     expires: "2027-03-31",
     reason:
-      "ACA-3565 Confirm it's you policy (always-asked acts and the academy's own rows): on in development and staging, off in production until the test track's adversarial verify; then on everywhere and the flag removed",
+      "ACA-3565 Confirm it's you policy (always-asked acts and the academy's own rows), an access gate (CTO 3 Dec, ACA-4005): guarded by default in every environment, production included; a missing row or an unreadable store is guarded, a stored off row is the only kill switch; the flag is removed once the policy has run in production",
     removal: "ACA-3565",
   },
   "iam.ownerRank": {

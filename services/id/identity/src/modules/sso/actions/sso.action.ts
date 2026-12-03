@@ -39,6 +39,7 @@ import {
   ssoFirstAdminDirectory,
   ssoPrivilegedSave,
   ssoTrustChanges,
+  ssoUnconfirmedMemberships,
   type SsoDirectoryConfirmation,
   type SsoGroupMapping,
   type SsoTrust,
@@ -555,29 +556,63 @@ async function savedGroupRoles(
   return rows.map((r) => ({ group: r.group_name, role: r.role, reach: r.reach }));
 }
 
+/** The advisory-lock key of a realm's single sign-on (one per realm). */
+const ssoRealmLockKey = (realm: Pick<SsoRealm, "kind" | "id">) =>
+  `sso-connection:${realm.kind}:${realm.id}`;
+
 /**
- * The realm's single sign-on lock, held to the end of `tx`: a save (`saveConnection`) and a SCIM
- * token mint (scim.action.ts) of one realm never interleave, so each decides on what is committed.
+ * The realm's single sign-on lock, held to the end of `tx`: a save (`saveConnection`), a SCIM
+ * token mint, a domain add or verify and every SCIM write (scim.action.ts, shared) of one realm
+ * never interleave, so each decides on what is committed.
  */
 export async function lockSsoRealm(tx: Transaction, realm: SsoRealm): Promise<void> {
   await tx.exec`
-    SELECT pg_advisory_xact_lock(hashtextextended(${`sso-connection:${realm.kind}:${realm.id}`}, 0))`;
+    SELECT pg_advisory_xact_lock(hashtextextended(${ssoRealmLockKey(realm)}, 0))`;
+}
+
+/**
+ * The same lock, shared (ACA-4029): SCIM writes of one realm still run side by side, but each waits
+ * for a save, mint or domain act holding it (and they for the writes), so a directory write lands
+ * either wholly before a first admin mapping (and is listed by it) or wholly after (and then finds
+ * its token revoked).
+ */
+export async function lockSsoRealmShared(
+  tx: Transaction,
+  realm: Pick<SsoRealm, "kind" | "id">,
+): Promise<void> {
+  await tx.exec`
+    SELECT pg_advisory_xact_lock_shared(hashtextextended(${ssoRealmLockKey(realm)}, 0))`;
 }
 
 /**
  * What a connection has live, read inside the save's `tx` under the realm's lock (ACA-4025): its
- * verified domains (a protected lapse is still verified) and whether a SCIM token works now.
+ * verified domains (a protected lapse is still verified), whether a SCIM token works now and the
+ * directory memberships stored in `adminGroups`, the groups the save maps to admin (ACA-4029).
  */
 async function liveDirectoryOf(
   tx: Transaction,
   connectionId: string,
-): Promise<{ verifiedDomains: string[]; scimTokenLive: boolean }> {
+  adminGroups: readonly string[],
+): Promise<{
+  verifiedDomains: string[];
+  scimTokenLive: boolean;
+  memberships: { group: string; userId: string }[];
+}> {
   const domains = await tx.queryAll<{ domain: string }>`
     SELECT domain FROM sso_domains WHERE connection_id = ${connectionId} AND status = 'verified'`;
   const scim = await tx.queryRow<{ live: boolean }>`
     SELECT (scim_enabled AND scim_token_hash IS NOT NULL) AS live FROM sso_connections
     WHERE id = ${connectionId}`;
-  return { verifiedDomains: domains.map((d) => d.domain), scimTokenLive: scim?.live === true };
+  const members = adminGroups.length
+    ? await tx.queryAll<{ group_name: string; user_id: string }>`
+        SELECT group_name, user_id FROM scim_group_members
+        WHERE connection_id = ${connectionId} AND group_name = ANY(${[...adminGroups]}::text[])`
+    : [];
+  return {
+    verifiedDomains: domains.map((d) => d.domain),
+    scimTokenLive: scim?.live === true,
+    memberships: members.map((m) => ({ group: m.group_name, userId: m.user_id })),
+  };
 }
 
 /**
@@ -587,7 +622,7 @@ async function liveDirectoryOf(
 function confirmDirectoryRefusal(need: SsoDirectoryConfirmation) {
   const e = coded.failedPrecondition(
     "identity_sso_confirm_directory",
-    "this admin mapping revokes the directory token and trusts the verified domains listed; confirm them and save again",
+    "this admin mapping revokes the directory token and trusts the verified domains and directory members listed; confirm them and save again",
   );
   return e.withDetails({ ...e.details, confirmDirectory: need });
 }
@@ -779,15 +814,22 @@ async function saveConnectionIn(
       : [];
   // ACA-4025 (CTO 3 Dec): the save that FIRST makes the connection admin-mapped inherits what was
   // set up while nothing asked (a SCIM token, verified domains). Read here, under the realm's lock
-  // that the SCIM mint and the domain acts also take, so nothing lands between this list and the
-  // write. The member names that list in this same save (the one their "Confirm it's you" below
-  // covers), or it is refused with the list; the live token is revoked with the save.
+  // that the SCIM mint, the domain acts and every SCIM write also take, so nothing lands between
+  // this list and the write. The member names that list in this same save (the one their "Confirm
+  // it's you" below covers), or it is refused with the list; the live token is revoked with the
+  // save. ACA-4029: the list also names every directory membership stored in the groups the save
+  // makes admin; the ones the member does not name are dropped with the save.
   const directory =
-    realm.kind === "organization" && existing
-      ? ssoFirstAdminDirectory(savedGroups, groups, await liveDirectoryOf(tx, existing.id))
+    realm.kind === "organization" && existing && !ssoAdminGroups(savedGroups).length
+      ? ssoFirstAdminDirectory(
+          savedGroups,
+          groups,
+          await liveDirectoryOf(tx, existing.id, ssoAdminGroups(groups)),
+        )
       : null;
   if (directory && !ssoDirectoryConfirmed(directory, input.confirmDirectory))
     throw confirmDirectoryRefusal(directory);
+  const dropped = directory ? ssoUnconfirmedMemberships(directory, input.confirmDirectory) : [];
   if (privileged.length) await requireStepUpFor(a, "privilegedRole", stepUpReadersFor(a));
 
   // The revision is checked again by the write itself: an update only lands on the revision this
@@ -841,6 +883,8 @@ async function saveConnectionIn(
       secretChanged: !!oidc?.sealed,
       verifiedDomainsConfirmed: directory?.verifiedDomains.length ?? 0,
       scimTokenRevoked: directory?.revokeScimToken === true,
+      directoryMembershipsConfirmed: (directory?.memberships?.length ?? 0) - dropped.length,
+      directoryMembershipsDropped: dropped.length,
     },
   });
   // ACA-4025: invalidated, not rotated. Directory sync is off until an owner mints a new token
@@ -856,6 +900,16 @@ async function saveConnectionIn(
       details: { revokedByAdminMapping: true },
     });
   }
+  // ACA-4029: the stored memberships of the new admin groups the member did not name are dropped
+  // with the save (same transaction, same proof). Nobody's role changes now: a dropped membership
+  // never gave admin (no group did before this save); the directory re-adds the real ones through
+  // a token minted from now on, which asks.
+  if (dropped.length)
+    await tx.exec`
+      DELETE FROM scim_group_members
+      WHERE connection_id = ${id}
+        AND (group_name, user_id) IN (
+          SELECT * FROM unnest(${dropped.map((m) => m.group)}::text[], ${dropped.map((m) => m.userId)}::text[]))`;
   // Same transaction: a SCIM recompute never sees the mapping half replaced, and no other save's
   // mapping can land between this connection and its groups.
   await tx.exec`DELETE FROM sso_group_roles WHERE connection_id = ${id}`;

@@ -4063,6 +4063,21 @@ export namespace identity {
          * true: a live SCIM token is revoked with the save (minted again only through the mint).
          */
         revokeScimToken: boolean
+
+        /**
+         * The directory memberships stored in the groups this save makes admin (ACA-4029), by group then
+         * user id; present only when there is one. In the save: the ones the member keeps (any subset;
+         * an empty list drops them all). A membership not named is dropped with the save.
+         */
+        memberships?: SsoDirectoryMembership[]
+    }
+
+    /**
+     * One stored directory membership: a group and the user id the directory put in it.
+     */
+    export interface SsoDirectoryMembership {
+        group: string
+        userId: string
     }
 
     export interface AcademySignIn {

@@ -5,14 +5,16 @@
  * always-asked `privilegedRole` act ("Confirm it's you" for the member saving it, and audited).
  * Applying a saved mapping when someone signs in, or through SCIM, asks nothing: only the save.
  * Boundary: pure (no Encore, no database); sso.action.ts reads the saved rows and asks the step-up.
- * Governing contract: services/platform/service-kit/step-up-policy.ts; Linear ACA-3565, ACA-4019.
+ * Governing contract: services/platform/service-kit/step-up-policy.ts; Linear ACA-3565, ACA-4019,
+ * ACA-4025, ACA-4029.
  *
  *   ssoPrivilegedMappingChanges(saved, next)   ->  ["Heads"]   (the groups that now give admin anew)
  *   ssoTrustChanges(savedTrust, nextTrust)     ->  ["issuer"]  (what the connection now trusts anew)
  *   ssoPrivilegedSave(saved, next, trust)      ->  ["Heads"]   (asked when non-empty)
  *   ssoAdminGroups(saved)                      ->  ["Heads"]   (the connection is admin-mapped)
- *   ssoFirstAdminDirectory(saved, next, live)  ->  { verifiedDomains, revokeScimToken } | null
+ *   ssoFirstAdminDirectory(saved, next, live)  ->  { verifiedDomains, revokeScimToken, memberships? } | null
  *   ssoDirectoryConfirmed(need, sent)          ->  true when the save names exactly that
+ *   ssoUnconfirmedMemberships(need, sent)      ->  the stored memberships the save drops
  *
  * - A connection whose saved mapping gives admin is admin-mapped (ACA-4019, CTO 3 Dec): minting or
  *   rotating its SCIM token and adding or verifying its domains decide who can land in an admin
@@ -25,6 +27,12 @@
  *   asks), and the member saving names every verified domain and the token being revoked in that
  *   same save, the one their "Confirm it's you" proof covers. A save that names anything else is
  *   refused with the list to confirm (`identity_sso_confirm_directory`).
+ * - That first save also inherits the directory memberships stored while nothing asked (ACA-4029,
+ *   CTO 3 Dec): a token minted on the viewer-only connection may have put someone in a group this
+ *   save makes admin. The list names every stored membership of those groups; the member keeps
+ *   only the ones they name in the same save (same proof) and the rest are dropped with it, so no
+ *   later directory update turns an unconfirmed membership into organization admin. Naming a
+ *   membership that is not stored (a stale list) is refused with the current list.
  *
  * - An organization's groups give admin or viewer (never owner: parseGroupRoles refuses it). Admin
  *   is the organization's own `privilegedRole` (giving organization admin is always asked, ACA-3565
@@ -167,16 +175,50 @@ export interface SsoDirectoryConfirmation {
   verifiedDomains: string[];
   /** true: a live SCIM token is revoked with the save (minted again only through the mint). */
   revokeScimToken: boolean;
+  /**
+   * The directory memberships stored in the groups this save makes admin (ACA-4029), by group then
+   * user id; present only when there is one. In the save: the ones the member keeps (any subset;
+   * an empty list drops them all). A membership not named is dropped with the save.
+   */
+  memberships?: SsoDirectoryMembership[];
+}
+
+/** One stored directory membership: a group and the user id the directory put in it. */
+export interface SsoDirectoryMembership {
+  group: string;
+  userId: string;
 }
 
 /** What a connection has live now, read under the realm's lock (sso.action.ts). */
 export interface SsoLiveDirectory {
   verifiedDomains: readonly string[];
   scimTokenLive: boolean;
+  /** The stored directory memberships of the groups the save maps (ACA-4029). */
+  memberships?: readonly SsoDirectoryMembership[];
 }
 
 /** A domain as the list compares it. */
 const domainKey = (d: string) => d.trim().toLowerCase();
+
+/** A membership as the list compares it: group and user id exactly as stored. */
+const membershipKey = (m: SsoDirectoryMembership) => JSON.stringify([m.group, m.userId]);
+
+/** The memberships a save sent, or null when the field is not a list of {group, userId}. */
+function sentMemberships(sent: unknown): SsoDirectoryMembership[] | null {
+  const list: unknown =
+    sent !== null && typeof sent === "object" ? Reflect.get(sent, "memberships") : undefined;
+  if (list === undefined) return [];
+  if (!Array.isArray(list)) return null;
+  const out: SsoDirectoryMembership[] = [];
+  for (const m of list) {
+    if (m === null || typeof m !== "object") return null;
+    const group: unknown = Reflect.get(m, "group");
+    const userId: unknown = Reflect.get(m, "userId");
+    if (typeof group !== "string" || typeof userId !== "string") return null;
+    out.push({ group, userId });
+  }
+  return out;
+}
 
 /**
  * Null unless this save is the one that first makes the connection admin-mapped (no admin group
@@ -188,27 +230,59 @@ export function ssoFirstAdminDirectory(
   next: readonly SsoGroupMapping[],
   live: SsoLiveDirectory,
 ): SsoDirectoryConfirmation | null {
-  if (ssoAdminGroups(saved).length || !ssoAdminGroups(next).length) return null;
+  if (ssoAdminGroups(saved).length) return null;
+  const admins = new Set(ssoAdminGroups(next));
+  if (!admins.size) return null;
+  const seen = new Map<string, SsoDirectoryMembership>();
+  for (const m of live.memberships ?? [])
+    if (admins.has(m.group)) seen.set(membershipKey(m), { group: m.group, userId: m.userId });
+  const memberships = [...seen.values()].sort((x, y) =>
+    x.group === y.group ? (x.userId < y.userId ? -1 : 1) : x.group < y.group ? -1 : 1,
+  );
   return {
     verifiedDomains: [...new Set(live.verifiedDomains.map(domainKey))].sort(),
     revokeScimToken: live.scimTokenLive,
+    ...(memberships.length ? { memberships } : {}),
   };
 }
 
 /**
  * Whether the save's `confirmDirectory` names exactly what `need` lists: the same verified domains
- * (any order or case) and the same answer on the token. Nothing to confirm (no domain, no token)
- * passes whatever was sent. Anything else (missing, a domain short or extra, a stale list) does
- * not: the caller refuses with the current list.
+ * (any order or case), the same answer on the token and, when memberships are listed, a
+ * `memberships` list (the ones kept; empty keeps none) naming only listed ones (ACA-4029). Nothing
+ * to confirm (no domain, no token, no membership) passes whatever was sent. Anything else (missing,
+ * a domain short or extra, a membership not listed, a stale list) does not: the caller refuses
+ * with the current list.
  */
 export function ssoDirectoryConfirmed(need: SsoDirectoryConfirmation, sent: unknown): boolean {
-  if (!need.verifiedDomains.length && !need.revokeScimToken) return true;
+  const listed = need.memberships ?? [];
+  if (!need.verifiedDomains.length && !need.revokeScimToken && !listed.length) return true;
   if (sent === null || typeof sent !== "object") return false;
   if (Reflect.get(sent, "revokeScimToken") !== need.revokeScimToken) return false;
   const domains: unknown = Reflect.get(sent, "verifiedDomains");
   if (!Array.isArray(domains) || !domains.every((d) => typeof d === "string")) return false;
   const got = [...new Set(domains.map(domainKey))].sort();
-  return (
-    got.length === need.verifiedDomains.length && got.every((d, i) => d === need.verifiedDomains[i])
-  );
+  if (
+    got.length !== need.verifiedDomains.length ||
+    !got.every((d, i) => d === need.verifiedDomains[i])
+  )
+    return false;
+  // A list was handed out: the save answers it (the field is required, empty keeps none).
+  if (listed.length && !Array.isArray(Reflect.get(sent, "memberships"))) return false;
+  const kept = sentMemberships(sent);
+  if (!kept) return false;
+  const known = new Set(listed.map(membershipKey));
+  return kept.every((m) => known.has(membershipKey(m)));
+}
+
+/**
+ * The listed memberships the save did not name (ACA-4029): dropped with the save. Call it only
+ * after `ssoDirectoryConfirmed` passed.
+ */
+export function ssoUnconfirmedMemberships(
+  need: SsoDirectoryConfirmation,
+  sent: unknown,
+): SsoDirectoryMembership[] {
+  const kept = new Set((sentMemberships(sent) ?? []).map(membershipKey));
+  return (need.memberships ?? []).filter((m) => !kept.has(membershipKey(m)));
 }

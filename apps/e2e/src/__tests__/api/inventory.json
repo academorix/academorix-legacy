@@ -172766,7 +172766,7 @@
     ],
     "name": "SsoConnectionWire"
    },
-   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1231"
+   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1285"
   },
   {
    "service": "identity",
@@ -172812,7 +172812,7 @@
      "token"
     ]
    },
-   "source": "services/id/identity/src/modules/identity/actions/scim.action.ts:155"
+   "source": "services/id/identity/src/modules/identity/actions/scim.action.ts:163"
   },
   {
    "service": "identity",
@@ -172843,7 +172843,7 @@
      "startUrl"
     ]
    },
-   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1280"
+   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1334"
   },
   {
    "service": "identity",
@@ -173154,7 +173154,7 @@
      "connection"
     ]
    },
-   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1201"
+   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1255"
   },
   {
    "service": "identity",
@@ -173330,6 +173330,25 @@
        },
        "revokeScimToken": {
         "type": "boolean"
+       },
+       "memberships": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "group": {
+           "type": "string"
+          },
+          "userId": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "group",
+          "userId"
+         ],
+         "name": "SsoDirectoryMembership"
+        }
        }
       },
       "required": [
@@ -173651,7 +173670,7 @@
     ],
     "name": "SsoConnectionWire"
    },
-   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1214"
+   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1268"
   },
   {
    "service": "identity",
@@ -174649,7 +174668,7 @@
     ],
     "name": "SsoConnectionWire"
    },
-   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1312"
+   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1366"
   },
   {
    "service": "identity",
@@ -174678,7 +174697,7 @@
      "startUrl"
     ]
    },
-   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1339"
+   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1393"
   },
   {
    "service": "identity",
@@ -174987,7 +175006,7 @@
      "connection"
     ]
    },
-   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1293"
+   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1347"
   },
   {
    "service": "identity",
@@ -175161,6 +175180,25 @@
        },
        "revokeScimToken": {
         "type": "boolean"
+       },
+       "memberships": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "group": {
+           "type": "string"
+          },
+          "userId": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "group",
+          "userId"
+         ],
+         "name": "SsoDirectoryMembership"
+        }
        }
       },
       "required": [
@@ -175482,7 +175520,7 @@
     ],
     "name": "SsoConnectionWire"
    },
-   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1299"
+   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1353"
   },
   {
    "service": "identity",
@@ -187664,7 +187702,7 @@
      "buttons"
     ]
    },
-   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1408"
+   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1462"
   },
   {
    "service": "identity",
@@ -187700,7 +187738,7 @@
      "kept"
     ]
    },
-   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:2266"
+   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:2320"
   },
   {
    "service": "identity",
@@ -187795,7 +187833,7 @@
      "ready"
     ]
    },
-   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1427"
+   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1481"
   },
   {
    "service": "identity",
@@ -188996,7 +189034,7 @@
     ],
     "name": "SsoConnectionWire"
    },
-   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1177"
+   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1231"
   },
   {
    "service": "identity",
@@ -189051,7 +189089,7 @@
      "token"
     ]
    },
-   "source": "services/id/identity/src/modules/identity/actions/scim.action.ts:131"
+   "source": "services/id/identity/src/modules/identity/actions/scim.action.ts:139"
   },
   {
    "service": "identity",
@@ -189092,7 +189130,7 @@
      "startUrl"
     ]
    },
-   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1265"
+   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1319"
   },
   {
    "service": "identity",
@@ -189413,7 +189451,7 @@
      "connection"
     ]
    },
-   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1154"
+   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1208"
   },
   {
    "service": "identity",
@@ -189589,6 +189627,25 @@
        },
        "revokeScimToken": {
         "type": "boolean"
+       },
+       "memberships": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "group": {
+           "type": "string"
+          },
+          "userId": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "group",
+          "userId"
+         ],
+         "name": "SsoDirectoryMembership"
+        }
        }
       },
       "required": [
@@ -189919,7 +189976,7 @@
     ],
     "name": "SsoConnectionWire"
    },
-   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1163"
+   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1217"
   },
   {
    "service": "identity",
@@ -190156,7 +190213,7 @@
     ],
     "name": "DiscoverWire"
    },
-   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1381"
+   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1435"
   },
   {
    "service": "identity",
@@ -190255,7 +190312,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/id/identity/src/modules/identity/actions/scim.action.ts:425"
+   "source": "services/id/identity/src/modules/identity/actions/scim.action.ts:464"
   },
   {
    "service": "identity",

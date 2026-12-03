@@ -6,6 +6,7 @@ import { orgMayTake } from "@academorix/domain";
 import { normalizeEmail } from "@academorix/identity";
 import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
+import type { Transaction } from "encore.dev/storage/sqldb";
 import { identity, tenancy } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
@@ -24,6 +25,7 @@ import {
   applyRole,
   DOMAIN_FAILURES,
   lockSsoRealm,
+  lockSsoRealmShared,
   requireStepUpOnAdminMapping,
   roleFromGroups,
   secureClaimedAccount,
@@ -51,6 +53,12 @@ import {
  * Switching it off asks nothing. The save that first makes a connection admin-mapped revokes its
  * live token (sso.action.ts, ACA-4025): directory sync is off until an owner mints again here,
  * which then asks.
+ *
+ * Every SCIM write (create, change or delete a user; create, change or delete a group) holds the
+ * realm's lock, shared, for the whole write and checks its token again under it (ACA-4029): it
+ * lands wholly before a save that first makes the connection admin-mapped (which then lists the
+ * memberships it stored, and drops the ones the owner does not confirm) or wholly after (when the
+ * token that save revoked is refused). Reads take no lock.
  *
  * A person the directory switches off (`active: false`, or deleted) also loses every outside
  * assistant's OAuth grant at once, in every academy (ACA-2715, oauth/lifecycle.ts).
@@ -178,12 +186,43 @@ interface ScimConnection {
   realm_id: string;
 }
 
-async function connectionOfToken(header: string | undefined): Promise<ScimConnection | null> {
+/** The connection a bearer token opens, read through `q` (the database, or a write's `tx`). */
+async function connectionOfToken(
+  header: string | undefined,
+  q: Pick<Transaction, "queryRow"> = db,
+): Promise<ScimConnection | null> {
   const token = header?.match(/^Bearer\s+(amx_scim_[A-Za-z0-9_-]{20,})$/)?.[1];
   if (!token) return null;
-  return db.queryRow<ScimConnection>`
+  return q.queryRow<ScimConnection>`
     SELECT id, realm_kind, realm_id FROM sso_connections
     WHERE scim_token_hash = ${sha(token)} AND scim_enabled AND status <> 'disabled'`;
+}
+
+/**
+ * Run one SCIM write under the realm's lock (shared, ACA-4029), held until the write has finished:
+ * the token is checked again once the lock is held, so a write queued behind a first admin
+ * mapping that revoked its token is refused (401) instead of landing after it. The write's own
+ * statements commit as they run (as before); the lock only orders them against a save, a mint and
+ * a domain act of the same realm.
+ */
+async function underRealmLock<T>(
+  header: string | undefined,
+  write: (conn: ScimConnection) => Promise<T>,
+): Promise<T> {
+  const first = await connectionOfToken(header);
+  if (!first) throw new ScimError(401, "invalid token");
+  const tx = await db.begin();
+  try {
+    await lockSsoRealmShared(tx, { kind: first.realm_kind, id: first.realm_id });
+    const conn = await connectionOfToken(header, tx);
+    if (!conn || conn.id !== first.id) throw new ScimError(401, "invalid token");
+    const out = await write(conn);
+    await tx.commit();
+    return out;
+  } catch (e) {
+    await tx.rollback();
+    throw e;
+  }
 }
 
 class ScimError extends Error {
@@ -433,6 +472,11 @@ export const scimApi = api.raw(
       const url = new URL(req.url ?? "/", "http://x");
       const [, , , resource, id] = url.pathname.split("/"); // "", "scim", "v2", resource, id
       const method = (req.method ?? "GET").toUpperCase();
+      const header = [req.headers.authorization].flat()[0];
+      // A write reads its body first (never while holding the lock), then runs under the lock.
+      const body =
+        method === "POST" || method === "PATCH" || method === "PUT" ? await readJson(req) : {};
+      const locked = <T>(write: (c: ScimConnection) => Promise<T>) => underRealmLock(header, write);
       if (resource === "Users") {
         if (!id && method === "GET") {
           const email = eqFilter(url.searchParams.get("filter"), "userName");
@@ -451,13 +495,13 @@ export const scimApi = api.raw(
           });
         }
         if (!id && method === "POST")
-          return send(resp, 201, await createUserFrom(conn, await readJson(req)));
+          return send(resp, 201, await locked((c) => createUserFrom(c, body)));
         if (id && !tryFromPublicId("user", id)) throw new ScimError(404, "not found");
         if (id && method === "GET") return send(resp, 200, await userResource(id, conn));
         if (id && (method === "PATCH" || method === "PUT"))
-          return send(resp, 200, await patchUser(conn, id, await readJson(req)));
+          return send(resp, 200, await locked((c) => patchUser(c, id, body)));
         if (id && method === "DELETE") {
-          await deleteUser(conn, id);
+          await locked((c) => deleteUser(c, id));
           return send(resp, 204);
         }
       }
@@ -472,21 +516,30 @@ export const scimApi = api.raw(
           });
         }
         if (!id && method === "POST") {
-          const body = await readJson(req);
           const name = typeof body["displayName"] === "string" ? body["displayName"].trim() : "";
           if (!name || name.length > 256)
             throw new ScimError(400, "displayName is required", "invalidValue");
-          await setMembers(conn, name, memberIds(body["members"]), []);
-          return send(resp, 201, await groupResource(conn, name));
+          return send(
+            resp,
+            201,
+            await locked(async (c) => {
+              await setMembers(c, name, memberIds(body["members"]), []);
+              return groupResource(c, name);
+            }),
+          );
         }
         if (id && method === "GET")
           return send(resp, 200, await groupResource(conn, groupName(id)));
-        if (id && method === "PATCH")
-          return send(resp, 200, await patchGroup(conn, groupName(id), await readJson(req)));
+        if (id && method === "PATCH") {
+          const name = groupName(id);
+          return send(resp, 200, await locked((c) => patchGroup(c, name, body)));
+        }
         if (id && method === "DELETE") {
           const name = groupName(id);
-          const members = (await groupResource(conn, name)).members.map((m) => m.value);
-          await setMembers(conn, name, [], members);
+          await locked(async (c) => {
+            const members = (await groupResource(c, name)).members.map((m) => m.value);
+            await setMembers(c, name, [], members);
+          });
           return send(resp, 204);
         }
       }
@@ -506,9 +559,13 @@ export const scimApi = api.raw(
   },
 );
 
-/** The protocol steps, for scim.test.ts (the raw endpoint is the only caller in production). */
+/**
+ * The protocol steps, for scim.test.ts (the raw endpoint is the only caller in production; it runs
+ * every write through `underRealmLock`, as a test of the lock does).
+ */
 export const scimForTests = {
   connectionOfToken,
+  underRealmLock,
   createUserFrom,
   patchUser,
   setMembers,

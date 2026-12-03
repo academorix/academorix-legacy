@@ -6,7 +6,9 @@
  * its group (provider, secret, certificate, groups claim, jit on) is (fix round 1, B1). A connection
  * is admin-mapped (its SCIM token and domains are always asked, ACA-4019) when a saved group gives
  * admin (`ssoAdminGroups`). The save that first makes it admin-mapped names every verified domain
- * and the SCIM token it revokes (`ssoFirstAdminDirectory`, `ssoDirectoryConfirmed`, ACA-4025).
+ * and the SCIM token it revokes (`ssoFirstAdminDirectory`, `ssoDirectoryConfirmed`, ACA-4025), and
+ * every directory membership stored in the groups it makes admin; the ones not named are dropped
+ * (`ssoUnconfirmedMemberships`, ACA-4029).
  * Pure: runs without Encore.
  */
 import { describe, expect, it } from "vitest";
@@ -19,6 +21,7 @@ import {
   ssoPrivilegedMappingChanges,
   ssoPrivilegedSave,
   ssoTrustChanges,
+  ssoUnconfirmedMemberships,
   type SsoTrust,
 } from "../functions/sso-privileged-mapping.function";
 
@@ -301,5 +304,104 @@ describe("ssoDirectoryConfirmed (ACA-4025)", () => {
     expect(ssoDirectoryConfirmed({ verifiedDomains: [], revokeScimToken: true }, undefined)).toBe(
       false,
     );
+  });
+});
+
+describe("the first admin mapping lists the stored directory memberships (ACA-4029)", () => {
+  const viewers = [{ group: "Staff", role: "viewer", reach: all }];
+  const admins = [
+    { group: "Staff", role: "viewer", reach: all },
+    { group: "Heads", role: "admin", reach: all },
+    { group: "Board", role: "admin", reach: some("ten_a") },
+  ];
+  const stored = [
+    { group: "Staff", userId: "usr_c" },
+    { group: "Heads", userId: "usr_b" },
+    { group: "Heads", userId: "usr_a" },
+    { group: "Board", userId: "usr_b" },
+    { group: "Heads", userId: "usr_a" },
+  ];
+  const live = { verifiedDomains: [], scimTokenLive: true, memberships: stored };
+  const listed = [
+    { group: "Board", userId: "usr_b" },
+    { group: "Heads", userId: "usr_a" },
+    { group: "Heads", userId: "usr_b" },
+  ];
+
+  it("lists every stored membership of the groups the save makes admin, once, in order", () => {
+    expect(ssoFirstAdminDirectory(viewers, admins, live)).toEqual({
+      verifiedDomains: [],
+      revokeScimToken: true,
+      memberships: listed,
+    });
+  });
+
+  it("leaves the field out when no admin group holds anyone (viewer groups are not listed)", () => {
+    expect(
+      ssoFirstAdminDirectory([], admins, {
+        verifiedDomains: [],
+        scimTokenLive: false,
+        memberships: [{ group: "Staff", userId: "usr_c" }],
+      }),
+    ).toEqual({ verifiedDomains: [], revokeScimToken: false });
+    expect(ssoFirstAdminDirectory(admins, admins, live)).toBeNull();
+  });
+
+  const need = { verifiedDomains: [], revokeScimToken: true, memberships: listed };
+
+  it("a save that does not answer the membership list is refused, even with nothing else", () => {
+    expect(ssoDirectoryConfirmed(need, { verifiedDomains: [], revokeScimToken: true })).toBe(false);
+    expect(ssoDirectoryConfirmed(need, undefined)).toBe(false);
+    const onlyMembers = { verifiedDomains: [], revokeScimToken: false, memberships: listed };
+    expect(ssoDirectoryConfirmed(onlyMembers, undefined)).toBe(false);
+    expect(
+      ssoDirectoryConfirmed(onlyMembers, { verifiedDomains: [], revokeScimToken: false }),
+    ).toBe(false);
+  });
+
+  it("keeps any subset named; an empty list keeps none; the rest are dropped", () => {
+    const none = { verifiedDomains: [], revokeScimToken: true, memberships: [] };
+    expect(ssoDirectoryConfirmed(need, none)).toBe(true);
+    expect(ssoUnconfirmedMemberships(need, none)).toEqual(listed);
+    const one = { ...none, memberships: [{ group: "Heads", userId: "usr_a" }] };
+    expect(ssoDirectoryConfirmed(need, one)).toBe(true);
+    expect(ssoUnconfirmedMemberships(need, one)).toEqual([
+      { group: "Board", userId: "usr_b" },
+      { group: "Heads", userId: "usr_b" },
+    ]);
+    expect(ssoDirectoryConfirmed(need, { ...none, memberships: [...listed].reverse() })).toBe(true);
+    expect(ssoUnconfirmedMemberships(need, { ...none, memberships: listed })).toEqual([]);
+  });
+
+  it("refuses a membership not listed, in another group, or of the wrong shape", () => {
+    const base = { verifiedDomains: [], revokeScimToken: true };
+    expect(
+      ssoDirectoryConfirmed(need, { ...base, memberships: [{ group: "Heads", userId: "usr_z" }] }),
+    ).toBe(false);
+    expect(
+      ssoDirectoryConfirmed(need, { ...base, memberships: [{ group: "Staff", userId: "usr_c" }] }),
+    ).toBe(false);
+    expect(
+      ssoDirectoryConfirmed(need, { ...base, memberships: [{ group: "heads", userId: "usr_a" }] }),
+    ).toBe(false);
+    expect(ssoDirectoryConfirmed(need, { ...base, memberships: "usr_a" })).toBe(false);
+    expect(ssoDirectoryConfirmed(need, { ...base, memberships: [{ group: "Heads" }] })).toBe(false);
+    expect(ssoDirectoryConfirmed(need, { ...base, memberships: [null] })).toBe(false);
+  });
+
+  it("a membership named when none is stored any more (a stale list) is refused", () => {
+    expect(
+      ssoDirectoryConfirmed(
+        { verifiedDomains: [], revokeScimToken: true },
+        { verifiedDomains: [], revokeScimToken: true, memberships: [listed[0]] },
+      ),
+    ).toBe(false);
+    // Nothing listed and nothing named: the confirmation of the domains and the token decides.
+    expect(
+      ssoDirectoryConfirmed(
+        { verifiedDomains: [], revokeScimToken: true },
+        { verifiedDomains: [], revokeScimToken: true },
+      ),
+    ).toBe(true);
   });
 });

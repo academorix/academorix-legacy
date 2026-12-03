@@ -122,6 +122,36 @@ describe("reportSchedules: which schedules each caller sees", () => {
   });
 });
 
+describe("previewReportDigest: no oracle for who receives a digest (ACA-4050)", () => {
+  const preview = (who: AuthData, scheduleId: string, recipientUserId?: string) =>
+    code(reports.previewReportDigest({ scheduleId, recipientUserId }, { authData: who }));
+
+  it("a caller who can't list the schedule gets the same not_found for a recipient and a stranger", async () => {
+    // viewerOut sees the shared saved report but neither made nor receives its schedule
+    const forRecipient = await preview(viewerOut, sharedSchedule, viewerIn.userID);
+    const forStranger = await preview(viewerOut, sharedSchedule, newPublicId("user"));
+    const noSuchSchedule = await preview(viewerOut, "sch_missing", viewerIn.userID);
+    expect(forRecipient).toBe("not_found");
+    expect(forStranger).toBe("not_found");
+    expect(noSuchSchedule).toBe("not_found");
+    // the default recipient doesn't leak either
+    expect(await preview(viewerOut, sharedSchedule)).toBe("not_found");
+  });
+
+  it("a caller who can list the schedule gets not_found for a non-recipient, the same as a missing schedule", async () => {
+    const stranger = await preview(viewerIn, sharedSchedule, newPublicId("user"));
+    expect(stranger).toBe("not_found");
+    expect(await preview(viewerIn, "sch_missing")).toBe("not_found");
+    expect(await preview(w.owner, sharedSchedule, newPublicId("user"))).toBe("not_found");
+    // a real recipient still previews
+    const own = await reports.previewReportDigest(
+      { scheduleId: sharedSchedule, recipientUserId: viewerIn.userID },
+      { authData: viewerIn },
+    );
+    expect(own.scheduleId).toBe(sharedSchedule);
+  });
+});
+
 describe("reportSchedules: the answer's shape", () => {
   it("top-level keys, a schedule's keys and its derived fields", async () => {
     const r = await reports.reportSchedules({ authData: w.owner });

@@ -146,12 +146,56 @@ describe("RuntimeCredentials (cache)", () => {
 });
 
 describe("runningSelfHosted", () => {
-  it("is the marker ACADEMORIX_SELFHOST=1 or a selfhost environment name", () => {
+  it("is the marker ACADEMORIX_SELFHOST=1 or an exact self-hosted environment name", () => {
     expect(runningSelfHosted({ ACADEMORIX_SELFHOST: "1" }, "production")).toBe(true);
     expect(runningSelfHosted({}, "production-selfhost")).toBe(true);
     expect(runningSelfHosted({}, "staging-selfhost")).toBe(true);
     expect(runningSelfHosted({ ACADEMORIX_SELFHOST: "true" }, "production-aws")).toBe(false);
     expect(runningSelfHosted({}, "staging-aws")).toBe(false);
+  });
+
+  /** The same refusals as the residency tests (`isSelfhostEnvName`, data-regions-interim.test.ts). */
+  const LOOKALIKES: readonly (string | null | undefined)[] = [
+    "selfhost-dev",
+    "my-selfhost",
+    "production-selfhost-x",
+    "PRODUCTION-SELFHOST",
+    "Production-Selfhost",
+    "Production-SelfHost",
+    "STAGING-SELFHOST",
+    "staging-selfhost-2",
+    "my-staging-selfhost",
+    " production-selfhost",
+    "production-selfhost ",
+    "production-self-host",
+    "production-self-hosted",
+    "staging-self-host",
+    "prod-selfhost",
+    "Prod-Self-Host",
+    "prodselfhost2",
+    "selfhost",
+    "self-host",
+    "selfhost-demo",
+    "",
+    undefined,
+    null,
+  ];
+
+  it("refuses every lookalike, an empty and an unset name (ACA-3973: exact names, no pattern)", () => {
+    for (const name of LOOKALIKES) {
+      expect(runningSelfHosted({}, name), JSON.stringify(name)).toBe(false);
+      for (const marker of ["", "0", "true", "yes", "11"])
+        expect(runningSelfHosted({ ACADEMORIX_SELFHOST: marker }, name), JSON.stringify(name)).toBe(
+          false,
+        );
+    }
+  });
+
+  it("the marker, not the name, makes a lookalike self-hosted", () => {
+    for (const name of LOOKALIKES)
+      expect(runningSelfHosted({ ACADEMORIX_SELFHOST: "1" }, name), JSON.stringify(name)).toBe(
+        true,
+      );
   });
 });
 

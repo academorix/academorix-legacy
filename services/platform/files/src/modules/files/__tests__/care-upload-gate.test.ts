@@ -3,13 +3,15 @@
  * @description Purpose: the care-files write gate's decision (ACA-3142), pure: the flag
  * `files.careFiles.requireScanner` ON refuses everywhere; on Encore Cloud OFF and an unreadable
  * flag leave the scanner gate as it was; on a self-host (the marker `ACADEMORIX_SELFHOST=1` OR an
- * environment name containing `selfhost`) the guard holds: production refuses with the flag OFF or
+ * environment name that is exactly `production-selfhost` or `staging-selfhost`, ACA-3973) the guard
+ * holds: production refuses with the flag OFF or
  * unreadable, staging does the same unless `ACADEMORIX_ALLOW_CARE_UPLOADS_WITHOUT_SCANNER=staging`
  * (exactly) is set, and production ignores that override. Also the boot findings: an error naming
- * the flag when the guard holds and the flag is OFF or unreadable.
+ * the flag when the guard holds and the flag is OFF or unreadable. A lookalike environment name
+ * (`selfhost-dev`, `PRODUCTION-SELFHOST` …) never takes the self-host path (ACA-3973).
  * Boundary: plain Vitest, no Encore runtime and no database.
  * Runtime: node (services).
- * Governing contract: Linear ACA-3142; functions/care-upload-gate.function.ts.
+ * Governing contract: Linear ACA-3142, ACA-3973; functions/care-upload-gate.function.ts.
  */
 import { describe, expect, it } from "vitest";
 
@@ -46,12 +48,16 @@ const ENCORE_CLOUD: CareGateEnvironment[] = [
   { name: "dev", type: "development", cloud: "aws" },
 ];
 
-/** Production self-hosts: RUNBOOK-PROD §1 (`production-selfhost`, type production) and variants. */
+/**
+ * Production self-hosts: RUNBOOK-PROD §1 (`production-selfhost`, type production, by its exact
+ * name), and any production-named environment carrying the marker `ACADEMORIX_SELFHOST=1` (a
+ * lookalike name with the marker is self-hosted by the marker, never by its name).
+ */
 const PROD_SELFHOST: CareGateEnvironment[] = [
   { name: "production-selfhost", type: "production", cloud: "aws" },
-  { name: "Production-SelfHost", type: "production", cloud: "aws" },
-  { name: "production-self-hosted", type: "development", cloud: "aws" },
-  { name: "selfhost", type: "production", cloud: "aws" },
+  { name: "production-selfhost", type: "production", cloud: "aws", selfHostMarker: "1" },
+  { name: "Production-SelfHost", type: "production", cloud: "aws", selfHostMarker: "1" },
+  { name: "production-self-hosted", type: "development", cloud: "aws", selfHostMarker: "1" },
   { name: "production-aws", type: "production", cloud: "aws", selfHostMarker: "1" },
   { name: "prod", type: "development", cloud: "aws", selfHostMarker: "1" },
 ];
@@ -61,9 +67,43 @@ const STAGING_SELFHOST: CareGateEnvironment[] = [
   { name: "staging-selfhost", type: "development", cloud: "aws", selfHostMarker: "1" },
   { name: "staging-selfhost", type: "development", cloud: "aws" },
   { name: "staging-selfhost", type: "production", cloud: "aws" },
-  { name: "selfhost-demo", type: "development", cloud: "local" },
+  { name: "selfhost-demo", type: "development", cloud: "local", selfHostMarker: "1" },
   { name: "staging-aws", type: "production", cloud: "aws", selfHostMarker: "1" },
 ];
+
+/**
+ * Lookalike environment names (ACA-3973): the same refusals as the residency tests
+ * (`isSelfhostEnvName`, data-regions-interim.test.ts). None is a self-hosted name.
+ */
+const LOOKALIKES: readonly string[] = [
+  "selfhost-dev",
+  "my-selfhost",
+  "production-selfhost-x",
+  "PRODUCTION-SELFHOST",
+  "Production-Selfhost",
+  "Production-SelfHost",
+  "STAGING-SELFHOST",
+  "staging-selfhost-2",
+  "my-staging-selfhost",
+  " production-selfhost",
+  "production-selfhost ",
+  "production-self-host",
+  "production-self-hosted",
+  "staging-self-host",
+  "prod-selfhost",
+  "Prod-Self-Host",
+  "prodselfhost2",
+  "selfhost",
+  "self-host",
+  "selfhost-demo",
+  "",
+];
+
+/** Every lookalike as Encore could describe it, with no marker: production and development types. */
+const LOOKALIKE_ENVS: CareGateEnvironment[] = LOOKALIKES.flatMap((name) => [
+  { name, type: "production", cloud: "aws" },
+  { name, type: "development", cloud: "local" },
+]);
 
 const withOverride = (env: CareGateEnvironment, v = "staging"): CareGateEnvironment => ({
   ...env,
@@ -81,11 +121,26 @@ describe("care-files write gate (ACA-3142)", () => {
     expect(CARE_UPLOADS_WITHOUT_SCANNER_VALUE).toBe("staging");
   });
 
-  it("tells a self-hosted environment name from an Encore Cloud one", () => {
-    for (const n of ["staging-selfhost", "production-selfhost", "selfhost", "prodselfhost2"])
+  it("tells a self-hosted environment name from an Encore Cloud one: the two exact names only", () => {
+    for (const n of ["staging-selfhost", "production-selfhost"])
       expect(isSelfHostEnv(n)).toBe(true);
     for (const e of ENCORE_CLOUD) expect(isSelfHostEnv(e.name)).toBe(false);
     expect(isSelfHostEnv("")).toBe(false);
+    expect(isSelfHostEnv(undefined)).toBe(false);
+    expect(isSelfHostEnv(null)).toBe(false);
+  });
+
+  it("refuses every lookalike name (ACA-3973: no pattern, no case folding, no trimming)", () => {
+    for (const n of LOOKALIKES) {
+      expect(isSelfHostEnv(n), JSON.stringify(n)).toBe(false);
+      expect(isSelfHosted({ encoreEnvName: n }), JSON.stringify(n)).toBe(false);
+      expect(isSelfHosted({ encoreEnvName: n, selfHostMarker: "0" }), JSON.stringify(n)).toBe(
+        false,
+      );
+      expect(isSelfHosted({ encoreEnvName: n, selfHostMarker: "true" }), JSON.stringify(n)).toBe(
+        false,
+      );
+    }
   });
 
   it("reads the self-host marker: ACADEMORIX_SELFHOST=1 only", () => {
@@ -95,6 +150,8 @@ describe("care-files write gate (ACA-3142)", () => {
       expect(isSelfHostMarker(v)).toBe(false);
     expect(isSelfHosted({ encoreEnvName: "production-aws", selfHostMarker: "1" })).toBe(true);
     expect(isSelfHosted({ encoreEnvName: "production-selfhost" })).toBe(true);
+    expect(isSelfHosted({ encoreEnvName: "staging-selfhost" })).toBe(true);
+    expect(isSelfHosted({ encoreEnvName: "selfhost-dev", selfHostMarker: "1" })).toBe(true);
     expect(isSelfHosted({ encoreEnvName: "production-aws", selfHostMarker: "0" })).toBe(false);
   });
 
@@ -194,6 +251,56 @@ describe("care-files write gate (ACA-3142)", () => {
         expect(decide(e, storeOn)).toEqual({ open: false, reason: "refused_by_flag" });
         for (const flag of UNREADABLE)
           expect(decide(e, flag)).toEqual({ open: false, reason: "flag_unreadable_selfhost" });
+      }
+    });
+  });
+
+  describe("lookalike environment names never take the self-host path (ACA-3973)", () => {
+    it("the guard reads them as Encore Cloud, whatever the override variable says", () => {
+      for (const env of LOOKALIKE_ENVS)
+        for (const e of [env, withOverride(env), withOverride(env, "1"), withOverride(env, "")])
+          expect(careSelfHostGuard(e), JSON.stringify(e)).toEqual({
+            posture: "encore_cloud",
+            production: false,
+            overrideIgnored: false,
+          });
+    });
+
+    it("a special-category care file is decided by the Encore Cloud rules, never the self-host ones", () => {
+      const SELFHOST_REASONS = ["flag_unreadable_selfhost", "selfhost_requires_scanner"];
+      for (const env of LOOKALIKE_ENVS)
+        for (const e of [env, withOverride(env)]) {
+          // The scanner and the flag still refuse exactly as they do on Encore Cloud.
+          for (const flag of [storeOn, storeOff, ...UNREADABLE])
+            expect(decide(e, flag, false)).toEqual({ open: false, reason: "scanner_missing" });
+          expect(decide(e, storeOn)).toEqual({ open: false, reason: "refused_by_flag" });
+          expect(decide(e, storeOff)).toEqual({ open: true, reason: null });
+          for (const flag of UNREADABLE)
+            expect(decide(e, flag)).toEqual({ open: true, reason: null });
+          // And no answer ever carries a self-host reason.
+          for (const flag of [storeOn, storeOff, ...UNREADABLE]) {
+            const d = decide(e, flag);
+            expect(SELFHOST_REASONS).not.toContain(d.reason);
+          }
+        }
+    });
+
+    it("no self-host boot finding for a lookalike name", () => {
+      for (const env of LOOKALIKE_ENVS)
+        for (const flag of [storeOn, storeOff, ...UNREADABLE])
+          expect(careFilesBootFindings(withOverride(env), flag)).toEqual([]);
+    });
+
+    it("the marker, not the name, makes a lookalike self-hosted", () => {
+      for (const name of LOOKALIKES) {
+        const e: CareGateEnvironment = {
+          name,
+          type: "production",
+          cloud: "aws",
+          selfHostMarker: "1",
+        };
+        expect(careSelfHostGuard(e).posture, JSON.stringify(name)).toBe("selfhost_enforced");
+        expect(decide(e, storeOff)).toEqual({ open: false, reason: "selfhost_requires_scanner" });
       }
     });
   });

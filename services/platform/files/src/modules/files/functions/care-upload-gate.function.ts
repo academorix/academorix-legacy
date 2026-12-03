@@ -15,9 +15,11 @@
  * too. The caller reads the scanner state, the flag, the Encore environment and the two process
  * variables (`actions/scan.action.ts`).
  * Runtime: node (services).
- * Governing contract: Linear ACA-3142 (Refs ACA-3137, ACA-3076);
+ * Governing contract: Linear ACA-3142 (Refs ACA-3137, ACA-3076), ACA-3973 (exact self-host names);
  * packages/academorix/api/src/core/flags.ts (`files.careFiles.requireScanner`).
  */
+import { isSelfhostEnvName } from "@academorix/domain";
+
 import { isProduction } from "#lib/seed/policy";
 
 /** The platform flag: ON refuses every care-files write. OFF by default in every environment. */
@@ -104,13 +106,15 @@ export interface CareSelfHostGuard {
 }
 
 /**
- * Whether an Encore environment name is a self-hosted one (ACA-3137 Plan B: `staging-selfhost`,
- * `production-selfhost`): the name contains `selfhost` (or `self-host`), in any case and anywhere
- * in the name. Encore Cloud environment names never carry it. Deliberately broad: a false "yes"
- * only refuses care-files writes, which is the safe side.
+ * Whether an Encore environment name is a self-hosted one: exactly `production-selfhost` or
+ * `staging-selfhost` (ACA-3973, CTO 3 Dec). The ONE shared rule, `isSelfhostEnvName` in
+ * `@academorix/domain` (ACA-3137 h5), never a pattern: a lookalike (`selfhost-dev`, `my-selfhost`,
+ * `production-selfhost-x`, `PRODUCTION-SELFHOST`, `staging-self-host`), an empty name and an unset
+ * one are not self-hosted by name, so they never take the self-host path for special-category care
+ * files. The marker `ACADEMORIX_SELFHOST=1` is the other, independent signal (`isSelfHosted`).
  */
-export function isSelfHostEnv(encoreEnvName: string): boolean {
-  return /self-?host/i.test(encoreEnvName);
+export function isSelfHostEnv(encoreEnvName: string | null | undefined): boolean {
+  return isSelfhostEnvName(encoreEnvName);
 }
 
 /** Whether the self-host marker is set: `ACADEMORIX_SELFHOST=1` exactly (anything else is unset). */
@@ -122,8 +126,9 @@ export function isSelfHostMarker(value: string | undefined): boolean {
  * Whether this process runs self-hosted. Two independent signals, either one is enough:
  * - the marker `ACADEMORIX_SELFHOST=1` (the approved one: the self-host compose file sets it on the
  *   app container, so it holds even if an environment is named without `selfhost`);
- * - the Encore environment name contains `selfhost` (holds even if a container is started without
- *   the compose file's environment, e.g. the production host's `academorix-up`, or a one-off run).
+ * - the Encore environment name is exactly `production-selfhost` or `staging-selfhost`
+ *   (`isSelfHostEnv`; holds even if a container is started without the compose file's environment,
+ *   e.g. the production host's `academorix-up`, or a one-off run). A lookalike name is not one.
  * Both are kept because each covers the other's miss.
  */
 export function isSelfHosted(input: { encoreEnvName: string; selfHostMarker?: string }): boolean {

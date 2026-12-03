@@ -5,6 +5,8 @@
 // Governing contract: infra/selfhost/RUNBOOK-PROD.md §3 (the host role, no IAM user keys); services/vision/video-analysis batch-client.function.ts (the same container / IRSA order)
 import { readFile } from "node:fs/promises";
 
+import { isSelfhostEnvName } from "@academorix/domain";
+
 /*
  * No static keys (ACA-3137 x7, CTO 3 Dec): on production-selfhost the boundary forbids IAM users and
  * access keys, so a service that once took an IAM user's key pair from two Encore secrets takes its
@@ -170,10 +172,14 @@ export const SELFHOST_MARKER_NAME = "ACADEMORIX_SELFHOST";
 
 /**
  * Whether this process runs self-hosted: the marker `ACADEMORIX_SELFHOST=1`, or an Encore environment
- * name with `selfhost` in it (files care-upload-gate's `isSelfHosted`, the same two signals).
+ * name that is exactly `production-selfhost` or `staging-selfhost` (files care-upload-gate's
+ * `isSelfHosted`, the same two signals). The name check is the ONE shared rule, `isSelfhostEnvName`
+ * in `@academorix/domain` (ACA-3973), never a pattern: a lookalike (`selfhost-dev`, `my-selfhost`,
+ * `PRODUCTION-SELFHOST`, `staging-self-host`), an empty name and an unset one never turn on the
+ * self-host path (IMDS instance-role credentials, the self-host region).
  */
-export function runningSelfHosted(env: Env, encoreEnvName: string): boolean {
-  return env[SELFHOST_MARKER_NAME]?.trim() === "1" || /self-?host/i.test(encoreEnvName);
+export function runningSelfHosted(env: Env, encoreEnvName: string | null | undefined): boolean {
+  return env[SELFHOST_MARKER_NAME]?.trim() === "1" || isSelfhostEnvName(encoreEnvName);
 }
 
 /**

@@ -839,7 +839,7 @@ region. The ACA-2738 SES receipt-rule / SNS path is dropped and its code removed
 apply in a region the CTO checks that it offers SES Mail Manager (the interim EU package, owner-signed
 3 Dec, covers eu-south-1). Code: `src/mail-ingress.ts` (CDK), the app side in
 `services/academorix/assistant/src/modules/ai_consent/functions/channels/` (`email.ts`,
-`email-rule.ts`, `mail-store.ts`).
+`email-rule.ts`, `mail-store.ts`, `dmarc.ts`).
 
 **What synth builds** (Data stack, only with `-c mailInboundAddress=<address>`; without it nothing):
 
@@ -865,11 +865,13 @@ subject, body or object key.
 
 **Verdicts.** The assistant answers only mail that passes SPF, DKIM **and DMARC** with no failed
 spam / virus scan. Mail Manager gives SPF and DKIM verdicts only (the rule stores only mail that
-passes both); it has **no DMARC pass result** (its DMARC condition reads the sender domain's
-published policy, not an aligned pass) and **no spam / virus verdict** without a paid add-on. So the
-app's gate stays **closed**: every stored email is "unauthenticated" and deleted unanswered, until
-the CTO decides a DMARC source (an in-app DMARC alignment check over the stored message's DKIM `d=` /
-SPF domain, or an add-on whose processing stays in the configured self-host region).
+passes both); it has **no DMARC pass result** and **no spam / virus verdict** without a paid Email
+Add-on. CTO ruling 3 Dec (ACA-3137): **DMARC is computed in the app**
+(`services/academorix/assistant/.../channels/dmarc.ts`): the Return-Path domain (SPF) or every DKIM
+`d=` (DKIM) aligned with the From domain per the `_dmarc` TXT record (organisational-domain
+fallback, relaxed / strict per `aspf` / `adkim`); no record, a DNS error or a timeout means never
+answered. **Attachments are not processed** (counted only, never decoded, stored or sent), which
+meets the scan requirement: no add-on is bought.
 
 **Owner / CTO steps (names only; nothing here is applied by an agent):**
 
@@ -885,6 +887,9 @@ SPF domain, or an add-on whose processing stays in the configured self-host regi
 4. First-apply checks (CTO): send a test mail from a mailbox that passes SPF + DKIM; confirm one
    object appears under `inbound/` and is gone within two minutes (the poll deleted it); confirm
    a mail to any other recipient is refused at SMTP (traffic policy); confirm the writer role was
-   assumed (CloudTrail `AssumeRole` by `ses.amazonaws.com`).
-5. `ai.channels.email` stays OFF in production, and the DMARC gate above stays closed, until the
-   CTO decides the DMARC source and the residency register has the `assistantInboundMail` row.
+   assumed (CloudTrail `AssumeRole` by `ses.amazonaws.com`). Download that object once before the
+   poll deletes it (or with the poll paused) and confirm its **first header line is the
+   `Return-Path:`** Mail Manager prepends: the in-app DMARC trusts the Return-Path only there (a
+   different layout makes SPF alignment count for nothing, fail closed; DKIM alignment still works).
+5. `ai.channels.email` stays OFF in production until the residency register has the
+   `assistantInboundMail` row (ACA-3152) and the first-apply checks above pass.

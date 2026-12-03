@@ -10,6 +10,7 @@ import { assertFakesAllowed } from "../../../../../../../platform/service-kit/pr
 import { assistantApprovalDecided } from "../approvals/events";
 import { emailInbound } from "../../../../infra/cache";
 import { runChannelMessage, type ChannelPorts } from "./brain";
+import { dnsTxtLookup, type TxtLookup } from "./dmarc";
 import {
   emailAdapter,
   emailReadOnlyCaller,
@@ -32,8 +33,8 @@ import { logTurn } from "./turn-log";
  *                                                     Mail Manager stored in the private bucket
  *                                                     (self-host region, channels/mail-store.ts), each
  *                                                     once, through the rules (the assistant's
- *                                                     address, SPF + DKIM + DMARC, one human sender,
- *                                                     fresh and once), then the brain
+ *                                                     address, SPF + DKIM + the in-app DMARC, one
+ *                                                     human sender, fresh and once), then the brain
  *                                                     (`runChannelMessage`) with the shared linking
  *                                                     ports and one reply email; every object is
  *                                                     deleted after its parse.
@@ -47,9 +48,10 @@ import { logTurn } from "./turn-log";
  * mail stays in the configured self-host region). Replies go through notifications (`sendTransactionalEmail`, Resend
  * or SES as `email.provider` says) with the assistant's address as Reply-To.
  *
- * Mail Manager vouches for SPF and DKIM only: no DMARC pass result and no spam / virus verdict, so
- * the gate stays closed (every email "unauthenticated", deleted unanswered) until a DMARC source is
- * decided (email-rule.ts `mailManagerVerdicts`).
+ * Mail Manager vouches for SPF and DKIM only (email-rule.ts `mailManagerVerdicts`). DMARC is computed
+ * here in the app (ACA-3137, CTO ruling 3 Dec): `dmarcLookup` wires channels/dmarc.ts `dnsTxtLookup`
+ * (the host's resolvers, bounded), and any DNS error, timeout or missing record fails closed. No
+ * paid scan add-on: attachments are never processed (counted only), which is the scan rule.
  *
  * ACA-2738, email is strict (CTO ruling 4, 30 Nov): the linked person is read-only here
  * (`emailReadOnlyCaller`: no write session, no press, no approval controls), every email turn is
@@ -72,6 +74,8 @@ interface EmailTestSetup {
   mailer: AssistantMailer;
   /** A fake bucket (and its prefix) for the poll; absent = off. */
   store?: { prefix: string; store: MailStore };
+  /** ACA-3137: a fake DNS TXT lookup for the in-app DMARC; absent = no lookup (DMARC MISSING). */
+  dmarcTxt?: TxtLookup;
 }
 
 let testSetup: EmailTestSetup | undefined;
@@ -133,10 +137,19 @@ async function firstSighting(messageId: string): Promise<boolean> {
   return (await emailInbound.increment({ message: messageId }, 1)) === 1;
 }
 
+let liveTxt: TxtLookup | undefined;
+/** ACA-3137: the TXT lookup the in-app DMARC uses (tests: their fake, or none = MISSING). */
+function dmarcLookup(): TxtLookup | null {
+  if (testSetup) return testSetup.dmarcTxt ?? null;
+  liveTxt ??= dnsTxtLookup();
+  return liveTxt;
+}
+
 /** The inbound handler's dependencies (exported for the Encore tests). */
 export const emailInboundDeps: EmailInboundDeps = {
   address,
   firstSighting,
+  dmarcLookup,
   now: () => Date.now(),
   run: (email) => runChannelMessage(emailAdapter, email, emailPorts()),
   send: (to, email, key) => mailer().send(to, email, key),

@@ -170,9 +170,10 @@ not secrets). The approval links use the existing `AssistantApprovalLinkKey`.
    the stack output `AssistantMailIngressARecord`.
 2. Set `EMAIL_ASSISTANT_INBOUND[<env>] = { address, bucket, prefix }` from the outputs `AssistantMailBucket` and
    `AssistantMailPrefix`, and deploy.
-3. Known gap: Mail Manager gives SPF and DKIM verdicts only (no DMARC pass result, no spam / virus scan without a paid
-   add-on). The assistant answers only mail that passes DMARC too, so until the CTO decides a DMARC source every email
-   is deleted unanswered (fail closed).
+3. Verdicts: Mail Manager gives SPF and DKIM verdicts only (no DMARC pass result, no spam / virus scan without a paid
+   add-on). The assistant computes DMARC itself (ACA-3137, CTO ruling 3 Dec: `channels/dmarc.ts`, a DNS TXT lookup of
+   `_dmarc.<From domain>` with organisational-domain fallback, fail closed) and never processes attachments (the scan
+   rule), so no add-on is needed. Nothing to set for either.
 
 ### Apple Messages for Business (Academorix Assistant, ACA-2739) — `AppleMessagesWebhookSecret`
 Owner step ACA-2757 first: choose the Apple-approved messaging service provider (MSP). Nothing here is set until then:

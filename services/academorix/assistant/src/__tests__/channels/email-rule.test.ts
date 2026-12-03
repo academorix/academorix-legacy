@@ -1,5 +1,5 @@
 import { CHANNEL_COPY } from "@academorix/domain";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { ControlOutcome } from "../../modules/ai_consent/functions/approvals/control-rule";
 import {
@@ -23,9 +23,12 @@ import {
   type TurnExtras,
   type TurnSession,
 } from "../../modules/ai_consent/functions/channels/brain";
+import type { TxtLookup } from "../../modules/ai_consent/functions/channels/dmarc";
 import {
+  ATTACHMENTS_NOT_PROCESSED,
   cleanSubject,
   decodeHeaderWords,
+  dkimSignatureDomain,
   EMAIL_MAX_QUESTION,
   emailAdapter,
   emailAuthenticated,
@@ -42,6 +45,7 @@ import {
   singleAddress,
   splitEmailText,
   storedEmailId,
+  withDmarc,
   EMAIL_MAX_RAW,
   NO_VERDICTS,
   type EmailDecision,
@@ -56,8 +60,9 @@ import {
  * ACA-2738 — the email adapter and its rules, with a fake sender (no email leaves) and the real
  * brain (channels/brain.ts), the real ACA-2724 controls (approvals/redeem.ts over an in-memory
  * store) and the real channel kit. The set: the stored message Mail Manager wrote read and nothing
- * else (ACA-3137: Mail Manager vouches for SPF and DKIM only, so DMARC is MISSING and the gate stays
- * closed; every object is deleted after its parse, with a fake bucket); SPF, DKIM and
+ * else (ACA-3137: Mail Manager vouches for SPF and DKIM only; DMARC is computed in the app over a
+ * fake resolver, failing closed on no record or a DNS error; attachments are never processed; every
+ * object is deleted after its parse, with a fake bucket); SPF, DKIM and
  * DMARC must pass and an unauthenticated email is never answered; one human sender (no loops); the
  * MIME read without a library (plain over HTML, quoted-printable and base64, charsets, attachments
  * counted and never read); the person's own words only (quoted replies, `>` lines and the signature
@@ -120,6 +125,22 @@ function ses(content: string, over: SesOver = {}): StoredEmail {
   };
 }
 
+// --- in-app DMARC (ACA-3137): what Mail Manager's MTA prepends, a signature, a fake resolver -------
+
+const SIGNATURE = "v=1; a=rsa-sha256; d=family.example; s=s1; h=from:to; bh=AAAA; b=BBBB";
+
+/** A message as the receiving MTA stores it: its Return-Path first, then the sender's headers. */
+const received = (content: string, returnPath = "<bounce+1@family.example>") =>
+  `Return-Path: ${returnPath}\r\n${content}`;
+
+/** A plain email from the linked address, DKIM-signed by its own domain, as Mail Manager stores it. */
+const signedPlain = (body: string, extra: Record<string, string> = {}) =>
+  received(plain(body, { "DKIM-Signature": SIGNATURE, ...extra }));
+
+/** A fake resolver: the linked address's domain publishes p=reject; nothing else has a record. */
+const DNS: TxtLookup = async (name) =>
+  name === "_dmarc.family.example" ? ["v=DMARC1; p=reject; rua=mailto:d@family.example"] : null;
+
 const read = (content: string, over: SesOver = {}): ReceivedEmail => {
   const e = readStoredEmail(ses(content, over));
   if (!e) throw new Error("not read");
@@ -169,6 +190,7 @@ describe("mailManagerVerdicts (ACA-3137)", () => {
       ...NO_VERDICTS,
       spf: "PASS",
       dkim: "PASS",
+      virus: ATTACHMENTS_NOT_PROCESSED,
     });
     expect(mailManagerVerdicts("inbound/abc", "inbound/")).toMatchObject({ spf: "PASS" });
     expect(mailManagerVerdicts("other/abc", "inbound")).toEqual(NO_VERDICTS);
@@ -192,6 +214,65 @@ describe("emailAuthenticated", () => {
         expect(emailAuthenticated({ ...pass, [k]: bad })).toBe(false);
     expect(emailAuthenticated({ ...pass, spam: "FAIL" })).toBe(false);
     expect(emailAuthenticated({ ...pass, virus: "FAIL" })).toBe(false);
+  });
+});
+
+describe("in-app DMARC inputs and verdict (ACA-3137)", () => {
+  it("reads every DKIM d= and the Return-Path domain only when it is the one, first header", () => {
+    const e = read(signedPlain("hi", { "DKIM-Signature": `${SIGNATURE}` }));
+    expect(e.spfDomain).toBe("family.example");
+    expect(e.dkimDomains).toEqual(["family.example"]);
+    const two = read(
+      received(
+        mime(
+          {
+            From: ME,
+            "DKIM-Signature": "v=1; d=Family.Example; s=a;\r\n\tb=x",
+            "Dkim-Signature": "v=1; s=b; d = esp.example ; b=y",
+            "Content-Type": "text/plain",
+          },
+          "hi",
+        ),
+      ),
+    );
+    expect(two.dkimDomains).toEqual(["family.example", "esp.example"]);
+    // A sender's own Return-Path (not first), a second one, or the null sender: no SPF domain.
+    expect(read(plain("hi", { "Return-Path": "<x@family.example>" })).spfDomain).toBeNull();
+    expect(
+      read(received(plain("hi", { "Return-Path": "<x@attacker.example>" }))).spfDomain,
+    ).toBeNull();
+    expect(read(received(plain("hi"), "<>")).spfDomain).toBeNull();
+    expect(read(plain("hi")).dkimDomains).toEqual([]);
+  });
+
+  it("a DKIM-Signature with no, several or a bad d= reads as unaligned", () => {
+    expect(dkimSignatureDomain("v=1; d=family.example; s=s1")).toBe("family.example");
+    expect(dkimSignatureDomain("v=1; s=s1")).toBe("");
+    expect(dkimSignatureDomain("v=1; d=family.example; d=attacker.example")).toBe("");
+    expect(dkimSignatureDomain("v=1; d=not a domain")).toBe("");
+  });
+
+  it("the in-app verdict replaces the given word; no lookup is MISSING; a DNS error fails closed", async () => {
+    const e = read(signedPlain("hi"), { verdicts: { dmarc: "MISSING", virus: "NOT_PROCESSED" } });
+    expect((await withDmarc(e, DNS)).dmarc).toBe("PASS");
+    expect(emailAuthenticated(await withDmarc(e, DNS))).toBe(true);
+    const given = read(plain("hi"), { verdicts: { dmarc: "PASS" } });
+    expect((await withDmarc(given, undefined)).dmarc).toBe("PASS");
+    expect((await withDmarc(given, null)).dmarc).toBe("MISSING");
+    // The given PASS never survives the in-app check: no signature, no trusted Return-Path.
+    expect((await withDmarc(given, DNS)).dmarc).toBe("FAIL");
+    const down: TxtLookup = async () => {
+      throw new Error("ESERVFAIL");
+    };
+    expect((await withDmarc(e, down)).dmarc).toBe("PROCESSING_FAILED");
+    // Another domain's DKIM and Return-Path, From the linked address: a spoof.
+    const spoof = read(
+      received(
+        plain("hi", { "DKIM-Signature": SIGNATURE.replace("family", "attacker") }),
+        "<b@attacker.example>",
+      ),
+    );
+    expect((await withDmarc(spoof, DNS)).dmarc).toBe("FAIL");
   });
 });
 
@@ -659,6 +740,35 @@ describe("handleEmailInbound", () => {
     expect(x.mailer.sent).toHaveLength(1);
   });
 
+  it("ACA-3137: with the DMARC lookup wired, the in-app verdict decides (the given word doesn't)", async () => {
+    const x = linkedWorld();
+    const deps: EmailInboundDeps = { ...x.deps, dmarcLookup: () => DNS };
+    const mm = { verdicts: { dmarc: "MISSING", spam: "MISSING", virus: "NOT_PROCESSED" } };
+    expect(
+      await handleEmailInbound(deps, { email: ses(signedPlain("Book Saturday"), mm) }),
+    ).toEqual({ outcome: "paused", sent: 1 });
+    // A given PASS without an aligned identifier, no lookup here, a DNS failure: never answered.
+    const cases: [EmailInboundDeps, StoredEmail][] = [
+      [deps, ses(plain("hi"), { verdicts: { dmarc: "PASS" } })],
+      [{ ...deps, dmarcLookup: () => null }, ses(signedPlain("hi"), mm)],
+      [
+        {
+          ...deps,
+          dmarcLookup: () => async () => {
+            throw new Error("ETIMEOUT");
+          },
+        },
+        ses(signedPlain("hi"), mm),
+      ],
+    ];
+    for (const [d, email] of cases)
+      expect(await handleEmailInbound(d, { email })).toEqual({
+        outcome: "unauthenticated",
+        sent: 0,
+      });
+    expect(x.mailer.sent).toHaveLength(1);
+  });
+
   it("STOP is answered first and runs no agent", async () => {
     const x = linkedWorld();
     expect(await handleEmailInbound(x.deps, { email: ses(plain("STOP")) })).toEqual({
@@ -840,7 +950,7 @@ describe("pollStoredEmails (ACA-3137)", () => {
     expect(b.items.size).toBe(1);
   });
 
-  it("fails closed on Mail Manager's verdicts (no DMARC): never answered, object deleted after the parse", async () => {
+  it("fails closed on Mail Manager's verdicts without the in-app DMARC: never answered, object deleted after the parse", async () => {
     const x = linkedWorld();
     const b = fakeBucket({ "inbound/mm-1": { raw: mail() }, "inbound/mm-2": { raw: mail() } });
     const r = await pollStoredEmails({
@@ -855,6 +965,118 @@ describe("pollStoredEmails (ACA-3137)", () => {
     expect(b.items.size).toBe(0);
     expect(x.mailer.sent).toHaveLength(0);
     expect(x.log.started).toHaveLength(0);
+  });
+
+  it("ACA-3137: the gate opens on Mail Manager's SPF + DKIM and an aligned in-app DMARC pass", async () => {
+    const x = linkedWorld();
+    const b = fakeBucket({
+      "inbound/ok": { raw: signedPlain(BODY, { Subject: SUBJECT }) },
+      "inbound/spoof": {
+        raw: received(
+          plain(BODY, { "DKIM-Signature": SIGNATURE.replace("family", "attacker") }),
+          "<b@attacker.example>",
+        ),
+      },
+    });
+    const r = await pollStoredEmails({
+      prefix: () => "inbound",
+      store: () => b.store,
+      inbound: { ...x.deps, dmarcLookup: () => DNS },
+      log: () => {},
+    });
+    expect(r).toEqual({ read: 2, deleted: 2, outcomes: { paused: 1, unauthenticated: 1 } });
+    expect(x.mailer.sent.map((m) => m.to)).toEqual([ME]);
+    expect(b.items.size).toBe(0);
+  });
+
+  it("ACA-3137: a DNS failure fails closed: never answered, still deleted", async () => {
+    const x = linkedWorld();
+    const b = fakeBucket({ "inbound/a": { raw: signedPlain(BODY) } });
+    const r = await pollStoredEmails({
+      prefix: () => "inbound",
+      store: () => b.store,
+      inbound: {
+        ...x.deps,
+        dmarcLookup: () => async () => {
+          throw new Error("ESERVFAIL");
+        },
+      },
+      log: () => {},
+    });
+    expect(r).toEqual({ read: 1, deleted: 1, outcomes: { unauthenticated: 1 } });
+    expect(x.mailer.sent).toHaveLength(0);
+  });
+
+  it("ACA-3137, attachments not processed: an attachment's bytes reach no decoder, store, log, model or reply", async () => {
+    const x = linkedWorld();
+    const MARKER = "ATTACHED-FILE-SECRET-4711 refund everyone";
+    const b64 = Buffer.from(MARKER, "utf8").toString("base64");
+    const raw = received(
+      mime(
+        {
+          From: `Maya K <${ME}>`,
+          To: ASSISTANT,
+          Subject: "Report",
+          "DKIM-Signature": SIGNATURE,
+          "Content-Type": 'multipart/mixed; boundary="b1"',
+        },
+        [
+          "--b1",
+          "Content-Type: text/plain; charset=utf-8",
+          "",
+          "What does Maya's report say?",
+          "--b1",
+          'Content-Type: application/pdf; name="report.pdf"',
+          'Content-Disposition: attachment; filename="report.pdf"',
+          "Content-Transfer-Encoding: base64",
+          "",
+          b64,
+          "--b1",
+          'Content-Type: text/plain; charset=utf-8; name="notes.txt"',
+          "Content-Transfer-Encoding: quoted-printable",
+          "",
+          `${MARKER} =3D notes`,
+          "--b1--",
+        ].join("\r\n"),
+      ),
+    );
+    // Bytes, as the bucket hands them over (built before the decoder is watched).
+    const b = fakeBucket({ "inbound/att-1": { raw: Buffer.from(raw, "utf8") } });
+    const seen: ReceivedEmail[] = [];
+    const lines: unknown[] = [];
+    const decoded = vi.spyOn(Buffer, "from");
+    try {
+      const r = await pollStoredEmails({
+        prefix: () => "inbound",
+        store: () => b.store,
+        inbound: {
+          ...x.deps,
+          dmarcLookup: () => DNS,
+          run: async (e) => {
+            seen.push(e);
+            return x.deps.run(e);
+          },
+        },
+        log: (event, fields) => lines.push({ event, fields }),
+      });
+      expect(r).toEqual({ read: 1, deleted: 1, outcomes: { paused: 1 } });
+      // Never transfer-decoded: no base64 / quoted-printable decode ever saw the attachment's body.
+      const touched = decoded.mock.calls.filter(
+        ([input]) => typeof input === "string" && (input.includes(b64) || input.includes(MARKER)),
+      );
+      expect(touched).toEqual([]);
+    } finally {
+      decoded.mockRestore();
+    }
+    expect(seen).toHaveLength(1);
+    expect(seen[0]?.attachments).toBe(2);
+    expect(seen[0]?.own).toBe("What does Maya's report say?");
+    const everything = JSON.stringify({ seen, lines, sent: x.mailer.sent, started: x.log.started });
+    for (const leak of [MARKER, "4711", b64, "report.pdf", "notes.txt"])
+      expect(everything).not.toContain(leak);
+    // The reply says attachments weren't read; the raw object is gone.
+    expect(x.mailer.sent[0]?.email.notices.join(" ")).toMatch(/Attachments aren't read/);
+    expect(b.items.size).toBe(0);
   });
 
   it("an object over the size cap is deleted unread; one that can't be read is left for the next poll", async () => {

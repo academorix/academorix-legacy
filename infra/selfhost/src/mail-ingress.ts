@@ -38,8 +38,10 @@ export interface AssistantMailIngressProps {
  *   `MAIL_INGRESS.retentionDays` day(s) and abort uploads after one day; only the writer role may put.
  *
  * Mail Manager vouches for SPF and DKIM only. It has no DMARC pass result (its DMARC condition
- * reads the sender domain's policy) and no spam or virus verdict without a paid add-on, so the app's
- * gate stays closed until a DMARC source is decided (RUNBOOK-PROD.md §11).
+ * reads the sender domain's policy) and no spam or virus verdict without a paid add-on. The app
+ * computes DMARC itself (ACA-3137, CTO ruling 3 Dec: the assistant's channels/dmarc.ts, alignment
+ * of the Return-Path / DKIM d= domains with From per the `_dmarc` record, failing closed) and never
+ * processes attachments (the scan rule), so no add-on is bought (RUNBOOK-PROD.md §11).
  */
 export class AssistantMailIngress extends Construct {
   readonly bucket: s3.Bucket;

@@ -18,6 +18,17 @@ to it; other services get status words and an alert flag through events / `statu
 
 - **Every read is audited** (`record.viewed` on the chain); non-guardian content reads also
   publish `medical-accessed`, which safety appends to the family's access log.
+- **Read reasons** (ACA-3500, flag `care.medicalReadReason`, off everywhere at first): a medical
+  staff read of someone else's child (`medicalProfile`, basis `medical_staff`, not the child's
+  guardian or the adult athlete themself) carries a listed `reasonCode` (`@academorix/domain`
+  `MEDICAL_READ_REASONS`). The audit line and the family's access log read "Medical staff ·
+  Pre-session check" (the server's words, never free text; a `reason` note still follows, marked).
+  With the flag on, such a read without a code is refused `medical_read_reason_required` before
+  anything is read or logged, and the phone asks for the reason on that refusal; a code that is
+  not listed is `medical_read_reason_unknown` for everyone. The answer's `readReason` is the code
+  logged (null for any other read and for a write's answer). Off, or the flag store unreadable,
+  and a read without a code is answered as before. The console sends a code from ACA-3465; then
+  an operator turns the flag on in staging, and in production after the staging run.
 - **Clinical notes** sit behind a RESTRICTIVE RLS policy (`app.medical_clinical = 'on'`, set
   only after `medical.profile.read`), so owner / admin — who never hold a restricted key — can't
   read them even through a raw query.

@@ -1204,6 +1204,25 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * Medical read reason (ACA-3500, HIGH: medical data; `services/care/medical/src/modules/medical/services/read-reason-flag.service.ts`,
+   * `@academorix/domain` read-reason.ts). With it on, a medical staff read of someone else's child
+   * (`GET /medical/profiles/:athleteId`) is refused with `medical_read_reason_required` until the reader
+   * picks a listed reason (`reasonCode`); the audit log and the family's Who viewed then carry the
+   * server's words for it after the basis ("Medical staff · Pre-session check"). The phone asks on that
+   * refusal (board MobileSafetyMedical frame 10). Off, or a store that cannot be read, and a read without
+   * a reason is answered as before (a picked reason is still logged). Off everywhere at first: the console
+   * medical page sends no reason code until ACA-3465, so an operator turns it on in staging after that
+   * lands, then in production after the staging run. Global only.
+   */
+  "care.medicalReadReason": {
+    label: "Medical read reason: staff pick why they open a child's medical profile",
+    kind: "capability",
+    type: "boolean",
+    default: { development: false, staging: false, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
    * The from-18 rule for the Footbar data-sharing consent (ACA-2674;
    * `services/academorix/wearables/src/modules/wearables/access/consent-giver.policy.ts`). With it on,
    * `connectFootbar` records the "Share Footbar data with <academy>" consent only from the person

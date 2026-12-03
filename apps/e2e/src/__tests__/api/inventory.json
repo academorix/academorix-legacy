@@ -302375,7 +302375,7 @@
      "athletes"
     ]
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1348"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1385"
   },
   {
    "service": "medical",
@@ -302707,7 +302707,7 @@
     ],
     "name": "MedicalCardViewWire"
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:495"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:501"
   },
   {
    "service": "medical",
@@ -303038,7 +303038,7 @@
     ],
     "name": "MedicalCardViewWire"
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:642"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:648"
   },
   {
    "service": "medical",
@@ -303578,6 +303578,10 @@
      "clearanceExpiresOn": {
       "type": "string",
       "nullable": true
+     },
+     "readReason": {
+      "type": "string",
+      "nullable": true
      }
     },
     "required": [
@@ -303593,11 +303597,12 @@
      "injuryEntries",
      "canEditProfile",
      "canManageClearances",
-     "clearanceExpiresOn"
+     "clearanceExpiresOn",
+     "readReason"
     ],
     "name": "MedicalProfileViewWire"
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:942"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:979"
   },
   {
    "service": "medical",
@@ -304109,6 +304114,10 @@
      "clearanceExpiresOn": {
       "type": "string",
       "nullable": true
+     },
+     "readReason": {
+      "type": "string",
+      "nullable": true
      }
     },
     "required": [
@@ -304124,11 +304133,12 @@
      "injuryEntries",
      "canEditProfile",
      "canManageClearances",
-     "clearanceExpiresOn"
+     "clearanceExpiresOn",
+     "readReason"
     ],
     "name": "MedicalProfileViewWire"
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1110"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1147"
   },
   {
    "service": "medical",
@@ -304629,6 +304639,10 @@
      "clearanceExpiresOn": {
       "type": "string",
       "nullable": true
+     },
+     "readReason": {
+      "type": "string",
+      "nullable": true
      }
     },
     "required": [
@@ -304644,11 +304658,12 @@
      "injuryEntries",
      "canEditProfile",
      "canManageClearances",
-     "clearanceExpiresOn"
+     "clearanceExpiresOn",
+     "readReason"
     ],
     "name": "MedicalProfileViewWire"
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1035"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1072"
   },
   {
    "service": "medical",
@@ -304691,6 +304706,15 @@
     {
      "name": "reason",
      "wireName": "reason",
+     "in": "query",
+     "required": false,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "reasonCode",
+     "wireName": "reasonCode",
      "in": "query",
      "required": false,
      "schema": {
@@ -305132,6 +305156,10 @@
      "clearanceExpiresOn": {
       "type": "string",
       "nullable": true
+     },
+     "readReason": {
+      "type": "string",
+      "nullable": true
      }
     },
     "required": [
@@ -305147,11 +305175,12 @@
      "injuryEntries",
      "canEditProfile",
      "canManageClearances",
-     "clearanceExpiresOn"
+     "clearanceExpiresOn",
+     "readReason"
     ],
     "name": "MedicalProfileViewWire"
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:784"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:818"
   },
   {
    "service": "medical",
@@ -305806,6 +305835,10 @@
      "clearanceExpiresOn": {
       "type": "string",
       "nullable": true
+     },
+     "readReason": {
+      "type": "string",
+      "nullable": true
      }
     },
     "required": [
@@ -305821,11 +305854,12 @@
      "injuryEntries",
      "canEditProfile",
      "canManageClearances",
-     "clearanceExpiresOn"
+     "clearanceExpiresOn",
+     "readReason"
     ],
     "name": "MedicalProfileViewWire"
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:810"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:847"
   },
   {
    "service": "medical",
@@ -305970,7 +306004,7 @@
     ],
     "name": "MedicalRosterWire"
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1201"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1238"
   },
   {
    "service": "medical",
@@ -306051,7 +306085,7 @@
      "athletes"
     ]
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1291"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1328"
   },
   {
    "service": "messaging",

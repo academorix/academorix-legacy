@@ -80,6 +80,7 @@ export const addInjuryEntryFixture: Res<medical.ServiceClient, "addInjuryEntry">
   canEditProfile: false,
   canManageClearances: false,
   clearanceExpiresOn: null,
+  readReason: null,
 };
 
 /** `GET /medical/profiles/:athleteId` (medical.medicalProfile) */
@@ -150,6 +151,7 @@ export const medicalProfileFixture: Res<medical.ServiceClient, "medicalProfile">
   canEditProfile: false,
   canManageClearances: false,
   clearanceExpiresOn: null,
+  readReason: null,
 };
 
 /** `GET /medical/roster` (medical.medicalRoster) */
@@ -248,6 +250,7 @@ export const recordClearanceFixture: Res<medical.ServiceClient, "recordClearance
   canEditProfile: false,
   canManageClearances: false,
   clearanceExpiresOn: null,
+  readReason: null,
 };
 
 /** `POST /medical/injuries` (medical.recordInjury) */
@@ -318,6 +321,7 @@ export const recordInjuryFixture: Res<medical.ServiceClient, "recordInjury"> = {
   canEditProfile: false,
   canManageClearances: false,
   clearanceExpiresOn: null,
+  readReason: null,
 };
 
 /** `GET /medical/teams/:teamId/status` (medical.teamMedicalStatus) */
@@ -403,6 +407,7 @@ export const updateMedicalProfileFixture: Res<medical.ServiceClient, "updateMedi
   canEditProfile: false,
   canManageClearances: false,
   clearanceExpiresOn: null,
+  readReason: null,
 };
 
 /** Every fixture of the domain by registry name, with the route that returns it. */

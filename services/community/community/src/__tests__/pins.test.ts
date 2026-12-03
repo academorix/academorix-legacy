@@ -188,11 +188,11 @@ describe("poster posts", () => {
   });
 
   it("is staff only, posts only, and short", async () => {
-    await setSetting(W, "community.guardiansMayPost", true);
+    await setSetting(W, "community.posting.guardians", true);
     expect(await code(post(W.guardian, W.u10.path, { body: "Hi", posterTitle: "Big news" }))).toBe(
       "invalid_argument",
     );
-    await setSetting(W, "community.guardiansMayPost", false);
+    await setSetting(W, "community.posting.guardians", false);
     expect(
       await code(post(W.headCoach, W.u10.path, { body: "Hi", posterTitle: "x".repeat(81) })),
     ).toBe("invalid_argument");

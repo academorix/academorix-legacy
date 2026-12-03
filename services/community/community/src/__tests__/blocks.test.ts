@@ -44,13 +44,13 @@ describe("blocked members' names", () => {
   });
 
   it("an under-18 is named as shown: first name and last initial", async () => {
-    await setSetting(W, "community.minorsMayComment", true);
+    await setSetting(W, "community.minors.comments", true);
     const p = await post(W.headCoach, W.u10.path, { body: "Comment, please" });
     const c = await community.addComment(
       { idempotencyKey: idem(), targetType: "post", targetId: p.id, body: "Great session" },
       as(W.teen),
     );
-    await setSetting(W, "community.minorsMayComment", false);
+    await setSetting(W, "community.minors.comments", false);
     const answer = await block(W.guardian, W.teen.userID);
     const name = answer.blocked.find((b) => b.userId === W.teen.userID)?.name;
     // The comment's own author line: the masked name every member of the audience saw.

@@ -1081,3 +1081,72 @@ export interface OpsProposalDetailWire {
   /** Oldest first; the first one is its writing, as a draft. */
   events: OpsProposalEventWire[];
 }
+
+/**
+ * One support session in the Ops sessions list (ACA-2638, board OpsSupport). Names as the grants
+ * list shows them; never a record the operator opened (only the count of requests served).
+ */
+export interface OperatorSessionWire {
+  id: string;
+  grantId: string;
+  scope: "account" | "academy";
+  tenantId: string | null;
+  tenantName: string | null;
+  operatorName: string;
+  /** The caller's own session (they may continue or end it). */
+  mine: boolean;
+  /** The member the operator works as. */
+  memberName: string;
+  /** The operator's reason (sessions started from Ops); null for console entries. */
+  reason: string | null;
+  startedFrom: "console" | "ops";
+  /** The grant includes medical and safeguarding pages (Special Allowance). */
+  special: boolean;
+  startedAt: string;
+  /** When it ends (active) or was due to end. */
+  expiresAt: string;
+  endedAt: string | null;
+  state: "active" | "ended" | "expired";
+  /** Requests served in the session. */
+  pages: number;
+}
+
+/** The Ops sessions list: the last `days` days, newest first. */
+export interface OperatorSessionsWire {
+  sessions: OperatorSessionWire[];
+  days: number;
+  /** `support.opsSessions` is on here and the caller holds `support`: Start a session and Export. */
+  canStart: boolean;
+}
+
+/** One page opened in a session; medical and safeguarding routes show their service only. */
+export interface OperatorSessionPageWire {
+  at: string;
+  method: string;
+  route: string;
+  service: string;
+  outcome: string | null;
+  redacted: boolean;
+}
+
+/** "What the academy sees": the session and the pages opened in it (newest first). */
+export interface OperatorSessionDetailWire {
+  session: OperatorSessionWire;
+  pages: OperatorSessionPageWire[];
+}
+
+/** A session started from Ops. No token: the console continues it (`resume`). */
+export interface StartedSessionWire {
+  sessionId: string;
+  grantId: string;
+  tenantId: string | null;
+  memberName: string;
+  expiresAt: string;
+}
+
+/** The support session log as CSV (recorded in the operator trail with its count). */
+export interface SessionLogExportWire {
+  csv: string;
+  count: number;
+  fileName: string;
+}

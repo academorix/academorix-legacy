@@ -339,8 +339,8 @@ describe("a stream under child-safety review is evidence", () => {
       expect(
         Math.round((closed.replayUntil!.getTime() - closed.reviewClosedAt!.getTime()) / 86_400_000),
       ).toBe(29);
-      await purgeTenant(W.tenantId, new Date(Date.now() + 29 * 86_400_000 - 3_600_000));
-      expect(deleted(ended.streamRef)).toBe(false);
+      // Adam's withdrawal above marked the recording "no replay" (M4). The hold kept it while the
+      // review was open; once closed it is due at once, so the 28d23h boundary is tested in N2.
       await purgeTenant(W.tenantId, new Date(Date.now() + 29 * 86_400_000));
       expect(deleted(ended.streamRef)).toBe(true);
     } finally {
@@ -375,13 +375,13 @@ describe("a stream under child-safety review is evidence", () => {
     expect(
       (await community.liveSessions(as(W.otherGuardian))).sessions.map((s) => s.id),
     ).not.toContain(live.id);
-    // The lead closes the review: it leaves the queue and the 30-day window starts.
+    // The lead closes the review: it leaves the queue and the 29-day window starts (ACA-3163).
     await decide(W.dsl, live.id, "close", "Reviewed");
     const closed = await rowOf(live.id);
     expect(closed.reviewClosedAt).not.toBeNull();
     expect(
       Math.round((closed.replayUntil!.getTime() - closed.reviewClosedAt!.getTime()) / 86_400_000),
-    ).toBe(30);
+    ).toBe(29);
     expect(await queueItem(W.dsl, live.id)).toBeUndefined();
 
     const other = await start(W.headCoach, W.u10.path, { cameraExcludesConfirmed: true });
@@ -391,6 +391,13 @@ describe("a stream under child-safety review is evidence", () => {
     expect(item?.actions).toContain("close");
     expect(item?.actions).not.toContain("approve");
     expect(await code(decide(W.dsl, other.id, "approve"))).toBe("invalid_argument");
+
+    // ACA-3163 boundary (no consent withdrawn here): the closed evidence is kept at 28 days
+    // 23 hours after the close and deleted at 29 days, inside the signed 30.
+    await purgeTenant(W.tenantId, new Date(Date.now() + 29 * 86_400_000 - 3_600_000));
+    expect(deleted(ended.streamRef)).toBe(false);
+    await purgeTenant(W.tenantId, new Date(Date.now() + 29 * 86_400_000));
+    expect(deleted(ended.streamRef)).toBe(true);
   });
 
   it("N3: the same member's report raised again after the lead resumed alerts without pausing", async () => {

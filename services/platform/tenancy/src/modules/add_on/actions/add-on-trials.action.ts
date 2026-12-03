@@ -7,7 +7,7 @@ import { requirePermission, tenantCaller } from "#lib/authz";
 import { coded, guard } from "#lib/errors";
 import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { envConfig } from "../../../../../service-kit/env-config";
-import { storeStatusHere } from "../../tenancy/actions/add-on-install";
+import { requireAppStartStepUp, storeStatusHere } from "../../tenancy/actions/add-on-install";
 import {
   academyAddOnList,
   endAddOn,
@@ -93,6 +93,8 @@ export const startAddOnTrial = api(
       if (!Object.prototype.hasOwnProperty.call(ADD_ONS, req.addOn))
         throw coded.notFound("tenancy_unknown_add_on", "not an add-on of the catalogue");
       const app = req.addOn as AddOnId;
+      // ACA-3565: a trial starts the app as installing it does, so it is asked the same way.
+      await requireAppStartStepUp(a, app);
       return idempotent(
         idempotencyStore,
         {

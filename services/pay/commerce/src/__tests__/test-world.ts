@@ -103,3 +103,42 @@ export async function makeWorld(label = "w"): Promise<World> {
     athlete2Id: newPublicId("athlete"),
   };
 }
+
+/**
+ * `base` as callers with no session of their own (ACA-3978): a chat's approved write and an outside
+ * app over OAuth, shaped as identity's member AuthData for them (no session, no server label).
+ */
+export function noSessionCallers(base: AuthData): Record<string, AuthData> {
+  const member: AuthData = { ...base, method: "bearer", sessionRef: null };
+  delete member.actorLabel;
+  return {
+    "a chat's approved write": {
+      ...member,
+      readOnly: false,
+      aiChannelWrite: { channel: "whatsapp", linkId: "acl_x" },
+    },
+    "an outside app over OAuth": member,
+  };
+}
+
+/**
+ * `base` in a support session (ACA-3978 p2): an operator acting for the member on the member's
+ * signed-in session. An operator never proves the member's factor. The grant and session ids are
+ * well-formed (`sag_…`, `ims_…`), so the impersonation guard can record the call through the
+ * Support Service (its columns are uuids) and answer its own refusal, not `unavailable`.
+ */
+export function supportSession(base: AuthData): AuthData {
+  return {
+    ...base,
+    method: "session_cookie",
+    sessionRef: `sr_${newPublicId("event")}`,
+    actingFor: {
+      operatorUserID: newPublicId("user"),
+      grantID: newPublicId("supportGrant"),
+      grantScope: "academy",
+      sessionID: newPublicId("impersonationSession"),
+      special: false,
+      expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
+    },
+  };
+}

@@ -1359,3 +1359,33 @@ describe('CTO ruling 2 Dec 2026 (FIG-88, "all features ON" for 14 Dec): workforc
     expect(valueAt("production", "mediaday")).toBe(false);
   });
 });
+
+/*
+ * ACA-3565 + ACA-4005 (CTO 3 Dec, access-gate defaults): "Confirm it's you" before a sensitive act
+ * guards access, so it is guarded by default in every environment, production included. A missing
+ * stored row reads the default here, and the services read a default or an unreadable store as
+ * guarded (`stepUpPolicyEnforced`, @academorix/domain); a stored off row is the only kill switch.
+ */
+describe("security.stepUpPolicy is guarded by default (ACA-4005)", () => {
+  for (const env of APP_ENVS)
+    it(`is on by default in ${env}`, () => {
+      expect(defaultFlags(env)["security.stepUpPolicy"]).toBe(true);
+      expect(layerFlags(FLAG_CATALOGUE, env)["security.stepUpPolicy"]).toBe(true);
+    });
+
+  it("is switched off only by the platform's own stored row, never per academy or member", () => {
+    expect(FLAG_CATALOGUE["security.stepUpPolicy"].tenantOverridable).toBe(false);
+    expect(FLAG_CATALOGUE["security.stepUpPolicy"].userOverridable).toBe(false);
+    expect(overrideRefusal(FLAG_CATALOGUE, "security.stepUpPolicy", "tenant", false)).toBe(
+      "not_overridable",
+    );
+    expect(overrideRefusal(FLAG_CATALOGUE, "security.stepUpPolicy", "global", false)).toBeNull();
+    for (const env of APP_ENVS)
+      expect(
+        layerFlags(FLAG_CATALOGUE, env, { global: { "security.stepUpPolicy": false } })[
+          "security.stepUpPolicy"
+        ],
+      ).toBe(false);
+    expect(FLAG_META["security.stepUpPolicy"]?.reason).toMatch(/guarded by default/);
+  });
+});

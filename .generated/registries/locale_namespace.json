@@ -469,6 +469,24 @@
       }
     },
     {
+      "key": "security.confirm",
+      "kind": "locale_namespace",
+      "product": "academorix",
+      "unit": "apps/academorix/console",
+      "ownerModule": "security",
+      "source": "apps/academorix/console/src/modules/security/security.confirm.locale.ts",
+      "declaration": {
+        "id": "security.confirm",
+        "surfaces": [
+          "console",
+          "desktop"
+        ],
+        "visibility": "module",
+        "legal": [],
+        "movedFrom": "console.settings.stepUp"
+      }
+    },
+    {
       "key": "settings.groups",
       "kind": "locale_namespace",
       "product": "academorix",

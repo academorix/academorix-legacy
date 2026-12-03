@@ -28,6 +28,8 @@ import { coded, guard } from "../../../../../service-kit/errors";
 import { idempotent, idempotencyActor } from "../../../../../service-kit/idempotency";
 import { sendIntents } from "../../../../../service-kit/notify-intents";
 import { requireFreshStrongSecondFactor } from "../../../../../service-kit/step-up";
+import { requireStepUpFor } from "../../../../../service-kit/step-up-policy";
+import { stepUpReaders } from "../services/step-up-readers.service";
 import { recordAudit } from "../functions/audit-publish.function";
 import { idempotencyStore } from "../../../infra/cache";
 import {
@@ -422,7 +424,10 @@ export const offerOrganizationOwnership = api(
       if ((await callerRole(a, req.id)) !== "owner") throw OFFER_REFUSALS.not_owner();
       const uuid = accountUuid(req.id);
       if (!uuid) throw coded.notFound("tenancy_not_found", NOT_FOUND);
-      await requireFreshStrongSecondFactor(a, () => identity.secondFactorEnrolled());
+      // ACA-3565: an ownership transfer asks every time while the policy is on.
+      await requireStepUpFor(a, "ownershipTransfer", stepUpReaders(a.tenantID ?? null), {
+        whenOff: () => requireFreshStrongSecondFactor(a, () => identity.secondFactorEnrolled()),
+      });
       const verified = await verifiedOf(req.toUserId);
       return idempotent(
         idempotencyStore,
@@ -608,7 +613,10 @@ export const acceptOrganizationOwnership = api(
       const a = caller();
       refuseNonPerson(a);
       await requireParty(a, req, "accept");
-      await requireFreshStrongSecondFactor(a, () => identity.secondFactorEnrolled());
+      // ACA-3565: an ownership transfer asks every time while the policy is on.
+      await requireStepUpFor(a, "ownershipTransfer", stepUpReaders(a.tenantID ?? null), {
+        whenOff: () => requireFreshStrongSecondFactor(a, () => identity.secondFactorEnrolled()),
+      });
       const verified = await verifiedOf(a.userID);
       return idempotent(
         idempotencyStore,

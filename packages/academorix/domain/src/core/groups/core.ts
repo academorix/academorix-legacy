@@ -47,6 +47,7 @@ export * from "../platform/trademarks";
 export * from "../platform/organizations";
 export * from "../site/ownership-transfer";
 export * from "../platform/signin-realm";
+export * from "../platform/step-up-policy";
 export * from "../site/passkey-failure";
 export * from "../ai/ai-provider-status";
 export * from "../ai/ai-providers";

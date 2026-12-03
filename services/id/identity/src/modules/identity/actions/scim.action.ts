@@ -6,8 +6,10 @@ import { orgMayTake } from "@academorix/domain";
 import { normalizeEmail } from "@academorix/identity";
 import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
+import type { Transaction } from "encore.dev/storage/sqldb";
 import { identity, tenancy } from "~encore/clients";
 
+import type { AuthData } from "#lib/auth-data";
 import { authorityCaller } from "#lib/authz";
 import { coded, guard } from "#lib/errors";
 import { hitIp, type RateLimitRule } from "#lib/rate-limit";
@@ -15,10 +17,16 @@ import { signupAttempts } from "../../../infra/cache";
 import { db } from "../../../infra/database";
 import { onDirectoryDisabled } from "./oauth/lifecycle";
 import { requireOrgPermission } from "../../org/functions/org-guard.function";
-import { recordSecurityEvent } from "../../security/services/security-events-store.service";
+import {
+  recordSecurityEvent,
+  recordSecurityEventIn,
+} from "../../security/services/security-events-store.service";
 import {
   applyRole,
   DOMAIN_FAILURES,
+  lockSsoRealm,
+  lockSsoRealmShared,
+  requireStepUpOnAdminMapping,
   roleFromGroups,
   secureClaimedAccount,
 } from "../../sso/actions/sso.action";
@@ -36,6 +44,22 @@ import {
  * The token is stored as SHA-256 only. A SCIM user's address must be on one of the connection's
  * verified domains. Counts per day go to `scim_events`; no person data is logged.
  *
+ * Minting or rotating the token (switching on, or on again) on an admin-mapped organization
+ * connection (a saved group gives organization admin) is the always-asked `privilegedRole` act:
+ * the token provisions people into that admin group, so the owner minting it confirms it's them
+ * first, and the `sso.scim.enabled` event counts the admin groups and says whether it rotated
+ * (ACA-4019, CTO 3 Dec; ids and counts only, never the token). The decision, the new hash and the
+ * event happen in one transaction under the realm's lock (`lockSsoRealm`, as a save takes it).
+ * Switching it off asks nothing. The save that first makes a connection admin-mapped revokes its
+ * live token (sso.action.ts, ACA-4025): directory sync is off until an owner mints again here,
+ * which then asks.
+ *
+ * Every SCIM write (create, change or delete a user; create, change or delete a group) holds the
+ * realm's lock, shared, for the whole write and checks its token again under it (ACA-4029): it
+ * lands wholly before a save that first makes the connection admin-mapped (which then lists the
+ * memberships it stored, and drops the ones the owner does not confirm) or wholly after (when the
+ * token that save revoked is refused). Reads take no lock.
+ *
  * A person the directory switches off (`active: false`, or deleted) also loses every outside
  * assistant's OAuth grant at once, in every academy (ACA-2715, oauth/lifecycle.ts).
  */
@@ -49,27 +73,68 @@ const ERROR_SCHEMA = "urn:ietf:params:scim:api:messages:2.0:Error";
 
 /* ------------------------------------------------------------------------ switch on / off */
 
-async function setScim(kind: "organization" | "authority", id: string, on: boolean, by: string) {
-  const token = on ? `amx_scim_${randomBytes(32).toString("base64url")}` : null;
-  const row = await db.queryRow<{ id: string }>`
-    UPDATE sso_connections SET scim_enabled = ${on}, scim_token_hash = ${token ? sha(token) : null},
-      updated_at = now()
-    WHERE realm_kind = ${kind} AND realm_id = ${id} RETURNING id`;
-  if (!row)
-    throw coded.failedPrecondition("identity_sso_connect_first", "save the connection first");
-  await recordSecurityEvent({
-    action: on ? "sso.scim.enabled" : "sso.scim.disabled",
-    actorId: by,
-    realm: { kind, id },
-  });
-  return { enabled: on, token };
+async function setScim(kind: "organization" | "authority", id: string, on: boolean, a: AuthData) {
+  if (!on) {
+    const row = await db.queryRow<{ id: string }>`
+      UPDATE sso_connections SET scim_enabled = false, scim_token_hash = NULL, updated_at = now()
+      WHERE realm_kind = ${kind} AND realm_id = ${id} RETURNING id`;
+    if (!row)
+      throw coded.failedPrecondition("identity_sso_connect_first", "save the connection first");
+    await recordSecurityEvent({
+      action: "sso.scim.disabled",
+      actorId: a.userID,
+      realm: { kind, id },
+    });
+    return { enabled: false, token: null };
+  }
+  return mintScimToken({ kind, id }, a);
+}
+
+/**
+ * Mint a new directory token (switching on) or rotate it (on again): one transaction under the
+ * realm's lock reads the connection, asks "Confirm it's you" when it is admin-mapped (ACA-4019),
+ * then writes the new hash and its security event together. Refused: nothing is written and the
+ * old token keeps working.
+ */
+async function mintScimToken(
+  realm: { kind: "organization" | "authority"; id: string },
+  a: AuthData,
+): Promise<{ enabled: boolean; token: string | null }> {
+  const tx = await db.begin();
+  try {
+    await lockSsoRealm(tx, realm);
+    const conn = await tx.queryRow<{ id: string; scim_enabled: boolean }>`
+      SELECT id, scim_enabled FROM sso_connections
+      WHERE realm_kind = ${realm.kind} AND realm_id = ${realm.id}
+      FOR UPDATE`;
+    if (!conn)
+      throw coded.failedPrecondition("identity_sso_connect_first", "save the connection first");
+    const privilegedGroups = await requireStepUpOnAdminMapping(tx, realm, a);
+    const token = `amx_scim_${randomBytes(32).toString("base64url")}`;
+    await tx.exec`
+      UPDATE sso_connections SET scim_enabled = true, scim_token_hash = ${sha(token)},
+        updated_at = now()
+      WHERE id = ${conn.id}`;
+    await recordSecurityEventIn(tx, {
+      action: "sso.scim.enabled",
+      actorId: a.userID,
+      realm,
+      details: { privilegedGroups, rotated: conn.scim_enabled },
+    });
+    await tx.commit();
+    return { enabled: true, token };
+  } catch (e) {
+    await tx.rollback();
+    throw e;
+  }
 }
 
 /**
  * Switch an organization's directory sync on (a new token, shown once) or off. Single sign-on
  * management (`manage_sso`: owners, and admins who reach every academy); minting the token is the
  * owners' alone (`mint_scim_token`, CTO ruling 28 Nov 2026): a directory token provisions people
- * into every academy of the organization.
+ * into every academy of the organization. On an admin-mapped connection the owner also confirms
+ * it's them, after the owner check (ACA-4019, `mintScimToken`).
  */
 export const organizationScim = api(
   {
@@ -91,7 +156,7 @@ export const organizationScim = api(
           "identity_scim_owner_only",
           "only the organization's owners can turn on directory sync and mint its token",
         );
-      return setScim("organization", req.id, on, org.a.userID);
+      return setScim("organization", req.id, on, org.a);
     }),
 );
 
@@ -109,7 +174,7 @@ export const authorityScim = api(
       const a = authorityCaller();
       if (!a.authority.admin)
         throw coded.permissionDenied("identity_sso_admin_only", "only administrators can do that");
-      return setScim("authority", a.authority.authorityID, req.enabled === true, a.userID);
+      return setScim("authority", a.authority.authorityID, req.enabled === true, a);
     }),
 );
 
@@ -121,12 +186,43 @@ interface ScimConnection {
   realm_id: string;
 }
 
-async function connectionOfToken(header: string | undefined): Promise<ScimConnection | null> {
+/** The connection a bearer token opens, read through `q` (the database, or a write's `tx`). */
+async function connectionOfToken(
+  header: string | undefined,
+  q: Pick<Transaction, "queryRow"> = db,
+): Promise<ScimConnection | null> {
   const token = header?.match(/^Bearer\s+(amx_scim_[A-Za-z0-9_-]{20,})$/)?.[1];
   if (!token) return null;
-  return db.queryRow<ScimConnection>`
+  return q.queryRow<ScimConnection>`
     SELECT id, realm_kind, realm_id FROM sso_connections
     WHERE scim_token_hash = ${sha(token)} AND scim_enabled AND status <> 'disabled'`;
+}
+
+/**
+ * Run one SCIM write under the realm's lock (shared, ACA-4029), held until the write has finished:
+ * the token is checked again once the lock is held, so a write queued behind a first admin
+ * mapping that revoked its token is refused (401) instead of landing after it. The write's own
+ * statements commit as they run (as before); the lock only orders them against a save, a mint and
+ * a domain act of the same realm.
+ */
+async function underRealmLock<T>(
+  header: string | undefined,
+  write: (conn: ScimConnection) => Promise<T>,
+): Promise<T> {
+  const first = await connectionOfToken(header);
+  if (!first) throw new ScimError(401, "invalid token");
+  const tx = await db.begin();
+  try {
+    await lockSsoRealmShared(tx, { kind: first.realm_kind, id: first.realm_id });
+    const conn = await connectionOfToken(header, tx);
+    if (!conn || conn.id !== first.id) throw new ScimError(401, "invalid token");
+    const out = await write(conn);
+    await tx.commit();
+    return out;
+  } catch (e) {
+    await tx.rollback();
+    throw e;
+  }
 }
 
 class ScimError extends Error {
@@ -376,6 +472,11 @@ export const scimApi = api.raw(
       const url = new URL(req.url ?? "/", "http://x");
       const [, , , resource, id] = url.pathname.split("/"); // "", "scim", "v2", resource, id
       const method = (req.method ?? "GET").toUpperCase();
+      const header = [req.headers.authorization].flat()[0];
+      // A write reads its body first (never while holding the lock), then runs under the lock.
+      const body =
+        method === "POST" || method === "PATCH" || method === "PUT" ? await readJson(req) : {};
+      const locked = <T>(write: (c: ScimConnection) => Promise<T>) => underRealmLock(header, write);
       if (resource === "Users") {
         if (!id && method === "GET") {
           const email = eqFilter(url.searchParams.get("filter"), "userName");
@@ -394,13 +495,13 @@ export const scimApi = api.raw(
           });
         }
         if (!id && method === "POST")
-          return send(resp, 201, await createUserFrom(conn, await readJson(req)));
+          return send(resp, 201, await locked((c) => createUserFrom(c, body)));
         if (id && !tryFromPublicId("user", id)) throw new ScimError(404, "not found");
         if (id && method === "GET") return send(resp, 200, await userResource(id, conn));
         if (id && (method === "PATCH" || method === "PUT"))
-          return send(resp, 200, await patchUser(conn, id, await readJson(req)));
+          return send(resp, 200, await locked((c) => patchUser(c, id, body)));
         if (id && method === "DELETE") {
-          await deleteUser(conn, id);
+          await locked((c) => deleteUser(c, id));
           return send(resp, 204);
         }
       }
@@ -415,21 +516,30 @@ export const scimApi = api.raw(
           });
         }
         if (!id && method === "POST") {
-          const body = await readJson(req);
           const name = typeof body["displayName"] === "string" ? body["displayName"].trim() : "";
           if (!name || name.length > 256)
             throw new ScimError(400, "displayName is required", "invalidValue");
-          await setMembers(conn, name, memberIds(body["members"]), []);
-          return send(resp, 201, await groupResource(conn, name));
+          return send(
+            resp,
+            201,
+            await locked(async (c) => {
+              await setMembers(c, name, memberIds(body["members"]), []);
+              return groupResource(c, name);
+            }),
+          );
         }
         if (id && method === "GET")
           return send(resp, 200, await groupResource(conn, groupName(id)));
-        if (id && method === "PATCH")
-          return send(resp, 200, await patchGroup(conn, groupName(id), await readJson(req)));
+        if (id && method === "PATCH") {
+          const name = groupName(id);
+          return send(resp, 200, await locked((c) => patchGroup(c, name, body)));
+        }
         if (id && method === "DELETE") {
           const name = groupName(id);
-          const members = (await groupResource(conn, name)).members.map((m) => m.value);
-          await setMembers(conn, name, [], members);
+          await locked(async (c) => {
+            const members = (await groupResource(c, name)).members.map((m) => m.value);
+            await setMembers(c, name, [], members);
+          });
           return send(resp, 204);
         }
       }
@@ -449,9 +559,13 @@ export const scimApi = api.raw(
   },
 );
 
-/** The protocol steps, for scim.test.ts (the raw endpoint is the only caller in production). */
+/**
+ * The protocol steps, for scim.test.ts (the raw endpoint is the only caller in production; it runs
+ * every write through `underRealmLock`, as a test of the lock does).
+ */
 export const scimForTests = {
   connectionOfToken,
+  underRealmLock,
   createUserFrom,
   patchUser,
   setMembers,

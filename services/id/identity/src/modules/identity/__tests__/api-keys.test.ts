@@ -9,6 +9,7 @@ import { can } from "#lib/authz";
 import { auditRecorded } from "../../../../../../platform/audit/src/infra/topics";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { resolveAuth } from "../services/auth.service";
+import { confirmStepUp } from "../../../__tests__/step-up/testing";
 import { getAuth } from "../services/better-auth.service";
 import { db } from "../../../database/database";
 import { getOrm } from "../../../database/orm";
@@ -18,14 +19,19 @@ import { getOrm } from "../../../database/orm";
  * authHandler resolves them to the creator inside the key's academy, read keys refuse writes,
  * revocation is immediate, keys never reach identity's own endpoints, and another academy
  * sees none of them (RLS). ACA-2769: making or rotating a key needs a fresh strong "Confirm it's
- * you", revoking a fresh one of any kind.
+ * you", revoking a fresh one of any kind. ACA-3565: with `security.stepUpPolicy` on, making or
+ * rotating a key is the always-asked `apiAccess` act, which claims the proof identity's step-up
+ * ledger holds, so the admin confirms for real (`confirmAdmin`, the shared `confirmStepUp`).
  */
 
 /** A strong factor proved just now (ACA-2769), as the authHandler would carry it. */
 const proved = () => ({ secondFactor: "totp" as const, secondFactorAt: new Date().toISOString() });
 
-/** Stamp a session as having proved `factor` just now (what a step-up writes). */
-async function stamp(token: string, factor: "totp" | "email_code") {
+/**
+ * Stamp a session as having proved `factor` just now (what a step-up writes to the session row),
+ * with no proof in identity's step-up ledger: only for refusals.
+ */
+async function stamp(token: string, factor: "email_code") {
   await db.exec`UPDATE "session" SET "secondFactor" = ${factor}, "secondFactorAt" = now()
     WHERE token = ${token}`;
 }
@@ -86,6 +92,14 @@ describe("identity: academy API keys", () => {
   let adminToken = "";
   let user: { userId: string };
 
+  /** A real "Confirm it's you" on the admin's own session; the admin as the authHandler then reads it. */
+  async function confirmAdmin(): Promise<void> {
+    const signedIn = await resolveAuth({ authorization: `Bearer ${adminToken}` });
+    const done = await confirmStepUp(signedIn, { password });
+    adminToken = done.sessionToken ?? adminToken;
+    admin = await resolveAuth({ authorization: `Bearer ${adminToken}` });
+  }
+
   beforeAll(async () => {
     A = await provision("ka");
     B = await provision("kb");
@@ -108,10 +122,11 @@ describe("identity: academy API keys", () => {
       { idempotencyKey: idem(), tenantId: A.tenantId },
       { authData: signedIn },
     );
-    // The switch replaced the session's token (ACA-2769); the admin then proves a factor.
+    // The switch replaced the session's token (ACA-2769); the admin then confirms it's them for
+    // real (ACA-3565: identity's shared `confirmStepUp`), so the step-up ledger holds the proof that
+    // making or rotating a key claims (`apiAccess`, ten minutes); the step-up replaced the token too.
     adminToken = switched.sessionToken ?? token;
-    await stamp(adminToken, "totp");
-    admin = await resolveAuth({ authorization: `Bearer ${adminToken}` });
+    await confirmAdmin();
   });
 
   it("creates a key whose secret is shown once and resolves to its creator in its academy", async () => {
@@ -469,7 +484,9 @@ describe("identity: academy API keys", () => {
       WHERE token = ${adminToken}`;
     const stale = await resolveAuth({ authorization: `Bearer ${adminToken}` });
     const before = (await identity.listApiKeys({ authData: admin })).keys.length;
-    // No factor enrolled: told to turn one on (the mailbox can't confirm a new credential).
+    // No factor enrolled: told to turn one on (the mailbox can't confirm a new credential). The
+    // admin turned an app on to confirm above, so it is off for this part.
+    await db.exec`UPDATE "user" SET "twoFactorEnabled" = false WHERE id = ${uid}`;
     expect(
       await stableOf(
         identity.createApiKey(
@@ -542,8 +559,8 @@ describe("identity: academy API keys", () => {
         ),
       ),
     ).not.toBe("ok");
-    // Back to a fresh strong proof for the tests after this one.
-    await stamp(adminToken, "totp");
-    admin = await resolveAuth({ authorization: `Bearer ${adminToken}` });
+    // Back to a fresh strong proof for the tests after this one: the app on again, confirmed for real.
+    await db.exec`UPDATE "user" SET "twoFactorEnabled" = true WHERE id = ${uid}`;
+    await confirmAdmin();
   });
 });

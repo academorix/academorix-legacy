@@ -1435,6 +1435,246 @@
     },
     {
       "kind": "locale",
+      "from": "console.settings.stepUp.also.amountLabel",
+      "to": "academorix.security.confirm::also.amountLabel"
+    },
+    {
+      "kind": "locale",
+      "from": "console.settings.stepUp.also.helper",
+      "to": "academorix.security.confirm::also.helper"
+    },
+    {
+      "kind": "locale",
+      "from": "console.settings.stepUp.also.messageAllFamilies.body",
+      "to": "academorix.security.confirm::also.messageAllFamilies.body"
+    },
+    {
+      "kind": "locale",
+      "from": "console.settings.stepUp.also.messageAllFamilies.title",
+      "to": "academorix.security.confirm::also.messageAllFamilies.title"
+    },
+    {
+      "kind": "locale",
+      "from": "console.settings.stepUp.also.minutes",
+      "to": "academorix.security.confirm::also.minutes"
+    },
+    {
+      "kind": "locale",
+      "from": "console.settings.stepUp.also.note",
+      "to": "academorix.security.confirm::also.note"
+    },
+    {
+      "kind": "locale",
+      "from": "console.settings.stepUp.also.refunds.body",
+      "to": "academorix.security.confirm::also.refunds.body"
+    },
+    {
+      "kind": "locale",
+      "from": "console.settings.stepUp.also.refunds.title",
+      "to": "academorix.security.confirm::also.refunds.title"
+    },
+    {
+      "kind": "locale",
+      "from": "console.settings.stepUp.also.roleChange.body",
+      "to": "academorix.security.confirm::also.roleChange.body"
+    },
+    {
+      "kind": "locale",
+      "from": "console.settings.stepUp.also.roleChange.title",
+      "to": "academorix.security.confirm::also.roleChange.title"
+    },
+    {
+      "kind": "locale",
+      "from": "console.settings.stepUp.also.switchLabel",
+      "to": "academorix.security.confirm::also.switchLabel"
+    },
+    {
+      "kind": "locale",
+      "from": "console.settings.stepUp.also.teamDelete.body",
+      "to": "academorix.security.confirm::also.teamDelete.body"
+    },
+    {
+      "kind": "locale",
+      "from": "console.settings.stepUp.also.teamDelete.title",
+      "to": "academorix.security.confirm::also.teamDelete.title"
+    },
+    {
+      "kind": "locale",
+      "from": "console.settings.stepUp.also.title",
+      "to": "academorix.security.confirm::also.title"
+    },
+    {
+      "kind": "locale",
+      "from": "console.settings.stepUp.also.windowLabel",
+      "to": "academorix.security.confirm::also.windowLabel"
+    },
+    {
+      "kind": "locale",
+      "from": "console.settings.stepUp.always.again",
+      "to": "academorix.security.confirm::always.again"
+    },
+    {
+      "kind": "locale",
+      "from": "console.settings.stepUp.always.apiAccess",
+      "to": "academorix.security.confirm::always.apiAccess"
+    },
+    {
+      "kind": "locale",
+      "from": "console.settings.stepUp.always.appInstall",
+      "to": "academorix.security.confirm::always.appInstall"
+    },
+    {
+      "kind": "locale",
+      "from": "console.settings.stepUp.always.badge",
+      "to": "academorix.security.confirm::always.badge"
+    },
+    {
+      "kind": "locale",
+      "from": "console.settings.stepUp.always.body",
+      "to": "academorix.security.confirm::always.body"
+    },
+    {
+      "kind": "locale",
+      "from": "console.settings.stepUp.always.closeAcademy",
+      "to": "academorix.security.confirm::always.closeAcademy"
+    },
+    {
+      "kind": "locale",
+      "from": "console.settings.stepUp.always.everyTime",
+      "to": "academorix.security.confirm::always.everyTime"
+    },
+    {
+      "kind": "locale",
+      "from": "console.settings.stepUp.always.helper",
+      "to": "academorix.security.confirm::always.helper"
+    },
+    {
+      "kind": "locale",
+      "from": "console.settings.stepUp.always.ownershipTransfer",
+      "to": "academorix.security.confirm::always.ownershipTransfer"
+    },
+    {
+      "kind": "locale",
+      "from": "console.settings.stepUp.always.payoutBank",
+      "to": "academorix.security.confirm::always.payoutBank"
+    },
+    {
+      "kind": "locale",
+      "from": "console.settings.stepUp.always.payrollBankFile",
+      "to": "academorix.security.confirm::always.payrollBankFile"
+    },
+    {
+      "kind": "locale",
+      "from": "console.settings.stepUp.always.privilegedRole",
+      "to": "academorix.security.confirm::always.privilegedRole"
+    },
+    {
+      "kind": "locale",
+      "from": "console.settings.stepUp.always.title",
+      "to": "academorix.security.confirm::always.title"
+    },
+    {
+      "kind": "locale",
+      "from": "console.settings.stepUp.audit.history",
+      "to": "academorix.security.confirm::audit.history"
+    },
+    {
+      "kind": "locale",
+      "from": "console.settings.stepUp.audit.line",
+      "to": "academorix.security.confirm::audit.line"
+    },
+    {
+      "kind": "locale",
+      "from": "console.settings.stepUp.description",
+      "to": "academorix.security.confirm::description"
+    },
+    {
+      "kind": "locale",
+      "from": "console.settings.stepUp.preview.confirmed.body",
+      "to": "academorix.security.confirm::preview.confirmed.body"
+    },
+    {
+      "kind": "locale",
+      "from": "console.settings.stepUp.preview.confirmed.chip",
+      "to": "academorix.security.confirm::preview.confirmed.chip"
+    },
+    {
+      "kind": "locale",
+      "from": "console.settings.stepUp.preview.confirmed.other",
+      "to": "academorix.security.confirm::preview.confirmed.other"
+    },
+    {
+      "kind": "locale",
+      "from": "console.settings.stepUp.preview.first.add",
+      "to": "academorix.security.confirm::preview.first.add"
+    },
+    {
+      "kind": "locale",
+      "from": "console.settings.stepUp.preview.first.body",
+      "to": "academorix.security.confirm::preview.first.body"
+    },
+    {
+      "kind": "locale",
+      "from": "console.settings.stepUp.preview.first.cancel",
+      "to": "academorix.security.confirm::preview.first.cancel"
+    },
+    {
+      "kind": "locale",
+      "from": "console.settings.stepUp.preview.first.title",
+      "to": "academorix.security.confirm::preview.first.title"
+    },
+    {
+      "kind": "locale",
+      "from": "console.settings.stepUp.preview.prompt.code",
+      "to": "academorix.security.confirm::preview.prompt.code"
+    },
+    {
+      "kind": "locale",
+      "from": "console.settings.stepUp.preview.prompt.passkey",
+      "to": "academorix.security.confirm::preview.prompt.passkey"
+    },
+    {
+      "kind": "locale",
+      "from": "console.settings.stepUp.preview.prompt.title",
+      "to": "academorix.security.confirm::preview.prompt.title"
+    },
+    {
+      "kind": "locale",
+      "from": "console.settings.stepUp.preview.prompt.why",
+      "to": "academorix.security.confirm::preview.prompt.why"
+    },
+    {
+      "kind": "locale",
+      "from": "console.settings.stepUp.preview.srOnly",
+      "to": "academorix.security.confirm::preview.srOnly"
+    },
+    {
+      "kind": "locale",
+      "from": "console.settings.stepUp.preview.title",
+      "to": "academorix.security.confirm::preview.title"
+    },
+    {
+      "kind": "locale",
+      "from": "console.settings.stepUp.save.asked",
+      "to": "academorix.security.confirm::save.asked"
+    },
+    {
+      "kind": "locale",
+      "from": "console.settings.stepUp.save.notAsked",
+      "to": "academorix.security.confirm::save.notAsked"
+    },
+    {
+      "kind": "locale",
+      "from": "console.settings.stepUp.save.saved",
+      "to": "academorix.security.confirm::save.saved"
+    },
+    {
+      "kind": "locale",
+      "from": "console.settings.stepUp.title",
+      "to": "academorix.security.confirm::title"
+    },
+    {
+      "kind": "locale",
       "from": "settingGroup.incidents",
       "to": "academorix.settings.groups::incidents"
     },

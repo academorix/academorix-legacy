@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "dlkvd3";
+export const SETTINGS_REGISTRY_FINGERPRINT = "79bnoe";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
@@ -386,6 +386,7 @@ export type SettingKey =
   | "security.signIn.stepUpMinutes"
   | "security.signup.newAccountsPerHour"
   | "security.staff.requireVerifiedIdentity"
+  | "security.stepUp.actions"
   | "security.trustedDevice.alwaysAsk"
   | "security.trustedDevice.days"
   | "security.turnstile.enforce"
@@ -835,6 +836,7 @@ export interface SettingValues {
   "security.signIn.stepUpMinutes": number;
   "security.signup.newAccountsPerHour": number;
   "security.staff.requireVerifiedIdentity": boolean;
+  "security.stepUp.actions": unknown;
   "security.trustedDevice.alwaysAsk": ("owner" | "admin" | "branch_manager" | "front_desk" | "finance" | "medical" | "coach")[];
   "security.trustedDevice.days": "off" | "7" | "14" | "30";
   "security.turnstile.enforce": boolean;
@@ -9416,6 +9418,45 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "order": 1,
     "stricterOnly": "true"
   }),
+  "security.stepUp.actions": /* @__PURE__ */ formMeta("security.stepUp.actions", {
+    "module": "identity",
+    "type": "json",
+    "default": {
+      "refunds": {
+        "on": false,
+        "minutes": 10,
+        "amountMinor": 100000
+      },
+      "teamDelete": {
+        "on": false,
+        "minutes": 10
+      },
+      "messageAllFamilies": {
+        "on": false,
+        "minutes": 30
+      },
+      "roleChange": {
+        "on": false,
+        "minutes": 5
+      }
+    },
+    "scopes": [
+      "tenant"
+    ],
+    "label": "console.security.confirm.title",
+    "description": null,
+    "keywords": [
+      "step-up",
+      "confirm",
+      "passkey",
+      "refund",
+      "role"
+    ],
+    "page": "security",
+    "group": "signIn",
+    "order": 8,
+    "customPage": "step-up"
+  }),
   "security.trustedDevice.alwaysAsk": /* @__PURE__ */ formMeta("security.trustedDevice.alwaysAsk", {
     "module": "identity",
     "type": "string[]",
@@ -11120,6 +11161,7 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
 export const SETTINGS_I18N_KEYS: readonly string[] = [
   "common.digits.arab",
   "common.digits.latn",
+  "console.security.confirm.title",
   "console.settings.specs.referrals.enabled",
   "console.settings.specs.referrals.enabledHelp",
   "console.settings.specs.referrals.months",

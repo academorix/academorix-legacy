@@ -18,12 +18,12 @@ import { fromPublicId, withTenant } from "@academorix/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { iam, identity, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../../../../../platform/service-kit/auth-data";
 import { authAs, grant, idem, testSlug } from "../../../../../../platform/service-kit/testing";
 import { auditRecorded } from "../../../../../../platform/audit/src/infra/topics";
 import { OWNER_DELETION_REFUSED } from "../../account/actions/account-deletion.action";
 import { eraseDeletedAccounts } from "../../account/actions/account-erase-job.action";
 import { resolveAuth } from "../services/auth.service";
+import { completeStepUp } from "../../../__tests__/step-up/testing";
 import { getAuth } from "../services/better-auth.service";
 import { db } from "../../../database/database";
 import { withUser } from "../services/membership-store.service";
@@ -33,12 +33,11 @@ import { sessionRotationGate } from "../actions/session-rotation";
 // A throwaway credential minted per run — never a fixed value in a file.
 const password = randomBytes(18).toString("base64url");
 
-/** AuthData that proved an authenticator app just now (what managing API keys asks for). */
-const proved = (a: AuthData): AuthData => ({
-  ...a,
-  secondFactorAt: new Date().toISOString(),
-  secondFactor: "totp",
-});
+/*
+ * ACA-3565 (CTO option (a), 3 Dec): with `security.stepUpPolicy` on, making an API key is the
+ * always-asked `apiAccess` act, which claims the proof identity's step-up ledger holds, so the key's
+ * maker confirms for real on their own session (`completeStepUp`, identity's shared test helper).
+ */
 
 /* A role given marks the member's sessions for a new token (session-rotation.ts); off here, as in
  * academy-removal.test.ts, so a switch keeps its token. */
@@ -77,9 +76,13 @@ async function academy(tag: string) {
     { authData: authAs({ tenantID: null, userID: owner.userId, name: tag }) },
   );
   const root = await tenancy.rootScope({ authData: authAs({ tenantID: made.tenantId }) });
+  // Server-built and named (a fixed label): the step-up rule (step-up-rule.ts stepUpCallerKind)
+  // reads it as the server's own AuthData, so giving admin through it passes as before the
+  // always-asked privilegedRole act (ACA-3565). Unnamed, a member's id reads as delegated.
   const ownerAuth = authAs({
     tenantID: made.tenantId,
     userID: owner.userId,
+    name: "Test owner",
     grants: [grant("owner", root.path)],
   });
   return { tenantId: made.tenantId, root, owner, ownerAuth };
@@ -113,7 +116,7 @@ async function keyOf(email: string, tenantId: string, name: string): Promise<str
   const s = await sessionIn(email, tenantId);
   const key = await identity.createApiKey(
     { idempotencyKey: idem(), name, permissions: { athletes: "full" } },
-    { authData: proved(s.auth) },
+    { authData: await completeStepUp(s.auth, { password }) },
   );
   return key.secret;
 }

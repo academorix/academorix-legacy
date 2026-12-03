@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { support, tenancy } from "~encore/clients";
 
 import { idem } from "#lib/testing";
+import { completeStepUp } from "../../../../../../../id/identity/src/__tests__/step-up/testing";
 import { OperatorTenantLogRow } from "../../../../database/entities/entities";
 import { cancelRefusalOf, exitDeadlineOf } from "../../../support/actions/erasure-ops.action";
 import { getOrm } from "../../../../database/orm";
@@ -110,12 +111,10 @@ describe("an operator starts, watches and takes back an academy's erasure", () =
 
   it("an owner's own closure is not the operator's to take back, and the refusal is not on the trail", async () => {
     const W = await supportWorld("ersowner");
-    // The owner closes it themself (a fresh authenticator-app factor, the name typed).
-    const owner = {
-      ...W.owner,
-      secondFactor: "totp" as const,
-      secondFactorAt: new Date(Date.now() - 60_000).toISOString(),
-    };
+    // The owner closes it themself (a fresh authenticator-app factor, the name typed): a real
+    // "Confirm it's you" (ACA-3565, identity's shared `completeStepUp`), so the step-up ledger holds
+    // the proof the always-asked `closeAcademy` act claims.
+    const owner = await completeStepUp(W.owner);
     await tenancy.closeAcademy(
       { idempotencyKey: idem(), academyName: "ersowner academy" },
       { authData: owner },

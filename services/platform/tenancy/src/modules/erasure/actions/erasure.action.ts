@@ -10,6 +10,7 @@ import { can, requirePermission, tenantCaller } from "#lib/authz";
 import { coded, guard } from "#lib/errors";
 import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { requireFreshStrongSecondFactor } from "#lib/step-up";
+import { requireStepUpFor } from "#lib/step-up-policy";
 import { systemAuditMessage } from "#lib/system-audit";
 import { authAs } from "#lib/synthetic-auth";
 import { parseVatPeriod } from "#lib/vat-period";
@@ -24,6 +25,7 @@ import {
 import { ERASURE_SERVICES } from "../functions/erasure-services.function";
 import { anonymiseErasedTenantGrant } from "../../founding/services/founding-grants.service";
 import { retentionWindowDays } from "../../tenancy/services/retention-window.service";
+import { stepUpReaders } from "../../tenancy/services/step-up-readers.service";
 import {
   tenantErasureHandled,
   tenantErasureRequested,
@@ -370,7 +372,11 @@ export const closeAcademy = api(
       // A fresh second factor from an authenticator app, a backup code or a passkey (sign-in or
       // POST /identity/me/step-up, in the last few minutes). A code mailed to the member's own
       // address is not enough to close an academy; a member with none is told to turn one on.
-      await requireFreshStrongSecondFactor(a, () => identity.secondFactorEnrolled());
+      // ACA-3565: with the "Confirm it's you" policy on, closing asks every time (a confirmation
+      // the prompt has just made); off, today's ten-minute strong step-up.
+      await requireStepUpFor(a, "closeAcademy", stepUpReaders(a.tenantID), {
+        whenOff: () => requireFreshStrongSecondFactor(a, () => identity.secondFactorEnrolled()),
+      });
       return idempotent(
         idempotencyStore,
         {

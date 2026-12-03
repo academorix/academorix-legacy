@@ -27,10 +27,18 @@ import {
   planRefundAsPaid,
   providerAmountProblem,
 } from "@academorix/domain";
-import { decodeCursor, encodeCursor, fromPublicId, newPublicId, pageLimit } from "@academorix/db";
+import {
+  decodeCursor,
+  encodeCursor,
+  fromPublicId,
+  newPublicId,
+  pageLimit,
+  tryFromPublicId,
+} from "@academorix/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 
 import { guard, coded } from "#lib/errors";
+import { requireStepUpFor } from "#lib/step-up-policy";
 import {
   applyPayment,
   applyTransition,
@@ -95,7 +103,12 @@ import {
   targetOf,
 } from "../services/refunds.service";
 import { registryRows } from "../services/numbering.service";
+import { stepUpReaders } from "../services/step-up-readers.service";
 import { methodBlocker } from "../functions/refund-cancel-rules.function";
+import {
+  refundApprovalStepUpAmount,
+  type RefundForApproval,
+} from "../functions/refund-approval-step-up.function";
 import { refundCancelPolicyAt, salesPolicyAt } from "../../tax/services/tax-policy.service";
 import {
   dropCachedSettings,
@@ -821,6 +834,10 @@ export const issueRefund = api(
     guard(async () => {
       const a = await paymentsCaller();
       staff(a, "refunds.request");
+      // ACA-3565: a refund above the academy's amount asks "Confirm it's you" when it chose so.
+      await requireStepUpFor(a, "refunds", stepUpReaders(a.tenantID), {
+        amountMinor: Number.isSafeInteger(req.amountMinor) ? req.amountMinor : null,
+      });
       if (!REFUND_DESTINATION_REQUESTS.includes(req.destination))
         throw coded.invalidArgument(
           "commerce_destination_is_card_wallet_cash_bank_transfer",
@@ -965,6 +982,8 @@ export const refundAsPaid = api(
       const orderId = req.orderId ?? null;
       const invoiceId = req.invoiceId ?? null;
       await refundScopeFor(a, orderId, invoiceId);
+      // ACA-3565: as above; a full refund (no amount yet) asks while the academy's row is on.
+      await requireStepUpFor(a, "refunds", stepUpReaders(a.tenantID), { amountMinor });
       const done = await writeOp(
         userActor(a),
         {
@@ -1011,6 +1030,24 @@ export const decideRefunds = api(
     guard(async () => {
       const a = await paymentsCaller();
       staff(a, "invoices.refund");
+      // ACA-3565 (f3 review): a refund a family asked for was confirmed by no one at the academy,
+      // so approving it is the refund act: above the academy's amount it asks "Confirm it's you"
+      // (once, for the batch's largest). Asked before any row is decided, so the refusal reaches
+      // the console as itself rather than as a failed row.
+      if (req.approve) {
+        const ask = refundApprovalStepUpAmount(
+          await read(a, async (em) => {
+            const rows: RefundForApproval[] = [];
+            for (const id of req.refundIds) {
+              if (tryFromPublicId("refund", id) === null) continue;
+              const r = await em.findOne(RefundRow, { id: id as never });
+              if (r) rows.push({ requestedBy: r.requestedBy, amountMinor: r.amountMinor });
+            }
+            return rows;
+          }),
+        );
+        if (ask) await requireStepUpFor(a, "refunds", stepUpReaders(a.tenantID), ask);
+      }
       return bulk(req.refundIds, (id) =>
         writeOp(
           userActor(a),

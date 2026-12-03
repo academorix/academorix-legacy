@@ -1133,7 +1133,8 @@ export namespace identity {
          * Switch an organization's directory sync on (a new token, shown once) or off. Single sign-on
          * management (`manage_sso`: owners, and admins who reach every academy); minting the token is the
          * owners' alone (`mint_scim_token`, CTO ruling 28 Nov 2026): a directory token provisions people
-         * into every academy of the organization.
+         * into every academy of the organization. On an admin-mapped connection the owner also confirms
+         * it's them, after the owner check (ACA-4019, `mintScimToken`).
          */
         public async organizationScim(id: string, params: {
     enabled: boolean
@@ -1580,6 +1581,13 @@ export namespace identity {
     }
     jit: boolean
     groupToRole: GroupRoleWire[]
+    /**
+     * The save that first makes the connection admin-mapped names what it inherits: every verified
+     * domain and whether the live SCIM token is revoked, as `identity_sso_confirm_directory` listed
+     * them (ACA-4025). Ignored by any other save.
+     */
+    confirmDirectory?: SsoDirectoryConfirmation
+
     idempotencyKey: string
 }): Promise<SsoConnectionWire> {
             // Convert our params into the objects we need for the request
@@ -1589,14 +1597,15 @@ export namespace identity {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                attributeMap: params.attributeMap,
-                groupToRole:  params.groupToRole,
-                jit:          params.jit,
-                label:        params.label,
-                oidc:         params.oidc,
-                protocol:     params.protocol,
-                revision:     params.revision,
-                saml:         params.saml,
+                attributeMap:     params.attributeMap,
+                confirmDirectory: params.confirmDirectory,
+                groupToRole:      params.groupToRole,
+                jit:              params.jit,
+                label:            params.label,
+                oidc:             params.oidc,
+                protocol:         params.protocol,
+                revision:         params.revision,
+                saml:             params.saml,
             }
 
             // Now make the actual call to the API
@@ -1625,6 +1634,13 @@ export namespace identity {
     }
     jit: boolean
     groupToRole: GroupRoleWire[]
+    /**
+     * The save that first makes the connection admin-mapped names what it inherits: every verified
+     * domain and whether the live SCIM token is revoked, as `identity_sso_confirm_directory` listed
+     * them (ACA-4025). Ignored by any other save.
+     */
+    confirmDirectory?: SsoDirectoryConfirmation
+
     idempotencyKey: string
 }): Promise<SsoConnectionWire> {
             // Convert our params into the objects we need for the request
@@ -1634,14 +1650,15 @@ export namespace identity {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                attributeMap: params.attributeMap,
-                groupToRole:  params.groupToRole,
-                jit:          params.jit,
-                label:        params.label,
-                oidc:         params.oidc,
-                protocol:     params.protocol,
-                revision:     params.revision,
-                saml:         params.saml,
+                attributeMap:     params.attributeMap,
+                confirmDirectory: params.confirmDirectory,
+                groupToRole:      params.groupToRole,
+                jit:              params.jit,
+                label:            params.label,
+                oidc:             params.oidc,
+                protocol:         params.protocol,
+                revision:         params.revision,
+                saml:             params.saml,
             }
 
             // Now make the actual call to the API
@@ -1729,6 +1746,13 @@ export namespace identity {
     }
     jit: boolean
     groupToRole: GroupRoleWire[]
+    /**
+     * The save that first makes the connection admin-mapped names what it inherits: every verified
+     * domain and whether the live SCIM token is revoked, as `identity_sso_confirm_directory` listed
+     * them (ACA-4025). Ignored by any other save.
+     */
+    confirmDirectory?: SsoDirectoryConfirmation
+
     idempotencyKey: string
 }): Promise<SsoConnectionWire> {
             // Convert our params into the objects we need for the request
@@ -1738,14 +1762,15 @@ export namespace identity {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                attributeMap: params.attributeMap,
-                groupToRole:  params.groupToRole,
-                jit:          params.jit,
-                label:        params.label,
-                oidc:         params.oidc,
-                protocol:     params.protocol,
-                revision:     params.revision,
-                saml:         params.saml,
+                attributeMap:     params.attributeMap,
+                confirmDirectory: params.confirmDirectory,
+                groupToRole:      params.groupToRole,
+                jit:              params.jit,
+                label:            params.label,
+                oidc:             params.oidc,
+                protocol:         params.protocol,
+                revision:         params.revision,
+                saml:             params.saml,
             }
 
             // Now make the actual call to the API
@@ -4020,6 +4045,39 @@ export namespace identity {
          * endpoints check again.
          */
         emailCodeUnlock: boolean
+    }
+
+    /**
+     * What a save that FIRST makes a connection admin-mapped must confirm (ACA-4025): every domain
+     * verified while nothing asked (sorted, lower case) and whether a live SCIM token is revoked with
+     * it. Sent back as it came, in the save's `confirmDirectory`. A written-out interface: it reaches
+     * an Encore request and a refusal's details.
+     */
+    export interface SsoDirectoryConfirmation {
+        /**
+         * The connection's verified domains, sorted, lower case.
+         */
+        verifiedDomains: string[]
+
+        /**
+         * true: a live SCIM token is revoked with the save (minted again only through the mint).
+         */
+        revokeScimToken: boolean
+
+        /**
+         * The directory memberships stored in the groups this save makes admin (ACA-4029), by group then
+         * user id; present only when there is one. In the save: the ones the member keeps (any subset;
+         * an empty list drops them all). A membership not named is dropped with the save.
+         */
+        memberships?: SsoDirectoryMembership[]
+    }
+
+    /**
+     * One stored directory membership: a group and the user id the directory put in it.
+     */
+    export interface SsoDirectoryMembership {
+        group: string
+        userId: string
     }
 
     export interface AcademySignIn {

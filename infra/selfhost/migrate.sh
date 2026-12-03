@@ -19,6 +19,20 @@
 #   MIGRATE_ROOT           where the plan's paths start (default /migrations/services)
 #   MIGRATE_BASELINE=1     adopt a database that already has a version but no ledger (see below). Never on
 #                          a fresh stack.
+#   MIGRATE_ENV_NAME_FILE  the image's environment name (default /migrations/env-name, baked in by
+#                          build-image.sh from gen-infra-config.mjs --env-name)
+#   ACADEMORIX_SELFHOST, ACADEMORIX_SELFHOST_ENV_NAME
+#                          optional; a caller that passes them must pass exactly 1 and the image's own name
+#
+# The self-host marker and the exact environment name (ACA-3982 wave r4, CTO 3 Dec): the runner SETS
+# ACADEMORIX_SELFHOST=1 and ACADEMORIX_SELFHOST_ENV_NAME itself, for itself and everything it runs, from
+# the name baked into this image (the same --env-name the backend image's infra config carries as
+# env_name), so a one-off run never depends on someone remembering them. Only exactly
+# production-selfhost or staging-selfhost runs; a missing, empty or lookalike name refuses before any
+# connection, as does a passed marker that is not exactly 1 or a passed name that is not the image's
+# (the wrong image on the wrong stack). The backend checks the same variable the same way: its
+# environment name is the one baked into its own image, and its boot check refuses when
+# ACADEMORIX_SELFHOST_ENV_NAME is set to another (services/platform/service-kit/selfhost-boot.ts).
 #
 # Same bookkeeping as Encore / golang-migrate: each database has schema_migrations(version, dirty), and a
 # migration runs when its number is above that version, in number order, each in ONE transaction together
@@ -36,6 +50,26 @@ PLAN=${MIGRATE_PLAN:-/migrations/migrations.tsv}
 ROOT=${MIGRATE_ROOT:-/migrations/services}
 APP_USER=${DB_APP_USER:-academorix_app}
 LEDGER_DB=selfhost_migrations
+
+ENV_NAME_FILE=${MIGRATE_ENV_NAME_FILE:-/migrations/env-name}
+[ -s "$ENV_NAME_FILE" ] || { echo "migrate: REFUSED: no environment name at $ENV_NAME_FILE (build the image with build-image.sh)" >&2; exit 2; }
+IMAGE_ENV_NAME=$(cat "$ENV_NAME_FILE")
+case "$IMAGE_ENV_NAME" in
+  production-selfhost | staging-selfhost) ;;
+  *) echo "migrate: REFUSED: the image's environment name is not exactly production-selfhost or staging-selfhost" >&2; exit 2 ;;
+esac
+if [ -n "${ACADEMORIX_SELFHOST+set}" ] && [ "$ACADEMORIX_SELFHOST" != "1" ]; then
+  echo "migrate: REFUSED: ACADEMORIX_SELFHOST is set but not exactly 1" >&2
+  exit 2
+fi
+if [ -n "${ACADEMORIX_SELFHOST_ENV_NAME+set}" ] && [ "$ACADEMORIX_SELFHOST_ENV_NAME" != "$IMAGE_ENV_NAME" ]; then
+  echo "migrate: REFUSED: ACADEMORIX_SELFHOST_ENV_NAME is not this image's environment ($IMAGE_ENV_NAME)" >&2
+  exit 2
+fi
+ACADEMORIX_SELFHOST=1
+ACADEMORIX_SELFHOST_ENV_NAME=$IMAGE_ENV_NAME
+export ACADEMORIX_SELFHOST ACADEMORIX_SELFHOST_ENV_NAME
+
 : "${PGHOST:?}" "${DB_APP_PASSWORD:?}"
 ADMIN_USER=${DB_ADMIN_USER:-}
 [ -n "$ADMIN_USER" ] || { echo "migrate: DB_ADMIN_USER is required (the admin login: compose POSTGRES_USER, or the RDS master secret's username)" >&2; exit 2; }
@@ -60,7 +94,7 @@ until su_psql -d postgres -tAc "select 1" >/dev/null 2>&1; do
   sleep 1
 done
 
-echo "migrate: admin $ADMIN_USER, role $APP_USER, ledger $LEDGER_DB"
+echo "migrate: $ACADEMORIX_SELFHOST_ENV_NAME (ACADEMORIX_SELFHOST=1), admin $ADMIN_USER, role $APP_USER, ledger $LEDGER_DB"
 # The password is read by psql from its own environment (\getenv), so it never reaches argv or a log.
 # An admin that is not a real superuser (RDS: academorix_admin is rds_superuser, not SUPERUSER) may not
 # name SUPERUSER / BYPASSRLS in ALTER ROLE at all (PostgreSQL 16+), and may hand databases and the public

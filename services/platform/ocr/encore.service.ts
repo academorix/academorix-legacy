@@ -10,6 +10,9 @@ import {
   readOnlyAuthInternal,
   suspendedGuard,
 } from "#lib/read-only";
+import { assertSelfhostBoot } from "#lib/selfhost-boot";
+
+assertSelfhostBoot("ocr");
 
 /**
  * ocr — document processing (row 12.13, ADR 0024): reads a clean platform/files upload (passport,

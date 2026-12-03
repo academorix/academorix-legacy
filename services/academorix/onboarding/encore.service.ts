@@ -5,6 +5,9 @@ import { Service } from "encore.dev/service";
 
 import { principalGuard } from "#lib/principal-guard";
 import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "#lib/read-only";
+import { assertSelfhostBoot } from "#lib/selfhost-boot";
+
+assertSelfhostBoot("onboarding");
 
 /**
  * onboarding — spec 045. The journey runs (a member's personal setup, an academy's first run),

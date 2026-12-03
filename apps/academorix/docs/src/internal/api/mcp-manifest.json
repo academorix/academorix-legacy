@@ -5,7 +5,7 @@
  "version": "0.1.0",
  "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
  "summary": {
-  "catalogue": 3159,
+  "catalogue": 3165,
   "tools": 426,
   "generated": 421,
   "hand": 5,
@@ -24,9 +24,9 @@
   },
   "descriptionBySource": {
    "declaration": 65,
-   "derived": 98,
+   "derived": 97,
    "hand": 5,
-   "handler": 258
+   "handler": 259
   },
   "outputBySource": {
    "derived": 421
@@ -54,8 +54,8 @@
    "document": 8,
    "export": 4,
    "message_send": 2,
-   "not_member_endpoint": 1413,
-   "risk_never": 543,
+   "not_member_endpoint": 1418,
+   "risk_never": 544,
    "risk_unread": 530,
    "secret": 5,
    "sensitive": 27,
@@ -21981,8 +21981,8 @@
    "actors": [
     "user"
    ],
-   "description": "Proposes reports run report for the signed-in member; it runs only after the person approves it (POST /reports/run).",
-   "descriptionSource": "derived",
+   "description": "Run a report on screen (`reports.view`). ACA-3966: rows that name people (arrears payers, coaches, attendance by athlete or coach) come at most 200 a page (`cursor` picks the page), each such page is counted per member (`REPORT_VIEW_PAGE_LIMIT`, then `rate_limited`), and every run that returns pers…",
+   "descriptionSource": "handler",
    "input": {
     "type": "object",
     "properties": {
@@ -22025,6 +22025,9 @@
       ]
      },
      "groupBy": {
+      "type": "string"
+     },
+     "cursor": {
       "type": "string"
      }
     },
@@ -22153,6 +22156,11 @@
      "highlights[].tone",
      "highlights[].value",
      "key",
+     "page.nextCursor",
+     "page.offset",
+     "page.previousCursor",
+     "page.size",
+     "page.total",
      "range.from",
      "range.to",
      "scopeLabel",

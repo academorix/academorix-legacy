@@ -11,7 +11,9 @@ import { buildSelfhostApp } from "../src/app.ts";
  * Synth needs no AWS credentials and makes no AWS call (AZ names are fixed, the AMI is resolved by
  * CloudFormation at deploy time). The account id is context, never a constant in this package:
  *
- *   pnpm --filter @academorix/infra-selfhost exec cdk synth -c account=<KS account id>
+ *   pnpm --filter @academorix/infra-selfhost exec cdk synth -c account=<KS account id> -c region=<region>
+ *
+ * The region is required (ACA-3987): without `-c region=` the app refuses to synthesise.
  */
 const app = new App();
 buildSelfhostApp(app, (k) => app.node.tryGetContext(k) as unknown);

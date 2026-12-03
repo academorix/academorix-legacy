@@ -148,10 +148,12 @@ test("API up, eu-milan active: the running place stands where Doha stood, IT fla
     );
 });
 
-test("eu-paris (the fallback region) shows only while the API names Paris", () => {
+test("ACA-3982 wave r6: an answer naming eu-paris (unsigned) is refused: unknown, never Paris", () => {
+  assert.deepEqual(PARIS, { kind: "unknown" });
   const paris = resolvePlaces(map, { residency: PARIS, words: en, english: en });
-  assert.ok(paris.some((p) => p.key === "eu-paris" && p.flag === "FR" && p.code === "eu-west-3"));
-  assert.ok(!paris.some((p) => p.key === "eu-milan"));
+  assert.ok(!paris.some((p) => p.key === "eu-paris" || p.code === "eu-west-3"));
+  assert.ok(!paris.some((p) => p.kind === "stored"), "no place is shown as where data is stored");
+  assert.equal(resolveRegionDisplay({ residency: PARIS, words: en, english: en }), null);
   const milan = resolvePlaces(map, { residency: MILAN, words: en, english: en });
   assert.ok(!milan.some((p) => p.key === "eu-paris"));
 });
@@ -226,13 +228,11 @@ test("the fetch runs on Cloudflare Workers: redirect is follow or manual, never 
   assert.deepEqual(await getResidencyView({ fetchImpl: moved, env: API }), { kind: "unknown" });
 });
 
-test("API up with Paris: Paris is active, not Milan", async () => {
+test("API up naming Paris (ACA-3982 wave r6, unsigned): refused, the always-true fallback", async () => {
   const v = await getResidencyView({ fetchImpl: fakeFetch(PARIS_ANSWER).impl, env: API });
-  assert.equal(v.kind, "interim");
-  assert.equal(
-    resolveRegionDisplay({ residency: v, words: en, english: en }).rows[0].label,
-    "Paris, France",
-  );
+  assert.deepEqual(v, { kind: "unknown" });
+  assert.equal(resolveRegionDisplay({ residency: v, words: en, english: en }), null);
+  assert.ok(resolveResidencyFallback({ residency: v, words: en, english: en }));
 });
 
 test("API down: the always-true fallback, in English and Arabic, and no Gulf region as active", async () => {

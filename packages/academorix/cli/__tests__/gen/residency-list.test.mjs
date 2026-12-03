@@ -98,19 +98,8 @@ test("interim (ACA-3137): the Milan cell's list names its true place and the own
   await assert.rejects(interimDocument("eu-interim"), /no interim entry/);
 });
 
-test("interim (ACA-3137): the Paris fallback shows as active only for a Paris cell", async () => {
-  const doc = await interimDocument("eu-paris");
-  assert.equal(doc.hostedIn.cloudRegion, "eu-west-3");
-  assert.deepEqual(
-    doc.regions.map((r) => [r.key, r.status]),
-    [
-      ["eu-paris", "active"],
-      ["uae", "paused"],
-      ["bhr", "paused"],
-      ["ksa", "paused"],
-    ],
-  );
-  assert.equal(doc.regions[0].label.en, "Paris, France");
+test("interim (ACA-3982 wave r6): eu-paris is unsigned, so no list is ever written for it", async () => {
+  await assert.rejects(interimDocument("eu-paris"), /no interim entry/);
   const milan = await interimDocument("eu-milan");
   assert.equal(
     milan.regions.some((r) => r.key === "eu-paris"),
@@ -122,7 +111,7 @@ test("staging place (ACA-3137 wave h4): EU (Sweden), staging is in no residency.
   const committed = readFileSync(join(root, LIST_PATH), "utf8");
   assert.doesNotMatch(committed, /eu-sweden-staging|eu_sweden|Sweden|staging-selfhost/);
   await assert.rejects(interimDocument("eu-sweden-staging"), /no interim entry/);
-  for (const key of ["eu-milan", "eu-paris"]) {
+  for (const key of ["eu-milan"]) {
     const doc = JSON.stringify(await interimDocument(key));
     assert.doesNotMatch(doc, /eu-sweden-staging|eu_sweden|Sweden/, key);
   }

@@ -13,12 +13,14 @@ import {
 
 /*
  * Interim EU hosting (ACA-3137, owner via the CTO, FIG-88, 3 Dec 2026), the pure rule: config holds
- * `residency.interimEu` on where the host rule holds (Milan eu-south-1, Paris eu-west-3) and touches no
+ * `residency.interimEu` on where the host rule holds (Milan eu-south-1; ACA-3982 wave r6: never in the
+ * unsigned eu-west-3) and touches no
  * other flag (medical stays on in the EU); one neutral startup line per process naming the running
  * region, no personal data. Free of Encore: plain Vitest.
  */
 const milan = interimRegion("eu-milan")!;
-const paris = interimRegion("eu-paris")!;
+// ACA-3982 wave r6: the unsigned entry, from the registry (interimRegion never answers it)
+const paris = INTERIM_REGION_REGISTRY.find((e) => e.key === "eu-paris")!;
 const LOGGED = Symbol.for("academorix.residencyInterim.startupLogged");
 const resetLogged = () => {
   delete (globalThis as Record<symbol, unknown>)[LOGGED];
@@ -75,15 +77,12 @@ describe("the startup line", () => {
     });
   });
 
-  it("names Paris when the cell runs there", () => {
+  it("never logs the unsigned entry (ACA-3982 wave r6)", () => {
     resetLogged();
     const sink = vi.fn();
-    expect(logInterimOnce(paris, sink)).toBe("Interim EU hosting (Paris, eu-west-3)");
-    expect(sink).toHaveBeenCalledWith("Interim EU hosting (Paris, eu-west-3)", {
-      code: "residency_interim_eu",
-      region: "eu-west-3",
-      flag: "residency.interimEu",
-    });
+    expect(paris.signed).toBe(false);
+    expect(logInterimOnce(paris, sink)).toBeNull();
+    expect(sink).not.toHaveBeenCalled();
   });
 
   it("says nothing about real data or imports (the owner signed the interim package)", () => {
@@ -105,13 +104,20 @@ describe("the forced-on rule needs both the selfhost env name and an EU host reg
       interimRegionForEncoreEnv(env, host) !== undefined,
     )[RESIDENCY_INTERIM_EU_FLAG];
 
-  it("production-selfhost (the pinned env_name) in Milan or Paris: forced on", () => {
+  it("production-selfhost (the pinned env_name) in Milan: forced on", () => {
     expect(forced("production-selfhost", "eu-south-1")).toBe(true);
-    expect(forced("production-selfhost", "eu-west-3")).toBe(true);
   });
 
-  it("the selfhost env name alone (no host region, or a GCC or other region): off", () => {
-    for (const host of [undefined, "", "me-central-1", "me-south-1", "eu-north-1", "eu-west-1"])
+  it("the selfhost env name alone (no host region, a GCC, other or unsigned region): off", () => {
+    for (const host of [
+      undefined,
+      "",
+      "me-central-1",
+      "me-south-1",
+      "eu-north-1",
+      "eu-west-1",
+      "eu-west-3",
+    ])
       expect(forced("production-selfhost", host), String(host)).toBe(false);
   });
 
@@ -135,9 +141,9 @@ describe("the forced-on rule needs both the selfhost env name and an EU host reg
   });
 
   // Wave h5 (CTO, 3 Dec): the env name must be EXACTLY production-selfhost or staging-selfhost.
-  it("staging-selfhost (the exact staging name) in Milan or Paris: forced on", () => {
+  it("staging-selfhost (the exact staging name) in Milan: forced on; never in eu-west-3", () => {
     expect(forced("staging-selfhost", "eu-south-1")).toBe(true);
-    expect(forced("staging-selfhost", "eu-west-3")).toBe(true);
+    expect(forced("staging-selfhost", "eu-west-3")).toBe(false);
   });
 
   it("a lookalike, an empty or an unset env name in Milan or Paris: off", () => {

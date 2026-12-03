@@ -1,5 +1,7 @@
 import { Service } from "encore.dev/service";
 
+import { assertSelfhostBoot } from "#lib/selfhost-boot";
+
 import {
   humanOnly,
   readOnlyAuthExposed,
@@ -7,6 +9,8 @@ import {
   suspendedGuard,
 } from "#lib/read-only";
 import { principalGuard } from "#lib/principal-guard";
+
+assertSelfhostBoot("studio-sync");
 
 /**
  * studio-sync — Live Boards (spec 047 Phase 2): Coach Studio boards edited together as a Yjs

@@ -1,4 +1,4 @@
-import { interimRegion } from "@academorix/domain";
+import { INTERIM_REGION_REGISTRY, interimRegion } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -15,12 +15,15 @@ import {
  * gated on it.
  */
 const milan = interimRegion("eu-milan")!;
-const paris = interimRegion("eu-paris")!;
+// ACA-3982 wave r6: the unsigned entry, from the registry (interimRegion never answers it)
+const paris = INTERIM_REGION_REGISTRY.find((e) => e.key === "eu-paris")!;
 
 describe("the host rule", () => {
-  it("is the running interim entry only for a self-hosted environment in eu-south-1 or eu-west-3", () => {
+  it("is the running interim entry only for a self-hosted environment in eu-south-1", () => {
     expect(currentInterimRegion("production-selfhost", "eu-south-1")).toBe(milan);
-    expect(currentInterimRegion("production-selfhost", "eu-west-3")).toBe(paris);
+    // ACA-3982 wave r6: the unsigned entry is never the running one
+    expect(paris.signed).toBe(false);
+    expect(currentInterimRegion("production-selfhost", "eu-west-3")).toBeNull();
     expect(currentInterimRegion("production-selfhost", "me-central-1")).toBeNull();
     expect(currentInterimRegion("production-selfhost", "me-south-1")).toBeNull();
     expect(currentInterimRegion("production-selfhost", undefined)).toBeNull();

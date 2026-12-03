@@ -2118,7 +2118,9 @@ export namespace people {
         }
 
         /**
-         * `GET /people/teams/:teamId/roster` — the team page's roster (athlete + enrollment + age).
+         * `GET /people/teams/:teamId/roster` — the team page's roster (athlete + enrollment + age). The
+         * register's names too (ACA-3482): `safety-read`, so a suspended academy's coach still sees who
+         * to mark, only behind `safety.suspendedRegisterReads` (lib/read-only.ts).
          */
         public async teamRosterEntries(teamId: string): Promise<{
     entries: {

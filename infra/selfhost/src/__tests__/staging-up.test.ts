@@ -1,5 +1,6 @@
 // Academorix file contract:
 // Purpose: proves the staging bring-up (up.sh + docker-compose.yml + gen-infra-config.mjs) reads its values BY NAME from SSM and keeps them off disk, argv and logs (ACA-3137): every Encore secret under /academorix/selfhost/staging/secrets/ goes into SECRET_JSON in a tmpfs env file (the infra config reads {"$env": "SECRET_JSON"}, as production), the cron key into the scheduler's own tmpfs env file, the Cloudflare Tunnel token only into a tmpfs file (mode 0400) for cloudflared's --token-file; app.env carries no secret.
+// The SSM region comes from SSM_REGION in .env (default me-central-1; GCC only), with eu-north-1 (the staging box's region, test data only) only beside INTERIM_EU=1 (CTO, 3 Dec).
 // Boundary: no AWS and no docker: up.sh runs from a temp copy with stub `aws` and `docker` first on PATH; throwaway values made per run; the run folder is a fresh folder under /dev/shm (tmpfs).
 // Runtime: node --test (type stripping), from infra/selfhost: `pnpm test` (Linux; skipped without /dev/shm)
 // Governing contract: infra/selfhost/RUNBOOK.md "Provision"
@@ -58,13 +59,15 @@ const gen = (await import(
 
 /**
  * Runs up.sh from a temp copy with stub aws (answers `get-parameter --name <n>` from `params`, fails
- * otherwise) and stub docker (records its argv and COMPOSE_PROFILES).
+ * otherwise; records every argv, which holds names only, in aws.log) and stub docker (records its argv
+ * and COMPOSE_PROFILES).
  */
 function runUp(
   params: Record<string, string>,
   args: string[] = [],
   onDisk = false,
   files: Record<string, string> = {},
+  env: Record<string, string> = {},
 ) {
   const dir = mkdtempSync(join(tmpdir(), "selfhost-up-"));
   const bin = join(dir, "bin");
@@ -79,6 +82,7 @@ function runUp(
       "#!/usr/bin/env node",
       'const p = JSON.parse(require("fs").readFileSync(process.env.STUB_PARAMS, "utf8"));',
       "const a = process.argv.slice(2);",
+      'require("fs").appendFileSync(process.env.STUB_AWS_LOG, a.join(" ") + "\\n");',
       'const name = a[a.indexOf("--name") + 1];',
       'if (a[0] === "ssm" && a[1] === "get-parameter" && name in p) { process.stdout.write(p[name] + "\\n"); process.exit(0); }',
       'const path = a[a.indexOf("--path") + 1];',
@@ -103,14 +107,26 @@ function runUp(
     env: {
       PATH: `${bin}:${process.env.PATH ?? "/usr/bin:/bin"}`,
       STUB_PARAMS: join(dir, "params.json"),
+      STUB_AWS_LOG: join(dir, "aws.log"),
       SELFHOST_RUN_DIR: runDir,
+      ...env,
     },
   });
   const docker = existsSync(join(dir, "docker.log"))
     ? readFileSync(join(dir, "docker.log"), "utf8")
     : "";
-  return { ...r, dir, runDir, env: readFileSync(join(dir, ".env"), "utf8"), docker };
+  const aws = existsSync(join(dir, "aws.log"))
+    ? readFileSync(join(dir, "aws.log"), "utf8").split("\n").filter(Boolean)
+    : [];
+  return { ...r, dir, runDir, env: readFileSync(join(dir, ".env"), "utf8"), docker, aws };
 }
+
+/** The `--region` of every aws call up.sh made (one entry per call). */
+const regionsOf = (aws: string[]) =>
+  aws.map((call) => {
+    const a = call.split(" ");
+    return a[a.indexOf("--region") + 1];
+  });
 
 const stagingParams = (extra: Record<string, string> = {}) => ({
   [`${SECRETS}/CronGatewayKey`]: VALUES.CronGatewayKey,
@@ -173,6 +189,96 @@ describe("staging SECRET_JSON loader (as production's academorix-up)", { skip },
     assert.equal(`${none.docker}${noKey.docker}`, "");
   });
 });
+
+describe(
+  "staging SSM region: SSM_REGION in .env, GCC only, eu-north-1 only with INTERIM_EU=1",
+  { skip },
+  () => {
+    const ok = (env: string, extraEnv: Record<string, string> = {}) =>
+      runUp(stagingParams(), ["app"], false, { ".env": env }, extraEnv);
+
+    it("reads me-central-1 by default and me-south-1 from SSM_REGION, every call in that region", () => {
+      for (const [env, want] of [
+        ["APP_SHA=abc\n", "me-central-1"],
+        ["APP_SHA=abc\nSSM_REGION=\n", "me-central-1"],
+        ["APP_SHA=abc\nSSM_REGION=me-central-1\n", "me-central-1"],
+        ["APP_SHA=abc\nSSM_REGION=me-south-1\n", "me-south-1"],
+        ["SSM_REGION=me-central-1\nSSM_REGION=me-south-1\n", "me-south-1"],
+        ["INTERIM_EU=0\nSSM_REGION=me-south-1\n", "me-south-1"],
+      ] as const) {
+        const r = ok(env);
+        assert.equal(r.status, 0, `${env}: ${r.stderr}`);
+        assert.ok(r.aws.length >= 4, r.aws.join("\n"));
+        assert.deepEqual(new Set(regionsOf(r.aws)), new Set([want]), env);
+        assert.doesNotMatch(r.stderr, /WARNING/);
+        assert.match(r.stdout, new RegExp(`SECRET_JSON refreshed .*, ${want}\\)`));
+      }
+    });
+
+    it("reads eu-north-1 with INTERIM_EU=1 (test data only): a warning, every call there, both lines kept in .env", () => {
+      for (const env of [
+        "APP_SHA=abc\nSSM_REGION=eu-north-1\nINTERIM_EU=1\n",
+        "INTERIM_EU='1'\nexport SSM_REGION=\"eu-north-1\"  # the staging box's region\n",
+      ]) {
+        const r = ok(env);
+        assert.equal(r.status, 0, `${env}: ${r.stderr}`);
+        assert.deepEqual(new Set(regionsOf(r.aws)), new Set(["eu-north-1"]), env);
+        assert.match(r.stderr, /WARNING: SSM region eu-north-1 .*TEST DATA ONLY.*OUTSIDE THE GCC/);
+        assert.match(r.docker, /^argv=compose up -d app /m);
+        assert.match(r.env, /SSM_REGION=.?eu-north-1/);
+        assert.match(r.env, /^INTERIM_EU=/m);
+      }
+    });
+
+    it("SELFHOST_SSM_REGION in the environment overrides .env for one run, under the same rule", () => {
+      const south = ok("SSM_REGION=me-central-1\n", { SELFHOST_SSM_REGION: "me-south-1" });
+      assert.equal(south.status, 0, south.stderr);
+      assert.deepEqual(new Set(regionsOf(south.aws)), new Set(["me-south-1"]));
+      const north = ok("SSM_REGION=eu-north-1\nINTERIM_EU=1\n", {
+        SELFHOST_SSM_REGION: "eu-north-1",
+      });
+      assert.equal(north.status, 0, north.stderr);
+      assert.deepEqual(new Set(regionsOf(north.aws)), new Set(["eu-north-1"]));
+      const noFlag = ok("APP_SHA=abc\n", { SELFHOST_SSM_REGION: "eu-north-1" });
+      assert.equal(noFlag.status, 1);
+      assert.deepEqual(noFlag.aws, []);
+    });
+
+    it("refuses every other combination before any AWS call or compose", () => {
+      for (const [env, why] of [
+        ["SSM_REGION=eu-north-1\n", /only with INTERIM_EU=1/],
+        ["SSM_REGION=eu-north-1\nINTERIM_EU=0\n", /only with INTERIM_EU=1/],
+        ["SSM_REGION=eu-north-1\nINTERIM_EU=true\n", /only with INTERIM_EU=1/],
+        ["SSM_REGION=eu-north-1\nINTERIM_EU=\n", /only with INTERIM_EU=1/],
+        ["INTERIM_EU=1\n", /is a GCC region \(remove INTERIM_EU/],
+        ["SSM_REGION=me-central-1\nINTERIM_EU=1\n", /is a GCC region \(remove INTERIM_EU/],
+        ["SSM_REGION=me-south-1\nINTERIM_EU=1\n", /is a GCC region \(remove INTERIM_EU/],
+        ["SSM_REGION=eu-south-1\nINTERIM_EU=1\n", /'eu-south-1' is not a GCC region/],
+        ["SSM_REGION=eu-west-3\nINTERIM_EU=1\n", /'eu-west-3' is not a GCC region/],
+        ["SSM_REGION=eu-west-1\n", /'eu-west-1' is not a GCC region/],
+        ["SSM_REGION=us-east-1\n", /'us-east-1' is not a GCC region/],
+        ["SSM_REGION=eu north 1\nINTERIM_EU=1\n", /not a GCC region/],
+        ["SSM_REGION=eu-north-1;touch x\nINTERIM_EU=1\n", /not a GCC region/],
+      ] as const) {
+        const r = ok(env);
+        assert.equal(r.status, 1, `${env}: ${r.stdout}${r.stderr}`);
+        assert.match(r.stderr, why, env);
+        assert.deepEqual(r.aws, [], `${env}: no aws call`);
+        assert.equal(r.docker, "", `${env}: no compose`);
+        assert.ok(!existsSync(join(r.runDir, "app-secrets.env")), env);
+        assert.ok(!existsSync(join(r.dir, "x")), "the .env line is never run");
+      }
+    });
+
+    it("compose.env.example documents SSM_REGION (default me-central-1) and INTERIM_EU, both empty", () => {
+      const example = read("compose.env.example");
+      assert.match(example, /^SSM_REGION=$/m);
+      assert.match(example, /^INTERIM_EU=$/m);
+      assert.match(example, /me-central-1/);
+      assert.match(example, /eu-north-1/);
+    });
+  },
+);
 
 describe("gen-infra-config: secrets as SECRET_JSON, app.env.example names only", () => {
   it("makes the infra config read every secret from SECRET_JSON", () => {

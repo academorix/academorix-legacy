@@ -23,8 +23,8 @@ import {
   ssmPaths,
   TUNNEL_TOKEN_NAME,
   topicName,
-  type GccRegion,
   type SelfhostConfig,
+  type SelfhostRegion,
 } from "./config.ts";
 import { tagSelfhost, type SelfhostDataStack } from "./data-stack.ts";
 import type { EncoreResources } from "./resources.ts";
@@ -473,7 +473,7 @@ export function careFilesGuardUp(): string[] {
 export function hostBootstrap(
   resources: EncoreResources,
   repositoryUri: string,
-  region: GccRegion,
+  region: SelfhostRegion,
 ): string[] {
   // Each value goes into a shell variable first, so a missing parameter or secret stops the
   // script (set -e) instead of starting the app with an empty value.

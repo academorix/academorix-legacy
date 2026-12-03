@@ -1,14 +1,16 @@
 // Academorix file contract:
-// Purpose: builds every production-selfhost stack (data, pub/sub chunks, app, monitor) in the GCC region given in context (`-c region=`, default me-central-1; production in me-south-1) for the account given in context (ACA-3137 part B).
+// Purpose: builds every production-selfhost stack (data, pub/sub chunks, app, monitor) in the region given in context (`-c region=`, default me-central-1; GCC only, or an interim EU region, eu-south-1 Milan first or eu-west-3 Paris as fallback, with `-c interimEu=true`, which warns loudly on stderr and on every stack, naming the region) for the account given in context (ACA-3137 part B).
 // Boundary: synth only; the AZ names are recorded in context so synth makes no AWS call. Every role and user carries the permissions boundary academorix-selfhost-boundary.
 // Runtime: node (CDK synth)
 // Governing contract: infra/selfhost/RUNBOOK-PROD.md
-import type { App, Stack } from "aws-cdk-lib";
+import { Annotations, type App, type Stack } from "aws-cdk-lib";
 import * as iam from "aws-cdk-lib/aws-iam";
 
 import { SelfhostAppStack } from "./app-stack.ts";
 import {
   configFromContext,
+  interimEuWarning,
+  isInterimRegion,
   REGION_AZ_SUFFIXES,
   SELFHOST_BOUNDARY,
   stackIds,
@@ -30,15 +32,32 @@ export interface SelfhostStacks {
   all: Stack[];
 }
 
+/** The id of the CDK warning every stack of an interim EU synth carries. */
+export const INTERIM_EU_ANNOTATION_ID = "@academorix/selfhost:interim-eu-residency-gap";
+
+/** Writes the interim EU warning to stderr, framed so it cannot be missed in a synth or deploy log. */
+const stderrWarn = (message: string) => {
+  const bar = "!".repeat(100);
+  process.stderr.write(`\n${bar}\nWARNING: ${message}\n${bar}\n\n`);
+};
+
 /**
  * Builds the stacks.
  * @param app - the CDK app.
  * @param ctx - context reader (`-c key=value`).
+ * @param warn - where the interim EU warning goes besides the stack annotations (default stderr).
  */
-export function buildSelfhostApp(app: App, ctx: (key: string) => unknown): SelfhostStacks {
+export function buildSelfhostApp(
+  app: App,
+  ctx: (key: string) => unknown,
+  warn: (message: string) => void = stderrWarn,
+): SelfhostStacks {
   const config = configFromContext(ctx);
   const resources = loadEncoreResources();
   const { region } = config;
+  const interimWarning = isInterimRegion(region) ? interimEuWarning(region) : undefined;
+  const interim = interimWarning !== undefined;
+  if (interimWarning !== undefined) warn(interimWarning);
   const azKey = `availability-zones:account=${config.account}:region=${region}`;
   if (app.node.tryGetContext(azKey) === undefined)
     app.node.setContext(
@@ -52,7 +71,9 @@ export function buildSelfhostApp(app: App, ctx: (key: string) => unknown): Selfh
     config,
     resources,
     terminationProtection: true,
-    description: `Academorix production-selfhost (Plan B, ACA-3137): VPC, RDS, caches, buckets, keys. Holds personal data: ${region} only.`,
+    description: interim
+      ? `Academorix production-selfhost (Plan B, ACA-3137): VPC, RDS, caches, buckets, keys. Holds personal data: ${region} only. INTERIM EU, OUTSIDE THE GCC: no real academy data until the owner signs the interim wording.`
+      : `Academorix production-selfhost (Plan B, ACA-3137): VPC, RDS, caches, buckets, keys. Holds personal data: ${region} only.`,
   });
 
   const groups: TopicGroup[] = resources.topics.map((topic) => ({
@@ -96,6 +117,11 @@ export function buildSelfhostApp(app: App, ctx: (key: string) => unknown): Selfh
     iam.PermissionsBoundary.of(stack).apply(
       iam.ManagedPolicy.fromManagedPolicyName(stack, "SelfhostBoundary", SELFHOST_BOUNDARY),
     );
+  // An interim EU region is outside the GCC residency rule: every stack says so, naming the region
+  // (the CDK CLI prints each warning at synth and deploy; `--strict` turns them into errors).
+  if (interimWarning !== undefined)
+    for (const stack of all)
+      Annotations.of(stack).addWarningV2(INTERIM_EU_ANNOTATION_ID, interimWarning);
 
   return {
     config,

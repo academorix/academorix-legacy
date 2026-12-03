@@ -20,7 +20,7 @@ import {
   withOn,
 } from "../step-up-model.ts";
 
-test("lists the six always-asked rows in the board's order with their window", () => {
+test("lists the seven always-asked rows in the board's order with their window", () => {
   assert.deepEqual(
     ALWAYS_ROWS.map((r) => [r.action, r.everyTime]),
     [
@@ -30,6 +30,7 @@ test("lists the six always-asked rows in the board's order with their window", (
       ["ownershipTransfer", true],
       ["appInstall", false],
       ["apiAccess", false],
+      ["privilegedRole", false],
     ],
   );
   assert.ok(ALWAYS_ROWS.every((r) => r.minutes === 10));

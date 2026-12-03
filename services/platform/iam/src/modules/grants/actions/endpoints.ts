@@ -31,6 +31,7 @@ import {
 import { requireStepUpFor } from "../../../../../service-kit/step-up-policy";
 import { stepUpReaders } from "../services/step-up-readers.service";
 import { roleChangeIntents } from "../functions/role-notices.function";
+import { roleChangeAct } from "../functions/step-up-role-act.function";
 import { scopeChanged, type ScopeChangedV1 } from "../../../../../tenancy/src/infra/topics";
 import { recordAudit } from "../../iam/functions/audit-publish.function";
 import {
@@ -132,6 +133,22 @@ async function requireOwnerChangeProof(a: AuthData): Promise<void> {
       ? () => requireFreshStrongSecondFactor(a, () => identity.secondFactorEnrolled())
       : undefined,
   });
+}
+
+/**
+ * A held custom role's permissions for `roleChangeAct`, or null when `role` is not a custom role
+ * or they can't be read (then the change counts as privileged: fail closed).
+ */
+async function customPermissionsOf(
+  a: AuthData & { tenantID: string },
+  role: string | null | undefined,
+): Promise<string[] | null> {
+  if (!isCustomRole(role)) return null;
+  try {
+    return (await loadCustomRole(a, customRoleIdOf(role))).permissions;
+  } catch {
+    return null;
+  }
 }
 
 /** The users who own the academy now (an active owner grant on its root, either way). */
@@ -326,9 +343,6 @@ export const createGrant = api(
       // A co-owner hands control of the academy: a person with a fresh strong second factor (with
       // the policy on, a confirmation of its own, asked every time).
       if (req.role === "owner") await requireOwnerChangeProof(a);
-      // ACA-3565: giving someone a role or a single permission asks "Confirm it's you" when the
-      // academy chose so (making someone an owner is always asked, just above).
-      else await requireStepUpFor(a, "roleChange", stepUpReaders(a.tenantID));
       // The business type sets the grantable roles (row 2.49, as on invites): a gym has no
       // head coach. The tenant comes from AuthData, never the request.
       let customPermissions: string[] | null = null;
@@ -345,6 +359,15 @@ export const createGrant = api(
             "This role isn't available for your type of business",
           );
       }
+      // ACA-3565 (CTO 3 Dec): giving admin, or a role or permission that can do an always-asked
+      // act, is always asked (`privilegedRole`); any other role or permission asks when the
+      // academy chose so (`roleChange`). Making someone an owner is always asked, just above.
+      if (req.role !== "owner")
+        await requireStepUpFor(
+          a,
+          roleChangeAct({ role: req.role, permission: req.permission, customPermissions }),
+          stepUpReaders(a.tenantID),
+        );
       const now = new Date();
       const draft: GrantWire = {
         id: newPublicId("grant"),
@@ -628,8 +651,19 @@ export const updateGrant = api(
       if (editProblem) throw OWNER_GRANT_REFUSALS[editProblem]();
       // An owner grant's change asks what giving one asks (`requireOwnerChangeProof`).
       if (held.role === "owner") await requireOwnerChangeProof(a);
-      // ACA-3565: changing a role's or a permission's reach or end asks when the academy chose so.
-      else await requireStepUpFor(a, "roleChange", stepUpReaders(a.tenantID));
+      // ACA-3565 (CTO 3 Dec): a privileged grant's reach or end (admin, or a role or permission
+      // that can do an always-asked act) is always asked, as giving it is; any other asks when
+      // the academy chose so.
+      else
+        await requireStepUpFor(
+          a,
+          roleChangeAct({
+            role: held.role,
+            permission: held.permission,
+            customPermissions: await customPermissionsOf(a, held.role),
+          }),
+          stepUpReaders(a.tenantID),
+        );
       return idempotent(
         idempotencyStore,
         {

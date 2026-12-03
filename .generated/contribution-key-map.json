@@ -785,6 +785,11 @@
     },
     {
       "kind": "locale",
+      "from": "console.settings.stepUp.always.privilegedRole",
+      "to": "academorix.security.confirm::always.privilegedRole"
+    },
+    {
+      "kind": "locale",
       "from": "console.settings.stepUp.always.title",
       "to": "academorix.security.confirm::always.title"
     },

@@ -13,7 +13,8 @@
     "closeAcademy": "Isara ang akademya",
     "ownershipTransfer": "Ilipat ang pagmamay-ari",
     "appInstall": "Mag-install ng app na kayang magbago ng mga rekord",
-    "apiAccess": "Gumawa ng API key o access ng panlabas na app"
+    "apiAccess": "Gumawa ng API key o access ng panlabas na app",
+    "privilegedRole": "Gawing admin ang isang tao, o magbigay ng tungkuling kayang gawin ang alinman dito"
   },
   "also": {
     "title": "Hingin din para sa mga ito",
@@ -37,7 +38,7 @@
     },
     "roleChange": {
       "title": "Palitan ang tungkulin ng isang tao",
-      "body": "Passkey o code ng app. Laging hinihingi ang paggawa sa isang tao bilang may-ari."
+      "body": "Passkey o code ng app. Laging hinihingi ang paggawa sa isang tao bilang may-ari o admin."
     }
   },
   "preview": {

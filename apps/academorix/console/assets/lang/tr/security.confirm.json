@@ -13,7 +13,8 @@
     "closeAcademy": "Akademiyi kapat",
     "ownershipTransfer": "Sahipliği devret",
     "appInstall": "Kayıtları değiştirebilen bir uygulama yükle",
-    "apiAccess": "API anahtarı veya dış uygulama erişimi oluştur"
+    "apiAccess": "API anahtarı veya dış uygulama erişimi oluştur",
+    "privilegedRole": "Birini yönetici yap veya bunlardan herhangi birini yapabilen bir rol ver"
   },
   "also": {
     "title": "Bunlar için de sor",
@@ -37,7 +38,7 @@
     },
     "roleChange": {
       "title": "Birinin rolünü değiştir",
-      "body": "Geçiş anahtarı veya uygulama kodu. Birini sahip yapmak her zaman sorulur."
+      "body": "Geçiş anahtarı veya uygulama kodu. Birini sahip veya yönetici yapmak her zaman sorulur."
     }
   },
   "preview": {

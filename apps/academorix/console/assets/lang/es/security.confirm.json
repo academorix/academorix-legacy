@@ -13,7 +13,8 @@
     "closeAcademy": "Cerrar la academia",
     "ownershipTransfer": "Transferir la propiedad",
     "appInstall": "Instalar una app que puede cambiar registros",
-    "apiAccess": "Crear una clave de API o el acceso de una app externa"
+    "apiAccess": "Crear una clave de API o el acceso de una app externa",
+    "privilegedRole": "Hacer a alguien administrador o dar un rol que pueda hacer cualquiera de estas acciones"
   },
   "also": {
     "title": "Pedir también para estas",
@@ -37,7 +38,7 @@
     },
     "roleChange": {
       "title": "Cambiar el rol de alguien",
-      "body": "Llave de acceso o código de la app. Hacer a alguien propietario siempre se pide."
+      "body": "Llave de acceso o código de la app. Hacer a alguien propietario o administrador siempre se pide."
     }
   },
   "preview": {

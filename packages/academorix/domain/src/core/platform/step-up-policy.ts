@@ -10,7 +10,11 @@
  * Two lists:
  *   - Always asked, set by Academorix: they move money, hand over the academy or let software act
  *     for it. Every academy asks for them and none can switch them off. A passkey or an app code
- *     (or a backup code) counts; a code sent by email never does.
+ *     (or a backup code) counts; a code sent by email never does. Giving someone the reach to do
+ *     them is one of them too (`privilegedRole`, CTO 3 Dec): an invite, a staff import or a grant
+ *     that gives admin, or any role or permission that can do an always-asked act, asks whatever
+ *     the academy's "Change someone's role" row says (iam decides which grants those are; making
+ *     someone an owner stays `ownershipTransfer`). Other role changes follow that row.
  *   - Also ask for these: the academy's choice, each with its own switch and window (5, 10 or 30
  *     minutes). Refunds ask only above the academy's amount (integer minor units, AGENTS.md rule 3).
  *
@@ -39,7 +43,8 @@ export type StepUpAlwaysAction =
   | "closeAcademy"
   | "ownershipTransfer"
   | "appInstall"
-  | "apiAccess";
+  | "apiAccess"
+  | "privilegedRole";
 
 export const STEP_UP_ALWAYS_ACTIONS = [
   "payoutBank",
@@ -48,6 +53,7 @@ export const STEP_UP_ALWAYS_ACTIONS = [
   "ownershipTransfer",
   "appInstall",
   "apiAccess",
+  "privilegedRole",
 ] as const satisfies readonly StepUpAlwaysAction[];
 
 /** The acts an academy may add (board: "Also ask for these"). */
@@ -100,6 +106,7 @@ export const STEP_UP_ALWAYS: Readonly<Record<StepUpAlwaysAction, StepUpAlwaysRul
   ownershipTransfer: { factor: "strong", everyTime: true },
   appInstall: { factor: "strong", everyTime: false },
   apiAccess: { factor: "strong", everyTime: false },
+  privilegedRole: { factor: "strong", everyTime: false },
 };
 
 /** Which factor each optional act takes (board: "Passkey or app code" / "... or email code"). */

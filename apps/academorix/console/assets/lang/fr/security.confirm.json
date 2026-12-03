@@ -13,7 +13,8 @@
     "closeAcademy": "Fermer l'académie",
     "ownershipTransfer": "Transférer la propriété",
     "appInstall": "Installer une application qui peut modifier les dossiers",
-    "apiAccess": "Créer une clé API ou l'accès d'une application externe"
+    "apiAccess": "Créer une clé API ou l'accès d'une application externe",
+    "privilegedRole": "Nommer un administrateur, ou donner un rôle qui peut faire l'une de ces actions"
   },
   "also": {
     "title": "Demander aussi pour ceci",
@@ -37,7 +38,7 @@
     },
     "roleChange": {
       "title": "Changer le rôle de quelqu'un",
-      "body": "Clé d'accès ou code d'application. Nommer un propriétaire est toujours demandé."
+      "body": "Clé d'accès ou code d'application. Nommer un propriétaire ou un administrateur est toujours demandé."
     }
   },
   "preview": {

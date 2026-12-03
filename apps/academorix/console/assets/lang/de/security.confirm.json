@@ -13,7 +13,8 @@
     "closeAcademy": "Akademie schließen",
     "ownershipTransfer": "Eigentum übertragen",
     "appInstall": "App installieren, die Datensätze ändern kann",
-    "apiAccess": "API-Schlüssel oder Zugriff für eine externe App erstellen"
+    "apiAccess": "API-Schlüssel oder Zugriff für eine externe App erstellen",
+    "privilegedRole": "Jemanden zum Admin machen oder eine Rolle vergeben, die eine dieser Aktionen ausführen kann"
   },
   "also": {
     "title": "Auch hierfür fragen",
@@ -37,7 +38,7 @@
     },
     "roleChange": {
       "title": "Rolle einer Person ändern",
-      "body": "Passkey oder App-Code. Jemanden zum Inhaber zu machen, wird immer abgefragt."
+      "body": "Passkey oder App-Code. Jemanden zum Inhaber oder Admin zu machen, wird immer abgefragt."
     }
   },
   "preview": {

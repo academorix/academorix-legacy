@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 
-import { businessTypeOf, inviteAcceptedIntent } from "@academorix/domain";
+import { businessTypeOf, inviteAcceptedIntent, type StepUpAction } from "@academorix/domain";
 import {
   fromPublicId,
   newPublicId,
@@ -57,6 +57,7 @@ import { publishGrantChangesSoon, stageGrantChange } from "../../grants/actions/
 import { staffLoginUserIds } from "../../grants/actions/founder.action";
 import { bumpVersion, restrictedIn, type GrantWire } from "../../grants/services/grants.service";
 import { stepUpReaders } from "../../grants/services/step-up-readers.service";
+import { roleChangeAct } from "../../grants/functions/step-up-role-act.function";
 import {
   academyGrantShape,
   assertGuestMayHoldAcademyGrant,
@@ -283,9 +284,10 @@ export const createStaffInvite = api(
       const a = tenantCaller();
       // ACA-3565 (f3 review): an accepted invite gives a role, so making one is a role change.
       // Asked here, in the inviter's own session, once every check has passed: a borrowed admin
-      // session can't invite its own address as admin and accept it.
+      // session can't invite its own address as admin and accept it. Inviting an admin, or a
+      // role that can do an always-asked act, is always asked (CTO 3 Dec: `privilegedRole`).
       return inviteStaffAs(a, req, req.idempotencyKey, {
-        confirm: () => requireStepUpFor(a, "roleChange", stepUpReaders(a.tenantID)),
+        confirm: (act) => requireStepUpFor(a, act, stepUpReaders(a.tenantID)),
       });
     }),
 );
@@ -293,14 +295,16 @@ export const createStaffInvite = api(
 /**
  * One staff invite as `a` — the body of `POST /iam/invites`, shared with the CSV import
  * (row 12.28) so both apply the same role, plan-room, duplicate and audit rules. `confirm` is the
- * "Confirm it's you" check (ACA-3565), run after every other check and before anything is written;
- * the import asks it once for the whole file at its own endpoint, so its rows pass none.
+ * "Confirm it's you" check (ACA-3565) for the act this invite is (`roleChangeAct`: `privilegedRole`
+ * for admin or a role that can do an always-asked act, else `roleChange`), run after every other
+ * check and before anything is written; the import asks it once for the whole file at its own
+ * endpoint, so its rows pass none.
  */
 export async function inviteStaffAs(
   a: AuthData & { tenantID: string },
   req: { email: string; name?: string; role: string; teamIds?: string[]; scopeId?: string },
   idempotencyKey: string,
-  opts: { confirm?: () => Promise<void> } = {},
+  opts: { confirm?: (act: StepUpAction) => Promise<void> } = {},
 ): Promise<StaffInviteWire> {
   const email = normEmail(req.email);
   if (!EMAIL.test(email))
@@ -382,7 +386,7 @@ export async function inviteStaffAs(
   if (TEAM_ROLES.includes(role) && teamIds.length > 0 && scopes.some((s) => s.type !== "team"))
     throw coded.invalidArgument("iam_that_is_not_team", "That isn't a team");
   // Before the helper (C-37), so a replay asks too.
-  await opts.confirm?.();
+  await opts.confirm?.(roleChangeAct({ role: req.role, permission: null, customPermissions }));
   return idempotent(
     idempotencyStore,
     {

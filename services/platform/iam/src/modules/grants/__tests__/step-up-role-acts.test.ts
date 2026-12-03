@@ -12,6 +12,10 @@
  *   is the always-asked `ownershipTransfer`: its own single-use proof, not the old fresh check).
  *
  * Server-built AuthData (the test world's owner) still invites as before.
+ *
+ * CTO 3 Dec (catalogue change): inviting, importing or granting admin, or a role that can do an
+ * always-asked act (finance), is always asked whatever the academy's role row says (off and on);
+ * a plain role change (a coach) still follows the row.
  * Purpose: prove the call sites of invites.action.ts, staff-import.action.ts,
  * custom-roles.action.ts and endpoints.ts (`requireOwnerChangeProof`) end to end.
  * Boundary: test-only; provisions its own academy and members, never touches real data.
@@ -176,4 +180,124 @@ describe("role acts ask 'Confirm it's you' in the caller's own session (ACA-3565
     const r = await iam.resolve({ userID: userId, tenantID: A.tenantId });
     expect(r.grants.some((g) => g.role === "owner")).toBe(false);
   });
+});
+
+/*
+ * ACA-3565 catalogue change (CTO 3 Dec): an invite, an import or a grant that gives admin, or a
+ * role that can do an always-asked act (finance: payouts and the payroll file), is the
+ * always-asked `privilegedRole` act, whatever the academy's "Change someone's role" row says. Any
+ * other role change still follows the row.
+ */
+describe("giving admin-level reach is always asked (ACA-3565, CTO 3 Dec)", () => {
+  let A: Awaited<ReturnType<typeof academy>>;
+  let admin: AuthData;
+
+  const setRow = (on: boolean) =>
+    settings.putValue(
+      {
+        idempotencyKey: idem(),
+        scope: "tenant",
+        key: STEP_UP_POLICY_SETTING_KEY,
+        value: { ...DEFAULT_STEP_UP_POLICY, roleChange: { on, minutes: 5 } },
+      },
+      { authData: withPasskey(A.owner) },
+    );
+
+  const member = async () => {
+    const userId = newPublicId("user");
+    await identity.addMembership({
+      userId,
+      tenantId: A.tenantId,
+      personas: [],
+      requireVerified: false,
+    });
+    return userId;
+  };
+
+  beforeAll(async () => {
+    A = await academy("suprivileged");
+    const adminUser = await identity.createUser({
+      email: `${testSlug("supa")}@example.test`,
+      name: "Adam Admin",
+      password: null,
+      givenName: "Adam",
+      familyName: "Admin",
+    });
+    admin = authAs({
+      tenantID: A.tenantId,
+      userID: adminUser.userId,
+      grants: [grant("admin", A.rootPath)],
+      name: "Adam Admin",
+    });
+  });
+
+  for (const rowOn of [false, true])
+    describe(`with the role row ${rowOn ? "on" : "off"}`, () => {
+      beforeAll(async () => {
+        await setRow(rowOn);
+      });
+
+      it("a borrowed admin session can't invite an admin or a finance member", async () => {
+        for (const role of ["admin", "finance"]) {
+          const email = `${testSlug(`supi${role.slice(0, 2)}`)}@example.test`;
+          expect(
+            await outcomeOf(
+              iam.createStaffInvite(
+                { idempotencyKey: idem(), email, role },
+                { authData: borrowed(admin) },
+              ),
+            ),
+            role,
+          ).toBe("step_up_required");
+          const list = await iam.staffInvites({ authData: A.owner });
+          expect(list.invites.find((x) => x.email === email)).toBeUndefined();
+        }
+      });
+
+      it("a borrowed admin session can't grant admin; nothing is written", async () => {
+        const userId = await member();
+        expect(
+          await outcomeOf(
+            iam.createGrant(
+              {
+                idempotencyKey: idem(),
+                subjectUserId: userId,
+                role: "admin",
+                scopeId: A.rootScopeId,
+              },
+              { authData: borrowed(admin) },
+            ),
+          ),
+        ).toBe("step_up_required");
+        const r = await iam.resolve({ userID: userId, tenantID: A.tenantId });
+        expect(r.grants.some((g) => g.role === "admin")).toBe(false);
+      });
+
+      it("a borrowed admin session can't commit a staff file with an admin row", async () => {
+        const email = `${testSlug("supcsv")}@example.test`;
+        const file = ["email,name,role", `${email},Sam Person,admin`].join("\n");
+        expect(
+          await outcomeOf(
+            iam.importStaffInvites(
+              { idempotencyKey: idem(), csv: file, dryRun: false },
+              { authData: borrowed(admin) },
+            ),
+          ),
+        ).toBe("step_up_required");
+        const list = await iam.staffInvites({ authData: A.owner });
+        expect(list.invites.find((x) => x.email === email)).toBeUndefined();
+      });
+
+      it(`a plain role change follows the row (${rowOn ? "asked" : "not asked"})`, async () => {
+        const email = `${testSlug("supcoach")}@example.test`;
+        expect(
+          await outcomeOf(
+            iam.createStaffInvite(
+              { idempotencyKey: idem(), email, role: "coach" },
+              { authData: borrowed(admin) },
+            ),
+          ),
+        ).toBe(rowOn ? "step_up_required" : "ok");
+      });
+    });
 });

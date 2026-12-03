@@ -13,7 +13,8 @@
     "closeAcademy": "Close the academy",
     "ownershipTransfer": "Transfer ownership",
     "appInstall": "Install an app that can change records",
-    "apiAccess": "Create an API key or an outside app's access"
+    "apiAccess": "Create an API key or an outside app's access",
+    "privilegedRole": "Make someone an admin, or give a role that can do any of these"
   },
   "also": {
     "title": "Also ask for these",
@@ -37,7 +38,7 @@
     },
     "roleChange": {
       "title": "Change someone's role",
-      "body": "Passkey or app code. Making someone an owner is always asked."
+      "body": "Passkey or app code. Making someone an owner or an admin is always asked."
     }
   },
   "preview": {

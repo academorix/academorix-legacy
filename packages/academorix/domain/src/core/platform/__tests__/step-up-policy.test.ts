@@ -49,6 +49,23 @@ describe("stepUpDemand: always asked", () => {
     expect(stepUpDemand("payrollBankFile", { policy: null })?.windowMinutes).toBe(10);
     expect(stepUpDemand("appInstall", { policy: null })?.windowMinutes).toBe(10);
     expect(stepUpDemand("apiAccess", { policy: null })?.windowMinutes).toBe(10);
+    expect(stepUpDemand("privilegedRole", { policy: null })?.windowMinutes).toBe(10);
+  });
+
+  it("giving admin-level reach is always asked, whatever the role row says (CTO 3 Dec)", () => {
+    expect(STEP_UP_ALWAYS_ACTIONS).toContain("privilegedRole");
+    const rowOff = withRow({ roleChange: { on: false, minutes: 30 } });
+    const rowOn = withRow({ roleChange: { on: true, minutes: 30 } });
+    for (const policy of [rowOff, rowOn, null])
+      expect(stepUpDemand("privilegedRole", { policy })).toEqual({
+        factor: "strong",
+        windowMinutes: 10,
+      });
+    // The row itself still decides a plain role change.
+    expect(stepUpDemand("roleChange", { policy: rowOff })).toBeNull();
+    expect(stepUpDemand("roleChange", { policy: rowOn })?.windowMinutes).toBe(30);
+    expect(stepUpSingleUse("privilegedRole")).toBe(false);
+    expect(isStepUpAction("privilegedRole")).toBe(true);
   });
 });
 
@@ -194,7 +211,13 @@ describe("session-only acts (ACA-3978)", () => {
       expect((STEP_UP_ALWAYS_ACTIONS as readonly string[]).includes(action)).toBe(true);
     expect(isStepUpSessionOnlyAction("payoutBank")).toBe(true);
     expect(isStepUpSessionOnlyAction("payrollBankFile")).toBe(true);
-    for (const other of ["closeAcademy", "ownershipTransfer", "appInstall", "refunds"] as const)
+    for (const other of [
+      "closeAcademy",
+      "ownershipTransfer",
+      "appInstall",
+      "privilegedRole",
+      "refunds",
+    ] as const)
       expect(isStepUpSessionOnlyAction(other)).toBe(false);
   });
 });

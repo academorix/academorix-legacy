@@ -183,7 +183,7 @@ export function StepUpPanel() {
   );
 }
 
-/** "Always asked · Set by Academorix": six locked rows in two columns, each with its window. */
+/** "Always asked · Set by Academorix": the locked rows in two columns, each with its window. */
 function AlwaysCard() {
   const t = useT();
   return (

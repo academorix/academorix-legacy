@@ -13,7 +13,8 @@
     "closeAcademy": "关闭学院",
     "ownershipTransfer": "转让所有权",
     "appInstall": "安装可以更改记录的应用",
-    "apiAccess": "创建 API 密钥或外部应用的访问权限"
+    "apiAccess": "创建 API 密钥或外部应用的访问权限",
+    "privilegedRole": "将某人设为管理员，或授予可执行以上任一操作的角色"
   },
   "also": {
     "title": "以下也要询问",
@@ -37,7 +38,7 @@
     },
     "roleChange": {
       "title": "更改某人的角色",
-      "body": "通行密钥或应用验证码。将某人设为所有者始终会询问。"
+      "body": "通行密钥或应用验证码。将某人设为所有者或管理员始终会询问。"
     }
   },
   "preview": {

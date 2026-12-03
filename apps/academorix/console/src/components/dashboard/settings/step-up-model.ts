@@ -27,7 +27,7 @@ export interface AlwaysRow {
   minutes: number;
 }
 
-/** The six always-asked rows, in the board's order. */
+/** The always-asked rows, in the board's order (the role row, CTO 3 Dec, last). */
 export const ALWAYS_ROWS: readonly AlwaysRow[] = STEP_UP_ALWAYS_ACTIONS.map((action) => ({
   action,
   everyTime: STEP_UP_ALWAYS[action].everyTime,

@@ -768,13 +768,22 @@ export async function ratioFor(
   return { ratio: { ...r, rule: r.rule ? { ...r.rule } : null }, staff, creds };
 }
 
-/** The Consent Centre kinds community and the academy's website follow. */
-const MEDIA_KINDS: readonly ConsentCenterKind[] = ["photo", "video", "marketing"];
+/**
+ * The Consent Centre kinds community and the academy's website follow. ACA-3163: community live,
+ * clips and replays follow `community_video` (in force, its own wording version); `video` stays for
+ * the consumers that still read the coaching video answer.
+ */
+const MEDIA_KINDS: readonly ConsentCenterKind[] = [
+  "photo",
+  "video",
+  "marketing",
+  "community_video",
+];
 
 /** Athletes resolved per read of their decisions (`latestMediaConsents`). */
 const MEDIA_PAGE = 500;
 
-/** One athlete's resolved photo, video or marketing answer, as `mediaConsents` answers it. */
+/** One athlete's resolved photo, video, marketing or community video answer (`mediaConsents`). */
 export interface MediaConsentDecision {
   athleteId: string;
   kind: string;
@@ -809,7 +818,7 @@ export async function latestMediaConsents(
     await em.execute<{ athlete_id: string }[]>(
       `SELECT DISTINCT athlete_id::text AS athlete_id
          FROM consents
-        WHERE kind IN ('photo', 'video', 'marketing')
+        WHERE kind IN ('photo', 'video', 'marketing', 'community_video')
           AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
         ORDER BY 1`,
     )

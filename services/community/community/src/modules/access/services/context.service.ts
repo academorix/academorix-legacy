@@ -313,7 +313,9 @@ async function syncFactsOnce(em: Em, a: Caller): Promise<boolean> {
     const cur = have.get(x.athleteId);
     // The Consent Centre's answers (safety.consent-changed keeps them current afterwards).
     const photo = cc.get(`${x.athleteId}:photo`);
-    const video = cc.get(`${x.athleteId}:video`);
+    // ACA-3163: community live, clips and replays follow `community_video` (in force), never the
+    // coaching `video` answer.
+    const video = cc.get(`${x.athleteId}:community_video`);
     const marketing = cc.get(`${x.athleteId}:marketing`);
     // ACA-2584 (D-A): the resolved answer in force, kept with the keys it is ordered by
     // (`decisionsThrough`, `resolvedAt`; consent-order.ts), never the standing decision's own time.
@@ -321,9 +323,9 @@ async function syncFactsOnce(em: Em, a: Caller): Promise<boolean> {
       ccPhoto: photo ? photo.granted : null,
       ccPhotoAt: photo ? new Date(photo.decisionsThrough) : null,
       ccPhotoResolvedAt: photo ? new Date(photo.resolvedAt) : null,
-      ccVideo: video ? video.granted : null,
-      ccVideoAt: video ? new Date(video.decisionsThrough) : null,
-      ccVideoResolvedAt: video ? new Date(video.resolvedAt) : null,
+      ccCommunityVideo: video ? video.granted : null,
+      ccCommunityVideoAt: video ? new Date(video.decisionsThrough) : null,
+      ccCommunityVideoResolvedAt: video ? new Date(video.resolvedAt) : null,
       ccMarketing: marketing ? marketing.granted : null,
       ccMarketingAt: marketing ? new Date(marketing.decisionsThrough) : null,
       ccMarketingResolvedAt: marketing ? new Date(marketing.resolvedAt) : null,
@@ -408,9 +410,9 @@ function applyCentre(
     ccPhoto: boolean | null;
     ccPhotoAt: Date | null;
     ccPhotoResolvedAt: Date | null;
-    ccVideo: boolean | null;
-    ccVideoAt: Date | null;
-    ccVideoResolvedAt: Date | null;
+    ccCommunityVideo: boolean | null;
+    ccCommunityVideoAt: Date | null;
+    ccCommunityVideoResolvedAt: Date | null;
     ccMarketing: boolean | null;
     ccMarketingAt: Date | null;
     ccMarketingResolvedAt: Date | null;
@@ -432,10 +434,17 @@ function applyCentre(
     row.ccPhotoAt = c.ccPhotoAt;
     row.ccPhotoResolvedAt = c.ccPhotoResolvedAt;
   }
-  if (newer(row.ccVideoAt, row.ccVideoResolvedAt, c.ccVideoAt, c.ccVideoResolvedAt)) {
-    row.ccVideo = c.ccVideo;
-    row.ccVideoAt = c.ccVideoAt;
-    row.ccVideoResolvedAt = c.ccVideoResolvedAt;
+  if (
+    newer(
+      row.ccCommunityVideoAt,
+      row.ccCommunityVideoResolvedAt,
+      c.ccCommunityVideoAt,
+      c.ccCommunityVideoResolvedAt,
+    )
+  ) {
+    row.ccCommunityVideo = c.ccCommunityVideo;
+    row.ccCommunityVideoAt = c.ccCommunityVideoAt;
+    row.ccCommunityVideoResolvedAt = c.ccCommunityVideoResolvedAt;
   }
   if (
     newer(row.ccMarketingAt, row.ccMarketingResolvedAt, c.ccMarketingAt, c.ccMarketingResolvedAt)

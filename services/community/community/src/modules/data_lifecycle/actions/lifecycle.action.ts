@@ -498,9 +498,10 @@ export const _enrolments = new Subscription(enrollmentChanged, "community-athlet
 
 /**
  * A Consent Centre answer changed (PR 874 review, finding 1). The latest explicit Photo and
- * Video answers are kept on the athlete's facts; the strictest of people's consent and these
- * wins (`communityMediaConsent`). A Photo "no" holds every published post and story tagging the
- * athlete; a Video "no" holds those with a clip. Each poster is told to edit or remove it.
+ * community video answers are kept on the athlete's facts; the strictest of people's consent and
+ * these wins (`communityMediaConsent`). A Photo "no" holds every published post and story tagging
+ * the athlete; a community video "no" (ACA-3163: `community_video`, never the coaching `video`)
+ * holds those with a clip. Each poster is told to edit or remove it.
  * The Marketing answer is kept too (CD-22): it holds nothing inside the academy, and a "no" (like
  * a Photo or Video "no") marks every post already shared to social channels for taking down.
  */
@@ -513,8 +514,12 @@ export async function onConsentChanged(msg: ConsentChangedV1): Promise<{ held: n
   return applyConsentDecision({ ...msg, granted: msg.inForce ?? msg.granted });
 }
 
-/** The Consent Centre answers the community follows: Marketing only for sharing outside (CD-22). */
-const CENTRE_KINDS = new Set(["photo", "video", "marketing"]);
+/**
+ * The Consent Centre answers the community follows: Marketing only for sharing outside (CD-22).
+ * ACA-3163 (CTO ruling 2 Dec, FIG-88): clips, live and replays follow `community_video`; the
+ * coaching `video` answer (venue cameras, analysis) no longer reaches the community.
+ */
+const CENTRE_KINDS = new Set(["photo", "community_video", "marketing"]);
 
 /**
  * One Consent Centre answer applied to the facts and the posts (the event and the re-read). Kept
@@ -537,10 +542,10 @@ async function applyConsentDecision(msg: {
   let scopePath = "";
   let applied = false;
   let noFacts = false;
-  // A Photo "no" holds every post tagging the athlete; a Video "no" those with a clip.
+  // A Photo "no" holds every post tagging the athlete; a community video "no" those with a clip.
   const holdTagged = (tagged: readonly Post[]) => {
     for (const p of tagged) {
-      if (msg.kind === "video" && !p.media.some((m) => m.kind === "video")) continue;
+      if (msg.kind === "community_video" && !p.media.some((m) => m.kind === "video")) continue;
       holdForConsent(p);
       posters.push({ postId: p.id, userId: p.authorUserId as string });
     }
@@ -574,12 +579,15 @@ async function applyConsentDecision(msg: {
       cur.ccPhoto = msg.granted;
       cur.ccPhotoAt = at;
       cur.ccPhotoResolvedAt = resolvedAt;
-    } else if (msg.kind === "video") {
-      const have = { at: cur.ccVideoAt ?? null, resolvedAt: cur.ccVideoResolvedAt ?? null };
+    } else if (msg.kind === "community_video") {
+      const have = {
+        at: cur.ccCommunityVideoAt ?? null,
+        resolvedAt: cur.ccCommunityVideoResolvedAt ?? null,
+      };
       if (!centreAnswerNewer(have, order)) return;
-      cur.ccVideo = msg.granted;
-      cur.ccVideoAt = at;
-      cur.ccVideoResolvedAt = resolvedAt;
+      cur.ccCommunityVideo = msg.granted;
+      cur.ccCommunityVideoAt = at;
+      cur.ccCommunityVideoResolvedAt = resolvedAt;
     } else {
       // Marketing decides only what may leave the academy: nothing inside it is held.
       const have = { at: cur.ccMarketingAt ?? null, resolvedAt: cur.ccMarketingResolvedAt ?? null };
@@ -673,8 +681,8 @@ export async function reconcileConsents(
     const [have, haveAt] =
       d.kind === "photo"
         ? [f.ccPhoto, f.ccPhotoAt]
-        : d.kind === "video"
-          ? [f.ccVideo, f.ccVideoAt]
+        : d.kind === "community_video"
+          ? [f.ccCommunityVideo, f.ccCommunityVideoAt]
           : [f.ccMarketing, f.ccMarketingAt];
     // The same answer, kept on the same or later decisions: nothing to correct.
     if (haveAt && haveAt >= new Date(d.decisionsThrough) && have === d.granted) continue;

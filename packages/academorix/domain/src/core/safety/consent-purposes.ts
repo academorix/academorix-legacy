@@ -55,6 +55,7 @@ export type ConsentPurposeKey =
   | "video_analysis"
   | "leaderboard_name"
   | "skills_challenges"
+  | "community_video"
   | "wearables"
   | "analytics";
 
@@ -71,6 +72,7 @@ export const CONSENT_PURPOSE_KEYS = [
   "video_analysis",
   "leaderboard_name",
   "skills_challenges",
+  "community_video",
   "wearables",
   "analytics",
 ] as const satisfies readonly ConsentPurposeKey[];
@@ -114,6 +116,7 @@ const ASSISTANT = "services/academorix/assistant ai_consent";
 const WEARABLES = "services/academorix/wearables family-withdrawal";
 const VIDEO = "services/vision/video-analysis consent";
 const MEDIA = "@academorix/domain canShowInMedia";
+const COMMUNITY = "services/community/community data_lifecycle";
 
 /**
  * The register. `requires` mirrors the gates that already exist: the first-use family consent
@@ -254,6 +257,22 @@ export const CONSENT_PURPOSES: Readonly<Record<ConsentPurposeKey, ConsentPurpose
     requiresForChild: ["video"],
     onWithdraw: [{ code: "video_derived_copies_purged", where: VIDEO }],
   },
+  // ACA-3163 (CTO ruling 2 Dec, FIG-88): community live, clips and replays shown to the academy's
+  // members. Photo consent must stand too (`communityMediaConsent`); a withdrawal holds the posts
+  // with a clip that tag the athlete and deletes the replays of their audience.
+  community_video: {
+    key: "community_video",
+    tier: "separate_permission",
+    store: "consent_centre",
+    kind: "community_video",
+    decider: "guardian_or_adult_athlete",
+    requires: ["photo"],
+    requiresForChild: [],
+    onWithdraw: [
+      { code: "community_clips_held", where: COMMUNITY },
+      { code: "community_replays_deleted", where: COMMUNITY },
+    ],
+  },
   wearables: {
     key: "wearables",
     tier: "separate_permission",
@@ -289,7 +308,8 @@ export type LedgerConsentPurposeKey =
   | "ai"
   | "video_analysis"
   | "leaderboard_name"
-  | "skills_challenges";
+  | "skills_challenges"
+  | "community_video";
 
 export const LEDGER_CONSENT_PURPOSES = [
   "registration_processing",
@@ -304,6 +324,7 @@ export const LEDGER_CONSENT_PURPOSES = [
   "video_analysis",
   "leaderboard_name",
   "skills_challenges",
+  "community_video",
 ] as const satisfies readonly LedgerConsentPurposeKey[];
 
 export const isConsentPurposeKey = (v: unknown): v is ConsentPurposeKey =>

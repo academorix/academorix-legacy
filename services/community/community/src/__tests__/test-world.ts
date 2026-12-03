@@ -41,7 +41,8 @@ export async function setFacts(
     firstName?: string;
     status?: string;
     /**
-     * The Consent Centre's Video answer (finding B: clips and live need an explicit yes).
+     * The Consent Centre's community video answer (finding B: clips and live need an explicit
+     * yes; ACA-3163: the `community_video` kind, never the coaching `video`).
      * Default: yes when photo consent is on, as a guardian who said yes to both would have.
      * `null` = no decision.
      */
@@ -87,10 +88,10 @@ export async function setFacts(
   if (video !== null)
     await onConsentChanged({
       version: 1,
-      dedupeKey: `consent:${athleteId}:video:${at}:${Math.random()}`,
+      dedupeKey: `consent:${athleteId}:community_video:${at}:${Math.random()}`,
       tenantId: w.tenantId,
       athleteId,
-      kind: "video",
+      kind: "community_video",
       granted: video,
       occurredAt: at,
     });

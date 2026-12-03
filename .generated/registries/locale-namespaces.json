@@ -769,14 +769,14 @@
       "locales": {
         "ar": {
           "path": "packages/academorix/domain/assets/lang/ar/residency.json",
-          "entries": 15,
-          "hash": "sha256:d8b3ccc28043c4df12afa7a624a4de0a9442605f9380ef3fcdb0917f136dbf64",
+          "entries": 16,
+          "hash": "sha256:0182737702fde4bef9123997590aa602f1381b6e7369989cdbf687867933a607",
           "coverage": 1
         },
         "en": {
           "path": "packages/academorix/domain/assets/lang/en/residency.json",
-          "entries": 15,
-          "hash": "sha256:97b7aa133f67c961d96f48085f6d91b6a4b566f10193d0bd9b0ad22bcac8f1f7",
+          "entries": 16,
+          "hash": "sha256:150789fec3a645c36c222d5464eac52758ec4dbfa3a68786b61840481cc05ef6",
           "coverage": 1
         }
       }

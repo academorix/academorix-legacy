@@ -270,6 +270,21 @@ describe(
       }
     });
 
+    it("compose passes the staging box's region to the app; the example documents it empty (wave h4)", () => {
+      const example = read("compose.env.example");
+      assert.match(example, /^ACADEMORIX_SELFHOST_REGION=$/m);
+      assert.match(example, /EU \(Sweden\), staging/);
+      assert.match(example, /staging-selfhost alone/);
+      const compose = read("docker-compose.yml");
+      const app = compose.slice(compose.indexOf("\n  app:\n"), compose.indexOf("\n  scheduler:\n"));
+      assert.match(app, /^ {6}ACADEMORIX_SELFHOST_REGION: \$\{ACADEMORIX_SELFHOST_REGION:-\}$/m);
+      assert.equal(
+        compose.match(/^ *ACADEMORIX_SELFHOST_REGION:/gm)?.length,
+        1,
+        "the app service only",
+      );
+    });
+
     it("compose.env.example documents SSM_REGION (default me-central-1) and INTERIM_EU, both empty", () => {
       const example = read("compose.env.example");
       assert.match(example, /^SSM_REGION=$/m);

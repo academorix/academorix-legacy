@@ -14,8 +14,18 @@
  * service), the same rows reduced to what a page needs to say where data is NOW, read at request time;
  * `parseResidencyStatus` is the strict reader a page uses on it (anything else: null, and the page shows
  * the always-true `fallback.*` words, never a Gulf region as active).
+ *
+ * Wave h4 (CTO, 3 Dec): the self-hosted STAGING cell in eu-north-1 answers its staging place label
+ * ("EU (Sweden), staging", `STAGING_REGION_REGISTRY`) as active. Test data only: the label is never in
+ * `residencyDisplay`, and `parseResidencyStatus` refuses it, so no /trust page ever shows it.
  */
-import type { DataRegionId, InterimRegion, InterimRegionKey } from "./data-regions";
+import type {
+  DataRegionId,
+  InterimRegion,
+  InterimRegionKey,
+  StagingRegion,
+  StagingRegionKey,
+} from "./data-regions";
 
 /**
  * A row's key: an interim entry (`eu-milan`, `eu-paris`) or a paused GCC region. Written out, not
@@ -33,6 +43,7 @@ export type ResidencyWordKey =
   | "region.uae"
   | "region.bhr"
   | "region.ksa"
+  | "region.eu_sweden_staging"
   | "city.eu_milan"
   | "city.eu_paris"
   | "status.active"
@@ -172,10 +183,19 @@ export function residencyBanner(
 
 /* ------------------------------------------------- the public answer, read at request time (h3) */
 
+/**
+ * The key of the active row: a display key, or the staging place label of the self-hosted staging cell
+ * (wave h4; never on a production cell, never read back by `parseResidencyStatus`). Written out.
+ */
+export type ResidencyStatusKey = ResidencyDisplayKey | StagingRegionKey;
+
 /** Where academy data is served from now: the one active row of `GET /platform/residency`. */
 export interface ResidencyStatusActive {
-  /** The running interim entry (`eu-milan`, `eu-paris`), else the cell's own data region. */
-  readonly key: ResidencyDisplayKey;
+  /**
+   * The running interim entry (`eu-milan`, `eu-paris`), else the staging place label on the staging
+   * self-hosted cell (`eu-sweden-staging`, test data), else the cell's own data region.
+   */
+  readonly key: ResidencyStatusKey;
   /** Its name in the `residency` namespace. */
   readonly labelKey: ResidencyWordKey;
   /** The provider's (AWS) region the cell runs in ("eu-south-1"); null when none can be cited. */
@@ -199,6 +219,10 @@ export interface ResidencyStatus {
   readonly paused: readonly ResidencyStatusPaused[];
 }
 
+const STAGING_LABEL_KEY = {
+  "eu-sweden-staging": "region.eu_sweden_staging",
+} as const satisfies Record<StagingRegionKey, ResidencyWordKey>;
+
 const REGION_LABEL_KEY = {
   uae: "region.uae",
   bhr: "region.bhr",
@@ -218,14 +242,28 @@ const PROVIDER_REGION = /^[a-z]{2}(?:-[a-z]+)+-\d{1,2}$/;
  * The public residency answer for a cell (the config service's `GET /platform/residency`). On interim
  * hosting (`active`, the running entry): that entry active and temporary with its cloud region, then
  * the paused GCC regions in the owner's order (`residencyDisplay`). Anywhere else: the cell's own data
- * region (`cell.id`) active, not temporary, with `cell.cloudRegion`, and nothing paused. Built field by
+ * region (`cell.id`) active, not temporary, with `cell.cloudRegion`, and nothing paused. On the
+ * self-hosted staging cell (`staging`, from `stagingRegionForEncoreEnv`; wave h4) with no interim entry:
+ * the staging place label active, not temporary, with its cloud region, nothing paused. Built field by
  * field, so nothing else can reach the wire.
  */
 export function residencyStatus(
   active: InterimRegion | null | undefined,
   cell: { readonly id: DataRegionId; readonly cloudRegion: string | null },
+  staging?: StagingRegion | null,
 ): ResidencyStatus {
   const rows = residencyDisplay(active);
+  if (!rows && staging) {
+    return {
+      active: {
+        key: staging.key,
+        labelKey: STAGING_LABEL_KEY[staging.key],
+        providerRegion: PROVIDER_REGION.test(staging.cloudRegion) ? staging.cloudRegion : null,
+        temporary: false,
+      },
+      paused: [],
+    };
+  }
   if (!rows) {
     const providerRegion =
       cell.cloudRegion && PROVIDER_REGION.test(cell.cloudRegion) ? cell.cloudRegion : null;
@@ -261,7 +299,8 @@ const isStatusKey = (v: unknown): v is ResidencyDisplayKey =>
  * The strict reader of a `GET /platform/residency` body (a page reads it at request time). Null for
  * anything that is not exactly the server's shape: an unknown key, a name key that is not the key's
  * own, a provider region that is not a region code, `temporary` that disagrees with the key (only an
- * interim entry is temporary, and it always is), a paused row repeating the active one. Extra fields
+ * interim entry is temporary, and it always is), a paused row repeating the active one, and the
+ * staging place label (wave h4: a staging cell's test-data label is never a page's answer). Extra fields
  * are dropped. A page that gets null shows the always-true fallback words, never a Gulf region as active.
  */
 export function parseResidencyStatus(json: unknown): ResidencyStatus | null {

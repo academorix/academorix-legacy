@@ -114,3 +114,13 @@ test("interim (ACA-3137): the Paris fallback shows as active only for a Paris ce
     false,
   );
 });
+
+test("staging place (ACA-3137 wave h4): EU (Sweden), staging is in no residency.json, default or interim", async () => {
+  const committed = readFileSync(join(root, LIST_PATH), "utf8");
+  assert.doesNotMatch(committed, /eu-sweden-staging|eu_sweden|Sweden|staging-selfhost/);
+  await assert.rejects(interimDocument("eu-sweden-staging"), /no interim entry/);
+  for (const key of ["eu-milan", "eu-paris"]) {
+    const doc = JSON.stringify(await interimDocument(key));
+    assert.doesNotMatch(doc, /eu-sweden-staging|eu_sweden|Sweden/, key);
+  }
+});

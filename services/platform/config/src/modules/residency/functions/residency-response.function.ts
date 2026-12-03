@@ -8,10 +8,17 @@
  * `{ active: { key, labelKey, providerRegion, temporary }, paused: [ { key, labelKey } ] }`. No personal
  * data, no tenant data, no hostname. Public and the same for every caller, so it is cacheable:
  * `Cache-Control: public, max-age=300` (five minutes, the page's revalidation window).
+ *
+ * Wave h4 (CTO, 3 Dec): the self-hosted STAGING cell (`staging-selfhost` exactly) in eu-north-1 answers
+ * its staging place label "EU (Sweden), staging" as active (test data). Any other environment whose host
+ * says eu-north-1 (production above all) is refused that region: it answers 503 unavailable, never the
+ * staging label and never eu-north-1 as where academy data is.
  */
 import {
   isSelfhostEnvName,
   residencyStatus,
+  selfhostRegionRefused,
+  stagingRegionForEncoreEnv,
   type DataRegion,
   type InterimRegion,
   type ResidencyStatus,
@@ -42,24 +49,32 @@ export interface ResidencyServed {
 /**
  * The cell's public residency status. A self-hosted cell off interim hosting cites the region its host
  * says it runs in (production-selfhost in me-south-1 while me-central-1 is impaired), never a region
- * it is not in; `residencyStatus` drops anything that is not a region code.
+ * it is not in; `residencyStatus` drops anything that is not a region code. The staging self-hosted
+ * cell in eu-north-1 answers its staging place label (wave h4). Null when the host region is refused
+ * for this environment (`selfhostRegionRefused`: eu-north-1 anywhere but `staging-selfhost`).
  */
-export function cellResidencyStatus(cell: ResidencyCell): ResidencyStatus {
+export function cellResidencyStatus(cell: ResidencyCell): ResidencyStatus | null {
+  if (selfhostRegionRefused(cell.envName, cell.hostRegion)) return null;
+  const staging = cell.active
+    ? undefined
+    : stagingRegionForEncoreEnv(cell.envName, cell.hostRegion);
   const host = cell.hostRegion?.trim().toLowerCase();
   const cloudRegion =
     !cell.active && host && isSelfhostEnvName(cell.envName) ? host : cell.region.cloudRegion;
-  return residencyStatus(cell.active, { id: cell.region.id, cloudRegion });
+  return residencyStatus(cell.active, { id: cell.region.id, cloudRegion }, staging);
 }
 
-/** 200 with the status, public for five minutes. */
+/** 200 with the status, public for five minutes; 503 (`residencyUnavailable`) for a refused host region. */
 export function residencyResponse(cell: ResidencyCell): ResidencyServed {
+  const status = cellResidencyStatus(cell);
+  if (!status) return residencyUnavailable();
   return {
     status: 200,
     headers: {
       "Content-Type": "application/json; charset=utf-8",
       "Cache-Control": `public, max-age=${RESIDENCY_MAX_AGE_SECONDS}`,
     },
-    body: JSON.stringify(cellResidencyStatus(cell)),
+    body: JSON.stringify(status),
   };
 }
 

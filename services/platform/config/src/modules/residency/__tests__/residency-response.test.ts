@@ -82,6 +82,68 @@ describe("residencyResponse", () => {
   });
 });
 
+describe("the staging place label (wave h4): staging-selfhost only, never production", () => {
+  it("staging-selfhost in eu-north-1 answers EU (Sweden), staging, active", () => {
+    const r = residencyResponse({
+      active: null,
+      region: uae,
+      envName: "staging-selfhost",
+      hostRegion: "eu-north-1",
+    });
+    expect(r.status).toBe(200);
+    expect(JSON.parse(r.body)).toEqual({
+      active: {
+        key: "eu-sweden-staging",
+        labelKey: "region.eu_sweden_staging",
+        providerRegion: "eu-north-1",
+        temporary: false,
+      },
+      paused: [],
+    });
+    expect(r.body).not.toMatch(/https?:|\.com|\.online|@|tenant|selfhost/i);
+  });
+
+  it("production (and every other env) in eu-north-1 is refused: 503, never cached, no place", () => {
+    for (const envName of [
+      "production-selfhost",
+      "production-aws",
+      "prod",
+      "staging-aws",
+      "staging",
+      "Staging-Selfhost",
+      "staging-selfhost-2",
+      "",
+    ]) {
+      for (const hostRegion of ["eu-north-1", " EU-NORTH-1 "]) {
+        const cell = { active: null, region: uae, envName, hostRegion };
+        expect(cellResidencyStatus(cell), envName).toBeNull();
+        const r = residencyResponse(cell);
+        expect(r, envName).toEqual(residencyUnavailable());
+        expect(r.body).not.toMatch(/sweden|eu-north-1|staging/i);
+      }
+    }
+  });
+
+  it("staging-selfhost anywhere else keeps the h3 answer (its host region, no staging label)", () => {
+    expect(
+      cellResidencyStatus({
+        active: null,
+        region: uae,
+        envName: "staging-selfhost",
+        hostRegion: "me-south-1",
+      }),
+    ).toEqual({
+      active: {
+        key: "uae",
+        labelKey: "region.uae",
+        providerRegion: "me-south-1",
+        temporary: false,
+      },
+      paused: [],
+    });
+  });
+});
+
 describe("cellResidencyStatus", () => {
   it("a self-hosted cell off interim hosting cites its host's region, never one it is not in", () => {
     expect(
@@ -90,7 +152,7 @@ describe("cellResidencyStatus", () => {
         region: uae,
         envName: "production-selfhost",
         hostRegion: " ME-SOUTH-1 ",
-      }).active,
+      })!.active,
     ).toEqual({
       key: "uae",
       labelKey: "region.uae",
@@ -106,7 +168,7 @@ describe("cellResidencyStatus", () => {
         region: uae,
         envName: "production-aws",
         hostRegion: "eu-south-1",
-      }).active.providerRegion,
+      })!.active.providerRegion,
     ).toBe("me-central-1");
   });
 
@@ -117,7 +179,7 @@ describe("cellResidencyStatus", () => {
         region: uae,
         envName: "production-selfhost",
         hostRegion: "db.internal:5432",
-      }).active.providerRegion,
+      })!.active.providerRegion,
     ).toBeNull();
   });
 });

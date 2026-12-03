@@ -4,7 +4,8 @@
     "eu_paris": "Paris, France",
     "uae": "United Arab Emirates",
     "bhr": "Bahrain",
-    "ksa": "Saudi Arabia"
+    "ksa": "Saudi Arabia",
+    "eu_sweden_staging": "EU (Sweden), staging"
   },
   "city": {
     "eu_milan": "Milan",

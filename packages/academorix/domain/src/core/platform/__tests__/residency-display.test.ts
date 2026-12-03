@@ -37,6 +37,7 @@ const ALL_KEYS: readonly ResidencyWordKey[] = [
   "region.uae",
   "region.bhr",
   "region.ksa",
+  "region.eu_sweden_staging",
   "city.eu_milan",
   "city.eu_paris",
   "status.active",
@@ -99,6 +100,7 @@ describe("the residency namespace's words", () => {
     expect(residencyWord("region.uae", en)).toBe("United Arab Emirates");
     expect(residencyWord("region.bhr", en)).toBe("Bahrain");
     expect(residencyWord("region.ksa", en)).toBe("Saudi Arabia");
+    expect(residencyWord("region.eu_sweden_staging", en)).toBe("EU (Sweden), staging");
   });
 
   it("the Arabic words are Arabic", () => {

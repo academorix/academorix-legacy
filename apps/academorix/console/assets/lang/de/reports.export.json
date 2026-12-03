@@ -6,13 +6,21 @@
       "payer": "{count, plural, one {# Zeile mit Zahlern} other {# Zeilen mit Zahlern}} exportieren?"
     },
     "titleNoCount": "Eine Datei mit Namen von Personen exportieren?",
+    "titlePrint": "Eine Seite mit Namen von Personen drucken?",
     "names": {
       "athlete": "Diese Datei nennt Sportler mit Namen.",
       "coach": "Diese Datei nennt Trainer mit Namen.",
       "payer": "Diese Datei nennt Zahler und ihre Sportler mit Namen."
     },
+    "namesPage": {
+      "athlete": "Diese Seite nennt Sportler mit Namen.",
+      "coach": "Diese Seite nennt Trainer mit Namen.",
+      "payer": "Diese Seite nennt Zahlende und ihre Sportler mit Namen."
+    },
     "what": "{report}, {scope}, als CSV-Datei.",
     "whatNoScope": "{report}, als CSV-Datei.",
+    "whatPrint": "{report}, {scope}, zum Drucken oder Speichern als PDF.",
+    "whatPrintNoScope": "{report}, zum Drucken oder Speichern als PDF.",
     "why": "Wofür brauchst du sie?",
     "noteLabel": "In deinen eigenen Worten",
     "noteRequired": "Sag in ein paar Worten, wofür du sie brauchst",
@@ -20,8 +28,12 @@
     "chooseReason": "Wähle, wofür du sie brauchst",
     "kept": "Wird mit dem Exporteintrag gespeichert. Inhaber und Admins sehen ihn im Exportverlauf.",
     "passkey": "Als Nächstes wird dein Passkey abgefragt. Die Datei bleibt einen Tag lang gespeichert und nur du kannst sie öffnen.",
+    "passkeyPrint": "Als Nächstes wird dein Passkey abgefragt. Dann öffnet sich das Druckfenster, in dem du auch als PDF speichern kannst.",
+    "passkeyDownload": "Als Nächstes wird dein Passkey abgefragt. Dann wird die Datei auf dieses Gerät heruntergeladen.",
+    "printLocked": "Diese Seite nennt Personen mit Namen. Zum Drucken oder Speichern als PDF nutze „Drucken“ auf der Seite; dort wird zuerst nach dem Grund gefragt.",
     "confirm": "{count, plural, one {# Zeile} other {# Zeilen}} exportieren",
     "confirmNoCount": "Exportieren",
+    "confirmPrint": "Weiter zum Drucken",
     "cancel": "Abbrechen"
   },
   "reason": {

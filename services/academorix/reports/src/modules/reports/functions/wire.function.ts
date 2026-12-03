@@ -266,6 +266,16 @@ export interface ReportRunWire {
   data: ReportDataWire;
 }
 
+/**
+ * A recorded print (ACA-3228): the server checked the reason and the passkey for a page that names
+ * people and wrote the `report.exported` record (format `print`); the console then opens the print
+ * window, where Save as PDF lives.
+ */
+export interface ReportPrintWire {
+  /** The rows of the printed run. */
+  rows: number;
+}
+
 export interface ReportExportWire {
   filename: string;
   csv: string;

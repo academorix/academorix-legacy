@@ -23,6 +23,24 @@ export function exportAsksReason(guardOn: boolean, key: ReportKey, groupBy?: str
   return guardOn && reportNamesPeople(key, groupBy);
 }
 
+/**
+ * What the reason step guards: the report CSV (a background job, the file kept one day), a file the
+ * browser downloads at once (the term review CSV), or the print window (Print / save as PDF).
+ */
+export type ExportOutput = "csv" | "download" | "print";
+
+/**
+ * Whether Print / save as PDF of a report asks for a reason first: the same rule as its CSV (the
+ * guard is on and the rows name people). The server records the print before the window opens.
+ */
+export const printAsksReason = exportAsksReason;
+
+/**
+ * Whether a term review's CSV or PDF asks for a reason first: whenever the guard is on, since a
+ * term review always names its athlete (the server's `guardNamedOutput`).
+ */
+export const termReviewAsksReason = (guardOn: boolean): boolean => guardOn;
+
 /** Who the rows of a people-naming run are, for the dialog's words. */
 export type NamedPeople = "athlete" | "coach" | "payer";
 

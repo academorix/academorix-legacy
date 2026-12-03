@@ -6,13 +6,21 @@
       "payer": "¿Exportar {count, plural, one {# fila de pagadores} other {# filas de pagadores}}?"
     },
     "titleNoCount": "¿Exportar un archivo que nombra a personas?",
+    "titlePrint": "¿Imprimir una página que nombra a personas?",
     "names": {
       "athlete": "Este archivo nombra a deportistas.",
       "coach": "Este archivo nombra a entrenadores.",
       "payer": "Este archivo nombra a pagadores y a sus deportistas."
     },
+    "namesPage": {
+      "athlete": "Esta página nombra a deportistas.",
+      "coach": "Esta página nombra a entrenadores.",
+      "payer": "Esta página nombra a pagadores y a sus deportistas."
+    },
     "what": "{report}, {scope}, como archivo CSV.",
     "whatNoScope": "{report}, como archivo CSV.",
+    "whatPrint": "{report}, {scope}, para imprimir o guardar como PDF.",
+    "whatPrintNoScope": "{report}, para imprimir o guardar como PDF.",
     "why": "¿Para qué lo necesitas?",
     "noteLabel": "Con tus propias palabras",
     "noteRequired": "Di en pocas palabras para qué lo necesitas",
@@ -20,8 +28,12 @@
     "chooseReason": "Elige para qué lo necesitas",
     "kept": "Se guarda con el registro de la exportación. Los propietarios y administradores lo ven en el historial de exportaciones.",
     "passkey": "A continuación se te pedirá tu llave de acceso. El archivo se guarda un día y solo tú puedes abrirlo.",
+    "passkeyPrint": "A continuación se te pedirá tu llave de acceso. Luego se abre la ventana de impresión, donde también puedes guardar como PDF.",
+    "passkeyDownload": "A continuación se te pedirá tu llave de acceso. Luego el archivo se descarga en este dispositivo.",
+    "printLocked": "Esta página nombra a personas. Para imprimirla o guardarla como PDF, usa Imprimir en la página, que primero pregunta por qué.",
     "confirm": "Exportar {count, plural, one {# fila} other {# filas}}",
     "confirmNoCount": "Exportar",
+    "confirmPrint": "Continuar a imprimir",
     "cancel": "Cancelar"
   },
   "reason": {

@@ -2,7 +2,9 @@
  * @file export-reason-dialog.tsx
  * @description Purpose: the two pieces of board ReportView (canvas console-direction) that guard a
  * report export (ACA-3228): "Export 412 athlete rows?" with "Why do you need it?" before a file that
- * names people, and "This would be 18,400 rows" when a run is past the 10,000-row stop.
+ * names people, and "This would be 18,400 rows" when a run is past the 10,000-row stop. The same
+ * step guards every output that names people: the report CSV (`output` csv), the term review's CSV
+ * download (`download`) and Print / save as PDF of a report or a term review (`print`).
  * Boundary: presentation; the reports service checks the reason, asks for the passkey (the console's
  * "Confirm it's you" opens on `step_up_required` and sends the export again) and refuses past the stop.
  * Words: locale namespace `reports.export` (read under `console.reportsExport`).
@@ -32,7 +34,12 @@ import { EmptyState } from "@/components/platform/empty-state";
 import { useI18n } from "@/components/i18n/i18n";
 
 import { DecisionDialog } from "../crud";
-import { namedPeople, reasonToSend, type NamedPeople } from "./export-reason-model";
+import {
+  namedPeople,
+  reasonToSend,
+  type ExportOutput,
+  type NamedPeople,
+} from "./export-reason-model";
 
 const TITLE = {
   athlete: "console.reportsExport.dialog.title.athlete",
@@ -45,6 +52,19 @@ const NAMES = {
   coach: "console.reportsExport.dialog.names.coach",
   payer: "console.reportsExport.dialog.names.payer",
 } as const satisfies Record<NamedPeople, string>;
+
+const NAMES_PAGE = {
+  athlete: "console.reportsExport.dialog.namesPage.athlete",
+  coach: "console.reportsExport.dialog.namesPage.coach",
+  payer: "console.reportsExport.dialog.namesPage.payer",
+} as const satisfies Record<NamedPeople, string>;
+
+/** The line under the reasons: what happens next for each output. */
+const NEXT = {
+  csv: "console.reportsExport.dialog.passkey",
+  download: "console.reportsExport.dialog.passkeyDownload",
+  print: "console.reportsExport.dialog.passkeyPrint",
+} as const satisfies Record<ExportOutput, string>;
 
 const REASON = {
   family_letters: "console.reportsExport.reason.family_letters",
@@ -63,6 +83,11 @@ export interface ExportReasonDialogProps {
   /** The report's title and its filter line ("Attendance", "All branches · 1 Sep to 14 Nov"). */
   report: string;
   scope?: string;
+  /**
+   * What the member gets: the report CSV (default, a file kept one day), a file downloaded at once
+   * (the term review CSV), or the print window where Save as PDF lives.
+   */
+  output?: ExportOutput;
   /** Sends the export with the reason; resolve to close, throw to keep it open with the error. */
   onExport: (reason: NonNullable<ExportReportInput["reason"]>) => Promise<unknown>;
 }
@@ -86,25 +111,33 @@ export function ExportReasonDialog(props: ExportReasonDialogProps) {
   }
   const check = reasonToSend(kind, note);
   const people = namedPeople(props.reportKey, props.groupBy);
+  const output = props.output ?? "csv";
+  const printing = output === "print";
   const count = props.rows;
-  const what = props.scope
-    ? t("console.reportsExport.dialog.what", { report: props.report, scope: props.scope })
-    : t("console.reportsExport.dialog.whatNoScope", { report: props.report });
+  const what = printing
+    ? props.scope
+      ? t("console.reportsExport.dialog.whatPrint", { report: props.report, scope: props.scope })
+      : t("console.reportsExport.dialog.whatPrintNoScope", { report: props.report })
+    : props.scope
+      ? t("console.reportsExport.dialog.what", { report: props.report, scope: props.scope })
+      : t("console.reportsExport.dialog.whatNoScope", { report: props.report });
 
   return (
     <DecisionDialog
       cancelLabel={t("console.reportsExport.dialog.cancel")}
       confirmLabel={
-        count === undefined
-          ? t("console.reportsExport.dialog.confirmNoCount")
-          : t("console.reportsExport.dialog.confirm", { count })
+        printing
+          ? t("console.reportsExport.dialog.confirmPrint")
+          : count === undefined
+            ? t("console.reportsExport.dialog.confirmNoCount")
+            : t("console.reportsExport.dialog.confirm", { count })
       }
       extra={
         <div className="space-y-3">
           <Alert status="warning">
             <Alert.Indicator />
             <Alert.Content>
-              <Alert.Description>{`${t(NAMES[people])} ${what}`}</Alert.Description>
+              <Alert.Description>{`${t(printing ? NAMES_PAGE[people] : NAMES[people])} ${what}`}</Alert.Description>
             </Alert.Content>
           </Alert>
           <RadioGroup
@@ -141,7 +174,7 @@ export function ExportReasonDialog(props: ExportReasonDialogProps) {
           <p className="type-small m-0 text-muted">{t("console.reportsExport.dialog.kept")}</p>
           <p className="type-small m-0 flex items-start gap-2 text-muted">
             <Lock aria-hidden className="mt-0.5 size-4 shrink-0" />
-            {t("console.reportsExport.dialog.passkey")}
+            {t(NEXT[output])}
           </p>
         </div>
       }
@@ -149,9 +182,11 @@ export function ExportReasonDialog(props: ExportReasonDialogProps) {
       neutralVariant="primary"
       tall
       title={
-        count === undefined
-          ? t("console.reportsExport.dialog.titleNoCount")
-          : t(TITLE[people], { count })
+        printing
+          ? t("console.reportsExport.dialog.titlePrint")
+          : count === undefined
+            ? t("console.reportsExport.dialog.titleNoCount")
+            : t(TITLE[people], { count })
       }
       tone="default"
       width={460}

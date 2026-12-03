@@ -13,7 +13,9 @@ import {
   exportAsksReason,
   exportHistoryFacts,
   namedPeople,
+  printAsksReason,
   reasonToSend,
+  termReviewAsksReason,
   tooManyRowsOf,
 } from "../export-reason-model";
 
@@ -123,5 +125,29 @@ describe("exportHistoryFacts", () => {
       exportHistoryFacts({ changes: [{ field: "rows", after: 9, masked: true }], reason: null }),
       { rows: null, reasonKind: null, reasonText: null },
     );
+  });
+});
+
+describe("every output that names people asks why (ACA-3228 fix-up)", () => {
+  it("Print / save as PDF of a report asks exactly when its CSV does", () => {
+    const cases: [boolean, Parameters<typeof printAsksReason>[1], string | undefined][] = [
+      [true, "attendance", "athlete"],
+      [true, "attendance", "coach"],
+      [true, "attendance", "team"],
+      [true, "arrears", undefined],
+      [true, "coach_utilisation", undefined],
+      [true, "revenue", undefined],
+      [false, "arrears", undefined],
+      [false, "attendance", "athlete"],
+    ];
+    for (const [on, key, groupBy] of cases)
+      assert.equal(printAsksReason(on, key, groupBy), exportAsksReason(on, key, groupBy));
+    assert.equal(printAsksReason(true, "arrears"), true);
+    assert.equal(printAsksReason(true, "revenue"), false);
+  });
+
+  it("a term review (CSV or PDF) always asks while the guard is on: it names its athlete", () => {
+    assert.equal(termReviewAsksReason(true), true);
+    assert.equal(termReviewAsksReason(false), false);
   });
 });

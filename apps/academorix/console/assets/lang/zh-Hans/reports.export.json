@@ -6,13 +6,21 @@
       "payer": "导出 {count, plural, other {# 行付款人数据}}？"
     },
     "titleNoCount": "导出含有人名的文件？",
+    "titlePrint": "打印含有人名的页面？",
     "names": {
       "athlete": "此文件含有运动员姓名。",
       "coach": "此文件含有教练姓名。",
       "payer": "此文件含有付款人及其运动员的姓名。"
     },
+    "namesPage": {
+      "athlete": "此页面含有运动员姓名。",
+      "coach": "此页面含有教练姓名。",
+      "payer": "此页面含有付款人及其运动员的姓名。"
+    },
     "what": "{report}，{scope}，CSV 文件。",
     "whatNoScope": "{report}，CSV 文件。",
+    "whatPrint": "{report}，{scope}，用于打印或另存为 PDF。",
+    "whatPrintNoScope": "{report}，用于打印或另存为 PDF。",
     "why": "你为什么需要它？",
     "noteLabel": "用你自己的话",
     "noteRequired": "用几句话说明你为什么需要它",
@@ -20,8 +28,12 @@
     "chooseReason": "请选择你为什么需要它",
     "kept": "随导出记录一起保存。所有者和管理员可在导出历史中看到。",
     "passkey": "接下来会要求你使用通行密钥。文件保留一天，只有你能打开。",
+    "passkeyPrint": "接下来会要求你使用通行密钥。然后会打开打印窗口，你也可以在那里另存为 PDF。",
+    "passkeyDownload": "接下来会要求你使用通行密钥。然后文件会下载到此设备。",
+    "printLocked": "此页面含有人名。要打印或另存为 PDF，请使用页面上的“打印”按钮，它会先询问原因。",
     "confirm": "导出 {count, plural, other {# 行}}",
     "confirmNoCount": "导出",
+    "confirmPrint": "继续打印",
     "cancel": "取消"
   },
   "reason": {

@@ -198,6 +198,15 @@ export interface ExportReportInput extends RunReportInput {
   reason?: ReportExportReason;
 }
 
+/**
+ * A recorded Print / save as PDF (ACA-3228): the server wrote the `report.exported` record (format
+ * `print`) after the reason step, and the console opens the print window.
+ */
+export interface ReportPrintRecord {
+  /** The rows of the printed run. */
+  rows: number;
+}
+
 export interface ReportExport {
   filename: string;
   /** RFC 4180, CRLF; formulas neutralised. */
@@ -351,14 +360,30 @@ export interface ReportsApi extends AnalyticsApi {
    * (`step_up_required`); past 10,000 rows it refuses with `reports_too_many_rows`.
    */
   exportReport(input: Idempotent & ExportReportInput): Promise<QueuedJob>;
+  /**
+   * `POST /reports/print` (ACA-3228): records Print / save as PDF before the console opens the
+   * print window. `reports.export`; the same guard as the CSV (reason and a fresh passkey or app
+   * code when the rows name people, the 10,000-row stop); audited as `report.exported`, format
+   * `print`.
+   */
+  recordReportPrint(input: Idempotent & ExportReportInput): Promise<ReportPrintRecord>;
 
   /** Athletes on the teams the caller's grants cover, by name. `reports.view`. */
   termReviewAthletes(): Promise<readonly TermReviewAthlete[]>;
   /** One athlete's term: attendance, card change, goals, awards, shared coach notes. */
   termReview(athleteId: Id<"athlete">, q: TermReviewQuery): Promise<TermReview>;
-  /** CSV, or the review to print as PDF. Needs `reports.export`; audited as `report.exported`. */
+  /**
+   * CSV, or the review to print as PDF. Needs `reports.export`; audited as `report.exported`.
+   * ACA-3228: the review names its athlete, so both formats need `reason` and a fresh passkey or
+   * app code (`step_up_required`) while the flag `reports.exportGuard` is on.
+   */
   exportTermReview(
-    input: Idempotent & TermReviewQuery & { athleteId: Id<"athlete">; format: TermReviewFormat },
+    input: Idempotent &
+      TermReviewQuery & {
+        athleteId: Id<"athlete">;
+        format: TermReviewFormat;
+        reason?: ReportExportReason;
+      },
   ): Promise<TermReviewExport>;
 
   savedReports(): Promise<readonly SavedReportView[]>;

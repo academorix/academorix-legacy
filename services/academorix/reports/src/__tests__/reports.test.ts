@@ -335,6 +335,142 @@ describe("ACA-3228: an export that names people (flag reports.exportGuard on)", 
   });
 });
 
+/*
+ * ACA-3228 fix-up: every output that names people goes through the reason step, not only the
+ * report CSV. A term review always names its athlete (CSV and the PDF copy); Print / save as PDF of
+ * a report is recorded by the server before the print window opens.
+ */
+describe("ACA-3228: the term review and Print go through the reason step", () => {
+  const termExport = (a: AuthData, over: Record<string, unknown> = {}) =>
+    reports.exportTermReview(
+      {
+        idempotencyKey: idem(),
+        athleteId: w.u10.athletes[0]!,
+        period: "12w",
+        format: "csv",
+        ...over,
+      },
+      { authData: a },
+    );
+  const printAs = (a: AuthData, over: Record<string, unknown> = {}) =>
+    reports.recordReportPrint(
+      { idempotencyKey: idem(), key: "arrears", filters: f4w, ...over },
+      { authData: a },
+    );
+  const exportedLine = (calls: unknown[][], prefix: string) =>
+    calls
+      .map((c) => c[0] as { action?: string; target?: { id?: string }; reason?: string | null })
+      .find((m) => m.action === "report.exported" && m.target?.id?.startsWith(prefix));
+
+  it("term review CSV and PDF: no reason is refused, both formats", async () => {
+    const owner = fresh(w.owner);
+    expect(await outcomeOf(termExport(owner))).toBe("reports_export_reason_required");
+    expect(await outcomeOf(termExport(owner, { format: "pdf" }))).toBe(
+      "reports_export_reason_required",
+    );
+    expect(
+      await outcomeOf(termExport(owner, { format: "pdf", reason: { kind: "other", note: "x" } })),
+    ).toBe("reports_export_reason_needs_words");
+  });
+
+  it("term review: a reason without a fresh passkey or app code is refused", async () => {
+    const enrolled = vi.spyOn(identity, "secondFactorEnrolled");
+    enrolled.mockResolvedValue({ enrolled: true });
+    try {
+      expect(await outcomeOf(termExport(w.owner, { reason: why }))).toBe("step_up_required");
+      expect(await outcomeOf(termExport(w.owner, { format: "pdf", reason: why }))).toBe(
+        "step_up_required",
+      );
+    } finally {
+      enrolled.mockRestore();
+    }
+  });
+
+  it("term review PDF: the audit line keeps the reason, its kind and the format", async () => {
+    const audit = vi.spyOn(auditRecorded, "publish");
+    try {
+      const x = await termExport(fresh(w.owner), {
+        format: "pdf",
+        reason: { kind: "other", note: "Copy for the end of term meeting" },
+      });
+      expect(x.format).toBe("pdf");
+      expect(x.csv).toBeNull();
+      const line = exportedLine(audit.mock.calls, "term_review:") as {
+        reason?: string | null;
+        changes?: unknown[];
+      };
+      expect(line?.reason).toBe("Copy for the end of term meeting");
+      expect(line?.changes).toContainEqual({ field: "format", after: "pdf", class: "internal" });
+      expect(line?.changes).toContainEqual({
+        field: "reasonKind",
+        after: "other",
+        class: "internal",
+      });
+    } finally {
+      audit.mockRestore();
+    }
+  });
+
+  it("term review, flag off: today's export (no reason, no passkey)", async () => {
+    await withGuardOff(async () => {
+      expect(await outcomeOf(termExport(w.owner))).toBe("ok");
+      expect(await outcomeOf(termExport(w.owner, { format: "pdf" }))).toBe("ok");
+    });
+  });
+
+  it("print of rows that name people: a reason and a fresh passkey first", async () => {
+    const fin = fresh(w.finance);
+    expect(await outcomeOf(printAs(fin))).toBe("reports_export_reason_required");
+    const enrolled = vi.spyOn(identity, "secondFactorEnrolled");
+    enrolled.mockResolvedValue({ enrolled: true });
+    try {
+      expect(await outcomeOf(printAs(w.finance, { reason: why }))).toBe("step_up_required");
+    } finally {
+      enrolled.mockRestore();
+    }
+  });
+
+  it("print: recorded as report.exported, format print, with the reason", async () => {
+    const audit = vi.spyOn(auditRecorded, "publish");
+    try {
+      const p = await printAs(fresh(w.finance), { reason: why });
+      expect(p.rows).toBeGreaterThanOrEqual(0);
+      const line = exportedLine(audit.mock.calls, "arrears:") as {
+        reason?: string | null;
+        changes?: unknown[];
+      };
+      expect(line?.reason).toBe("End of term letters to families");
+      expect(line?.changes).toContainEqual({ field: "format", after: "print", class: "internal" });
+      expect(line?.changes).toContainEqual({ field: "rows", after: p.rows, class: "internal" });
+    } finally {
+      audit.mockRestore();
+    }
+  });
+
+  it("print of totals: no reason, no passkey, still recorded without one", async () => {
+    const audit = vi.spyOn(auditRecorded, "publish");
+    try {
+      expect(await outcomeOf(printAs(w.finance, { key: "attendance", groupBy: "team" }))).toBe(
+        "ok",
+      );
+      const line = exportedLine(audit.mock.calls, "attendance:");
+      expect(line?.reason).toBeNull();
+    } finally {
+      audit.mockRestore();
+    }
+  });
+
+  it("print needs reports.export, like the CSV", async () => {
+    expect(await code(printAs(fresh(w.coach), { reason: why }))).toBe("permission_denied");
+  });
+
+  it("print, flag off: recorded with no reason asked", async () => {
+    await withGuardOff(async () => {
+      expect(await outcomeOf(printAs(w.finance))).toBe("ok");
+    });
+  });
+});
+
 describe("saved + scheduled reports", () => {
   let savedId: string;
   let financeSaved: string;

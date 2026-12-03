@@ -33,6 +33,7 @@ export namespace reports {
             this.financeStats = this.financeStats.bind(this)
             this.ownerSnapshot = this.ownerSnapshot.bind(this)
             this.previewReportDigest = this.previewReportDigest.bind(this)
+            this.recordReportPrint = this.recordReportPrint.bind(this)
             this.removeSavedReport = this.removeSavedReport.bind(this)
             this.reportCatalog = this.reportCatalog.bind(this)
             this.reportRecipients = this.reportRecipients.bind(this)
@@ -174,6 +175,8 @@ export namespace reports {
         /**
          * The review as CSV, or the review itself for the console's PDF print. `reports.export`;
          * audited as `report.exported` (athlete id, range, format, audience, row count — no content).
+         * ACA-3228 (flag `reports.exportGuard`): both formats need a reason and a fresh passkey or app
+         * code (`guardNamedOutput`); the reason rides on the audit record.
          */
         public async exportTermReview(athleteId: string, params: TermReviewExportRequest): Promise<TermReviewExportWire> {
             // Convert our params into the objects we need for the request
@@ -187,6 +190,7 @@ export namespace reports {
                 format:   params.format,
                 from:     params.from,
                 period:   params.period,
+                reason:   params.reason,
                 to:       params.to,
             }
 
@@ -227,6 +231,43 @@ export namespace reports {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/reports/schedules/${encodeURIComponent(scheduleId)}/digest`, undefined, {query})
             return await resp.json() as ReportDigestWire
+        }
+
+        /**
+         * Print / save as PDF of a report (ACA-3228): the browser prints the page, so the console records
+         * the print here first and opens the print window only on success. `reports.export`, like the CSV;
+         * the same guard (flag `reports.exportGuard`): past 10,000 rows it refuses, and a page whose rows
+         * name people needs a reason and a passkey or app code proved in the last 10 minutes. Audited as
+         * `report.exported` with format `print`, the rows and the reason (owners and admins read it in the
+         * export history). The rows are the server's own run of the same report and filters.
+         */
+        public async recordReportPrint(params: {
+    key: string
+    filters: ReportFiltersWire
+    groupBy?: string
+    /**
+     * An export request: the run, and why the member needs the file when its rows name people.
+     */
+    reason?: ReportExportReasonWire
+
+    idempotencyKey: string
+}): Promise<ReportPrintWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                filters: params.filters,
+                groupBy: params.groupBy,
+                key:     params.key,
+                reason:  params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/reports/print`, JSON.stringify(body), {headers})
+            return await resp.json() as ReportPrintWire
         }
 
         /**
@@ -304,6 +345,7 @@ export namespace reports {
 
         /**
          * Recipients must be able to open the report (and export, for a CSV) — checked in iam now.
+         * ACA-3228: a report that names people takes no CSV (flag `reports.exportGuard`).
          */
         public async saveReportSchedule(params: SaveScheduleRequest): Promise<ReportScheduleViewWire> {
             // Convert our params into the objects we need for the request
@@ -437,6 +479,11 @@ export namespace reports {
          * csv | pdf (the console prints the returned review to PDF).
          */
         format: string
+
+        /**
+         * Why the member needs it (ACA-3228): the review names its athlete.
+         */
+        reason?: ReportExportReasonWire
 
         idempotencyKey: string
     }
@@ -977,6 +1024,18 @@ export namespace reports {
         branchScopeId?: string | null
         sportKey?: string | null
         teamId?: string | null
+    }
+
+    /**
+     * A recorded print (ACA-3228): the server checked the reason and the passkey for a page that names
+     * people and wrote the `report.exported` record (format `print`); the console then opens the print
+     * window, where Save as PDF lives.
+     */
+    export interface ReportPrintWire {
+        /**
+         * The rows of the printed run.
+         */
+        rows: number
     }
 
     export interface ReportRecipientWire {

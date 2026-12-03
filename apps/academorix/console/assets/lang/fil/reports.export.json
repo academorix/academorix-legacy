@@ -6,13 +6,21 @@
       "payer": "I-export ang {count, plural, one {# hilera ng nagbabayad} other {# hilera ng mga nagbabayad}}?"
     },
     "titleNoCount": "I-export ang file na may pangalan ng mga tao?",
+    "titlePrint": "I-print ang page na may pangalan ng mga tao?",
     "names": {
       "athlete": "May pangalan ng mga atleta ang file na ito.",
       "coach": "May pangalan ng mga coach ang file na ito.",
       "payer": "May pangalan ng mga nagbabayad at ng kanilang mga atleta ang file na ito."
     },
+    "namesPage": {
+      "athlete": "May pangalan ng mga atleta ang page na ito.",
+      "coach": "May pangalan ng mga coach ang page na ito.",
+      "payer": "May pangalan ng mga nagbabayad at ng kanilang mga atleta ang page na ito."
+    },
     "what": "{report}, {scope}, bilang CSV file.",
     "whatNoScope": "{report}, bilang CSV file.",
+    "whatPrint": "{report}, {scope}, para i-print o i-save bilang PDF.",
+    "whatPrintNoScope": "{report}, para i-print o i-save bilang PDF.",
     "why": "Bakit mo ito kailangan?",
     "noteLabel": "Sa sarili mong salita",
     "noteRequired": "Sabihin sa ilang salita kung bakit mo ito kailangan",
@@ -20,8 +28,12 @@
     "chooseReason": "Piliin kung bakit mo ito kailangan",
     "kept": "Itinatago kasama ng tala ng export. Nakikita ito ng mga may-ari at admin sa kasaysayan ng mga export.",
     "passkey": "Hihingin ang iyong passkey pagkatapos nito. Itinatago ang file nang isang araw at ikaw lang ang makakabukas nito.",
+    "passkeyPrint": "Hihingin ang iyong passkey pagkatapos nito. Saka bubukas ang print window, kung saan puwede ka ring mag-save bilang PDF.",
+    "passkeyDownload": "Hihingin ang iyong passkey pagkatapos nito. Saka mada-download ang file sa device na ito.",
+    "printLocked": "May pangalan ng mga tao ang page na ito. Para i-print o i-save ito bilang PDF, gamitin ang Print sa page, na unang nagtatanong kung bakit.",
     "confirm": "I-export ang {count, plural, one {# hilera} other {# hilera}}",
     "confirmNoCount": "I-export",
+    "confirmPrint": "Magpatuloy sa pag-print",
     "cancel": "Kanselahin"
   },
   "reason": {

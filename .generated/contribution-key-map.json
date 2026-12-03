@@ -175,6 +175,11 @@
     },
     {
       "kind": "locale",
+      "from": "console.reportsExport.dialog.confirmPrint",
+      "to": "academorix.reports.export::dialog.confirmPrint"
+    },
+    {
+      "kind": "locale",
       "from": "console.reportsExport.dialog.kept",
       "to": "academorix.reports.export::dialog.kept"
     },
@@ -192,6 +197,21 @@
       "kind": "locale",
       "from": "console.reportsExport.dialog.names.payer",
       "to": "academorix.reports.export::dialog.names.payer"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.dialog.namesPage.athlete",
+      "to": "academorix.reports.export::dialog.namesPage.athlete"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.dialog.namesPage.coach",
+      "to": "academorix.reports.export::dialog.namesPage.coach"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.dialog.namesPage.payer",
+      "to": "academorix.reports.export::dialog.namesPage.payer"
     },
     {
       "kind": "locale",
@@ -215,6 +235,21 @@
     },
     {
       "kind": "locale",
+      "from": "console.reportsExport.dialog.passkeyDownload",
+      "to": "academorix.reports.export::dialog.passkeyDownload"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.dialog.passkeyPrint",
+      "to": "academorix.reports.export::dialog.passkeyPrint"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.dialog.printLocked",
+      "to": "academorix.reports.export::dialog.printLocked"
+    },
+    {
+      "kind": "locale",
       "from": "console.reportsExport.dialog.title.athlete",
       "to": "academorix.reports.export::dialog.title.athlete"
     },
@@ -235,6 +270,11 @@
     },
     {
       "kind": "locale",
+      "from": "console.reportsExport.dialog.titlePrint",
+      "to": "academorix.reports.export::dialog.titlePrint"
+    },
+    {
+      "kind": "locale",
       "from": "console.reportsExport.dialog.what",
       "to": "academorix.reports.export::dialog.what"
     },
@@ -242,6 +282,16 @@
       "kind": "locale",
       "from": "console.reportsExport.dialog.whatNoScope",
       "to": "academorix.reports.export::dialog.whatNoScope"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.dialog.whatPrint",
+      "to": "academorix.reports.export::dialog.whatPrint"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.dialog.whatPrintNoScope",
+      "to": "academorix.reports.export::dialog.whatPrintNoScope"
     },
     {
       "kind": "locale",

@@ -86,6 +86,7 @@ import type {
   ReportDigestWire,
   ReportFiltersWire,
   ReportExportReasonWire,
+  ReportPrintWire,
   ReportRecipientWire,
   ReportRunWire,
   ReportScheduleViewWire,
@@ -320,7 +321,7 @@ export const runReport = api(
 );
 
 /** A reason the export guard checked: its kind and the words the audit record keeps. */
-interface CheckedReason {
+export interface CheckedReason {
   kind: ReportExportReasonKind;
   text: string;
 }
@@ -379,19 +380,43 @@ async function guardExport(a: Caller, req: ExportReportRequest): Promise<Checked
   if (overReportRowLimit(rows)) throw tooManyRows(rows);
   if (!(isReportKey(req.key) && reportNamesPeople(req.key, req.groupBy)))
     return givenReason(req.reason);
-  const reason = reasonOrRefuse(req.reason);
+  return reasonAndStepUp(a, req.reason);
+}
+
+/** The reason step itself: a checked reason, then a passkey or app code proved in 10 minutes. */
+async function reasonAndStepUp(
+  a: Caller,
+  reason: ReportExportReasonWire | undefined,
+): Promise<CheckedReason> {
+  const checked = reasonOrRefuse(reason);
   await requireFresh(a, "strong", {
     windowMinutes: EXPORT_STEP_UP_MINUTES,
     enrolled: () => identity.secondFactorEnrolled(),
   });
-  return reason;
+  return checked;
+}
+
+/**
+ * ACA-3228 (flag `reports.exportGuard`) for an output that always names a person: the term
+ * review's CSV and its PDF copy (one athlete by name, with their goals and coach notes). While the
+ * flag is on it needs a reason and a fresh passkey or app code, like an export whose rows name
+ * people; off, a valid reason given is kept. Answers the reason the audit record keeps (null: none).
+ */
+export async function guardNamedOutput(
+  a: Caller,
+  reason: ReportExportReasonWire | undefined,
+): Promise<CheckedReason | null> {
+  if (!(await exportGuardOn())) return givenReason(reason);
+  return reasonAndStepUp(a, reason);
 }
 
 /** An export request: the run, and why the member needs the file when its rows name people. */
 type ExportReportRequest = RunReportRequest & { reason?: ReportExportReasonWire };
 
 /** The audit line of a kept reason's kind (its words ride as the record's `reason`). */
-function reasonChanges(reason: CheckedReason | undefined): NonNullable<AuditInput["changes"]> {
+export function reasonChanges(
+  reason: CheckedReason | undefined,
+): NonNullable<AuditInput["changes"]> {
   return reason ? [{ field: "reasonKind", after: reason.kind, class: "internal" }] : [];
 }
 
@@ -458,6 +483,60 @@ export const exportReport = api(
             publish: (m) => reportsJobRequested.publish(m),
           }),
         }),
+      );
+    }),
+);
+
+/**
+ * Print / save as PDF of a report (ACA-3228): the browser prints the page, so the console records
+ * the print here first and opens the print window only on success. `reports.export`, like the CSV;
+ * the same guard (flag `reports.exportGuard`): past 10,000 rows it refuses, and a page whose rows
+ * name people needs a reason and a passkey or app code proved in the last 10 minutes. Audited as
+ * `report.exported` with format `print`, the rows and the reason (owners and admins read it in the
+ * export history). The rows are the server's own run of the same report and filters.
+ */
+export const recordReportPrint = api(
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/reports/print" },
+  async (
+    req: ExportReportRequest & { idempotencyKey: Header<"Idempotency-Key"> },
+  ): Promise<ReportPrintWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      await gate.requireModule("reports", a.tenantID);
+      needExport(a, req.key);
+      const reason = await guardExport(a, req);
+      return idempotent(
+        idempotencyStore,
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "recordReportPrint",
+          key: req.idempotencyKey,
+        },
+        async () => {
+          const r = await withTenant(await getOrm(), a, async (em) =>
+            run(await storeFor(em, a), req, new Date()),
+          );
+          const rows = r.table.rows.length;
+          await recordAudit(a, a.tenantID, {
+            action: "report.exported",
+            scopePath: rootOf(a),
+            target: {
+              type: "report",
+              id: `${r.key}:${r.range.from}:${r.range.to}`,
+              label: r.title,
+            },
+            changes: [
+              { field: "format", after: "print", class: "internal" },
+              { field: "filters", after: r.filters, class: "internal" },
+              { field: "rows", after: rows, class: "internal" },
+              ...reasonChanges(reason ?? undefined),
+            ],
+            reason: reason?.text ?? null,
+            idempotencyKey: req.idempotencyKey,
+          });
+          return { rows };
+        },
       );
     }),
 );

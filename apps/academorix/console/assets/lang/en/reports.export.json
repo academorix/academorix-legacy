@@ -6,13 +6,21 @@
       "payer": "Export {count, plural, one {# payer row} other {# payer rows}}?"
     },
     "titleNoCount": "Export a file that names people?",
+    "titlePrint": "Print a page that names people?",
     "names": {
       "athlete": "This file names athletes.",
       "coach": "This file names coaches.",
       "payer": "This file names payers and their athletes."
     },
+    "namesPage": {
+      "athlete": "This page names athletes.",
+      "coach": "This page names coaches.",
+      "payer": "This page names payers and their athletes."
+    },
     "what": "{report}, {scope}, as a CSV file.",
     "whatNoScope": "{report}, as a CSV file.",
+    "whatPrint": "{report}, {scope}, to print or save as PDF.",
+    "whatPrintNoScope": "{report}, to print or save as PDF.",
     "why": "Why do you need it?",
     "noteLabel": "In your own words",
     "noteRequired": "Say in a few words why you need it",
@@ -20,8 +28,12 @@
     "chooseReason": "Choose why you need it",
     "kept": "Kept with the export record. Owners and admins see it in the export history.",
     "passkey": "Your passkey is asked next. The file is kept for one day and only you can open it.",
+    "passkeyPrint": "Your passkey is asked next. Then the print window opens, where you can also save as PDF.",
+    "passkeyDownload": "Your passkey is asked next. Then the file downloads to this device.",
+    "printLocked": "This page names people. To print it or save it as PDF, use Print on the page, which asks why first.",
     "confirm": "Export {count, plural, one {# row} other {# rows}}",
     "confirmNoCount": "Export",
+    "confirmPrint": "Continue to print",
     "cancel": "Cancel"
   },
   "reason": {

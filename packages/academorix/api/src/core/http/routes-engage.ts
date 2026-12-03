@@ -371,6 +371,20 @@ export const ENGAGE_ROUTES: HttpRoutes = {
         }),
       ),
   },
+  recordReportPrint: {
+    service: "reports",
+    endpoint: "POST /reports/print",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.reports.recordReportPrint({
+          idempotencyKey: i.idempotencyKey,
+          key: i.key,
+          filters: w(i.filters),
+          groupBy: i.groupBy,
+          ...(i.reason ? { reason: i.reason } : {}),
+        }),
+      ),
+  },
   termReviewAthletes: {
     service: "reports",
     endpoint: "GET /reports/term-review/athletes",
@@ -401,6 +415,7 @@ export const ENGAGE_ROUTES: HttpRoutes = {
           ...(i.to ? { to: i.to } : {}),
           ...(i.audience ? { audience: i.audience } : {}),
           format: i.format,
+          ...(i.reason ? { reason: i.reason } : {}),
         }),
       ),
   },

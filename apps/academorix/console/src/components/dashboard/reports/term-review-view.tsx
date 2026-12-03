@@ -1,14 +1,21 @@
 import { EmptyState } from "@/components/platform/empty-state";
 import { SummaryTable } from "@/components/platform/summary-table";
 import type { TermReviewExport, TermReviewQuery } from "@academorix/api";
-import { useExportTermReview, useTermReview, useTermReviewAthletes } from "@academorix/api/react";
+import {
+  useExportTermReview,
+  useFlag,
+  useTermReview,
+  useTermReviewAthletes,
+} from "@academorix/api/react";
 import {
   ATHLETE_REPORTS,
+  REPORT_EXPORT_GUARD_FLAG,
   REPORT_PERIODS,
   isTermReviewAudience,
   TERM_REVIEW_AUDIENCES,
   type Id,
   type IsoDate,
+  type ReportExportReason,
   type ReportPeriod,
   type TermAward,
   type TermGoalItem,
@@ -22,6 +29,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 
 import { useT } from "@/components/i18n/i18n";
+import { notify } from "@/components/platform/notify";
 import { saveFile } from "@/functions/save-file.function";
 
 import { KpiStrip, MetricKpi } from "../analytics";
@@ -30,6 +38,9 @@ import { runWithToast, useParamPatch } from "../crud";
 import { formatDate, formatNumber } from "../format";
 import { PageShell } from "../layout";
 import { ErrorNote, Panel, RowsSkeleton } from "../ui";
+import { ExportReasonDialog } from "./export-reason-dialog";
+import { termReviewAsksReason } from "./export-reason-model";
+import { printOnce, usePrintLock } from "./print-lock";
 import { TermReviewDrafts } from "./term-review-drafts";
 import {
   PrintHeader,
@@ -49,6 +60,11 @@ import {
  * see (athletes under their grants, family-visible content only); the "family" copy also
  * leaves out card numbers where the academy hides them by age. CSV and PDF are audited
  * exports (`reports.export`): the PDF is the audited copy handed to the browser's print dialog.
+ *
+ * ACA-3228 (flag `reports.exportGuard`): a term review names its athlete, so the CSV and the PDF
+ * both open "Why do you need it?" first; the server checks the reason, asks for the passkey and
+ * keeps the reason on the export record. The browser's own print stays locked meanwhile
+ * (`usePrintLock`): only the audited copy prints.
  */
 
 const DEFINITION = ATHLETE_REPORTS[0]!;
@@ -87,14 +103,20 @@ export function TermReviewView() {
   const athletes = useTermReviewAthletes(can.view);
   const q = useTermReview(athleteId, query, can.view && ready);
   const ex = useExportTermReview();
+  const asksReason = termReviewAsksReason(useFlag(REPORT_EXPORT_GUARD_FLAG));
   // The audited copy of the last PDF export, shown (and printed) while the choice is unchanged.
   const [printed, setPrinted] = useState<{ key: string; review: TermReview } | null>(null);
   const [pending, setPending] = useState<TermReviewFormat | null>(null);
+  // The format "Why do you need it?" is open for (kept while the dialog closes).
+  const [asking, setAsking] = useState(false);
+  const [askFormat, setAskFormat] = useState<TermReviewFormat>("csv");
+  usePrintLock(asksReason);
 
   useEffect(() => {
     if (!printed) return;
-    // One frame later, so the audited copy is what the print dialog sees.
-    const frame = window.requestAnimationFrame(() => window.print());
+    // One frame later, so the audited copy is what the print dialog sees; the print lock is lifted
+    // for this one print (the server recorded it with its reason).
+    const frame = window.requestAnimationFrame(printOnce);
     return () => window.cancelAnimationFrame(frame);
   }, [printed]);
 
@@ -115,23 +137,43 @@ export function TermReviewView() {
   const review = printed && printed.key === queryKey ? printed.review : fresh;
   const canExport = can.export && !!athleteId && ready;
 
+  const done = (x: TermReviewExport) => {
+    if (x.format === "csv" && x.csv !== null) {
+      // BOM so Excel opens UTF-8 (Arabic names) correctly.
+      saveFile(x.filename, new Blob(["﻿", x.csv], { type: "text/csv;charset=utf-8" }));
+    } else {
+      setPrinted({ key: queryKey, review: x.review });
+    }
+  };
+  const readyWords = (format: TermReviewFormat) =>
+    format === "csv"
+      ? t("console.ops.reports.csvDownloaded")
+      : t("console.ops.reports.termReview.pdfReady");
+
   const runExport = (format: TermReviewFormat) => {
     if (!athleteId) return;
+    if (asksReason) {
+      setAskFormat(format);
+      setAsking(true);
+      return;
+    }
     setPending(format);
-    const done = (x: TermReviewExport) => {
-      if (x.format === "csv" && x.csv !== null) {
-        // BOM so Excel opens UTF-8 (Arabic names) correctly.
-        saveFile(x.filename, new Blob(["﻿", x.csv], { type: "text/csv;charset=utf-8" }));
-      } else {
-        setPrinted({ key: queryKey, review: x.review });
-      }
-    };
     void runWithToast(
       () => ex.mutateAsync({ ...query, athleteId, format }).then(done),
-      format === "csv"
-        ? t("console.ops.reports.csvDownloaded")
-        : t("console.ops.reports.termReview.pdfReady"),
+      readyWords(format),
     ).finally(() => setPending(null));
+  };
+
+  /** The export once the member said why (the dialog keeps itself open on an error). */
+  const exportWithReason = async (reason: ReportExportReason) => {
+    if (!athleteId) return;
+    setPending(askFormat);
+    try {
+      done(await ex.mutateAsync({ ...query, athleteId, format: askFormat, reason }));
+      notify.success(readyWords(askFormat));
+    } finally {
+      setPending(null);
+    }
   };
 
   const audienceLabel: Record<TermReviewAudience, string> = {
@@ -139,6 +181,16 @@ export function TermReviewView() {
     family: t("console.ops.reports.termReview.audience.family"),
   };
   const list = athletes.data ?? [];
+  /** The dialog's filter line: whose review, which dates, which copy. */
+  const termScope = (r: TermReview) =>
+    [
+      r.athlete.name,
+      t("console.ops.reports.termReview.range", {
+        from: formatDate(r.range.from),
+        to: formatDate(r.range.to),
+      }),
+      audienceLabel[r.audience],
+    ].join(" · ");
 
   return (
     <PageShell
@@ -165,6 +217,19 @@ export function TermReviewView() {
               <ArrowDownToLine aria-hidden className="size-4" />
               {t("console.ops.reports.exportCsv")}
             </Button>
+            {asksReason ? (
+              // A term review names one athlete: the dialog's athlete words (attendance by athlete).
+              <ExportReasonDialog
+                isOpen={asking}
+                output={askFormat === "pdf" ? "print" : "download"}
+                report={title}
+                reportKey="attendance"
+                groupBy="athlete"
+                scope={fresh ? termScope(fresh) : undefined}
+                onExport={exportWithReason}
+                onOpenChange={setAsking}
+              />
+            ) : null}
           </div>
         ) : null
       }

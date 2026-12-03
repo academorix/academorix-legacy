@@ -150,13 +150,16 @@ jobs:
   deploy:
     name: deploy ${{ inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging') }} (${{ inputs.target || 'all' }})
     needs: [box-gate, approve-production]
-    # Staging and production from main; dev from integrate/launch (the `dev` GitHub Environment's
-    # deployment-branch rule says the same). approve-production is skipped off production, hence
-    # !cancelled(); production needs it to have succeeded. Every target needs the box gate (t5).
+    # Production from main only; staging from main, or from development by a manual dispatch with
+    # env=staging (owner, 3 Dec 2026: "Yes: frontends.yml may deploy staging from the development branch
+    # (dispatch only)"), so a push to development never deploys; dev from integrate/launch (the `dev`
+    # GitHub Environment's deployment-branch rule says the same). approve-production is skipped off
+    # production, hence !cancelled(); production needs it to have succeeded. Every target needs the box
+    # gate (t5).
     if: >-
       !cancelled() && needs.box-gate.result == 'success' &&
       (((inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging')) == 'dev' && github.ref == 'refs/heads/integrate/launch') ||
-      ((inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging')) != 'dev' && github.ref == 'refs/heads/main')) &&
+      ((inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging')) != 'dev' && (github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && inputs.env == 'staging' && github.ref == 'refs/heads/development')))) &&
       (inputs.env != 'prod' || needs.approve-production.result == 'success') &&
       inputs.target != 'edge'
     # t5c: the deploy runner line in box-gate.yml (GitHub-hosted today; acx-deploy after the switch pull request).

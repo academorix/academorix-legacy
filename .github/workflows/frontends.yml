@@ -15,8 +15,12 @@
 #                               (`dev`; UNSET = the job skips with a notice)
 #   workflow_dispatch         → staging, dev or prod; prod runs in the GitHub Environment `production`
 #                               (main only) after the owner's /approve on the approval issue
-#                               (approve-production.yml)
-#   pull requests             → nothing (previews.yml builds no preview any more, CI trim t5)
+#                               (approve-production.yml). NO RE-RUN IN PRODUCTION (ACA-3968, as
+#                               selfhost-release.yml): approve-production (first-attempt-only) and the first
+#                               step of `deploy` and `edge` refuse any github.run_attempt but 1 on a prod run,
+#                               so a re-run never reuses the owner's approval: start a NEW run instead
+#                               (its own /approve). Staging and dev runs may still be re-run.
+#   pull requests            → nothing (previews.yml builds no preview any more, CI trim t5)
 #
 # CI trim t5 (owner 1 Dec 2026: "GitHub is for deploying and distribution; all testing is done on our servers";
 # FIG-88; apps/academorix/docs/src/internal/runbooks/ci.md §0): both deploy jobs (`deploy`, `edge`) need the job
@@ -136,6 +140,7 @@ jobs:
     with:
       what: frontends ${{ inputs.target || 'all' }} → Cloudflare prod
       track: ${{ inputs.target || 'all' }}
+      first-attempt-only: true # ACA-3968: a re-run never reuses or re-asks an approval
 
   # t5: the box's verdict on this commit. Both deploy jobs below need it; nothing is re-tested on GitHub.
   box-gate:
@@ -202,9 +207,20 @@ jobs:
       # staging, or staging-aws once the owner sets STAGING_ENCORE_ENV (the script's own names).
       SCRIPT_ENV: ${{ inputs.env == 'prod' && 'prod' || (inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging')) == 'dev' && 'dev' || (vars.STAGING_ENCORE_ENV == 'staging-aws' && 'staging-aws' || 'staging') }}
     steps:
+      # ACA-3968: first, on a prod run, refuse any attempt but the first ("Re-run failed jobs" would deploy on the
+      # earlier /approve). Staging and dev pass.
+      - name: First attempt only (a production re-run never reuses an approval)
+        id: first-attempt
+        shell: bash
+        env:
+          ATTEMPT: ${{ github.run_attempt }}
+          PRODUCTION: ${{ inputs.env == 'prod' }}
+        run: |
+          [ "${ATTEMPT:-}" = 1 ] || [ "${PRODUCTION:-}" = false ] \
+            || { echo "::error::this is attempt ${ATTEMPT:-unknown} of a production run: a re-run never reuses the owner's approval; start a new frontends run (env prod) for a fresh /approve"; exit 1; }
       # Dev follows integrate/launch only once the box gate passed on the commit (the box-gate job above; t5: no
       # wait for ci.yml "verify", which runs by hand on our runners only).
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # The help centre (target docs, and all) is built in this job: its review gate reads each excused page's
           # history (apps/academorix/docs/src/functions/publish-excused.json, CTO ruling 29 Nov 2026) and proves it on main,
@@ -325,7 +341,17 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       EDGE_ENV: ${{ inputs.env == 'prod' && 'production' || 'staging' }}
     steps:
-      - uses: actions/checkout@v7
+      # ACA-3968: first, on a prod run, refuse any attempt but the first. Staging passes.
+      - name: First attempt only (a production re-run never reuses an approval)
+        id: first-attempt
+        shell: bash
+        env:
+          ATTEMPT: ${{ github.run_attempt }}
+          PRODUCTION: ${{ inputs.env == 'prod' }}
+        run: |
+          [ "${ATTEMPT:-}" = 1 ] || [ "${PRODUCTION:-}" = false ] \
+            || { echo "::error::this is attempt ${ATTEMPT:-unknown} of a production run: a re-run never reuses the owner's approval; start a new frontends run (env prod, target edge) for a fresh /approve"; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - id: guard
@@ -334,9 +360,9 @@ jobs:
           else echo "::notice::CLOUDFLARE_API_TOKEN not set in this GitHub Environment — edge deploy skipped."; echo "ok=false" >> "$GITHUB_OUTPUT"; fi
       # The edge app alone: wrangler + TypeScript, no Pro packages, no build.
       - if: steps.guard.outputs.ok == 'true'
-        uses: pnpm/action-setup@v6
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - if: steps.guard.outputs.ok == 'true'
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: pnpm

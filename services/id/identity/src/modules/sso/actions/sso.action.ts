@@ -35,8 +35,9 @@ import { requireStepUpFor, type StepUpPolicyReaders } from "#lib/step-up-policy"
 import { assertPublicHost, systemResolverTxt } from "../functions/sso-dns.function";
 import {
   ssoAdminGroups,
+  ssoAdminMappingDirectory,
   ssoDirectoryConfirmed,
-  ssoFirstAdminDirectory,
+  ssoPrivilegedMappingChanges,
   ssoPrivilegedSave,
   ssoTrustChanges,
   ssoUnconfirmedMemberships,
@@ -120,7 +121,10 @@ import { ssoSecretKeyring as ssoKeyring } from "../../../infra/secrets";
  *     only through the mint, which then asks) and names every verified domain and that token in
  *     its `confirmDirectory`, the save the member's "Confirm it's you" covers; otherwise it is
  *     refused with the list (`identity_sso_confirm_directory`, the list in its details). Audited
- *     as counts (ACA-4025, CTO 3 Dec).
+ *     as counts (ACA-4025, CTO 3 Dec);
+ *   - every save (the first and every later one) that maps a group to admin anew lists the
+ *     directory memberships stored in those groups; the member keeps the ones they name in that
+ *     save and the rest are dropped with it, or it is refused with the list (ACA-4029, ACA-4052).
  * Secrets: the OIDC client secret is sealed under `SsoSecretKeyring`, never returned or logged;
  * the SAML certificate is public material, shown by fingerprint ending.
  */
@@ -528,9 +532,9 @@ interface SaveConnectionInput {
   jit: boolean;
   groupToRole: GroupRoleWire[];
   /**
-   * The save that first makes the connection admin-mapped names what it inherits: every verified
-   * domain and whether the live SCIM token is revoked, as `identity_sso_confirm_directory` listed
-   * them (ACA-4025). Ignored by any other save.
+   * What `identity_sso_confirm_directory` listed, sent back: the first admin-mapped save names every
+   * verified domain and whether the live SCIM token is revoked (ACA-4025); any save that maps a
+   * group to admin anew names the stored directory memberships it keeps (ACA-4029, ACA-4052).
    */
   confirmDirectory?: SsoDirectoryConfirmation;
 }
@@ -622,7 +626,7 @@ async function liveDirectoryOf(
 function confirmDirectoryRefusal(need: SsoDirectoryConfirmation) {
   const e = coded.failedPrecondition(
     "identity_sso_confirm_directory",
-    "this admin mapping revokes the directory token and trusts the verified domains and directory members listed; confirm them and save again",
+    "this admin mapping trusts the directory members listed (and, on the first one, the verified domains and the token it revokes); confirm them and save again",
   );
   return e.withDetails({ ...e.details, confirmDirectory: need });
 }
@@ -819,12 +823,21 @@ async function saveConnectionIn(
   // it's you" below covers), or it is refused with the list; the live token is revoked with the
   // save. ACA-4029: the list also names every directory membership stored in the groups the save
   // makes admin; the ones the member does not name are dropped with the save.
+  // ACA-4052 (CTO 3 Dec): EVERY save does this, not only the first. A later save that maps a group
+  // to admin anew (or widens one) lists the memberships stored in those groups (a viewer-era token
+  // may have put someone in a group nobody mapped then), keeps the ones the member names and drops
+  // the rest, or is refused with the list; no domain or token to confirm on a later save. On a
+  // first save `ssoPrivilegedMappingChanges` is every admin group sent, as before.
+  const adminAnew =
+    realm.kind === "organization" && existing
+      ? ssoPrivilegedMappingChanges(savedGroups, groups)
+      : [];
   const directory =
-    realm.kind === "organization" && existing && !ssoAdminGroups(savedGroups).length
-      ? ssoFirstAdminDirectory(
+    realm.kind === "organization" && existing && adminAnew.length
+      ? ssoAdminMappingDirectory(
           savedGroups,
           groups,
-          await liveDirectoryOf(tx, existing.id, ssoAdminGroups(groups)),
+          await liveDirectoryOf(tx, existing.id, adminAnew),
         )
       : null;
   if (directory && !ssoDirectoryConfirmed(directory, input.confirmDirectory))
@@ -900,10 +913,10 @@ async function saveConnectionIn(
       details: { revokedByAdminMapping: true },
     });
   }
-  // ACA-4029: the stored memberships of the new admin groups the member did not name are dropped
-  // with the save (same transaction, same proof). Nobody's role changes now: a dropped membership
-  // never gave admin (no group did before this save); the directory re-adds the real ones through
-  // a token minted from now on, which asks.
+  // ACA-4029, ACA-4052: the stored memberships of the new admin groups the member did not name are
+  // dropped with the save (same transaction, same proof). A dropped membership never gave what
+  // this save maps (its group gave less before it); the directory re-adds the real ones through a
+  // token minted under "Confirm it's you".
   if (dropped.length)
     await tx.exec`
       DELETE FROM scim_group_members

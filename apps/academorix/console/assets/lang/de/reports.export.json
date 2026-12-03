@@ -52,5 +52,12 @@
     "rows": "Zeilen",
     "reason": "Grund",
     "noReason": "Nur Summen, kein Grund gefragt"
+  },
+  "page": {
+    "label": "Seiten der Zeilen",
+    "showing": "Zeilen {from} bis {to} von {total}",
+    "why": "Zeilen, die Personen nennen, erscheinen zu je {size}.",
+    "previous": "Vorherige Zeilen",
+    "next": "Nächste Zeilen"
   }
 }

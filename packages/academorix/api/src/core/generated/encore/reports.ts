@@ -316,7 +316,15 @@ export namespace reports {
 }
         }
 
-        public async runReport(params: RunReportRequest): Promise<ReportRunWire> {
+        /**
+         * Run a report on screen (`reports.view`). ACA-3966: rows that name people (arrears payers, coaches,
+         * attendance by athlete or coach) come at most 200 a page (`cursor` picks the page), each such page
+         * is counted per member (`REPORT_VIEW_PAGE_LIMIT`, then `rate_limited`), and every run that returns
+         * person rows (a page, or attendance's drop-out risk list) is audited as `report.viewed` with the
+         * row counts only. The paging and its count follow `reports.exportGuard` (on unless a stored OFF);
+         * the audit is always written.
+         */
+        public async runReport(params: ViewReportRequest): Promise<ReportRunWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/reports/run`, JSON.stringify(params))
             return await resp.json() as ReportRunWire
@@ -434,12 +442,6 @@ export namespace reports {
         teamId?: string
     }
 
-    export interface RunReportRequest {
-        key: string
-        filters: ReportFiltersWire
-        groupBy?: string
-    }
-
     export interface SaveReportRequest {
         idempotencyKey: string
         id?: string
@@ -516,6 +518,20 @@ export namespace reports {
     export interface ViewQuery {
         branchScopeId?: string
         teamId?: string
+    }
+
+    /**
+     * An on-screen run: the report, and which page of the rows that name people (ACA-3966). Written
+     * out (an Encore request type), the run's own fields as `RunReportRequest` has them.
+     */
+    export interface ViewReportRequest {
+        key: string
+        filters: ReportFiltersWire
+        groupBy?: string
+        /**
+         * The last run's `page.nextCursor` or `page.previousCursor`; none for the first page.
+         */
+        cursor?: string
     }
 
     export interface AnalyticsOverviewWire {
@@ -1027,6 +1043,30 @@ export namespace reports {
     }
 
     /**
+     * One page of a run whose rows name people (ACA-3966). `cursor` values are opaque: send
+     * `nextCursor` (or `previousCursor`) back as the run's `cursor` for the next (or previous) page.
+     */
+    export interface ReportPageWire {
+        /**
+         * The first row of this page, counted from 0.
+         */
+        offset: number
+
+        /**
+         * The most rows a page holds.
+         */
+        size: number
+
+        /**
+         * The rows of the whole run.
+         */
+        total: number
+
+        nextCursor: string | null
+        previousCursor: string | null
+    }
+
+    /**
      * A recorded print (ACA-3228): the server checked the reason and the passkey for a page that names
      * people and wrote the `report.exported` record (format `print`); the console then opens the print
      * window, where Save as PDF lives.
@@ -1055,6 +1095,11 @@ export namespace reports {
         highlights: HighlightWire[]
         table: ReportTableWire
         data: ReportDataWire
+        /**
+         * ACA-3966: set when the rows name people and come a page at a time (at most 200): `table.rows`
+         * and the matching person lists in `data` hold this page only. Absent: the whole run.
+         */
+        page?: ReportPageWire
     }
 
     export interface ReportScheduleViewWire {

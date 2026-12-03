@@ -180,6 +180,23 @@ export interface ReportRun {
   highlights: readonly { label: string; value: string; tone?: "danger" | "warning" }[];
   table: ReportTable;
   data: ReportData;
+  /**
+   * ACA-3966: set when the rows name people and come a page at a time (at most 200): `table.rows`
+   * and the person lists in `data` hold this page only. Absent: the whole run.
+   */
+  page?: ReportPage;
+}
+
+/** One page of a run whose rows name people (ACA-3966); the cursors are opaque. */
+export interface ReportPage {
+  /** The first row of this page, counted from 0. */
+  offset: number;
+  /** The most rows a page holds. */
+  size: number;
+  /** The rows of the whole run. */
+  total: number;
+  nextCursor: string | null;
+  previousCursor: string | null;
 }
 
 export interface RunReportInput {
@@ -187,6 +204,11 @@ export interface RunReportInput {
   filters: ReportFilters;
   /** attendance: the breakdown. */
   groupBy?: AttendanceDimension;
+  /**
+   * ACA-3966: a page of rows that name people, as the last run's `page.nextCursor` or
+   * `page.previousCursor`; none for the first page. The server counts such pages per member.
+   */
+  cursor?: string;
 }
 
 /**

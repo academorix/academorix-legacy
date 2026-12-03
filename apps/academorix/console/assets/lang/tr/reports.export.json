@@ -52,5 +52,12 @@
     "rows": "Satırlar",
     "reason": "Neden",
     "noReason": "Yalnızca toplamlar, neden sorulmadı"
+  },
+  "page": {
+    "label": "Satır sayfaları",
+    "showing": "{total} satırın {from} ile {to} arası",
+    "why": "Kişilerin adını içeren satırlar {size} satırlık sayfalar halinde gösterilir.",
+    "previous": "Önceki satırlar",
+    "next": "Sonraki satırlar"
   }
 }

@@ -52,5 +52,12 @@
     "rows": "Linhas",
     "reason": "Motivo",
     "noReason": "Só totais, nenhum motivo pedido"
+  },
+  "page": {
+    "label": "Páginas de linhas",
+    "showing": "Linhas {from} a {to} de {total}",
+    "why": "Linhas que citam pessoas aparecem de {size} em {size}.",
+    "previous": "Linhas anteriores",
+    "next": "Próximas linhas"
   }
 }

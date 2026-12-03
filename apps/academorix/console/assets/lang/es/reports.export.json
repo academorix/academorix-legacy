@@ -52,5 +52,12 @@
     "rows": "Filas",
     "reason": "Motivo",
     "noReason": "Solo totales, sin motivo"
+  },
+  "page": {
+    "label": "Páginas de filas",
+    "showing": "Filas {from} a {to} de {total}",
+    "why": "Las filas que nombran a personas se muestran de {size} en {size}.",
+    "previous": "Filas anteriores",
+    "next": "Filas siguientes"
   }
 }

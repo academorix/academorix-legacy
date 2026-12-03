@@ -52,5 +52,12 @@
     "rows": "Lignes",
     "reason": "Motif",
     "noReason": "Totaux seulement, aucun motif demandé"
+  },
+  "page": {
+    "label": "Pages de lignes",
+    "showing": "Lignes {from} à {to} sur {total}",
+    "why": "Les lignes qui nomment des personnes s'affichent par {size}.",
+    "previous": "Lignes précédentes",
+    "next": "Lignes suivantes"
   }
 }

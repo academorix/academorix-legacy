@@ -13,6 +13,8 @@
  *   on the export's audit record (`reason`), which owners and admins read in the export history.
  * - A report shows, and an export carries, at most `REPORT_ROW_LIMIT` rows; past it the member is
  *   told to narrow the filters (never a cut file that looks complete).
+ * - On screen, rows that name people come `REPORT_VIEW_PAGE_SIZE` at a time, and the runs that
+ *   return them are counted per member (`REPORT_VIEW_PAGE_RATE`) and audited (ACA-3966).
  */
 import type { AttendanceDimension } from "./attendance";
 import type { ReportKey } from "./catalog";
@@ -25,6 +27,20 @@ export const REPORT_ROW_LIMIT = 10_000;
 
 /** Whether a run with `rows` table rows is past the stop. */
 export const overReportRowLimit = (rows: number): boolean => rows > REPORT_ROW_LIMIT;
+
+/**
+ * The most person-naming rows one on-screen run answers (ACA-3966): a report whose rows name people
+ * is shown a page at a time, so the view is never the export by another name. Totals that name
+ * nobody come whole.
+ */
+export const REPORT_VIEW_PAGE_SIZE = 200;
+
+/**
+ * The on-screen runs that return person-naming rows a member may make (ACA-3966): at most `max` in
+ * any `windowMinutes` (a sliding window, per member and academy). Past it the run refuses with
+ * `rate_limited` and the seconds to wait.
+ */
+export const REPORT_VIEW_PAGE_RATE = { max: 40, windowMinutes: 10 } as const;
 
 /** The attendance breakdowns whose rows are people. */
 export const PERSON_DIMENSIONS: readonly AttendanceDimension[] = ["athlete", "coach"];

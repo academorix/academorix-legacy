@@ -33,6 +33,7 @@ import { ArrearsPayers, ReportChart } from "./report-charts";
 import { bucketIdByLabel, bucketKey, columnKey, mapColumn } from "./report-columns-model";
 import { ReportPeriodFields } from "./report-filters";
 import { defaultPeriod, isRangeReady } from "./report-filters-model";
+import { ReportPageNav } from "./report-page-nav";
 import { ReportViewActions } from "./report-view-actions";
 import { ReportTooMuchData } from "./export-reason-dialog";
 import { tooManyRowsOf } from "./export-reason-model";
@@ -44,6 +45,8 @@ import { tooManyRowsOf } from "./export-reason-model";
  * person may do comes from the server's answer for this academy (the catalogue's `can`).
  * ACA-3228: a run past the server's 10,000-row stop shows "This would be N rows" (narrow the
  * filters, or group by team); a CSV whose rows name people asks why first (ExportButtons).
+ * ACA-3966: rows that name people come from the server a page at a time (200); the pager steps with
+ * the server's cursors, and a new report, filter or breakdown starts again at the first page.
  */
 
 type Translate = ReturnType<typeof useT>;
@@ -92,8 +95,12 @@ export function ReportView() {
   // A custom range runs only with both days, in order; a saved report waits for its own filters.
   const ready = isRangeReady(filters);
   const waitingForSaved = !!savedId && saved.isPending && !edited;
+  // ACA-3966: the page of person-naming rows, kept only for the run it was opened on.
+  const runId = JSON.stringify([key, filters, groupBy ?? null]);
+  const [pageAt, setPageAt] = useState<{ runId: string; cursor: string } | null>(null);
+  const cursor = pageAt?.runId === runId ? pageAt.cursor : undefined;
   const q = useReport(
-    { key: key ?? "attendance", filters, groupBy: groupBy as never },
+    { key: key ?? "attendance", filters, groupBy: groupBy as never, ...(cursor ? { cursor } : {}) },
     allowed && ready && !waitingForSaved,
   );
 
@@ -153,7 +160,11 @@ export function ReportView() {
           ready={ready}
           reportKey={def.key}
           savedReport={savedReport}
-          run={r ? { rows: r.table.rows.length, scope: r.scopeLabel, title } : undefined}
+          run={
+            r
+              ? { rows: r.page?.total ?? r.table.rows.length, scope: r.scopeLabel, title }
+              : undefined
+          }
         />
       }
       description={text.description(def.key, def.description)}
@@ -230,6 +241,13 @@ export function ReportView() {
                   table={localisedTable(r, t)}
                   title={title}
                 />
+                {r.page ? (
+                  <ReportPageNav
+                    page={r.page}
+                    pending={q.isFetching}
+                    onCursor={(next) => setPageAt({ runId, cursor: next })}
+                  />
+                ) : null}
                 {r.data.key === "arrears" ? (
                   <Panel
                     action={

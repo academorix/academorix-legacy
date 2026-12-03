@@ -52,5 +52,12 @@
     "rows": "Mga hilera",
     "reason": "Dahilan",
     "noReason": "Mga kabuuan lang, walang hiningi na dahilan"
+  },
+  "page": {
+    "label": "Mga pahina ng hanay",
+    "showing": "Mga hanay {from} hanggang {to} sa {total}",
+    "why": "Ang mga hanay na may pangalan ng tao ay ipinapakita nang {size} bawat pagkakataon.",
+    "previous": "Mga naunang hanay",
+    "next": "Mga susunod na hanay"
   }
 }

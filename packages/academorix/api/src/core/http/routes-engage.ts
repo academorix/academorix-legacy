@@ -355,7 +355,14 @@ export const ENGAGE_ROUTES: HttpRoutes = {
     service: "reports",
     endpoint: "POST /reports/run",
     impl: (c) => (i) =>
-      wire(c.enc.reports.runReport({ key: i.key, filters: w(i.filters), groupBy: i.groupBy })),
+      wire(
+        c.enc.reports.runReport({
+          key: i.key,
+          filters: w(i.filters),
+          groupBy: i.groupBy,
+          ...(i.cursor ? { cursor: i.cursor } : {}),
+        }),
+      ),
   },
   exportReport: {
     service: "reports",

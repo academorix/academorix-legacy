@@ -264,6 +264,26 @@ export interface ReportRunWire {
   highlights: HighlightWire[];
   table: ReportTableWire;
   data: ReportDataWire;
+  /**
+   * ACA-3966: set when the rows name people and come a page at a time (at most 200): `table.rows`
+   * and the matching person lists in `data` hold this page only. Absent: the whole run.
+   */
+  page?: ReportPageWire;
+}
+
+/**
+ * One page of a run whose rows name people (ACA-3966). `cursor` values are opaque: send
+ * `nextCursor` (or `previousCursor`) back as the run's `cursor` for the next (or previous) page.
+ */
+export interface ReportPageWire {
+  /** The first row of this page, counted from 0. */
+  offset: number;
+  /** The most rows a page holds. */
+  size: number;
+  /** The rows of the whole run. */
+  total: number;
+  nextCursor: string | null;
+  previousCursor: string | null;
 }
 
 /**

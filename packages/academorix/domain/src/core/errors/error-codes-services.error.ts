@@ -1345,4 +1345,6 @@ export const SERVICE_ERROR_CODES = [
   "reports_too_many_rows",
   // reports: a scheduled email of a report that names people carries a link, never the file
   "reports_schedule_csv_names_people",
+  // reports: a page of a run naming people asked for with a cursor the server never gave (ACA-3966)
+  "reports_page_cursor_unknown",
 ] as const;

@@ -1,8 +1,14 @@
-import { REPORT_EXPORT_GUARD_FLAG, REPORT_ROW_LIMIT } from "@academorix/domain";
+import {
+  REPORT_EXPORT_GUARD_FLAG,
+  REPORT_ROW_LIMIT,
+  REPORT_VIEW_PAGE_RATE,
+  REPORT_VIEW_PAGE_SIZE,
+} from "@academorix/domain";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { config, identity, reports } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
+import { overrideRateLimitClock } from "#lib/rate-limit";
 import { idem, outcomeOf, refusalCode } from "#lib/testing";
 import { auditRecorded } from "../../../../platform/audit/src/infra/topics";
 import {
@@ -514,6 +520,134 @@ describe("ACA-3228: the term review and Print go through the reason step", () =>
     await withGuardOff(async () => {
       expect(await outcomeOf(printAs(w.finance))).toBe("ok");
     });
+  });
+});
+
+describe("ACA-3966: the on-screen view pages, audits and counts person-naming rows", () => {
+  const viewed = (spy: { mock: { calls: unknown[][] } }) =>
+    spy.mock.calls
+      .map((c) => c[0] as { action: string; actor: { userId: string | null } })
+      .filter((m) => m.action === "report.viewed");
+
+  it("rows that name people come a page at a time (at most 200), with where the page sits", async () => {
+    const r = await reports.runReport({ key: "arrears", filters: f4w }, { authData: w.owner });
+    expect(r.page).toEqual({
+      offset: 0,
+      size: REPORT_VIEW_PAGE_SIZE,
+      total: r.table.rows.length,
+      nextCursor: null,
+      previousCursor: null,
+    });
+    expect(r.table.rows.length).toBeLessThanOrEqual(REPORT_VIEW_PAGE_SIZE);
+    const coach = await reports.runReport(
+      { key: "coach_utilisation", filters: f4w },
+      { authData: w.owner },
+    );
+    expect(coach.page?.size).toBe(REPORT_VIEW_PAGE_SIZE);
+  });
+
+  it("an audit row is written per run: who, which report, the row count, never a value", async () => {
+    const audit = vi.spyOn(auditRecorded, "publish");
+    try {
+      const r = await reports.runReport({ key: "arrears", filters: f4w }, { authData: w.owner });
+      await reports.runReport({ key: "arrears", filters: f4w }, { authData: w.owner });
+      const lines = viewed(audit);
+      expect(lines).toHaveLength(2);
+      const line = audit.mock.calls.map((c) => c[0]).find((m) => m.action === "report.viewed")!;
+      expect(line.actor.userId).toBe(w.owner.userID);
+      expect(line.target).toMatchObject({ type: "report", label: r.title });
+      expect(line.target.id.startsWith("arrears:")).toBe(true);
+      expect(line.changes).toContainEqual({
+        field: "rows",
+        after: r.table.rows.length,
+        class: "internal",
+      });
+      expect(line.changes).toContainEqual({
+        field: "totalRows",
+        after: r.page!.total,
+        class: "internal",
+      });
+      // never the values: no payer or athlete name, no amount
+      const text = JSON.stringify(line.changes);
+      if (r.data.key !== "arrears") throw new Error("wrong report");
+      for (const p of r.data.payers) {
+        expect(text).not.toContain(p.payerName);
+        for (const n of p.athleteNames) expect(text).not.toContain(n);
+      }
+    } finally {
+      audit.mockRestore();
+    }
+  });
+
+  it("totals that name nobody: the whole table, no page and no audit row", async () => {
+    const audit = vi.spyOn(auditRecorded, "publish");
+    try {
+      const r = await reports.runReport(
+        { key: "revenue", filters: { period: "month" } },
+        { authData: w.finance },
+      );
+      expect(r.page).toBeUndefined();
+      expect(viewed(audit)).toHaveLength(0);
+    } finally {
+      audit.mockRestore();
+    }
+  });
+
+  it("the rate limit refuses: past the per-member allowance a page is rate_limited", async () => {
+    // A window a year ahead: this test's counts never reach the other tests' windows.
+    const ahead = Date.now() + 365 * 24 * 3_600_000;
+    overrideRateLimitClock(() => ahead);
+    try {
+      for (let i = 0; i < REPORT_VIEW_PAGE_RATE.max; i++)
+        await reports.runReport({ key: "coach_utilisation", filters: f4w }, { authData: w.owner });
+      expect(
+        await code(
+          reports.runReport({ key: "coach_utilisation", filters: f4w }, { authData: w.owner }),
+        ),
+      ).toBe("resource_exhausted");
+      // per member: another member still pages
+      expect(
+        await code(
+          reports.runReport({ key: "coach_utilisation", filters: f4w }, { authData: w.finance }),
+        ),
+      ).toBe("ok");
+      // totals are not counted
+      expect(
+        await code(reports.runReport({ key: "retention", filters: f4w }, { authData: w.owner })),
+      ).toBe("ok");
+    } finally {
+      overrideRateLimitClock(null);
+    }
+  });
+
+  it("a cursor the server never handed out is refused", async () => {
+    expect(
+      await code(
+        reports.runReport({ key: "arrears", filters: f4w, cursor: "abc" }, { authData: w.owner }),
+      ),
+    ).toBe("invalid_argument");
+  });
+
+  it("on-screen viewing stays gated by reports.view", async () => {
+    expect(
+      await code(reports.runReport({ key: "arrears", filters: f4w }, { authData: w.coach })),
+    ).toBe("permission_denied");
+    expect(
+      await code(reports.runReport({ key: "arrears", filters: f4w }, { authData: w.guardian })),
+    ).toBe("permission_denied");
+  });
+
+  it("flag off (a stored OFF): the whole table, still audited", async () => {
+    const audit = vi.spyOn(auditRecorded, "publish");
+    try {
+      const r = await withGuardOff(() =>
+        reports.runReport({ key: "arrears", filters: f4w }, { authData: w.owner }),
+      );
+      expect(r.page).toBeUndefined();
+      expect(viewed(audit)).toHaveLength(1);
+    } finally {
+      audit.mockRestore();
+    }
   });
 });
 

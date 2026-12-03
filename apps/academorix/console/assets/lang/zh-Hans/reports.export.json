@@ -52,5 +52,12 @@
     "rows": "行数",
     "reason": "原因",
     "noReason": "仅合计，未询问原因"
+  },
+  "page": {
+    "label": "行的分页",
+    "showing": "第 {from} 至 {to} 行，共 {total} 行",
+    "why": "列出人名的行每次显示 {size} 行。",
+    "previous": "上一页",
+    "next": "下一页"
   }
 }

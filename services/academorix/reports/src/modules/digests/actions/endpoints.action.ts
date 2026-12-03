@@ -7,6 +7,7 @@ import {
   nextReportRun,
   overReportRowLimit,
   REPORT_EXPORT_NOTE_MAX,
+  REPORT_VIEW_PAGE_RATE,
   REPORTS,
   reportDefinition,
   reportNamesPeople,
@@ -55,7 +56,13 @@ import {
   tooManyRows,
 } from "../../reports/functions/export-guard-flag.function";
 import { recordAudit } from "../../reports/functions/audit-publish.function";
-import { idempotencyStore } from "../../../infra/cache";
+import {
+  cursorOffset,
+  viewPage,
+  type ViewPage,
+} from "../../reports/functions/view-paging.function";
+import { hit, rateLimitNow, type RateLimitRule } from "#lib/rate-limit";
+import { idempotencyStore, reportViewPages } from "../../../infra/cache";
 import { jobInputs } from "./job-inputs.action";
 import { reportsJobRequested } from "../../../infra/topics";
 import {
@@ -310,19 +317,102 @@ interface RunReportRequest {
   groupBy?: string;
 }
 
+/**
+ * An on-screen run: the report, and which page of the rows that name people (ACA-3966). Written
+ * out (an Encore request type), the run's own fields as `RunReportRequest` has them.
+ */
+interface ViewReportRequest {
+  key: string;
+  filters: ReportFiltersWire;
+  groupBy?: string;
+  /** The last run's `page.nextCursor` or `page.previousCursor`; none for the first page. */
+  cursor?: string;
+}
+
+/**
+ * ACA-3966: the on-screen runs that return a page of person-naming rows a member may make, per
+ * member and academy (`REPORT_VIEW_PAGE_RATE`, a sliding window). Exported for tests.
+ */
+export const REPORT_VIEW_PAGE_LIMIT: RateLimitRule = {
+  bucket: "report-view-pages",
+  max: REPORT_VIEW_PAGE_RATE.max,
+  windowMs: REPORT_VIEW_PAGE_RATE.windowMinutes * 60_000,
+  sliding: true,
+};
+
+/**
+ * One page of person-naming rows counted against the member (ACA-3966). Fails closed: while the
+ * cache can't count, the page is refused rather than served unmetered.
+ */
+async function countViewPage(a: Caller): Promise<void> {
+  await hit(
+    reportViewPages,
+    REPORT_VIEW_PAGE_LIMIT,
+    `${a.tenantID}:${a.userID}`,
+    rateLimitNow(),
+    true,
+  );
+}
+
+/**
+ * ACA-3966: every on-screen run that returns rows naming people is audited as `report.viewed`:
+ * who (the actor), which report and range, the filters (ids), and how many rows came back. Never a
+ * row's values.
+ */
+async function auditView(a: Caller, view: ViewPage, total: number, groupBy: string | undefined) {
+  const r = view.run;
+  await recordAudit(a, a.tenantID, {
+    action: "report.viewed",
+    scopePath: rootOf(a),
+    target: { type: "report", id: `${r.key}:${r.range.from}:${r.range.to}`, label: r.title },
+    changes: [
+      { field: "filters", after: r.filters, class: "internal" },
+      { field: "groupBy", after: groupBy ?? null, class: "internal" },
+      { field: "rows", after: view.personRows, class: "internal" },
+      { field: "riskRows", after: view.riskRows, class: "internal" },
+      { field: "totalRows", after: total, class: "internal" },
+      { field: "offset", after: r.page?.offset ?? 0, class: "internal" },
+    ],
+  });
+}
+
+/**
+ * Run a report on screen (`reports.view`). ACA-3966: rows that name people (arrears payers, coaches,
+ * attendance by athlete or coach) come at most 200 a page (`cursor` picks the page), each such page
+ * is counted per member (`REPORT_VIEW_PAGE_LIMIT`, then `rate_limited`), and every run that returns
+ * person rows (a page, or attendance's drop-out risk list) is audited as `report.viewed` with the
+ * row counts only. The paging and its count follow `reports.exportGuard` (on unless a stored OFF);
+ * the audit is always written.
+ */
 export const runReport = api(
   { expose: true, sensitive: true, auth: true, method: "POST", path: "/reports/run" },
-  async (req: RunReportRequest): Promise<ReportRunWire> =>
+  async (req: ViewReportRequest): Promise<ReportRunWire> =>
     guard(async () => {
       const a = tenantCaller();
       await gate.requireModule("reports", a.tenantID);
       needReport(a, req.key);
+      const offset = cursorOffset(req.cursor);
+      if (offset === null)
+        throw coded.invalidArgument(
+          "reports_page_cursor_unknown",
+          "That page of the report is gone: open the report again",
+        );
       const orm = await getOrm();
       const out = await withTenant(orm, a, async (em) =>
-        run(await storeFor(em, a), req, new Date()),
+        run(
+          await storeFor(em, a),
+          { key: req.key, filters: req.filters, groupBy: req.groupBy },
+          new Date(),
+        ),
       );
       await stopPastRowLimit(out.table.rows.length);
-      return out;
+      const paged = viewPage(out, offset);
+      if (!paged.names && !paged.riskRows) return paged.run;
+      // Fail closed (exportGuardOn): only a stored OFF serves the whole table again.
+      const view = paged.paged && !(await exportGuardOn()) ? viewPage(out, 0, false) : paged;
+      if (view.paged) await countViewPage(a);
+      await auditView(a, view, out.table.rows.length, req.groupBy);
+      return view.run;
     }),
 );
 

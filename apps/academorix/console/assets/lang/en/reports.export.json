@@ -52,5 +52,12 @@
     "rows": "Rows",
     "reason": "Reason",
     "noReason": "Totals only, no reason asked"
+  },
+  "page": {
+    "label": "Pages of rows",
+    "showing": "Rows {from} to {to} of {total}",
+    "why": "Rows that name people show {size} at a time.",
+    "previous": "Previous rows",
+    "next": "Next rows"
   }
 }

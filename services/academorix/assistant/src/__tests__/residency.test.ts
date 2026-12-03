@@ -161,11 +161,18 @@ describe("inference (rule 4): approved providers in approved Regions only", () =
   });
 
   it("an unknown or malformed legal version stops every surface that runs our model", () => {
-    for (const legalVersion of ["9.9.9", "1.0.3", "", null, "v1"])
+    for (const legalVersion of ["9.9.9", "1.0.9", "", null, "v1"])
       for (const surface of OWN_INFERENCE_SURFACES)
         expect(reasonOf(aiResidencyVerdict({ surface, ...base }, { legalVersion }))).toBe(
           "legal_version_unknown",
         );
+  });
+
+  it("the superseded non-material legal version 1.0.3 is still accepted (ACA-3953)", () => {
+    for (const surface of OWN_INFERENCE_SURFACES)
+      expect(reasonOf(aiResidencyVerdict({ surface, ...base }, { legalVersion: "1.0.3" }))).toBe(
+        reasonOf(aiResidencyVerdict({ surface, ...base }, { legalVersion: LEGAL_VERSION })),
+      );
   });
 
   it("a region whose policy turns every AI provider off has no approved provider", () => {

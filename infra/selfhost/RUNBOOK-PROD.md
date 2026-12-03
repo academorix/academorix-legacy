@@ -814,7 +814,7 @@ Run in this order. Every step on the host goes through **SSM Run Command**, neve
    INSERT INTO override_history (id, layer, subject, key, before, after, reason, actor,
      idempotency_key, at)
    SELECT gen_random_uuid(), 'global', NULL, u.key, (SELECT value FROM prior), u.value,
-          'production-selfhost first boot in the interim EU region: residency.interimEu stored on (ACA-3137, RUNBOOK-PROD 11), system actor',
+          'production-selfhost first boot in the interim EU region: residency.interimEu stored on (ACA-3137, RUNBOOK-PROD 12), system actor',
           '00000000-0000-0000-0000-000000000000'::uuid, NULL, now()
      FROM upserted u;
    SQL

@@ -220,6 +220,24 @@
       }
     },
     {
+      "key": "settings.groups",
+      "kind": "locale_namespace",
+      "product": "academorix",
+      "unit": "apps/academorix/console",
+      "ownerModule": "settings",
+      "source": "apps/academorix/console/src/modules/settings/settings.groups.locale.ts",
+      "declaration": {
+        "id": "settings.groups",
+        "surfaces": [
+          "console",
+          "desktop"
+        ],
+        "visibility": "module",
+        "legal": [],
+        "movedFrom": "settingGroup"
+      }
+    },
+    {
       "key": "video",
       "kind": "locale_namespace",
       "product": "academorix",

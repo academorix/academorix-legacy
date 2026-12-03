@@ -655,6 +655,26 @@
     },
     {
       "kind": "locale",
+      "from": "settingGroup.incidents",
+      "to": "academorix.settings.groups::incidents"
+    },
+    {
+      "kind": "locale",
+      "from": "settingGroup.limits",
+      "to": "academorix.settings.groups::limits"
+    },
+    {
+      "kind": "locale",
+      "from": "settingGroup.naming",
+      "to": "academorix.settings.groups::naming"
+    },
+    {
+      "kind": "locale",
+      "from": "settingGroup.showcase",
+      "to": "academorix.settings.groups::showcase"
+    },
+    {
+      "kind": "locale",
       "from": "console.video.upload.unavailable",
       "to": "academorix.video::upload.unavailable"
     },

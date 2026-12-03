@@ -1023,6 +1023,113 @@
       }
     },
     {
+      "id": "academorix.settings.groups",
+      "namespace": "settings.groups",
+      "product": "academorix",
+      "unit": "apps/academorix/console",
+      "module": "settings",
+      "surfaces": [
+        "console",
+        "desktop"
+      ],
+      "visibility": "module",
+      "legal": [],
+      "movedFrom": "settingGroup",
+      "source": "apps/academorix/console/src/modules/settings/settings.groups.locale.ts",
+      "locales": {
+        "ar": {
+          "path": "apps/academorix/console/assets/lang/ar/settings.groups.json",
+          "entries": 4,
+          "hash": "sha256:42b97318cfec88e2d0d828b5c81a5aed750cd237642ac6548f32a5f6bcc5d08d",
+          "coverage": 1
+        },
+        "bn": {
+          "path": "apps/academorix/console/assets/lang/bn/settings.groups.json",
+          "entries": 4,
+          "hash": "sha256:67bb316e1c2db9b37f11cbb6204281ee47ad1faa7861d00222243c083f9cd7d0",
+          "coverage": 1
+        },
+        "de": {
+          "path": "apps/academorix/console/assets/lang/de/settings.groups.json",
+          "entries": 4,
+          "hash": "sha256:ad6eb5557429ede86e86d1763f5542965c099e67b87fbb0d9503b794b7389dc2",
+          "coverage": 1
+        },
+        "en": {
+          "path": "apps/academorix/console/assets/lang/en/settings.groups.json",
+          "entries": 4,
+          "hash": "sha256:f64163ec1327d15d6d493ceedaff3e301a5681f16851081d9c34dbd0c1719dc6",
+          "coverage": 1
+        },
+        "es": {
+          "path": "apps/academorix/console/assets/lang/es/settings.groups.json",
+          "entries": 4,
+          "hash": "sha256:466909033e927ad4ee35a52f9a5994a430e0ff6345ef1ec2391c6f3569381bc5",
+          "coverage": 1
+        },
+        "fa": {
+          "path": "apps/academorix/console/assets/lang/fa/settings.groups.json",
+          "entries": 4,
+          "hash": "sha256:5bbfdc813fcd61d1f96520fc398e4bed8a381bb46bf326e56439d06ae3ee60c7",
+          "coverage": 1
+        },
+        "fil": {
+          "path": "apps/academorix/console/assets/lang/fil/settings.groups.json",
+          "entries": 4,
+          "hash": "sha256:c45aea2d31b55c07329de9a8bd4328f1e3104155be8166920a0a15f92562c563",
+          "coverage": 1
+        },
+        "fr": {
+          "path": "apps/academorix/console/assets/lang/fr/settings.groups.json",
+          "entries": 4,
+          "hash": "sha256:580be4e787bc75a9631619d9d982061c75b0114dc32010de899078ab7a6986fc",
+          "coverage": 1
+        },
+        "hi": {
+          "path": "apps/academorix/console/assets/lang/hi/settings.groups.json",
+          "entries": 4,
+          "hash": "sha256:54ddc542eff6774bddfc8899f83a0a00b3d7137e0bdde28a4cc264de257799b5",
+          "coverage": 1
+        },
+        "ml": {
+          "path": "apps/academorix/console/assets/lang/ml/settings.groups.json",
+          "entries": 4,
+          "hash": "sha256:1f5522b4d8dbc1373375c12d65ef556da975394c04aa4e80d2a29602cc484576",
+          "coverage": 1
+        },
+        "pt-BR": {
+          "path": "apps/academorix/console/assets/lang/pt-BR/settings.groups.json",
+          "entries": 4,
+          "hash": "sha256:5723d0262d5d462217855ce0b552bf45fc95a599c352975952727e95b3863e98",
+          "coverage": 1
+        },
+        "ru": {
+          "path": "apps/academorix/console/assets/lang/ru/settings.groups.json",
+          "entries": 4,
+          "hash": "sha256:bdcd291ab3da90526b6674371eb45d394d7443328542ca13b97c269297d00c2a",
+          "coverage": 1
+        },
+        "tr": {
+          "path": "apps/academorix/console/assets/lang/tr/settings.groups.json",
+          "entries": 4,
+          "hash": "sha256:cdfccd3e7c002d6fac28578d420df535d4424c00512803e9b8f8e510d69e6cd2",
+          "coverage": 1
+        },
+        "ur": {
+          "path": "apps/academorix/console/assets/lang/ur/settings.groups.json",
+          "entries": 4,
+          "hash": "sha256:19c5f3b9fb1c6d8f3b33653c87aad2b771d6938d1c66df77aad01734a3f801d6",
+          "coverage": 1
+        },
+        "zh-Hans": {
+          "path": "apps/academorix/console/assets/lang/zh-Hans/settings.groups.json",
+          "entries": 4,
+          "hash": "sha256:8c9d9bdd506f011f8eb8054432b34dcb787cba77d62c51b58e6e923f03aea4f2",
+          "coverage": 1
+        }
+      }
+    },
+    {
       "id": "academorix.video",
       "namespace": "video",
       "product": "academorix",

@@ -62,6 +62,13 @@
     },
     {
       "kind": "locale_namespace",
+      "key": "settings.groups",
+      "product": "academorix",
+      "module": "settings",
+      "source": "apps/academorix/console/src/modules/settings/settings.groups.locale.ts"
+    },
+    {
+      "kind": "locale_namespace",
       "key": "video",
       "product": "academorix",
       "module": "video",

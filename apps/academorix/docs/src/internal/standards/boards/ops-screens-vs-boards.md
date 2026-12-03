@@ -38,7 +38,7 @@ in Arabic or at phone width.
 | Settings (`/flags`, `/settings`, `/operators`; `screens/flags.tsx`, `platform-settings.tsx`, `operators.tsx`) | `OpsSettings` | "Stop all AI now" and "Switch all back on" in AI features (one write of `ai.capabilities.off`, behind a reason) | ACA-2635: one page with sections, the per-environment switch matrix with override counts, the second approver for flags and settings, the AI notice acceptance count and the operators' second step and last sign-in need server work |
 | Leads (`/leads`, `/invites`, `/sales-path`) | `OpsLeads` | Nothing | ACA-2636: the board's lead is a sales contact before an academy exists (New, Contacted, Demo booked, Invited, Signed up, a lead drawer that sends the invitation); today's lead is a signed-up academy. Needs a leads service and model first |
 | Releases (`/releases`, `/announcements`, `/tours`) | `OpsReleases` | "What academies are told" links to the platform notice and maintenance (roster `platform_config`) and to What's new on Tours; "Past announcements" lists the newest What's new tours with a release (title, date, app, audience, off), each opening in the tour editor (ACA-2637) | ACA-2637: the release history with statuses, the scheduled maintenance notice by region, What's new by plan or region with a publish time and the seen-by counts need server reads (box 1 codegen) |
-| Support (`/support`, `screens/support.tsx`) | `OpsSupport` | Figures: grants open now (with the next end) and grants with special-category data; "Ends within the hour" beside each relative end time | ACA-2638: the sessions list, "Start a session" from Ops, "What the academy sees" and the log export need an operator session read and start endpoint (the grant activity read answers the grantor and the academy's owners only); an export also needs the audited export path (ui.md 5g.7) |
+| Support (`/support`, `screens/support.tsx`) | `OpsSupport` | Figures: sessions open now, grants open now (with the next end) and grants with special-category data; "Ends within the hour"; ACA-2638 (ported by ACA-3951): the sessions table (Active / Ended / Expired), "What the academy sees" (support strip, End now for your own session, pages opened), Start a session (academy, 30 min / 1 hour / 4 hours, reason, the grant, "Medical and safeguarding pages stay hidden") and Export the log (CSV, recorded with its count), behind `support.opsSessions` (off in production) | Render check owed on a Mac; the preview shows the strip and the pages opened, not a rendering of the academy's own screens (Ops never reads member records) |
 | Regions (no route) | `OpsRegions` | Nothing (no screen exists; the country review is a dialog in Subscriptions) | ACA-2639: the Regions page, region cards and moves need a region registry and a move workflow (ADR on multi-region cells first) |
 
 ## The shared shell (every board)
@@ -67,7 +67,7 @@ in Arabic or at phone width.
 | Tile Academies live (12 in total · 2 on trial) | Academies live, hint total · on trial | Fixed |
 | Tile Sign-ins today | none | Left (ACA-2632: no sign-in count read) |
 | Tile Failed payments (1 academy past due) | Academies whose last payment failed in 30 days, hint the past-due count | Fixed (counts academies: the read carries the last failure per academy) |
-| Tile Open support sessions (next one ends in 42 min) | Support access open: grants open now, hint when the next one ends | Fixed for grants; sessions Left (ACA-2638) |
+| Tile Open support sessions (next one ends in 42 min) | Support access open: grants open now, hint when the next one ends | Fixed for grants; sessions are on Support (ACA-2638) |
 | "Needs an operator" with a count and Remind / Retry / Open on each row | "Needs attention" with a count and an Open action per row (jobs and deliveries to Jobs, maintenance to Announcements, academies to their page) | Fixed (Retry itself stays on Jobs; Remind for a second approver needs ACA-2635) |
 | Requests and errors chart, 24 hours | none | Left (ACA-2632: no request / error series) |
 | Services table with status, last incident, 30-day uptime | Health block with failures by channel and job; AI providers on `/health` | Left (ACA-2632: per-service status and uptime read, Better Stack) |
@@ -138,11 +138,11 @@ in Arabic or at phone width.
 | Board element | Code now | Verdict |
 | --- | --- | --- |
 | Lead "The only way to look inside an academy…" | Note on grants and the console's operator view | Matches in meaning |
-| "2 sessions open now" | Figures: grants open now with the next end; grants with special-category data | Fixed for grants; sessions Left (ACA-2638) |
-| Start a session, Export the log | none | Left (ACA-2638: start endpoint; audited export) |
-| Sessions table with Active / Ended / Expired | Grants table; relative end time and "Ends within the hour" | Left for sessions (ACA-2638) |
-| "What the academy sees" preview, pages opened, access log | none | Left (ACA-2638) |
-| Drawer: academy, duration, reason, "Medical and safeguarding pages stay hidden" | none in Ops | Left (ACA-2638) |
+| "2 sessions open now" | Figures: sessions open now (next end), grants open now, grants with special-category data | Fixed (ACA-2638) |
+| Start a session, Export the log | Both in the header when the server says `canStart` (`support.opsSessions`, off in production, and the `support` role); the export is a CSV of the last 30 days, recorded in the operator trail with its count | Fixed (ACA-2638), flag off in production |
+| Sessions table with Active / Ended / Expired | Sessions of the last 30 days: academy, operator, reason, started, ends, status chip; the open grants stay below | Fixed (ACA-2638) |
+| "What the academy sees" preview, pages opened, access log | Drawer: the support strip as members see it, End now for your own active session, Continue in the console, the pages opened (medical and safeguarding redacted), Open the academy | Fixed (ACA-2638); the academy screen mock-up is not drawn (Ops never reads member records) |
+| Drawer: academy, duration, reason, "Medical and safeguarding pages stay hidden" | Start dialog: academy (open grants only), 30 min / 1 hour / 4 hours, "Access granted by … until …", ends with the grant when it ends first, the reason the owner reads, the hidden-pages line | Fixed (ACA-2638); a dialog, the Ops write pattern, in place of the drawer |
 
 ## OpsRegions: regions and data residency
 

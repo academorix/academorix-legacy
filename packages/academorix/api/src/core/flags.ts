@@ -831,6 +831,23 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * Support sessions from Ops (ACA-2638, ACA-3951, board OpsSupport, spec 046): with it on, an
+   * operator with `support` and a fresh second factor may start a session under an open Support
+   * Grant from Ops (30 minutes, 1 hour or 4 hours, never past the grant, with a reason the owner
+   * reads in the audit log), continue it in the console, and export the session log (recorded in
+   * the operator trail with its count). With it off those three are refused; the sessions list and
+   * the preview still read. HIGH (FIG-88): OFF in production until the test track has walked it; on
+   * in development and staging. A missing or unreadable flag reads as off (refused). Global only.
+   */
+  "support.opsSessions": {
+    label: "Support: start sessions and export the log from Ops",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
    * An academy owner or admin resets a staff member's second step (ACA-2767,
    * `services/id/identity/src/modules/identity/actions/staff-factor-reset.ts`): Staff detail, Security, "Reset second step". A kill switch
    * read per request by the identity service: off, or a store that cannot be read, and the endpoint answers not_found

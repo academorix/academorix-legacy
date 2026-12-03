@@ -71,6 +71,39 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
     endpoint: "GET /support/operator/grants",
     impl: (c) => async () => wire((await c.enc.support.operatorGrants()).grants),
   },
+  operatorSessions: {
+    service: "support",
+    endpoint: "GET /support/operator/sessions",
+    impl: (c) => () => wire(c.enc.support.operatorSessions()),
+  },
+  operatorSession: {
+    service: "support",
+    endpoint: "GET /support/operator/sessions/:id",
+    impl: (c) => (id) => wire(c.enc.support.operatorSession(id)),
+  },
+  startOperatorSession: {
+    service: "support",
+    endpoint: "POST /support/operator/sessions",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.startOperatorSession({
+          idempotencyKey: i.idempotencyKey,
+          grantId: i.grantId,
+          minutes: i.minutes,
+          reason: i.reason,
+        }),
+      ),
+  },
+  resumeSupportSession: {
+    service: "support",
+    endpoint: "POST /support/sessions/:id/resume",
+    impl: (c) => (id) => wire(c.enc.support.resumeSupportSession(id)),
+  },
+  exportOperatorSessions: {
+    service: "support",
+    endpoint: "POST /support/operator/sessions/export",
+    impl: (c) => () => wire(c.enc.support.exportOperatorSessions()),
+  },
   enterSupportGrant: {
     service: "support",
     endpoint: "POST /support/grants/:id/enter",

@@ -43,9 +43,24 @@
   factor on this sign-in (`AuthData.secondFactor` — TOTP, backup code or passkey, stamped on the
   session by identity's `second-factor.ts`). Fail closed; never relax it per academy or per env.
   The console reads the answer as `GET /support/session` → `operatorFactor`.
-- An Impersonation Session is minted ONLY by `POST /support/grants/:id/enter` → identity's
-  internal `impersonate`. Do not enable Better Auth's `admin` plugin: its "any admin can
-  impersonate anyone" routes bypass the grant.
+- An Impersonation Session is minted ONLY under an open Support Grant: `POST /support/grants/:id/enter`
+  (console) or `POST /support/operator/sessions` (Ops, ACA-2638) open it, and identity's internal
+  `impersonate` mints the member token only from `enterGrant` or `POST /support/sessions/:id/resume`
+  (the operator's OWN open session under a still-active grant; anyone else's answers `not_found`). Do not
+  enable Better Auth's `admin` plugin: its "any admin can impersonate anyone" routes bypass the grant.
+- Support sessions in Ops (ACA-2638, ported by ACA-3951: `src/modules/support_access/actions/ops-sessions.action.ts`,
+  rules in `services/platform/service-kit/support-sessions.ts`):
+  `GET /support/operator/sessions` (last 30 days, Active / Ended / Expired, page COUNTS only) and
+  `GET /support/operator/sessions/:id` ("What the academy sees": the pages opened, medical and
+  safeguarding routes ALWAYS redacted for operators) need the Operator Flag + second factor. Starting a
+  session from Ops (`support` + fresh second factor + reason; 30, 60 or 240 minutes, never past the
+  grant; the academy's audit row carries the reason, the grantor is notified), continuing it in the
+  console (`resume`) and `POST /support/operator/sessions/export` (CSV, the trail row with the count is
+  written BEFORE the file leaves; never values in the trail) are refused with `support_ops_sessions_off`
+  while the platform flag `support.opsSessions` is off (HIGH, OFF in production). Ops never holds a
+  member token: it links the console's `/operator?session=<id>`, which asks `resume` in its own tab. A
+  session's own end (shorter than its grant) ends only that session (`endOneSession`), never the
+  others under the grant.
 - `withPrivileged` (bypass clause) is used only by cross-academy operator paths: the expiry sweep,
   the operator's open-grants list (plus `anyGrantPrivileged` for "enter") and the operator ticket
   queue / ticket lookup (tickets.ts; writes then go through `withTenant` of the ticket's academy), and account erasure
@@ -111,6 +126,7 @@
 | Ticket thread messages (free text, file refs, author name)  | `support_ticket_messages`                  | pii      | the filer, the academy's owners / admins and support operators; never audited or in a notification (the reply notice names the request id only); on account erasure a message the member wrote on someone else's ticket keeps its place with the name "Deleted user", an empty body and no file refs (ACA-3116) |
 | Screenshot reference                                        | `support_tickets.screenshot_ref`           | pii      | a platform/files id the member chose to attach; may show special-category data (warned)        |
 | Requests served in a session (method, path, outcome)        | `impersonation_requests`                   | internal | paths can carry record ids; special-category routes are redacted in the activity view          |
+| Operator's reason for a session started from Ops (ACA-2638) | `impersonation_sessions.reason`            | internal | operators (sessions list, export) and the academy's owners / admins (audit row); never in a notification |
 | Operator roster (user ids, capabilities) and its change log | `operator_roster`, `operator_roster_changes` | internal | Academorix staff only; the change log and the operator trail are append-only (migration 8)     |
 | AI triage / Ops assistant placeholder map (ACA-2896)        | none (memory, one request)                 | pii      | names, e-mails, phones and person ids swapped for `[name 1]`… before a model call (`support.ai.redaction`, off in production; ai-redaction.ts); put back on the server for the operator's screen only; never stored, logged or audited (the audit `support_ticket.ai_triaged` carries the ticket id, provider and counts). Flag off: the ai service runs the call on Bedrock or refuses it |
 | Operator notes + action reasons (free text), operator name   | `operator_tenant_log`                      | pii      | operators only (never shown to the academy); the action itself is also in the academy's audit log |

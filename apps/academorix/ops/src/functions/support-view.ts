@@ -1,8 +1,8 @@
 /*
  * Ops > Support access and the home's support figure (boards OpsSupport and OpsHome, ACA-2638
  * client part): how many support grants are open now and when the next one ends. Pure. A grant
- * is the owner's timed permission; the sessions an operator opens under it are read by the
- * console's operator view, not here, so these figures count grants and say so.
+ * is the owner's timed permission; the sessions opened under it are counted by
+ * support-sessions-page.ts (ACA-2638, ported by ACA-3951), so these figures count grants and say so.
  */
 
 /** A grant ending within this many minutes is marked "Ends soon". */

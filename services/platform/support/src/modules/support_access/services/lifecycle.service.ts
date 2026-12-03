@@ -52,6 +52,23 @@ export async function endSessionsOf(grantId: string, reason: string): Promise<nu
 }
 
 /**
+ * End one session whose own time ran out while its grant is still open (ACA-2638: a session started
+ * from Ops lasts 30 minutes, 1 hour or 4 hours, often less than the grant). Only that session
+ * closes; other sessions under the grant keep running. Rows first, then the Better Auth session.
+ */
+export async function endOneSession(id: string, reason: string): Promise<void> {
+  await endSessionRows([id], reason);
+  try {
+    await identity.endImpersonation({ impersonationIds: [id] });
+  } catch (e) {
+    // Enforced anyway: the authHandler refuses an ended session (criterion 2.5).
+    warn("support: identity session not deleted; refused on next request", {
+      error: e instanceof Error ? e.message : String(e),
+    });
+  }
+}
+
+/**
  * Revoke (by a user) or expire (by the sweep) one grant. Returns false when it had already
  * ended — the call is then a no-op (idempotent revoke).
  */

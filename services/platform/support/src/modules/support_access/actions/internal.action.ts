@@ -16,6 +16,7 @@ import { localDevOnly } from "@academorix/backend-kit/dev-only";
 import { coded, guard } from "#lib/errors";
 import { OPERATOR_SIGN_IN_FLAG } from "#lib/operator-sign-in-flag";
 import { OPERATOR_REASON_MAX_BOUNDS } from "#lib/operator-authority";
+import { onlySessionExpired } from "#lib/support-sessions";
 import { recordAudit } from "../../support/functions/audit-publish.function";
 import {
   AccountGrantRow,
@@ -26,7 +27,7 @@ import {
   OperatorTenantLogRow,
   SupportGrantRow,
 } from "../../../database/entities/entities";
-import { endGrant, endSessionsOf } from "../services/lifecycle.service";
+import { endGrant, endOneSession, endSessionsOf } from "../services/lifecycle.service";
 import { getOrm } from "../../../database/orm";
 import {
   OPERATOR_CAPABILITIES,
@@ -119,6 +120,11 @@ export const impersonationContext = api(
           : await academyGrant(s.tenantId as string, s.grantId as string);
       const now = new Date();
       const grantLive = !!g && effectiveStatus(g.status, g.expiresAt, now) === "active";
+      if (onlySessionExpired(s.expiresAt, grantLive, now)) {
+        // The session's own length ran out (a session started from Ops, ACA-2638): only it ends.
+        await endOneSession(s.id as string, "expired");
+        return INACTIVE;
+      }
       if (!grantLive || s.expiresAt.getTime() <= now.getTime()) {
         if (g && g.status === "active" && g.expiresAt.getTime() <= now.getTime())
           await endGrant(g, "expired", null);

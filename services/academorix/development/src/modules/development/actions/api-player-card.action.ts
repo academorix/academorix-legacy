@@ -76,7 +76,9 @@ import { callerName } from "./caller-name";
  *    files seals it on its own download route, its uploader included, so an owner / admin who
  *    set it or a coach who has left the team can't read it back there. A withdrawn photo consent
  *    removes the stored photo, its cut-out and their files (`withdrawCardPhoto`, with the
- *    avatar). A photo change is audited by ids only (never a ref, a file id or a name).
+ *    avatar). A card photo belongs to one athlete for good: one attached to another athlete is
+ *    refused as a miss (`attachCardPhotos`), and files refuses the move too. A photo change is
+ *    audited by ids only (never a ref, a file id or a name).
  */
 
 const MAX_URI = 2048;
@@ -158,10 +160,20 @@ async function servedRef(
   }
 }
 
-/** Uploaded refs must be the caller's own `card_photo` files; they're attached to the athlete. */
-async function attachCardPhotos(athleteId: string, refs: (string | null)[]): Promise<void> {
-  const fileIds = refs.filter((r): r is string => !!r && !!tryFromPublicId("file", r));
+/**
+ * Uploaded refs must be the caller's own `card_photo` files; they're attached to the athlete. A
+ * file already attached to another record (another athlete's card photo) is refused as a miss,
+ * before anything else is said about it (ACA-3979): a coach who left that child's team but
+ * coaches this one can't move the photo they once uploaded onto this card and read it again, and
+ * the answer says nothing about the other athlete. Files refuses the same move on its own
+ * (`card_photo` is one-owner there).
+ */
+export async function attachCardPhotos(athleteId: string, refs: (string | null)[]): Promise<void> {
+  const fileIds = fileRefs(refs);
   if (!fileIds.length) return;
+  const { owners } = await files.fileOwners({ fileIds });
+  if (owners.some((o) => o.ownerId !== null && o.ownerId !== athleteId))
+    throw coded.notFound("development_that_photo_was_not_found", "That photo wasn't found");
   const { files: found } = await files.fileInfo({ fileIds });
   if (found.length !== fileIds.length || found.some((f) => f.purpose !== "card_photo"))
     throw coded.invalidArgument(
@@ -178,7 +190,9 @@ const fileRefs = (refs: (string | null | undefined)[]): string[] =>
  * Photo consent withdrawn (ACA-3979): the realistic card photo and cut-out leave the card for
  * good, like the stylised avatar. Every `card_photo` file attached to the athlete is removed
  * (objects and rows, so files signs it for nobody) and then the `card_photos` row, so no stored
- * ref outlives the consent. Files first: a failure part-way throws and the caller's owed purge is
+ * ref outlives the consent. That includes a stylised avatar's source photo still there because
+ * its delete after the provider call failed (`createCardAvatar` attaches it to the athlete first,
+ * so this sweep finds it). Files first: a failure part-way throws and the caller's owed purge is
  * retried by the redelivery; both steps are safe to repeat. With `only` (a purge still owed after
  * a re-grant), a photo set after the withdrawal stays: only a row from before it, and its files,
  * go. Audited by ids only, as the system.

@@ -1,3 +1,4 @@
+import { errorCodeOf } from "@academorix/domain";
 import { fromPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { development, files } from "~encore/clients";
@@ -520,6 +521,39 @@ describe("player card photo: read by the athlete, guardians and assigned coaches
       "not_found",
     );
     for (const fileId of [pic, cut]) expect(await download(fileId, left)).toBe("not_found");
+    // Nor can they put that photo on the card of a child they do coach now (ACA-3979 F1): it
+    // belongs to the first athlete for good, and the miss says nothing about that athlete.
+    const coachedNow = W.swim.athletes[1]!; // consented; this coach's team now
+    for (const ref of [pic, cut]) {
+      const refused = await development
+        .setCardPhoto(
+          { idempotencyKey: idem(), athleteId: coachedNow, photoUri: ref, cutoutUri: null },
+          { authData: left },
+        )
+        .then(
+          () => null,
+          (e: { code?: string; details?: unknown }) => [e.code, errorCodeOf(e.details)],
+        );
+      expect(refused).toEqual(["not_found", "development_that_photo_was_not_found"]);
+      // files refuses the move on its own route too (`card_photo` is one-owner there).
+      expect(
+        await code(
+          files.attachFiles(
+            { fileIds: [ref], ownerId: coachedNow, readers: [] },
+            { authData: left },
+          ),
+        ),
+      ).toBe("not_found");
+    }
+    const { owners } = await files.fileOwners({ fileIds: [pic, cut] }, { authData: W.coach });
+    expect(owners).toHaveLength(2);
+    expect(owners.every((o) => o.ownerId === kid)).toBe(true);
+    // The card they coach now shows no trace of it.
+    noTrace(
+      await development.playerCardExtras({ athleteId: coachedNow }, { authData: left }),
+      pic,
+      cut,
+    );
 
     // The guardians withdraw photo consent (people's athlete-updated).
     const update = (photoConsent: boolean, occurredAt: string) =>

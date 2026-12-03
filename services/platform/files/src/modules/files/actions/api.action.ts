@@ -1027,6 +1027,10 @@ const ONE_OWNER_PURPOSES: ReadonlySet<string> = new Set([
   // A spoken note belongs to the one match it was kept with (ACA-1430): attached to another match
   // it would stop signing for the first.
   MATCH_NOTE_PURPOSE,
+  // A player card photo or cut-out belongs to the one athlete it was set for (ACA-3979): moved to
+  // another athlete it would be signed again for that card's readers, so a coach who left the
+  // first child's team could show that child's photo on a card they still coach.
+  "card_photo",
 ]);
 
 /**

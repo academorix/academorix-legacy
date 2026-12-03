@@ -57,6 +57,10 @@ async function photo(who: AuthData, purpose = "card_photo"): Promise<string> {
   return up.file.id;
 }
 
+/** The file is gone (objects and row): files knows nothing of it any more. */
+const gone = async (fileId: string) =>
+  (await files.fileInfo({ fileIds: [fileId] }, { authData: W.coach })).files.length === 0;
+
 const avatarRow = async (athleteId: string) =>
   withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
     em.findOne(CardAvatarRow, { athleteId: athleteId as never }),
@@ -91,17 +95,23 @@ describe("stylised avatars (row 12.25)", () => {
     };
     _setAvatarProvider(photoreal);
     const kid = W.u10.athletes[1]!;
-    expect(await code(create(kid, await photo(W.coach), W.coach))).toBe("failed_precondition");
+    const src = await photo(W.coach);
+    expect(await code(create(kid, src, W.coach))).toBe("failed_precondition");
     expect(fake.removed).toEqual([`fake-avatar-${kid}`]);
     expect(await avatarRow(kid)).toBeNull();
+    // The provider had the photo: it is deleted even though the result was refused (ACA-3979).
+    expect(await gone(src)).toBe(true);
   });
 
   it("stores the model and render as files; a consent withdrawal deletes all of it", async () => {
     const fake = fakeAvatarProvider();
     _setAvatarProvider(fake);
     const kid = W.u10.athletes[2]!;
-    const out = await create(kid, await photo(W.coach), W.coach);
+    const src = await photo(W.coach);
+    const out = await create(kid, src, W.coach);
     expect(out.athleteId).toBe(kid);
+    // The source photo is deleted right after the provider call (ACA-3979, minimisation).
+    expect(await gone(src)).toBe(true);
     const info = await files.fileInfo(
       { fileIds: [out.modelFileId, out.renderFileId] },
       { authData: W.coach },
@@ -123,6 +133,15 @@ describe("stylised avatars (row 12.25)", () => {
       });
     expect((await renders()).renders).toEqual([{ athleteId: kid, renderFileId: out.renderFileId }]);
 
+    // A source photo whose delete after the provider call failed stays attached to the athlete
+    // (sealed), as createCardAvatar leaves it: the withdrawal sweep must remove it too.
+    const leftover = await photo(W.coach);
+    await files.attachFiles(
+      { fileIds: [leftover], ownerId: kid, readers: [] },
+      { authData: W.coach },
+    );
+    expect(await gone(leftover)).toBe(false);
+
     const withdrawn = {
       version: 1 as const,
       dedupeKey: idem(),
@@ -141,6 +160,7 @@ describe("stylised avatars (row 12.25)", () => {
     await onAthleteUpdated(withdrawn);
     expect(await avatarRow(kid)).toBeNull();
     expect(fake.removed).toEqual([`fake-avatar-${kid}`]);
+    expect(await gone(leftover)).toBe(true);
     const after = await development.playerCardExtras({ athleteId: kid }, { authData: W.coach });
     expect(after.avatarFileId).toBeNull();
     expect(after.can.makeAvatar).toBe(false);
@@ -221,6 +241,71 @@ describe("an uploaded card photo (row 15.30)", () => {
       { authData: W.coach },
     );
     expect(signed.url).toBeTruthy();
+  });
+});
+
+describe("the avatar's source photo (ACA-3979)", () => {
+  it("is deleted when the provider fails, and the provider's error stays the answer", async () => {
+    _setAvatarProvider({
+      ...fakeAvatarProvider(),
+      async create() {
+        throw new Error("avatar provider unavailable");
+      },
+    } as AvatarProvider);
+    const kid = W.u10.athletes[1]!; // no avatar is made here (B1 below starts from none)
+    const src = await photo(W.coach);
+    await expect(create(kid, src, W.coach)).rejects.toBeTruthy();
+    expect(await avatarRow(kid)).toBeNull();
+    expect(await gone(src)).toBe(true);
+  });
+
+  it("is refused when it is another athlete's card photo or not a card photo; never sent", async () => {
+    const fake = fakeAvatarProvider();
+    const sent: string[] = [];
+    _setAvatarProvider({
+      ...fake,
+      async create(req) {
+        sent.push(req.athleteId);
+        return fake.create(req);
+      },
+    });
+    // The coach's own upload, on one child's card: not the photo of another child's avatar.
+    const onCard = await photo(W.coach);
+    await development.setCardPhoto(
+      { idempotencyKey: idem(), athleteId: W.u10.athletes[1]!, photoUri: onCard, cutoutUri: null },
+      { authData: W.coach },
+    );
+    const refused = await create(W.u10.athletes[3]!, onCard, W.coach).then(
+      () => null,
+      (e: { code?: string; details?: unknown }) => [e.code, errorCodeOf(e.details)],
+    );
+    expect(refused).toEqual(["not_found", "development_that_photo_was_not_found"]);
+    expect(await gone(onCard)).toBe(false); // still the first child's card photo
+    // Another kind of upload is not a card photo.
+    const doc = await photo(W.coach, "document");
+    expect(await code(create(W.u10.athletes[1]!, doc, W.coach))).toBe("invalid_argument");
+    expect(sent).toEqual([]);
+    expect(await avatarRow(W.u10.athletes[3]!)).toBeNull();
+  });
+
+  it("keeps the athlete's current card photo; a separate source photo goes", async () => {
+    _setAvatarProvider(fakeAvatarProvider());
+    const kid = W.u12.athletes[2]!; // consented; W.otherCoach coaches the U12s
+    const pic = await photo(W.otherCoach);
+    await development.setCardPhoto(
+      { idempotencyKey: idem(), athleteId: kid, photoUri: pic, cutoutUri: null },
+      { authData: W.otherCoach },
+    );
+    await create(kid, pic, W.otherCoach);
+    expect(await avatarRow(kid)).not.toBeNull();
+    expect(await gone(pic)).toBe(false);
+    const owned = await files.fileOwners({ fileIds: [pic] }, { authData: W.otherCoach });
+    expect(owned.owners).toEqual([{ fileId: pic, ownerId: kid }]);
+    // A remake from a fresh upload: that one goes, the card photo stays.
+    const src = await photo(W.otherCoach);
+    await create(kid, src, W.otherCoach);
+    expect(await gone(src)).toBe(true);
+    expect(await gone(pic)).toBe(false);
   });
 });
 

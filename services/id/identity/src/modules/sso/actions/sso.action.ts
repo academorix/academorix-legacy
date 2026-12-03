@@ -18,6 +18,7 @@ import type * as NodeSaml from "@node-saml/node-saml";
 import type { CacheProvider, Profile, SAML } from "@node-saml/node-saml";
 import { appMeta } from "encore.dev";
 import { api, type Header } from "encore.dev/api";
+import type { Transaction } from "encore.dev/storage/sqldb";
 import { error as logError, warn } from "encore.dev/log";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { config, identity, tenancy } from "~encore/clients";
@@ -45,7 +46,10 @@ import { accountHasFactor } from "../../identity/actions/member-factor-guard";
 import { claimStepUpProofFor } from "../../step_up/actions/step-up-claim.action";
 import { activeMembershipsOf } from "../../identity/services/membership-store.service";
 import { requireOrgPermission } from "../../org/functions/org-guard.function";
-import { recordSecurityEvent } from "../../security/services/security-events-store.service";
+import {
+  recordSecurityEvent,
+  recordSecurityEventIn,
+} from "../../security/services/security-events-store.service";
 import { revokeTokensBefore } from "../../identity/actions/token-revocation";
 import { academySignInPolicy } from "../../sign_in/services/sign-in-policy.service";
 import {
@@ -520,10 +524,13 @@ const stepUpReadersFor = (a: AuthData): StepUpPolicyReaders => ({
   claim: (r) => claimStepUpProofFor(a, r),
 });
 
-/** A connection's saved group mapping (none before its first save). */
-async function savedGroupRoles(connectionId: string | null): Promise<SsoGroupMapping[]> {
+/** A connection's saved group mapping (none before its first save), read inside the save's `tx`. */
+async function savedGroupRoles(
+  tx: Transaction,
+  connectionId: string | null,
+): Promise<SsoGroupMapping[]> {
   if (!connectionId) return [];
-  const rows = await db.queryAll<{ group_name: string; role: string; reach: unknown }>`
+  const rows = await tx.queryAll<{ group_name: string; role: string; reach: unknown }>`
     SELECT group_name, role, reach FROM sso_group_roles WHERE connection_id = ${connectionId}`;
   return rows.map((r) => ({ group: r.group_name, role: r.role, reach: r.reach }));
 }
@@ -546,7 +553,6 @@ async function saveConnection(
   a: AuthData,
   saver: OrgSaver | null,
 ): Promise<SsoConnectionWire> {
-  const by = a.userID;
   if (input.protocol !== "saml" && input.protocol !== "oidc")
     throw coded.invalidArgument("identity_sso_invalid", "protocol: saml or oidc");
   const label = typeof input.label === "string" ? input.label.trim() : "";
@@ -554,7 +560,40 @@ async function saveConnection(
     throw coded.invalidArgument("identity_sso_invalid", "label: up to 60 characters");
   if (!Number.isInteger(input.revision) || input.revision < 0)
     throw coded.invalidArgument("identity_sso_invalid", "revision: a whole number");
-  const existing = await connectionOf(realm);
+  // Fix round 2, B2 (ACA-3565): the always-asked decision and both writes (the connection, then its
+  // group mapping) happen in ONE transaction that holds the realm's lock. Two saves sent at once
+  // (each with the current revision, each asking nothing on its own) used to interleave as
+  // "connection A, connection B, groups B, groups A" and leave B's provider behind A's admin
+  // mapping without anyone confirming it. Now the second save waits, sees the new revision and is
+  // refused with identity_sso_changed; what one save decided is exactly what it writes.
+  const tx = await db.begin();
+  try {
+    await tx.exec`
+      SELECT pg_advisory_xact_lock(hashtextextended(${`sso-connection:${realm.kind}:${realm.id}`}, 0))`;
+    await saveConnectionIn(tx, realm, input, label, a, saver);
+    await tx.commit();
+  } catch (e) {
+    await tx.rollback();
+    throw e;
+  }
+  return connectionWire((await connectionOf(realm))!);
+}
+
+/** `saveConnection`'s decision and writes, inside its transaction and under the realm's lock. */
+async function saveConnectionIn(
+  tx: Transaction,
+  realm: SsoRealm,
+  input: SaveConnectionInput,
+  label: string,
+  a: AuthData,
+  saver: OrgSaver | null,
+): Promise<void> {
+  const by = a.userID;
+  const existing = fixConn(
+    await tx.queryRow<ConnectionRow>`
+      SELECT * FROM sso_connections WHERE realm_kind = ${realm.kind} AND realm_id = ${realm.id}
+      FOR UPDATE`,
+  );
   if ((existing?.revision ?? 0) !== input.revision)
     throw coded.aborted("identity_sso_changed", "someone changed this; reload and try again");
   const defaults = DEFAULT_ATTRIBUTES[input.protocol];
@@ -632,7 +671,7 @@ async function saveConnection(
   const privileged =
     realm.kind === "organization"
       ? ssoPrivilegedSave(
-          await savedGroupRoles(existing?.id ?? null),
+          await savedGroupRoles(tx, existing?.id ?? null),
           groups,
           ssoTrustChanges(
             existing ? savedTrustOf(existing) : null,
@@ -655,13 +694,14 @@ async function saveConnection(
       : [];
   if (privileged.length) await requireStepUpFor(a, "privilegedRole", stepUpReadersFor(a));
 
-  const id = existing?.id ?? uuidv7();
-  await db.exec`
+  // The revision is checked again by the write itself: an update only lands on the revision this
+  // save read (and locked), and no row back means someone else's save got there first.
+  const saved = await tx.queryRow<{ id: string }>`
     INSERT INTO sso_connections (id, realm_kind, realm_id, protocol, label, status,
       idp_entity_id, idp_sso_url, idp_cert_pem, idp_cert_fingerprint, idp_cert_not_after,
       issuer, client_id, client_secret_sealed, client_secret_key_id,
       attribute_map, jit, revision, created_by, updated_by)
-    VALUES (${id}, ${realm.kind}, ${realm.id}, ${input.protocol}, ${label}, 'draft',
+    VALUES (${existing?.id ?? uuidv7()}, ${realm.kind}, ${realm.id}, ${input.protocol}, ${label}, 'draft',
       ${saml?.entityId ?? null}, ${saml?.ssoUrl ?? null}, ${saml?.cert?.pem ?? null},
       ${saml?.cert?.fingerprint ?? null}, ${saml?.cert?.notAfter ?? null},
       ${oidc?.issuer ?? null}, ${oidc?.clientId ?? null}, ${oidc?.sealed?.blob ?? null},
@@ -685,8 +725,14 @@ async function saveConnection(
       -- A changed connection must pass its test again before anyone signs in with it.
       status = CASE WHEN sso_connections.status = 'disabled' THEN 'disabled' ELSE 'draft' END,
       last_test_passed = NULL, revision = sso_connections.revision + 1,
-      updated_by = EXCLUDED.updated_by, updated_at = now()`;
-  await recordSecurityEvent({
+      updated_by = EXCLUDED.updated_by, updated_at = now()
+    WHERE sso_connections.revision = ${input.revision}
+    RETURNING id`;
+  if (!saved)
+    throw coded.aborted("identity_sso_changed", "someone changed this; reload and try again");
+  const id = saved.id;
+  // Written with the save: a save that is rolled back leaves no event, and one that commits always has it.
+  await recordSecurityEventIn(tx, {
     action: "sso.connection.saved",
     actorId: by,
     realm,
@@ -699,20 +745,13 @@ async function saveConnection(
       secretChanged: !!oidc?.sealed,
     },
   });
-  // One transaction: a SCIM recompute never sees the mapping half replaced.
-  const tx = await db.begin();
-  try {
-    await tx.exec`DELETE FROM sso_group_roles WHERE connection_id = ${id}`;
-    for (const [i, g] of groups.entries())
-      await tx.exec`
-        INSERT INTO sso_group_roles (connection_id, group_name, role, reach, position)
-        VALUES (${id}, ${g.group}, ${g.role}, ${JSON.stringify(g.reach)}::text::jsonb, ${i})`;
-    await tx.commit();
-  } catch (e) {
-    await tx.rollback();
-    throw e;
-  }
-  return connectionWire((await connectionOf(realm))!);
+  // Same transaction: a SCIM recompute never sees the mapping half replaced, and no other save's
+  // mapping can land between this connection and its groups.
+  await tx.exec`DELETE FROM sso_group_roles WHERE connection_id = ${id}`;
+  for (const [i, g] of groups.entries())
+    await tx.exec`
+      INSERT INTO sso_group_roles (connection_id, group_name, role, reach, position)
+      VALUES (${id}, ${g.group}, ${g.role}, ${JSON.stringify(g.reach)}::text::jsonb, ${i})`;
 }
 
 /* -------------------------------------------------------------------------------- domains */

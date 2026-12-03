@@ -8,7 +8,9 @@
  * security event counts it. A viewer mapping, or the same admin mapping saved again, asks nothing.
  * Keeping the admin mapping while swapping what decides who is in its group (the issuer, a new
  * client secret, the groups claim) is asked too, and a borrowed session writes nothing (fix round
- * 1, B1).
+ * 1, B1). Two saves sent at once, each asking nothing on its own (one swaps the provider behind
+ * viewer-only groups, one keeps the admin group), never leave the swapped provider behind the admin
+ * group: one lands whole and the other is refused with identity_sso_changed (fix round 2, B2).
  * Applying the saved admin mapping when someone signs in through the provider (`settleClaims`) is
  * not a step-up event: nobody confirms anything there and the person gets the mapped role.
  * Written for the test box; not run on the build boxes (owner law FIG-88: ship first, test behind).
@@ -211,5 +213,73 @@ describe("an organization's group mapping that gives admin is always asked (ACA-
     expect((await tenancy.organizationRoleOf({ accountId: O.id, userId: out.userId })).role).toBe(
       "admin",
     );
+  });
+});
+
+describe("two saves sent at once can't leave a swapped provider behind an admin mapping (B2)", () => {
+  let P: Awaited<ReturnType<typeof organization>>;
+  const ISSUER = "https://idp.example.org";
+  const ATTACKER = "https://attacker.example.com";
+  const ADMIN: GroupRole[] = [{ group: "Heads", role: "admin", reach: EVERY }];
+  const VIEWERS: GroupRole[] = [{ group: "Staff", role: "viewer", reach: EVERY }];
+
+  const save = (
+    by: AuthData,
+    revision: number,
+    groupToRole: GroupRole[],
+    issuer: string,
+    clientSecret?: string,
+  ) =>
+    identity.saveOrganizationSso(
+      {
+        idempotencyKey: idem(),
+        id: P.id,
+        revision,
+        protocol: "oidc",
+        label: "Directory",
+        oidc: { issuer, clientId: "client-r", ...(clientSecret ? { clientSecret } : {}) },
+        jit: true,
+        groupToRole,
+      },
+      { authData: by },
+    );
+  const saved = async () =>
+    (await identity.getOrganizationSso({ id: P.id }, { authData: P.owner })).connection!;
+
+  beforeAll(async () => {
+    P = await organization("ssorace");
+  });
+
+  it("one save lands, the other is told to reload; never the attacker's provider with an admin group", async () => {
+    // The real provider with Heads -> admin, confirmed for real.
+    let revision = (await save(await completeStepUp(P.owner), 0, ADMIN, ISSUER, "secret-r"))
+      .revision;
+    for (let round = 0; round < 4; round++) {
+      // Each asks nothing on its own: P2 swaps the provider but keeps no admin group; P3 changes
+      // nothing. Interleaved without the realm's lock they left the attacker's issuer behind Heads.
+      const [swap, keep] = await Promise.all([
+        stable(save(borrowed(P.owner), revision, VIEWERS, ATTACKER)),
+        stable(save(borrowed(P.owner), revision, ADMIN, ISSUER)),
+      ]);
+      expect([swap, keep].sort()).toEqual(["identity_sso_changed", "ok"]);
+      const c = await saved();
+      expect(c.revision).toBe(revision + 1);
+      const admin = c.groupToRole.some((g) => g.role === "admin");
+      expect(c.oidc?.issuer === ATTACKER && admin).toBe(false);
+      // What landed is one save whole: its provider with its own mapping.
+      expect({ issuer: c.oidc?.issuer, groups: c.groupToRole.map((g) => g.group) }).toEqual(
+        swap === "ok"
+          ? { issuer: ATTACKER, groups: ["Staff"] }
+          : { issuer: ISSUER, groups: ["Heads"] },
+      );
+      // Back to the real provider with Heads -> admin for the next round (asked when the swap
+      // landed; confirmed for real).
+      revision = (await save(await completeStepUp(P.owner), c.revision, ADMIN, ISSUER)).revision;
+    }
+    // Each committed save has its event, and the refused ones left none.
+    const events = await db.queryRow<{ n: number }>`
+      SELECT count(*)::int AS n FROM security_events
+      WHERE realm_id = ${P.id} AND action = 'sso.connection.saved'`;
+    expect(events?.n).toBe((await saved()).revision);
   });
 });

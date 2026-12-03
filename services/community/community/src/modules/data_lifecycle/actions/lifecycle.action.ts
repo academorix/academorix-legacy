@@ -1,5 +1,7 @@
 import {
   communityAthleteInAudience,
+  communityMediaDeleteCutoff,
+  communityReplayDue,
   communityReplayUntil,
   communityRetention,
   communitySettings,
@@ -1123,8 +1125,9 @@ export async function purgeTenant(tenantId: string, now = new Date()): Promise<P
     out.media++;
   }
 
-  // 2b. Posts held for withdrawn consent whose author did nothing for 30 days: removed, and the
-  //     media deleted now (finding 8).
+  // 2b. Posts held for withdrawn consent whose author did nothing for 29 days (ACA-3163: inside
+  //     the signed "deleted within 30 days" even with the job's lag): removed, and the media
+  //     deleted now (finding 8).
   const consentDue = await withTenant(orm, { tenantID: tenantId }, (em) =>
     em.find(
       PostRow,
@@ -1253,22 +1256,51 @@ export async function purgeTenant(tenantId: string, now = new Date()): Promise<P
 
   // 5. Live replays past the academy's window: every recording of the stream, and the stream
   //    itself, are deleted at the provider — found by the stream, so a recording the provider
-  //    listed late (no replay reference on the row) goes too (finding 8).
+  //    listed late (no replay reference on the row) goes too (finding 8). ACA-3163: with no replay
+  //    date, due 29 days after the review closed or the stream ended (`communityMediaDeleteCutoff`),
+  //    so the deletion lands inside the signed 30 days; each row is checked again against the
+  //    domain rule (`communityReplayDue`) before anything is deleted.
   const replays = await withTenant(orm, { tenantID: tenantId }, (em) =>
-    em.execute<{ id: string; stream_ref: string | null; replay_asset_ref: string | null }[]>(
-      `SELECT id::text AS id, stream_ref, replay_asset_ref FROM live_sessions
+    em.execute<
+      {
+        id: string;
+        stream_ref: string | null;
+        replay_asset_ref: string | null;
+        no_replay: boolean;
+        replay_until: Date | null;
+        ended_at: Date | null;
+        review_hold: boolean;
+        review_closed_at: Date | null;
+      }[]
+    >(
+      `SELECT id::text AS id, stream_ref, replay_asset_ref, no_replay, replay_until, ended_at,
+              review_hold, review_closed_at FROM live_sessions
         WHERE tenant_id = ?::uuid AND state IN ('ended', 'removed') AND replay_purged_at IS NULL
           AND (stream_ref IS NOT NULL OR replay_asset_ref IS NOT NULL)
           -- Evidence under child-safety review waits for the lead (N1).
           AND NOT (review_hold AND review_closed_at IS NULL)
           -- M4: consent withdrawn for a child of the audience: deleted now, retried every run.
           AND (no_replay OR replay_until <= ?
-               OR (replay_until IS NULL AND COALESCE(review_closed_at, ended_at)
-                     <= ?::timestamptz - interval '30 days'))`,
-      [t, now, now],
+               OR (replay_until IS NULL AND COALESCE(review_closed_at, ended_at) <= ?))`,
+      [t, now, communityMediaDeleteCutoff(now)],
     ),
   );
+  const asDate = (v: Date | string | null): Date | null => (v === null ? null : new Date(v));
   for (const r of replays) {
+    // The domain rule decides (N1 hold kept, M4, the replay date, 29 days): never more than SQL.
+    if (
+      !communityReplayDue(
+        {
+          noReplay: r.no_replay === true,
+          replayUntil: asDate(r.replay_until),
+          endedAt: asDate(r.ended_at),
+          reviewHold: r.review_hold === true,
+          reviewClosedAt: asDate(r.review_closed_at),
+        },
+        now,
+      )
+    )
+      continue;
     if (r.stream_ref) await videoCleanupProvider()?.deleteStream(r.stream_ref);
     else if (r.replay_asset_ref) await videoCleanupProvider()?.deleteAsset(r.replay_asset_ref);
     await withTenant(orm, { tenantID: tenantId }, (em) =>

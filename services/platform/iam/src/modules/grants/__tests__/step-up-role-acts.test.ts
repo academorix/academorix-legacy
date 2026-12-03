@@ -13,6 +13,11 @@
  *
  * Server-built AuthData (the test world's owner) still invites as before.
  *
+ * The owner and admin here come from `identity.createUser` with no authenticator or passkey, and
+ * these acts are strong, so a borrowed session is refused with `step_up_authenticator_required`
+ * ("turn one on"), as development's ownership-transfer suite expects for such a member; a member
+ * with one enrolled gets `step_up_required` (fix round 2 of the a2-money-baseline lane).
+ *
  * CTO 3 Dec (catalogue change): inviting, importing or granting admin, or a role that can do an
  * always-asked act (finance), is always asked whatever the academy's role row says (off and on);
  * a plain role change (a coach) still follows the row.
@@ -105,7 +110,7 @@ describe("role acts ask 'Confirm it's you' in the caller's own session (ACA-3565
           { authData: borrowed(A.owner) },
         ),
       ),
-    ).toBe("step_up_required");
+    ).toBe("step_up_authenticator_required");
     const list = await iam.staffInvites({ authData: A.owner });
     expect(list.invites.find((x) => x.email === email)).toBeUndefined();
   });
@@ -136,7 +141,7 @@ describe("role acts ask 'Confirm it's you' in the caller's own session (ACA-3565
           { authData: borrowed(A.owner) },
         ),
       ),
-    ).toBe("step_up_required");
+    ).toBe("step_up_authenticator_required");
     const list = await iam.staffInvites({ authData: A.owner });
     expect(list.invites.find((x) => x.email === email)).toBeUndefined();
   });
@@ -153,7 +158,7 @@ describe("role acts ask 'Confirm it's you' in the caller's own session (ACA-3565
           { authData: borrowed(A.owner) },
         ),
       ),
-    ).toBe("step_up_required");
+    ).toBe("step_up_authenticator_required");
     const after = (await iam.listCustomRoles({ authData: A.owner })).items.find(
       (r) => r.id === role.id,
     );
@@ -173,7 +178,7 @@ describe("role acts ask 'Confirm it's you' in the caller's own session (ACA-3565
         { idempotencyKey: idem(), subjectUserId: userId, role: "owner", scopeId: A.rootScopeId },
         { authData },
       );
-    expect(await outcomeOf(give(borrowed(A.owner)))).toBe("step_up_required");
+    expect(await outcomeOf(give(borrowed(A.owner)))).toBe("step_up_authenticator_required");
     // A passkey on the session that the prompt didn't record (identity's ledger has no proof for
     // it) passed the old fresh check; the owner act refuses it.
     expect(await outcomeOf(give(withPasskey(borrowed(A.owner))))).toBe("step_up_required");
@@ -248,7 +253,7 @@ describe("giving admin-level reach is always asked (ACA-3565, CTO 3 Dec)", () =>
               ),
             ),
             role,
-          ).toBe("step_up_required");
+          ).toBe("step_up_authenticator_required");
           const list = await iam.staffInvites({ authData: A.owner });
           expect(list.invites.find((x) => x.email === email)).toBeUndefined();
         }
@@ -268,7 +273,7 @@ describe("giving admin-level reach is always asked (ACA-3565, CTO 3 Dec)", () =>
               { authData: borrowed(admin) },
             ),
           ),
-        ).toBe("step_up_required");
+        ).toBe("step_up_authenticator_required");
         const r = await iam.resolve({ userID: userId, tenantID: A.tenantId });
         expect(r.grants.some((g) => g.role === "admin")).toBe(false);
       });
@@ -283,7 +288,7 @@ describe("giving admin-level reach is always asked (ACA-3565, CTO 3 Dec)", () =>
               { authData: borrowed(admin) },
             ),
           ),
-        ).toBe("step_up_required");
+        ).toBe("step_up_authenticator_required");
         const list = await iam.staffInvites({ authData: A.owner });
         expect(list.invites.find((x) => x.email === email)).toBeUndefined();
       });
@@ -297,7 +302,7 @@ describe("giving admin-level reach is always asked (ACA-3565, CTO 3 Dec)", () =>
               { authData: borrowed(admin) },
             ),
           ),
-        ).toBe(rowOn ? "step_up_required" : "ok");
+        ).toBe(rowOn ? "step_up_authenticator_required" : "ok");
       });
     });
 });

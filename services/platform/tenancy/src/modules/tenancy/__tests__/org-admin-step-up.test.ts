@@ -9,6 +9,9 @@
  * organization-owner session (the owner's own sign-in, no fresh confirmation) is refused, and
  * nothing is written, when it adds an admin or makes a viewer an admin, with the row off AND on
  * (and outside any academy). A viewer add is not asked; server-built AuthData still adds an admin.
+ * The founder comes from `identity.createUser` with no authenticator or passkey, and the act is
+ * strong, so each refusal is `step_up_authenticator_required` ("turn one on"), as development's
+ * org-ownership-transfer suite expects for such a member; one with a factor gets `step_up_required`.
  * Purpose: prove addOrganizationMember / updateOrganizationMember (organizations.action.ts) end to end.
  * Boundary: test-only; provisions its own organization, academies and people.
  * Runtime: `encore test` (vitest inside Encore: Postgres, pub/sub, cache).
@@ -162,7 +165,7 @@ describe("giving organization admin is always asked (ACA-3565, CTO 3 Dec)", () =
           ),
         ),
         who,
-      ).toBe("step_up_required");
+      ).toBe("step_up_authenticator_required");
       expect(await memberCount(orgId), who).toBe(before);
     }
   });
@@ -192,7 +195,7 @@ describe("giving organization admin is always asked (ACA-3565, CTO 3 Dec)", () =
           ),
         ),
         who,
-      ).toBe("step_up_required");
+      ).toBe("step_up_authenticator_required");
       expect(await roleOf(orgId, viewer.userId), who).toBe("viewer");
     }
   });

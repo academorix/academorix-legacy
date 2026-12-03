@@ -28,6 +28,7 @@ import {
   ownLoginAgeReached,
   selfLoginOf,
 } from "../functions/self-access.function";
+import { athleteSummaryWire, rosterEntryWire } from "../functions/photo-free-wires.function";
 
 /*
  * Internal endpoints (expose: false): callable only from other services of this app.
@@ -287,20 +288,8 @@ export const teamRoster = api(
         return {
           roster: on.flatMap((e) => {
             const x = byId.get(e.athleteId);
-            return x
-              ? [
-                  {
-                    enrollmentId: e.id,
-                    athleteId: x.id,
-                    firstName: x.firstName,
-                    lastName: x.lastName,
-                    photoUrl: x.photoUrl ?? null,
-                    dateOfBirth: x.dateOfBirth,
-                    squadRole: e.squadRole,
-                    jerseyNumber: e.jerseyNumber ?? null,
-                  },
-                ]
-              : [];
+            // ACA-3954: a roster row never carries the athlete's photo (`rosterEntryWire`).
+            return x ? [rosterEntryWire(e, x)] : [];
           }),
         };
       });
@@ -348,21 +337,8 @@ export const athleteSummaries = api(
             )
           : [];
         return {
-          athletes: rows.map((x) => ({
-            id: x.id,
-            firstName: x.firstName,
-            lastName: x.lastName,
-            photoUrl: x.photoUrl ?? null,
-            status: x.status,
-            scopePath: String(x.scopePath),
-            teamPaths: [
-              ...new Set(
-                enrolments
-                  .filter((e) => String(e.athleteId) === x.id)
-                  .map((e) => String(e.scopePath)),
-              ),
-            ],
-          })),
+          // ACA-3954: a summary names a child for another service's list; never their photo.
+          athletes: rows.map((x) => athleteSummaryWire(x, enrolments)),
         };
       });
     }),

@@ -5,11 +5,28 @@
 
 /**
  * The grid's columns, in the board's order: athlete (with "Age n" under the name), team,
- * attendance, fees, status. ID, age, sport, eligibility, guardian and last attended stay in the
- * CSV export, the cards and Group, never as grid columns (the grid fits 1440 px without
- * sideways scroll, ui.md 5g.2).
+ * character (ACA-3346, board AthleteCharactersConsole), attendance, fees, status. ID, age, sport,
+ * eligibility, guardian and last attended stay in the CSV export, the cards and Group, never as
+ * grid columns (the grid fits 1440 px without sideways scroll, ui.md 5g.2).
  */
-export const GRID_COLUMN_IDS = ["name", "team", "attendance", "balance", "status"] as const;
+export const GRID_COLUMN_IDS = [
+  "name",
+  "team",
+  "character",
+  "attendance",
+  "balance",
+  "status",
+] as const;
+
+/**
+ * Whether the family chose a character for the athlete, from the avatar the server sends: the
+ * server's wire carries `character` only for a valid library pick (`avatarConfigWire`), so its
+ * presence is the answer. Without one the athlete's default cast character shows (CTO, 27 Nov).
+ */
+export function characterChosen(avatar: unknown): boolean {
+  if (typeof avatar !== "object" || avatar === null || !("character" in avatar)) return false;
+  return typeof avatar.character === "string" && avatar.character.length > 0;
+}
 
 /** The columns the grid draws, in `GRID_COLUMN_IDS` order; an id with no column is skipped. */
 export function gridColumns<C extends { id: string }>(columns: readonly C[]): C[] {

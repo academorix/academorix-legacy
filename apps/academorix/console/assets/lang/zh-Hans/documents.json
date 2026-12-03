@@ -1,0 +1,24 @@
+{
+  "open": {
+    "title": "打开{name}的{document}",
+    "subtitle": "说明原因后才会显示文件",
+    "why": "你为什么要打开它？",
+    "reason": {
+      "checkingUpload": "检查上传的文件",
+      "familyAsked": "家人问到了它",
+      "other": "其他原因"
+    },
+    "hint": "必填。它会连同你的姓名和时间记入{name}的访问记录。",
+    "noteLabel": "用几个字说明原因",
+    "noteRequired": "用几个字说明你为什么打开它",
+    "reasonRequired": "选择你打开它的原因",
+    "confirm": "打开文件",
+    "cancel": "取消"
+  },
+  "viewer": {
+    "title": "{document} · {name}",
+    "loggedTitle": "此次查看已记录",
+    "logged": "已记入{name}的访问记录（家人可以查看），原因为“{reason}”。文件只在此处打开，没有可复制的链接。",
+    "loggedAudit": "已记入学院的审计记录。文件只在此处打开，没有可复制的链接。"
+  }
+}

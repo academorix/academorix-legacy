@@ -14,7 +14,13 @@
  *
  * Tenant, operator and grant never come from the client: the server reads them from the session.
  */
-import type { AcademyPlanId, CatalogueCurrency, DataRegionId, Iso } from "@academorix/domain";
+import type {
+  AcademyPlanId,
+  CatalogueCurrency,
+  DataRegionId,
+  InterimRegionKey,
+  Iso,
+} from "@academorix/domain";
 
 import type { OperatorFactorReset } from "./operator-recovery";
 import type {
@@ -1699,7 +1705,15 @@ export interface SupportApi {
     input: OperatorTenantActionInput & { modules: readonly string[] },
   ): Promise<OperatorTypeModules>;
   operatorLeads(): Promise<readonly OperatorLead[]>;
-  operatorFlags(): Promise<{ flags: readonly OperatorFlag[]; environment: string }>;
+  /**
+   * `interimRegion` (ACA-3137): the interim EU entry the cell runs in (`eu-milan`, `eu-paris`), or
+   * null/absent; the Ops banner and region chips name the running region from it.
+   */
+  operatorFlags(): Promise<{
+    flags: readonly OperatorFlag[];
+    environment: string;
+    interimRegion?: InterimRegionKey | null;
+  }>;
   /**
    * Roster `platform_config` + a fresh second factor. Switching an attestation flag on
    * (`OperatorFlag.attestation`, ACA-2587) sends the version of the statement the operator

@@ -202,7 +202,7 @@
      "name": "planner",
      "dir": "services/planner/planner",
      "sharedService": false,
-     "actions": 6,
+     "actions": 7,
      "permissions": [
       "facilities.view",
       "planning.plan",

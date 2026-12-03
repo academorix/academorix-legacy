@@ -70,13 +70,14 @@ describe("evidence is kept (finding 7)", () => {
     expect(kept!.retainUntil).not.toBeNull();
     expect(kept!.media).toHaveLength(1);
     expect(fakeVideo.wasDeleted(story.assetRef)).toBe(false);
-    // Still in the queue, so the safeguarding lead can close it; then the media gets 30 days.
+    // Still in the queue, so the safeguarding lead can close it; then the media gets 29 days
+    // (ACA-3163: due at 29 so the hourly purge lands inside the signed 30).
     const queue = await community.moderationQueue(as(W.dsl));
     expect(queue.items.map((i) => i.targetId)).toContain(story.id);
     await decide(W.dsl, story.id, "remove", "Reviewed");
     const closed = await row(story.id);
     const days = (closed!.mediaPurgeAt!.getTime() - closed!.removedAt!.getTime()) / DAY;
-    expect(Math.round(days)).toBe(30);
+    expect(Math.round(days)).toBe(29);
   });
 
   it("a commented story with nothing against it still goes at 24 hours", async () => {
@@ -159,7 +160,7 @@ describe("evidence is kept (finding 7)", () => {
 });
 
 describe("media goes on time (finding 8, CD-13)", () => {
-  it("a reported post removed by a moderator loses its media after 30 days, not 7 years", async () => {
+  it("a reported post removed by a moderator loses its media after 29 days, not 7 years", async () => {
     const p = await clip(W.headCoach);
     await community.reportContent(
       { idempotencyKey: idem(), targetType: "post", targetId: p.id, reason: "inappropriate" },
@@ -167,21 +168,22 @@ describe("media goes on time (finding 8, CD-13)", () => {
     );
     await decide(W.admin, p.id, "remove", "Against the rules");
     const r = await row(p.id);
-    expect(Math.round((r!.mediaPurgeAt!.getTime() - r!.removedAt!.getTime()) / DAY)).toBe(30);
-    await purgeTenant(W.tenantId, new Date(Date.now() + 31 * DAY));
+    expect(Math.round((r!.mediaPurgeAt!.getTime() - r!.removedAt!.getTime()) / DAY)).toBe(29);
+    await purgeTenant(W.tenantId, new Date(Date.now() + 29 * DAY));
     expect(fakeVideo.wasDeleted(p.assetRef)).toBe(true);
     expect((await row(p.id))!.media).toEqual([]);
   });
 
-  it("media held for withdrawn consent is deleted after 30 days if the author does nothing", async () => {
+  it("media held for withdrawn consent is deleted after 29 days if the author does nothing", async () => {
     const p = await clip(W.headCoach, { taggedAthleteIds: [W.kid1] });
     await setFacts(W, W.kid1, { photoConsent: false, firstName: "Kid1" });
     const held = await row(p.id);
     expect(held).toMatchObject({ state: "held", holdReason: "consent_withdrawn" });
-    expect(Math.round((held!.mediaPurgeAt!.getTime() - Date.now()) / DAY)).toBe(30);
-    await purgeTenant(W.tenantId, new Date(Date.now() + 29 * DAY));
+    expect(Math.round((held!.mediaPurgeAt!.getTime() - Date.now()) / DAY)).toBe(29);
+    // ACA-3163 boundary: kept at 28 days 23 hours, deleted at 29 days, never past 30.
+    await purgeTenant(W.tenantId, new Date(Date.now() + 29 * DAY - 3_600_000));
     expect(fakeVideo.wasDeleted(p.assetRef)).toBe(false);
-    await purgeTenant(W.tenantId, new Date(Date.now() + 31 * DAY));
+    await purgeTenant(W.tenantId, new Date(Date.now() + 29 * DAY));
     expect(fakeVideo.wasDeleted(p.assetRef)).toBe(true);
     expect(await row(p.id)).toMatchObject({ state: "removed", media: [] });
     await setFacts(W, W.kid1, { photoConsent: true, firstName: "Kid1" });

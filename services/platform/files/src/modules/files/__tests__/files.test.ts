@@ -199,13 +199,15 @@ describe("files", () => {
     const dl = await files.downloadUrl({ fileId: r.file.id }, { authData: w.guardian });
     expect(dl.url).toMatch(/^https?:\/\//);
     expect(dl.file.url).toBeNull();
-    // Another family: not found. Document staff: allowed.
+    // Another family: not found. Document staff: a child's document opens only from its record,
+    // reason first (ACA-3225), so the generic route refuses them while the flag is not a stored
+    // OFF, attached or not; nobody but its granted readers and its uploader reads it here.
     expect(
       await code(files.downloadUrl({ fileId: r.file.id }, { authData: w.otherGuardian })),
     ).toBe("not_found");
-    expect(
-      (await files.downloadUrl({ fileId: r.file.id }, { authData: w.frontDesk })).url,
-    ).toBeTruthy();
+    expect(await code(files.downloadUrl({ fileId: r.file.id }, { authData: w.frontDesk }))).toBe(
+      "failed_precondition",
+    );
   });
 
   it("a size mismatch is refused and nothing is attachable before completion", async () => {

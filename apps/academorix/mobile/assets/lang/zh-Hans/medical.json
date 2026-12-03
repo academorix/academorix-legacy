@@ -1,4 +1,5 @@
 {
+  "age": "年龄 {age}",
   "callA11y": "致电{name}，{relationship}",
   "notKept": "不会保存在这部手机上。离开后即关闭。",
   "onDutyUntil": "值班至 {time}。",

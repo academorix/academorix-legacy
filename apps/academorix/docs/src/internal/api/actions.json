@@ -11279,7 +11279,7 @@
    },
    "output": {
     "type": "AuditLogPageWire",
-    "hash": "2223c86cbb5c"
+    "hash": "55c900650444"
    },
    "source": "services/platform/audit/src/modules/audit/actions/api.action.ts"
   },
@@ -11697,7 +11697,7 @@
    },
    "output": {
     "type": "RecordHistoryWire",
-    "hash": "322bef267dbd"
+    "hash": "f1cefd517e86"
    },
    "source": "services/platform/audit/src/modules/audit/actions/api.action.ts"
   },
@@ -11793,7 +11793,7 @@
    },
    "output": {
     "type": "AuditEventViewWire",
-    "hash": "c95b44e2042b"
+    "hash": "a811743dafa1"
    },
    "source": "services/platform/audit/src/modules/audit/actions/api.action.ts"
   },
@@ -11839,7 +11839,7 @@
    },
    "output": {
     "type": "AuditChainStatusWire",
-    "hash": "061a598b1b0b"
+    "hash": "1444f820a1af"
    },
    "source": "services/platform/audit/src/modules/audit/actions/api.action.ts"
   },
@@ -99392,7 +99392,6 @@
    "riskSource": "permission",
    "idempotency": "required",
    "audit": [
-    "incident.reported",
     "safeguarding_notice.sent_to_whole_rota"
    ],
    "resource": "safety",

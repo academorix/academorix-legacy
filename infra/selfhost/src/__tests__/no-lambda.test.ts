@@ -1,6 +1,6 @@
 // Academorix file contract:
 // Purpose: the KS account blocks Lambda account-wide (3 Dec 2026: ListFunctions AccessDenied even for admin, every region; the Milan Data stack rolled back on the VPC restrict-default-SG custom resource), so no production-selfhost stack may create a Lambda or any custom resource (logRetention, autoDeleteObjects, BucketDeployment and restrictDefaultSecurityGroup all create one), and no resource may attach the VPC's default security group.
-// Boundary: synth only, dummy account 000000000000, no AWS call.
+// Boundary: synth only, dummy account 000000000000, no AWS call. The move-back EU teardown synths (`-c euTeardown=true -c moveBack=true`, src/teardown.ts) are covered too: no custom resource even there (the runbook empties the buckets by name), while ECR keeps EmptyOnDelete, a plain CloudFormation property.
 // Runtime: node --test (type stripping), from infra/selfhost: `pnpm test`
 // Governing contract: infra/selfhost/RUNBOOK-PROD.md
 import assert from "node:assert/strict";
@@ -16,7 +16,7 @@ import { stackIds } from "../config.ts";
 
 const ROOT = new URL("../../", import.meta.url);
 
-type Resource = { Type: string; Properties?: unknown };
+type Resource = { Type: string; Properties?: unknown; DeletionPolicy?: string };
 
 /** Every template of one synth (stack name → resources). */
 function templates(extra: Record<string, unknown>) {
@@ -34,11 +34,23 @@ function templates(extra: Record<string, unknown>) {
   }));
 }
 
+/** The move-back teardown of the EU stacks (RUNBOOK-PROD.md §1b step 3). */
+const TEARDOWN = { interimEu: true, euTeardown: true, moveBack: true };
+const TEARDOWN_SYNTHS: [string, Record<string, unknown>][] = [
+  ["eu-south-1 teardown", { region: "eu-south-1", ...TEARDOWN }],
+  ["eu-west-3 teardown", { region: "eu-west-3", ...TEARDOWN }],
+  [
+    "eu-south-1 teardown, betterStackLogs",
+    { region: "eu-south-1", ...TEARDOWN, betterStackLogs: true },
+  ],
+];
+
 const SYNTHS: [string, Record<string, unknown>][] = [
   ["default (me-central-1)", {}],
   ["me-south-1", { region: "me-south-1" }],
   ["eu-south-1 interim", { region: "eu-south-1", interimEu: true }],
   ["eu-west-3 interim", { region: "eu-west-3", interimEu: true }],
+  ...TEARDOWN_SYNTHS,
 ];
 
 describe("production-selfhost: no Lambda, no custom resource, no default SG", () => {
@@ -77,6 +89,18 @@ describe("production-selfhost: no Lambda, no custom resource, no default SG", ()
           .map(([id]) => `${s.name}/${id}`),
       );
       assert.deepEqual(offenders, [], "every resource must use one of our own security groups");
+    });
+  }
+
+  for (const [label, ctx] of TEARDOWN_SYNTHS) {
+    it(`${label}: buckets are Delete without auto-delete, ECR keeps EmptyOnDelete`, () => {
+      const all = templates(ctx).flatMap((s) => Object.values(s.resources));
+      const buckets = all.filter((r) => r.Type === "AWS::S3::Bucket");
+      assert.ok(buckets.length >= 2, "the access-log bucket and the Encore buckets");
+      for (const b of buckets) assert.equal(b.DeletionPolicy, "Delete");
+      const repos = all.filter((r) => r.Type === "AWS::ECR::Repository");
+      assert.equal(repos.length, 1);
+      assert.equal((repos[0]!.Properties as { EmptyOnDelete?: unknown }).EmptyOnDelete, true);
     });
   }
 });

@@ -130,9 +130,8 @@ Italy, the academy gets an update.
 ## 3. Open CTO points (not applied)
 
 - Part 2's bracketed sentence on Doha ("Until {move date}, academy data was hosted on Google Cloud in Doha, Qatar ...
-  deleted within 90 days"): left out of v1.0.5 until the CTO confirms whether Doha production held academy data
-  (production started empty; the Google Cloud Doha project is kept as an archive, which a 90-day deletion would
-  contradict).
+  deleted within 90 days"): left out of v1.0.5 until the owner answers whether Doha production ever held academy
+  data (CTO ruling, 3 Dec 2026: nothing more is said about Doha until then).
 - Part 2's bracket "and in the console under Settings, Privacy": left out (the Arabic signed text names the Trust page
   only; the console shows the academy's place, not every location's status).
 - Part 2's `[KSA region]`: no region is named yet, so the Saudi Arabia line names none.

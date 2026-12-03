@@ -207,7 +207,7 @@ We maintain appropriate technical and organisational security measures, describe
 
 Customer Data, including backups, is hosted with Amazon Web Services, in the locations and with the status set out in section 8 of the DPA.
 
-We will give you at least 14 days' written notice before we move your Customer Data to another hosting region. Enterprise customers can discuss other data locations with us.
+We give academies at least 14 days' written notice before a planned move to another location, naming the location and the date. If an outage or the impairment of a region forces a move, we tell them in writing within 72 hours after the move starts, naming the location and the reason. Enterprise customers can discuss other data locations with us.
 
 We will notify you of a personal data breach affecting Customer Data as the DPA sets out.
 

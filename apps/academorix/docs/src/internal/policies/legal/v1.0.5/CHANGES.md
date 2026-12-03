@@ -27,14 +27,19 @@ published record and is never edited, so the change is a new version, 1.0.5.
   owner signed, 3 December 2026. Saudi Arabia's region is not named yet, so its line names no region. The
   bracketed "[CTO: and in the console under Settings, Privacy]" is left out (the Arabic signed text names the
   Trust page only), and so is the bracketed sentence on the former hosting place that the package leaves to the
-  CTO (whether production there held academy data: production started empty, and the former project is kept as
-  an archive). Both are open CTO points; a later version adds them if the CTO confirms them.
+  CTO, until the owner answers whether production there ever held academy data. Both are open points; a later
+  version adds them if they are confirmed.
 - **Encore Cloud line (wave e4, CTO, 3 Dec 2026).** The line said Encore Cloud deploys the application into a
   project with the former hosting provider. v1.0.5 describes hosting only as the signed package does (Amazon Web
   Services, one location at a time, Milan, Italy, for now), so the line keeps what Encore Cloud does and names no
   place: "provisions and deploys the application and receives tracing metadata. It stores no academy data." It
   stays in the list: the interim production in Milan is self-hosted and sends Encore Cloud nothing, but the
   Encore Cloud production route is still in the release workflow for the return to the Gulf.
+- **Terms section 12 and the Arabic date (wave e5, 3 Dec 2026).** The Terms said "at least 14 days' written
+  notice before we move" with no exception, more than the signed hosting paragraph says. Section 12 now carries
+  the signed part 2 sentences word for word, in English and Arabic: 14 days' notice before a planned move, and
+  notice within 72 hours after a forced move. The Arabic privacy notice and DPA write the table's date in
+  Arabic-Indic digits (٣ ديسمبر ٢٠٢٦), as the signed Arabic text writes its numbers (١٤، ٧٢، ٩٠).
 - **Unchanged.** Every AI line (Anthropic in the United States, Amazon Bedrock in the EU, Sweden), so the AI route
   gate keeps the same list for v1.0.5 (`LEGAL_AI_ROUTES`). The other sub-processors. The transfers clause on the
   UAE and Saudi laws (privacy section 10, last paragraph; DPA section 8, last paragraph). The company is named as

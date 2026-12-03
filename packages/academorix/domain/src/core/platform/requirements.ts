@@ -603,14 +603,14 @@ export const LEGAL_DOCUMENTS: readonly AgreementDocument[] = [
     "terms",
     "1.0.5",
     "en",
-    "0e5f8721abb8cbbfb9ffd92b06c24ebf7c591e5b00152f601c7f5cc1b839c841",
+    "1996f8cdd6c9454aa778f7e4a3810d977df82a70f4fdcec6e7424e47ad85c3a7",
     "/legal/terms",
   ),
   doc(
     "terms",
     "1.0.5",
     "ar",
-    "4dc57eee1dd88aa9be34d3352a4074489bbb84b62830ccafb3311fc5b0b4973e",
+    "825bf452e46c07144a9cce30ac2725a2d17f1ab2c9c75156a23117a8a8e134c2",
     "/legal/terms",
   ),
   doc(
@@ -624,7 +624,7 @@ export const LEGAL_DOCUMENTS: readonly AgreementDocument[] = [
     "dpa",
     "1.0.5",
     "ar",
-    "503d7053d7d41c704115acb50c2b435e7e8423c61a226177a4daa7477730d6a4",
+    "04916b29912c18b0961d8a0bfb3b99eef77ff03d912ab2401b6bc3542116abc7",
     "/legal/dpa",
   ),
   doc(
@@ -638,7 +638,7 @@ export const LEGAL_DOCUMENTS: readonly AgreementDocument[] = [
     "privacy_notice",
     "1.0.5",
     "ar",
-    "67c940c7a7d501450f5f9b4992b79c06af96024e90b5d0a1ef7cd0cbe6bca154",
+    "34737dd94f85a89a677fde8de81faba2843f76d4c3b3065726e2a1f4a61e724a",
     "/legal/privacy",
   ),
 ];

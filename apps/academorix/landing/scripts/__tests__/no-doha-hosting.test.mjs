@@ -464,7 +464,9 @@ describe("wave e3: legal v1.0.5 ships without the Doha sentence", () => {
       const en = readRepo(`${DIR}/${k}.en.md`);
       const ar = readRepo(`${DIR}/${k}.ar.md`);
       assert.match(en, /On 3 December 2026, the locations and their status are:/, k);
-      assert.match(ar, /وفي 3 ديسمبر 2026، كانت المواقع وحالاتها كما يلي:/, k);
+      // Arabic-Indic digits, as the signed Arabic text writes its numbers (wave e5).
+      assert.match(ar, /وفي ٣ ديسمبر ٢٠٢٦، كانت المواقع وحالاتها كما يلي:/, k);
+      assert.doesNotMatch(ar, /[0-9] ديسمبر|ديسمبر [0-9]/, k);
       assert.match(en, /^- Kingdom of Saudi Arabia — Paused due to current circumstances\.$/m, k);
       assert.match(ar, /^- المملكة العربية السعودية — متوقّف بسبب الظروف الراهنة\.$/m, k);
       assert.doesNotMatch(en, /KSA region|\[KSA/, k);

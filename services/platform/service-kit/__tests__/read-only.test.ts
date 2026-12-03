@@ -200,6 +200,8 @@ describe("SAFETY_READ", () => {
         "care/safety/src/modules/session_safety/actions/coach.action.ts pickupPersonPhoto",
         "care/safety/src/modules/session_safety/actions/coach.action.ts safetyAthleteName",
         "care/safety/src/modules/session_safety/actions/coach.action.ts sessionSafety",
+        // ACA-1372: a staff member's standing (under 18 / volunteer) stays readable on a suspended academy's safety screens.
+        "care/safety/src/modules/safety/actions/staff-standing.ts staffStanding",
         "care/safety/src/modules/safety_admin/actions/console.action.ts adminAccessLog",
         "care/safety/src/modules/safety_admin/actions/console.action.ts adminIncidentReporting",
         "care/safety/src/modules/safety_admin/actions/console.action.ts adminIncidents",

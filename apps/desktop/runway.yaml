@@ -1,4 +1,4 @@
-# runway.yaml (version 2): the deploy description of the Electron desktop shell of the console (@academorix/desktop), as it is TODAY (plan docs/plans/runway-standard-implementation-2026-11-17.md).
+# runway.yaml (version 2): the deploy description of the Electron desktop shell of the console (@academorix/desktop), as it is TODAY (plan cbc6fc6270:docs/plans/runway-standard-implementation-2026-11-17.md).
 # Purpose: the Electron desktop shell of the console (@academorix/desktop): it serves the console build on app://console and replaces the Tauri shell after the cutover
 # Scope: apps/desktop.
 # Owner: console-revamp (proposed; no CODEOWNERS file exists)

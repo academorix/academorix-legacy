@@ -367,6 +367,7 @@ export const ENGAGE_ROUTES: HttpRoutes = {
           key: i.key,
           filters: w(i.filters),
           groupBy: i.groupBy,
+          ...(i.reason ? { reason: i.reason } : {}),
         }),
       ),
   },

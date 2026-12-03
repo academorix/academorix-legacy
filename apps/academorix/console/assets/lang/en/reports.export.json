@@ -1,0 +1,44 @@
+{
+  "dialog": {
+    "title": {
+      "athlete": "Export {count, plural, one {# athlete row} other {# athlete rows}}?",
+      "coach": "Export {count, plural, one {# coach row} other {# coach rows}}?",
+      "payer": "Export {count, plural, one {# payer row} other {# payer rows}}?"
+    },
+    "titleNoCount": "Export a file that names people?",
+    "names": {
+      "athlete": "This file names athletes.",
+      "coach": "This file names coaches.",
+      "payer": "This file names payers and their athletes."
+    },
+    "what": "{report}, {scope}, as a CSV file.",
+    "whatNoScope": "{report}, as a CSV file.",
+    "why": "Why do you need it?",
+    "noteLabel": "In your own words",
+    "noteRequired": "Say in a few words why you need it",
+    "noteTooLong": "Keep the reason under {max} characters",
+    "chooseReason": "Choose why you need it",
+    "kept": "Kept with the export record. Owners and admins see it in the export history.",
+    "passkey": "Your passkey is asked next. The file is kept for one day and only you can open it.",
+    "confirm": "Export {count, plural, one {# row} other {# rows}}",
+    "confirmNoCount": "Export",
+    "cancel": "Cancel"
+  },
+  "reason": {
+    "family_letters": "End of term letters to families",
+    "coach_planning": "A coach's planning for their team",
+    "guardian_request": "Asked for by an athlete's guardian",
+    "other": "Something else"
+  },
+  "tooMuch": {
+    "title": "This would be {rows} rows",
+    "titleNoCount": "Too much data",
+    "why": "A report shows up to {limit} rows. Narrow the period, pick a branch or a team, or group by team.",
+    "groupByTeam": "Group by team"
+  },
+  "history": {
+    "rows": "Rows",
+    "reason": "Reason",
+    "noReason": "Totals only, no reason asked"
+  }
+}

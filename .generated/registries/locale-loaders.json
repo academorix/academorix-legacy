@@ -125,6 +125,26 @@
           }
         },
         {
+          "id": "academorix.reports.export",
+          "files": {
+            "ar": "apps/academorix/console/assets/lang/ar/reports.export.json",
+            "bn": "apps/academorix/console/assets/lang/bn/reports.export.json",
+            "de": "apps/academorix/console/assets/lang/de/reports.export.json",
+            "en": "apps/academorix/console/assets/lang/en/reports.export.json",
+            "es": "apps/academorix/console/assets/lang/es/reports.export.json",
+            "fa": "apps/academorix/console/assets/lang/fa/reports.export.json",
+            "fil": "apps/academorix/console/assets/lang/fil/reports.export.json",
+            "fr": "apps/academorix/console/assets/lang/fr/reports.export.json",
+            "hi": "apps/academorix/console/assets/lang/hi/reports.export.json",
+            "ml": "apps/academorix/console/assets/lang/ml/reports.export.json",
+            "pt-BR": "apps/academorix/console/assets/lang/pt-BR/reports.export.json",
+            "ru": "apps/academorix/console/assets/lang/ru/reports.export.json",
+            "tr": "apps/academorix/console/assets/lang/tr/reports.export.json",
+            "ur": "apps/academorix/console/assets/lang/ur/reports.export.json",
+            "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/reports.export.json"
+          }
+        },
+        {
           "id": "academorix.video",
           "files": {
             "ar": "apps/academorix/console/assets/lang/ar/video.json",
@@ -503,6 +523,26 @@
             "tr": "apps/academorix/console/assets/lang/tr/people.json",
             "ur": "apps/academorix/console/assets/lang/ur/people.json",
             "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/people.json"
+          }
+        },
+        {
+          "id": "academorix.reports.export",
+          "files": {
+            "ar": "apps/academorix/console/assets/lang/ar/reports.export.json",
+            "bn": "apps/academorix/console/assets/lang/bn/reports.export.json",
+            "de": "apps/academorix/console/assets/lang/de/reports.export.json",
+            "en": "apps/academorix/console/assets/lang/en/reports.export.json",
+            "es": "apps/academorix/console/assets/lang/es/reports.export.json",
+            "fa": "apps/academorix/console/assets/lang/fa/reports.export.json",
+            "fil": "apps/academorix/console/assets/lang/fil/reports.export.json",
+            "fr": "apps/academorix/console/assets/lang/fr/reports.export.json",
+            "hi": "apps/academorix/console/assets/lang/hi/reports.export.json",
+            "ml": "apps/academorix/console/assets/lang/ml/reports.export.json",
+            "pt-BR": "apps/academorix/console/assets/lang/pt-BR/reports.export.json",
+            "ru": "apps/academorix/console/assets/lang/ru/reports.export.json",
+            "tr": "apps/academorix/console/assets/lang/tr/reports.export.json",
+            "ur": "apps/academorix/console/assets/lang/ur/reports.export.json",
+            "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/reports.export.json"
           }
         },
         {

@@ -1,13 +1,18 @@
 import {
   ATHLETE_REPORTS,
+  checkReportExportReason,
   checkReportSchedule,
   describeSchedule,
   isReportKey,
   nextReportRun,
+  overReportRowLimit,
+  REPORT_EXPORT_NOTE_MAX,
   REPORTS,
   reportDefinition,
+  reportNamesPeople,
   sport,
   type QueuedJob,
+  type ReportExportReasonKind,
   type ReportKey,
 } from "@academorix/domain";
 import { newPublicId, withTenant } from "@academorix/db";
@@ -16,7 +21,7 @@ import { api, type Header, type Query } from "encore.dev/api";
 import { Subscription } from "encore.dev/pubsub";
 import { iam, identity, reports } from "~encore/clients";
 
-import { consoleRoleOf } from "#lib/audit";
+import { consoleRoleOf, type AuditInput } from "#lib/audit";
 import type { AuthData } from "#lib/auth-data";
 import {
   academyRootOf,
@@ -41,7 +46,8 @@ import {
 import { backgroundJobResume } from "../../../../../../platform/notifications/src/infra/topics";
 import { exportFiles, jobs } from "../../reports/functions/job-ports.function";
 import { coversPath } from "#lib/relations";
-import { requireEnrolledSecondFactor } from "#lib/step-up";
+import { requireEnrolledSecondFactor, requireFresh } from "#lib/step-up";
+import { exportGuardOn, tooManyRows } from "../../reports/functions/export-guard-flag.function";
 import { recordAudit } from "../../reports/functions/audit-publish.function";
 import { idempotencyStore } from "../../../infra/cache";
 import { jobInputs } from "./job-inputs.action";
@@ -73,6 +79,7 @@ import type {
   ReportCatalogWire,
   ReportDigestWire,
   ReportFiltersWire,
+  ReportExportReasonWire,
   ReportRecipientWire,
   ReportRunWire,
   ReportScheduleViewWire,
@@ -248,7 +255,7 @@ export const attendanceAnalytics = api(
       await gate.requireModule("attendanceAnalytics", a.tenantID);
       needView(a);
       const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
+      const out = await withTenant(orm, a, async (em) => {
         const s = await storeFor(em, a);
         return analytics(
           s,
@@ -258,6 +265,8 @@ export const attendanceAnalytics = api(
           new Date(),
         );
       });
+      await stopPastRowLimit(out.table.rows.length);
+      return out;
     }),
 );
 
@@ -296,9 +305,101 @@ export const runReport = api(
       await gate.requireModule("reports", a.tenantID);
       needReport(a, req.key);
       const orm = await getOrm();
-      return withTenant(orm, a, async (em) => run(await storeFor(em, a), req, new Date()));
+      const out = await withTenant(orm, a, async (em) =>
+        run(await storeFor(em, a), req, new Date()),
+      );
+      await stopPastRowLimit(out.table.rows.length);
+      return out;
     }),
 );
+
+/**
+ * ACA-3228 (flag `reports.exportGuard`): a report shows at most `REPORT_ROW_LIMIT` rows. Past it the
+ * run refuses with the count, so the console says "narrow the filters" instead of a cut table. The
+ * flag is read only for a run past the stop.
+ */
+async function stopPastRowLimit(rows: number): Promise<void> {
+  if (overReportRowLimit(rows) && (await exportGuardOn())) throw tooManyRows(rows);
+}
+
+/** A reason the export guard checked: its kind and the words the audit record keeps. */
+interface CheckedReason {
+  kind: ReportExportReasonKind;
+  text: string;
+}
+
+/** The minutes a passkey or app code counts for an export that names people. */
+const EXPORT_STEP_UP_MINUTES = 10;
+
+function reasonOrRefuse(reason: ReportExportReasonWire | undefined): CheckedReason {
+  const c = checkReportExportReason(reason);
+  if (c.ok) return { kind: c.kind, text: c.text };
+  switch (c.problem) {
+    case "missing":
+      throw coded.invalidArgument(
+        "reports_export_reason_required",
+        "This file names people: say why you need it",
+      );
+    case "unknown_kind":
+      throw coded.invalidArgument(
+        "reports_export_reason_unknown",
+        "Choose one of the listed reasons",
+      );
+    case "note_needed":
+      throw coded.invalidArgument(
+        "reports_export_reason_needs_words",
+        "Say in a few words why you need it",
+      );
+    case "note_too_long":
+      throw coded.invalidArgument(
+        "reports_export_reason_too_long",
+        `Keep the reason under ${REPORT_EXPORT_NOTE_MAX} characters`,
+      );
+  }
+}
+
+/** A reason the member gave although none was asked (kept when it is a valid one). */
+function givenReason(reason: ReportExportReasonWire | undefined): CheckedReason | null {
+  const c = reason ? checkReportExportReason(reason) : null;
+  return c?.ok ? { kind: c.kind, text: c.text } : null;
+}
+
+/**
+ * ACA-3228 (flag `reports.exportGuard`), before an export is queued: a run past the stop refuses;
+ * one whose rows name people (arrears, coach utilisation, attendance by athlete or coach) needs a
+ * reason and a passkey or app code proved in the last 10 minutes (never the emailed code, never
+ * inside an Impersonation Session). The rows are the server's own run of the same report and
+ * filters, never a client's word. Answers the reason the audit record keeps (null: none).
+ * Flag off (or for a run that names nobody): today's export, and a valid reason given is kept.
+ */
+async function guardExport(a: Caller, req: ExportReportRequest): Promise<CheckedReason | null> {
+  if (!(await exportGuardOn())) return givenReason(req.reason);
+  const rows = await withTenant(
+    await getOrm(),
+    a,
+    async (em) => run(await storeFor(em, a), req, new Date()).table.rows.length,
+  );
+  if (overReportRowLimit(rows)) throw tooManyRows(rows);
+  if (!(isReportKey(req.key) && reportNamesPeople(req.key, req.groupBy)))
+    return givenReason(req.reason);
+  const reason = reasonOrRefuse(req.reason);
+  await requireFresh(a, "strong", {
+    windowMinutes: EXPORT_STEP_UP_MINUTES,
+    enrolled: () => identity.secondFactorEnrolled(),
+  });
+  return reason;
+}
+
+/** An export request: the run, and why the member needs the file when its rows name people. */
+type ExportReportRequest = RunReportRequest & { reason?: ReportExportReasonWire };
+
+/** The audit line of a kept reason's kind (its words ride as the record's `reason`). */
+function reasonChanges(reason: CheckedReason | undefined): NonNullable<AuditInput["changes"]> {
+  return reason ? [{ field: "reasonKind", after: reason.kind, class: "internal" }] : [];
+}
+
+/** A queued export's stored input (written by `exportReport` only). */
+type ExportJobInput = RunReportRequest & { idempotencyKey: string; reason?: CheckedReason };
 
 function needExport(a: Caller, key: string) {
   needReport(a, key);
@@ -314,11 +415,13 @@ function needExport(a: Caller, key: string) {
  * Row 20.14: the export is a background job — the request answers the job at once; the worker
  * below builds the file as the same member, stores it (platform/files, theirs alone, one day)
  * and finishes the job with it. The notification centre shows it running, then the download.
+ * ACA-3228 (flag `reports.exportGuard`): rows that name people need `reason` (kept on the audit
+ * record) and a fresh passkey or app code; past 10,000 rows the export refuses.
  */
 export const exportReport = api(
   { expose: true, sensitive: true, auth: true, method: "POST", path: "/reports/export" },
   async (
-    req: RunReportRequest & { idempotencyKey: Header<"Idempotency-Key"> },
+    req: ExportReportRequest & { idempotencyKey: Header<"Idempotency-Key"> },
   ): Promise<QueuedJob> =>
     guard(async () => {
       const a = tenantCaller();
@@ -326,6 +429,7 @@ export const exportReport = api(
       needExport(a, req.key);
       // Row 20.7: an export needs a passkey or two-step verification on the account.
       await requireEnrolledSecondFactor(a, () => identity.secondFactorEnrolled());
+      const reason = await guardExport(a, req);
       return idempotent(
         idempotencyStore,
         {
@@ -352,7 +456,8 @@ export const exportReport = api(
               filters: req.filters,
               groupBy: req.groupBy,
               idempotencyKey: req.idempotencyKey,
-            },
+              ...(reason ? { reason } : {}),
+            } satisfies ExportJobInput,
             publish: (m) => reportsJobRequested.publish(m),
           }),
         }),
@@ -364,7 +469,7 @@ export const exportReport = api(
 async function runReportExport(
   a: Caller,
   jobId: string,
-  input: RunReportRequest & { idempotencyKey: string },
+  input: ExportJobInput,
   progress: JobProgress,
 ): Promise<JobOutcome> {
   // Checked again: the member's role may have changed since the request.
@@ -374,6 +479,20 @@ async function runReportExport(
     const report = run(s, input, new Date());
     return { r: report, out: exportOf(s, report) };
   });
+  // ACA-3228: the data may have grown since the request, and a job queued before the guard (or a
+  // stored input without its reason) never writes a file that names people unasked.
+  if (await exportGuardOn()) {
+    if (overReportRowLimit(out.rows)) throw tooManyRows(out.rows);
+    if (
+      isReportKey(input.key) &&
+      reportNamesPeople(input.key, input.groupBy) &&
+      !input.reason?.text
+    )
+      throw coded.invalidArgument(
+        "reports_export_reason_required",
+        "This file names people: say why you need it",
+      );
+  }
   // V2: a resumed export finishes with the file an earlier attempt already stored.
   const fileId = await storeExportFile(
     exportFiles,
@@ -392,7 +511,11 @@ async function runReportExport(
     changes: [
       { field: "filters", after: r.filters, class: "internal" },
       { field: "rows", after: out.rows, class: "internal" },
+      ...reasonChanges(input.reason),
     ],
+    // ACA-3228: why the member needed a file that names people (owners and admins read it in the
+    // export history); null for totals.
+    reason: input.reason?.text ?? null,
     idempotencyKey: input.idempotencyKey,
   });
   return { fileId };

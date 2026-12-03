@@ -10,6 +10,7 @@ import {
 } from "@academorix/api/react";
 import {
   ATTENDANCE_DIMENSIONS,
+  PERSON_DIMENSIONS,
   type AttendanceDimension,
   type DropoutRisk,
   type Id,
@@ -42,6 +43,8 @@ import {
   useReportsCan,
 } from "./kit";
 import { EntityCombobox } from "../pickers";
+import { ReportTooMuchData } from "./export-reason-dialog";
+import { tooManyRowsOf } from "./export-reason-model";
 import { Mark } from "@/components/platform/mark";
 
 /*
@@ -96,13 +99,21 @@ export function AttendanceAnalyticsView() {
 
   const a = q.data;
   const s = a?.summary;
+  // ACA-3228: past the server's 10,000-row stop, "This would be N rows" replaces the page's figures.
+  const tooMuch = tooManyRowsOf(q.error);
 
   return (
     <PageShell
       actions={
         <div className="flex flex-wrap items-center gap-2">
           <ModuleChip module="M5" status="live" />
-          <ExportButtons canExport={can.export} input={{ key: "attendance", filters, groupBy }} />
+          <ExportButtons
+            canExport={can.export}
+            input={{ key: "attendance", filters, groupBy }}
+            report={t("console.ops.reports.chart.attendanceLink")}
+            rows={a?.table.rows.length}
+            scope={a ? `${a.range.from} – ${a.range.to}` : undefined}
+          />
         </div>
       }
       description={t("console.reports.attendanceAnalytics.presentOrLateOverConfirmed")}
@@ -148,9 +159,23 @@ export function AttendanceAnalyticsView() {
           ) : null}
         </div>
 
+        {tooMuch ? (
+          <ReportTooMuchData
+            limit={tooMuch.limit}
+            rows={tooMuch.rows}
+            onGroupByTeam={
+              PERSON_DIMENSIONS.some((d) => d === groupBy)
+                ? () => {
+                    params.set("by", "team");
+                    setParams(params, { replace: true });
+                  }
+                : undefined
+            }
+          />
+        ) : null}
         <PageState
-          error={q.error}
-          isPending={!a || !s}
+          error={tooMuch ? null : q.error}
+          isPending={!tooMuch && (!a || !s)}
           label={t("console.common.loading.attendance")}
           onRetry={() => void q.refetch()}
           rows={8}

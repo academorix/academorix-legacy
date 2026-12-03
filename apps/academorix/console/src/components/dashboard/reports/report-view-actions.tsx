@@ -27,6 +27,7 @@ export function ReportViewActions({
   savedReport,
   ready,
   can,
+  run,
 }: {
   reportKey: ReportKey;
   filters: ReportFilters;
@@ -36,6 +37,8 @@ export function ReportViewActions({
   /** The filters can run (a custom range has both days, in order). */
   ready: boolean;
   can: { export: boolean; schedule: boolean };
+  /** The run on screen (rows, filter line, title), for the export reason dialog's words. */
+  run?: { rows: number; scope: string; title: string };
 }) {
   const t = useT();
   const navigate = useNavigate();
@@ -66,6 +69,9 @@ export function ReportViewActions({
       <ExportButtons
         canExport={can.export && ready}
         input={{ key: reportKey, filters, groupBy: groupBy as never }}
+        report={run?.title}
+        rows={run?.rows}
+        scope={run?.scope}
       />
       <ReportSaveSheet
         confirmLabel={

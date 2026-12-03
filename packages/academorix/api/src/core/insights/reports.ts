@@ -1,6 +1,7 @@
 import { consoleRolesWith } from "@academorix/iam";
 import type {
   AgeingBucket,
+  ReportExportReason,
   AthleteReportDefinition,
   ArrearsAgeing,
   AttendanceDimension,
@@ -188,6 +189,15 @@ export interface RunReportInput {
   groupBy?: AttendanceDimension;
 }
 
+/**
+ * An export (ACA-3228): the run, and why the member needs the file when its rows name people
+ * (`reportNamesPeople` in `@academorix/domain`). The server decides whether the reason is needed
+ * and refuses without one while the flag `reports.exportGuard` is on.
+ */
+export interface ExportReportInput extends RunReportInput {
+  reason?: ReportExportReason;
+}
+
 export interface ReportExport {
   filename: string;
   /** RFC 4180, CRLF; formulas neutralised. */
@@ -337,8 +347,10 @@ export interface ReportsApi extends AnalyticsApi {
   /**
    * Needs `reports.export`; audited as `report.exported`. A background job (row 20.14): answers
    * the job at once; the finished job carries the CSV as a file only the caller can download.
+   * ACA-3228: rows that name people need `reason` and a fresh passkey or app code
+   * (`step_up_required`); past 10,000 rows it refuses with `reports_too_many_rows`.
    */
-  exportReport(input: Idempotent & RunReportInput): Promise<QueuedJob>;
+  exportReport(input: Idempotent & ExportReportInput): Promise<QueuedJob>;
 
   /** Athletes on the teams the caller's grants cover, by name. `reports.view`. */
   termReviewAthletes(): Promise<readonly TermReviewAthlete[]>;

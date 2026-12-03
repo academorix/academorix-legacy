@@ -1,0 +1,44 @@
+{
+  "dialog": {
+    "title": {
+      "athlete": "Exporter {count, plural, one {# ligne d'athlète} other {# lignes d'athlètes}} ?",
+      "coach": "Exporter {count, plural, one {# ligne d'entraîneur} other {# lignes d'entraîneurs}} ?",
+      "payer": "Exporter {count, plural, one {# ligne de payeur} other {# lignes de payeurs}} ?"
+    },
+    "titleNoCount": "Exporter un fichier qui nomme des personnes ?",
+    "names": {
+      "athlete": "Ce fichier nomme des athlètes.",
+      "coach": "Ce fichier nomme des entraîneurs.",
+      "payer": "Ce fichier nomme des payeurs et leurs athlètes."
+    },
+    "what": "{report}, {scope}, en fichier CSV.",
+    "whatNoScope": "{report}, en fichier CSV.",
+    "why": "Pourquoi en avez-vous besoin ?",
+    "noteLabel": "Avec vos mots",
+    "noteRequired": "Dites en quelques mots pourquoi vous en avez besoin",
+    "noteTooLong": "Le motif doit faire moins de {max} caractères",
+    "chooseReason": "Choisissez pourquoi vous en avez besoin",
+    "kept": "Conservé avec l'enregistrement de l'export. Les propriétaires et les administrateurs le voient dans l'historique des exports.",
+    "passkey": "Votre clé d'accès vous sera demandée ensuite. Le fichier est conservé un jour et vous seul pouvez l'ouvrir.",
+    "confirm": "Exporter {count, plural, one {# ligne} other {# lignes}}",
+    "confirmNoCount": "Exporter",
+    "cancel": "Annuler"
+  },
+  "reason": {
+    "family_letters": "Lettres de fin de trimestre aux familles",
+    "coach_planning": "La planification d'un entraîneur pour son équipe",
+    "guardian_request": "Demandé par le parent d'un athlète",
+    "other": "Autre chose"
+  },
+  "tooMuch": {
+    "title": "Cela ferait {rows} lignes",
+    "titleNoCount": "Trop de données",
+    "why": "Un rapport affiche jusqu'à {limit} lignes. Réduisez la période, choisissez un site ou une équipe, ou regroupez par équipe.",
+    "groupByTeam": "Regrouper par équipe"
+  },
+  "history": {
+    "rows": "Lignes",
+    "reason": "Motif",
+    "noReason": "Totaux seulement, aucun motif demandé"
+  }
+}

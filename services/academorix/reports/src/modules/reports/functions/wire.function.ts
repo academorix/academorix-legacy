@@ -13,6 +13,16 @@ export interface ReportFiltersWire {
   teamId?: string | null;
 }
 
+/**
+ * Why a member needs an export that names people (ACA-3228). Written out, never computed over the
+ * domain's list (an Encore request type); `ReportExportReason` in `@academorix/domain` is the same.
+ */
+export interface ReportExportReasonWire {
+  kind: "family_letters" | "coach_planning" | "guardian_request" | "other";
+  /** The member's own words: needed for "other". */
+  note?: string;
+}
+
 export interface MoneyWire {
   amountMinor: number;
   currency: string;

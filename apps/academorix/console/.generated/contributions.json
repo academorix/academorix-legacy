@@ -41,6 +41,13 @@
     },
     {
       "kind": "locale_namespace",
+      "key": "reports.export",
+      "product": "academorix",
+      "module": "reports",
+      "source": "apps/academorix/console/src/modules/reports/reports.export.locale.ts"
+    },
+    {
+      "kind": "locale_namespace",
       "key": "video",
       "product": "academorix",
       "module": "video",

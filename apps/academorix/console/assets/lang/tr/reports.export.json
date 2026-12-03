@@ -1,0 +1,44 @@
+{
+  "dialog": {
+    "title": {
+      "athlete": "{count, plural, one {# sporcu satırı} other {# sporcu satırı}} dışa aktarılsın mı?",
+      "coach": "{count, plural, one {# antrenör satırı} other {# antrenör satırı}} dışa aktarılsın mı?",
+      "payer": "{count, plural, one {# ödeyen satırı} other {# ödeyen satırı}} dışa aktarılsın mı?"
+    },
+    "titleNoCount": "Kişilerin adlarını içeren bir dosya dışa aktarılsın mı?",
+    "names": {
+      "athlete": "Bu dosya sporcuların adlarını içerir.",
+      "coach": "Bu dosya antrenörlerin adlarını içerir.",
+      "payer": "Bu dosya ödeyenlerin ve sporcularının adlarını içerir."
+    },
+    "what": "{report}, {scope}, CSV dosyası olarak.",
+    "whatNoScope": "{report}, CSV dosyası olarak.",
+    "why": "Neden ihtiyacın var?",
+    "noteLabel": "Kendi sözlerinle",
+    "noteRequired": "Neden ihtiyacın olduğunu birkaç kelimeyle yaz",
+    "noteTooLong": "Neden {max} karakterden kısa olmalı",
+    "chooseReason": "Neden ihtiyacın olduğunu seç",
+    "kept": "Dışa aktarma kaydıyla saklanır. Sahipler ve yöneticiler bunu dışa aktarma geçmişinde görür.",
+    "passkey": "Sırada geçiş anahtarın istenecek. Dosya bir gün saklanır ve yalnızca sen açabilirsin.",
+    "confirm": "{count, plural, one {# satırı} other {# satırı}} dışa aktar",
+    "confirmNoCount": "Dışa aktar",
+    "cancel": "Vazgeç"
+  },
+  "reason": {
+    "family_letters": "Dönem sonu aile mektupları",
+    "coach_planning": "Bir antrenörün takımı için planlaması",
+    "guardian_request": "Bir sporcunun velisi istedi",
+    "other": "Başka bir neden"
+  },
+  "tooMuch": {
+    "title": "Bu {rows} satır olur",
+    "titleNoCount": "Çok fazla veri",
+    "why": "Bir rapor en fazla {limit} satır gösterir. Dönemi daralt, bir şube ya da takım seç veya takıma göre grupla.",
+    "groupByTeam": "Takıma göre grupla"
+  },
+  "history": {
+    "rows": "Satırlar",
+    "reason": "Neden",
+    "noReason": "Yalnızca toplamlar, neden sorulmadı"
+  }
+}

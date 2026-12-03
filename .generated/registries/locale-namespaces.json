@@ -752,6 +752,113 @@
       }
     },
     {
+      "id": "academorix.reports.export",
+      "namespace": "reports.export",
+      "product": "academorix",
+      "unit": "apps/academorix/console",
+      "module": "reports",
+      "surfaces": [
+        "console",
+        "desktop"
+      ],
+      "visibility": "module",
+      "legal": [],
+      "movedFrom": "console.reportsExport",
+      "source": "apps/academorix/console/src/modules/reports/reports.export.locale.ts",
+      "locales": {
+        "ar": {
+          "path": "apps/academorix/console/assets/lang/ar/reports.export.json",
+          "entries": 30,
+          "hash": "sha256:a24f98c98c65f509e03a221dcae6b9b3302a4f1997ca5ab211adaa0d836ef10d",
+          "coverage": 1
+        },
+        "bn": {
+          "path": "apps/academorix/console/assets/lang/bn/reports.export.json",
+          "entries": 30,
+          "hash": "sha256:928867bb849bce5b9fa09f68850e129ceb7283dddbfd98358e9fc10b1cbeef6f",
+          "coverage": 1
+        },
+        "de": {
+          "path": "apps/academorix/console/assets/lang/de/reports.export.json",
+          "entries": 30,
+          "hash": "sha256:3931d509cbbc09aed80b2d2943b8fa1e5fff60fa1e36a5f0e197ea4c60be2f18",
+          "coverage": 1
+        },
+        "en": {
+          "path": "apps/academorix/console/assets/lang/en/reports.export.json",
+          "entries": 30,
+          "hash": "sha256:69edb9de64d007759f322f9952ac78d7c110a1d699aa46d55818ae06ec225e88",
+          "coverage": 1
+        },
+        "es": {
+          "path": "apps/academorix/console/assets/lang/es/reports.export.json",
+          "entries": 30,
+          "hash": "sha256:2204632f17ca88b06d9542acb08e533c50e21afce846aab4a6199395b9463b05",
+          "coverage": 1
+        },
+        "fa": {
+          "path": "apps/academorix/console/assets/lang/fa/reports.export.json",
+          "entries": 30,
+          "hash": "sha256:9d9733d88638eafbade6a3bdeb70b58f837e4fb33a640262974099ae249d469f",
+          "coverage": 1
+        },
+        "fil": {
+          "path": "apps/academorix/console/assets/lang/fil/reports.export.json",
+          "entries": 30,
+          "hash": "sha256:f3a411d50e32642122db4d05c4e83cce5ef4ca4260b627ebc1568004678604f5",
+          "coverage": 1
+        },
+        "fr": {
+          "path": "apps/academorix/console/assets/lang/fr/reports.export.json",
+          "entries": 30,
+          "hash": "sha256:e2d631b3fee65ea7fc866032f00d91c57391d9ca1b60c9d314563117d406b820",
+          "coverage": 1
+        },
+        "hi": {
+          "path": "apps/academorix/console/assets/lang/hi/reports.export.json",
+          "entries": 30,
+          "hash": "sha256:46b18455efa63d6e5590c1bb7d4a6bcdfeebfa6d3380746d7ed2f41f6d01aa7d",
+          "coverage": 1
+        },
+        "ml": {
+          "path": "apps/academorix/console/assets/lang/ml/reports.export.json",
+          "entries": 30,
+          "hash": "sha256:17103dd4e7db33e20d2e6a61ccc7699c5632ab9ab4fc4ddde1567a09870634b5",
+          "coverage": 1
+        },
+        "pt-BR": {
+          "path": "apps/academorix/console/assets/lang/pt-BR/reports.export.json",
+          "entries": 30,
+          "hash": "sha256:f9e56f076128462ce7d3092e923f77ad66e57aadba0cdf97d93dd66dcbae286f",
+          "coverage": 1
+        },
+        "ru": {
+          "path": "apps/academorix/console/assets/lang/ru/reports.export.json",
+          "entries": 30,
+          "hash": "sha256:f20841bdb1e29845d80414628424ac02dc0dd350ad8df5228f662e5ac4fb2547",
+          "coverage": 1
+        },
+        "tr": {
+          "path": "apps/academorix/console/assets/lang/tr/reports.export.json",
+          "entries": 30,
+          "hash": "sha256:022ad0e1c93845edff6d84e5676b2a072567f452a1367d4dd9c2d355929fd89c",
+          "coverage": 1
+        },
+        "ur": {
+          "path": "apps/academorix/console/assets/lang/ur/reports.export.json",
+          "entries": 30,
+          "hash": "sha256:ddb16b5fd8c733b90c18c13439568c6cfec13c336da8dae475857a6fa9bd94f3",
+          "coverage": 1
+        },
+        "zh-Hans": {
+          "path": "apps/academorix/console/assets/lang/zh-Hans/reports.export.json",
+          "entries": 30,
+          "hash": "sha256:21ca0efce2922cb1c1029b3d66a141adfa3f87992eaf0ddc9b6a3d041b54da14",
+          "coverage": 1
+        }
+      }
+    },
+    {
       "id": "academorix.video",
       "namespace": "video",
       "product": "academorix",

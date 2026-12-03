@@ -1,0 +1,44 @@
+{
+  "dialog": {
+    "title": {
+      "athlete": "{count, plural, one {# Zeile mit Sportlern} other {# Zeilen mit Sportlern}} exportieren?",
+      "coach": "{count, plural, one {# Zeile mit Trainern} other {# Zeilen mit Trainern}} exportieren?",
+      "payer": "{count, plural, one {# Zeile mit Zahlern} other {# Zeilen mit Zahlern}} exportieren?"
+    },
+    "titleNoCount": "Eine Datei mit Namen von Personen exportieren?",
+    "names": {
+      "athlete": "Diese Datei nennt Sportler mit Namen.",
+      "coach": "Diese Datei nennt Trainer mit Namen.",
+      "payer": "Diese Datei nennt Zahler und ihre Sportler mit Namen."
+    },
+    "what": "{report}, {scope}, als CSV-Datei.",
+    "whatNoScope": "{report}, als CSV-Datei.",
+    "why": "Wofür brauchst du sie?",
+    "noteLabel": "In deinen eigenen Worten",
+    "noteRequired": "Sag in ein paar Worten, wofür du sie brauchst",
+    "noteTooLong": "Der Grund darf höchstens {max} Zeichen lang sein",
+    "chooseReason": "Wähle, wofür du sie brauchst",
+    "kept": "Wird mit dem Exporteintrag gespeichert. Inhaber und Admins sehen ihn im Exportverlauf.",
+    "passkey": "Als Nächstes wird dein Passkey abgefragt. Die Datei bleibt einen Tag lang gespeichert und nur du kannst sie öffnen.",
+    "confirm": "{count, plural, one {# Zeile} other {# Zeilen}} exportieren",
+    "confirmNoCount": "Exportieren",
+    "cancel": "Abbrechen"
+  },
+  "reason": {
+    "family_letters": "Briefe an Familien zum Ende des Halbjahres",
+    "coach_planning": "Planung eines Trainers für sein Team",
+    "guardian_request": "Von einem Erziehungsberechtigten angefragt",
+    "other": "Etwas anderes"
+  },
+  "tooMuch": {
+    "title": "Das wären {rows} Zeilen",
+    "titleNoCount": "Zu viele Daten",
+    "why": "Ein Bericht zeigt höchstens {limit} Zeilen. Verkürze den Zeitraum, wähle einen Standort oder ein Team oder gruppiere nach Team.",
+    "groupByTeam": "Nach Team gruppieren"
+  },
+  "history": {
+    "rows": "Zeilen",
+    "reason": "Grund",
+    "noReason": "Nur Summen, kein Grund gefragt"
+  }
+}

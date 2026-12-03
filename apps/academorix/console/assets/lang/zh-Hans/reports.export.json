@@ -1,0 +1,44 @@
+{
+  "dialog": {
+    "title": {
+      "athlete": "导出 {count, plural, other {# 行运动员数据}}？",
+      "coach": "导出 {count, plural, other {# 行教练数据}}？",
+      "payer": "导出 {count, plural, other {# 行付款人数据}}？"
+    },
+    "titleNoCount": "导出含有人名的文件？",
+    "names": {
+      "athlete": "此文件含有运动员姓名。",
+      "coach": "此文件含有教练姓名。",
+      "payer": "此文件含有付款人及其运动员的姓名。"
+    },
+    "what": "{report}，{scope}，CSV 文件。",
+    "whatNoScope": "{report}，CSV 文件。",
+    "why": "你为什么需要它？",
+    "noteLabel": "用你自己的话",
+    "noteRequired": "用几句话说明你为什么需要它",
+    "noteTooLong": "原因请少于 {max} 个字符",
+    "chooseReason": "请选择你为什么需要它",
+    "kept": "随导出记录一起保存。所有者和管理员可在导出历史中看到。",
+    "passkey": "接下来会要求你使用通行密钥。文件保留一天，只有你能打开。",
+    "confirm": "导出 {count, plural, other {# 行}}",
+    "confirmNoCount": "导出",
+    "cancel": "取消"
+  },
+  "reason": {
+    "family_letters": "期末给家庭的信",
+    "coach_planning": "教练为其球队做计划",
+    "guardian_request": "运动员的监护人要求",
+    "other": "其他原因"
+  },
+  "tooMuch": {
+    "title": "这将是 {rows} 行",
+    "titleNoCount": "数据过多",
+    "why": "报表最多显示 {limit} 行。请缩短时间段、选择一个分部或球队，或按球队分组。",
+    "groupByTeam": "按球队分组"
+  },
+  "history": {
+    "rows": "行数",
+    "reason": "原因",
+    "noReason": "仅合计，未询问原因"
+  }
+}

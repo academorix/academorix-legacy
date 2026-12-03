@@ -1,0 +1,99 @@
+/**
+ * @file export-reason-model.ts
+ * @description Purpose: the console's pure half of the report export guard (ACA-3228, board
+ * ReportView): whether the export button asks "Why do you need it?" first, who the rows name, the
+ * reason the dialog sends, and the row count of a "too much data" refusal. Boundary: presentation
+ * only; the reports service decides (it refuses an export without a reason while the flag
+ * `reports.exportGuard` is on, and a run past 10,000 rows), and the rules live in `@academorix/domain`
+ * reports/export-guard.ts. Governing contract: Linear ACA-3228.
+ */
+import { stableErrorCode } from "@academorix/api";
+import {
+  checkReportExportReason,
+  REPORT_EXPORT_REASONS,
+  REPORT_ROW_LIMIT,
+  reportNamesPeople,
+  type ReportExportReason,
+  type ReportExportReasonKind,
+  type ReportKey,
+} from "@academorix/domain";
+
+/** Whether the export asks for a reason first: the guard is on and the rows name people. */
+export function exportAsksReason(guardOn: boolean, key: ReportKey, groupBy?: string | null) {
+  return guardOn && reportNamesPeople(key, groupBy);
+}
+
+/** Who the rows of a people-naming run are, for the dialog's words. */
+export type NamedPeople = "athlete" | "coach" | "payer";
+
+export function namedPeople(key: ReportKey, groupBy?: string | null): NamedPeople {
+  if (key === "arrears") return "payer";
+  if (key === "coach_utilisation") return "coach";
+  return groupBy === "coach" ? "coach" : "athlete";
+}
+
+/** What the dialog says is wrong before it sends anything (null: it can send). */
+export type ReasonProblem = "choose" | "words" | "too_long";
+
+/**
+ * The reason the dialog sends for the chosen kind and the words typed (only "other" sends words),
+ * or what to fix first. The same rule as the server's, so the member sees it before the request.
+ */
+export function reasonToSend(
+  kind: ReportExportReasonKind | null,
+  note: string,
+): { ok: true; reason: ReportExportReason } | { ok: false; problem: ReasonProblem } {
+  if (!kind) return { ok: false, problem: "choose" };
+  const reason: ReportExportReason = kind === "other" ? { kind, note } : { kind };
+  const c = checkReportExportReason(reason);
+  if (c.ok) return { ok: true, reason: kind === "other" ? { kind, note: c.text } : { kind } };
+  return { ok: false, problem: c.problem === "note_too_long" ? "too_long" : "words" };
+}
+
+const numberIn = (x: unknown, field: string): number | null => {
+  if (!x || typeof x !== "object" || !(field in x)) return null;
+  const v: unknown = Reflect.get(x, field);
+  return typeof v === "number" && Number.isFinite(v) ? v : null;
+};
+
+/**
+ * The "too much data" refusal of a run or export (`reports_too_many_rows`): the rows it would have
+ * been, when the server said, and the limit. Null for any other error.
+ */
+export function tooManyRowsOf(e: unknown): { rows: number | null; limit: number } | null {
+  if (stableErrorCode(e) !== "reports_too_many_rows") return null;
+  const extra = e && typeof e === "object" && "extra" in e ? e.extra : null;
+  return { rows: numberIn(extra, "rows"), limit: numberIn(extra, "limit") ?? REPORT_ROW_LIMIT };
+}
+
+/** What the export history shows of one `report.exported` record: rows, and why (null: totals). */
+export interface ExportHistoryFacts {
+  rows: number | null;
+  /**
+   * A listed reason's kind, shown in the reader's language, when the record keeps its words alone;
+   * null for "other", for a listed reason with the member's own words added, or for none.
+   */
+  reasonKind: Exclude<ReportExportReasonKind, "other"> | null;
+  /** The record's words (the member's own for "other"); null when no reason was asked. */
+  reasonText: string | null;
+}
+
+export function exportHistoryFacts(e: {
+  changes: readonly { field: string; after?: unknown; masked?: boolean }[];
+  reason: string | null;
+}): ExportHistoryFacts {
+  const after = (field: string) => {
+    const c = e.changes.find((x) => x.field === field && !x.masked);
+    return c ? c.after : undefined;
+  };
+  const rows = after("rows");
+  const kind = after("reasonKind");
+  const listed = REPORT_EXPORT_REASONS.find(
+    (r) => r.id === kind && r.id !== "other" && r.label === e.reason,
+  );
+  return {
+    rows: typeof rows === "number" ? rows : null,
+    reasonKind: listed && listed.id !== "other" ? listed.id : null,
+    reasonText: e.reason,
+  };
+}

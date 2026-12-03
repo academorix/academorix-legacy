@@ -139,11 +139,18 @@ export namespace reports {
          * Row 20.14: the export is a background job — the request answers the job at once; the worker
          * below builds the file as the same member, stores it (platform/files, theirs alone, one day)
          * and finishes the job with it. The notification centre shows it running, then the download.
+         * ACA-3228 (flag `reports.exportGuard`): rows that name people need `reason` (kept on the audit
+         * record) and a fresh passkey or app code; past 10,000 rows the export refuses.
          */
         public async exportReport(params: {
     key: string
     filters: ReportFiltersWire
     groupBy?: string
+    /**
+     * An export request: the run, and why the member needs the file when its rows name people.
+     */
+    reason?: ReportExportReasonWire
+
     idempotencyKey: string
 }): Promise<core.QueuedJob> {
             // Convert our params into the objects we need for the request
@@ -156,6 +163,7 @@ export namespace reports {
                 filters: params.filters,
                 groupBy: params.groupBy,
                 key:     params.key,
+                reason:  params.reason,
             }
 
             // Now make the actual call to the API
@@ -942,6 +950,18 @@ export namespace reports {
         reportUrl: string
         csv: ReportExportWire | null
         delivery: string
+    }
+
+    /**
+     * Why a member needs an export that names people (ACA-3228). Written out, never computed over the
+     * domain's list (an Encore request type); `ReportExportReason` in `@academorix/domain` is the same.
+     */
+    export interface ReportExportReasonWire {
+        kind: "family_letters" | "coach_planning" | "guardian_request" | "other"
+        /**
+         * The member's own words: needed for "other".
+         */
+        note?: string
     }
 
     export interface ReportExportWire {

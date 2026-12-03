@@ -1,0 +1,44 @@
+{
+  "dialog": {
+    "title": {
+      "athlete": "Exportar {count, plural, one {# linha de atleta} other {# linhas de atletas}}?",
+      "coach": "Exportar {count, plural, one {# linha de treinador} other {# linhas de treinadores}}?",
+      "payer": "Exportar {count, plural, one {# linha de pagante} other {# linhas de pagantes}}?"
+    },
+    "titleNoCount": "Exportar um arquivo que nomeia pessoas?",
+    "names": {
+      "athlete": "Este arquivo nomeia atletas.",
+      "coach": "Este arquivo nomeia treinadores.",
+      "payer": "Este arquivo nomeia pagantes e seus atletas."
+    },
+    "what": "{report}, {scope}, como arquivo CSV.",
+    "whatNoScope": "{report}, como arquivo CSV.",
+    "why": "Por que você precisa dele?",
+    "noteLabel": "Com suas palavras",
+    "noteRequired": "Diga em poucas palavras por que você precisa dele",
+    "noteTooLong": "O motivo deve ter menos de {max} caracteres",
+    "chooseReason": "Escolha por que você precisa dele",
+    "kept": "Guardado com o registro da exportação. Proprietários e administradores o veem no histórico de exportações.",
+    "passkey": "Em seguida, sua chave de acesso será solicitada. O arquivo fica guardado por um dia e só você pode abri-lo.",
+    "confirm": "Exportar {count, plural, one {# linha} other {# linhas}}",
+    "confirmNoCount": "Exportar",
+    "cancel": "Cancelar"
+  },
+  "reason": {
+    "family_letters": "Cartas de fim de período para as famílias",
+    "coach_planning": "O planejamento de um treinador para a equipe",
+    "guardian_request": "Pedido pelo responsável de um atleta",
+    "other": "Outro motivo"
+  },
+  "tooMuch": {
+    "title": "Seriam {rows} linhas",
+    "titleNoCount": "Dados demais",
+    "why": "Um relatório mostra até {limit} linhas. Reduza o período, escolha uma unidade ou uma equipe, ou agrupe por equipe.",
+    "groupByTeam": "Agrupar por equipe"
+  },
+  "history": {
+    "rows": "Linhas",
+    "reason": "Motivo",
+    "noReason": "Só totais, nenhum motivo pedido"
+  }
+}

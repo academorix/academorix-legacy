@@ -468,6 +468,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
       "owner rank guards (ACA-2894): on in development and staging, off in production until the staging run; then on everywhere and the flag removed",
     removal: "services/platform/iam/AGENTS.md (Owner rank)",
   },
+  "reports.exportGuard": {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason:
+      "ACA-3228 report export reason step, passkey and 10,000-row stop: on in development and staging, off in production until the test track's adversarial verify; then on everywhere and the flag removed",
+    removal: "ACA-3228",
+  },
   "iam.dslRefusalReplay": {
     owner: "platform",
     expires: "2027-03-31",

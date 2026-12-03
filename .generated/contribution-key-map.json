@@ -155,6 +155,156 @@
     },
     {
       "kind": "locale",
+      "from": "console.reportsExport.dialog.cancel",
+      "to": "academorix.reports.export::dialog.cancel"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.dialog.chooseReason",
+      "to": "academorix.reports.export::dialog.chooseReason"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.dialog.confirm",
+      "to": "academorix.reports.export::dialog.confirm"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.dialog.confirmNoCount",
+      "to": "academorix.reports.export::dialog.confirmNoCount"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.dialog.kept",
+      "to": "academorix.reports.export::dialog.kept"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.dialog.names.athlete",
+      "to": "academorix.reports.export::dialog.names.athlete"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.dialog.names.coach",
+      "to": "academorix.reports.export::dialog.names.coach"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.dialog.names.payer",
+      "to": "academorix.reports.export::dialog.names.payer"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.dialog.noteLabel",
+      "to": "academorix.reports.export::dialog.noteLabel"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.dialog.noteRequired",
+      "to": "academorix.reports.export::dialog.noteRequired"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.dialog.noteTooLong",
+      "to": "academorix.reports.export::dialog.noteTooLong"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.dialog.passkey",
+      "to": "academorix.reports.export::dialog.passkey"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.dialog.title.athlete",
+      "to": "academorix.reports.export::dialog.title.athlete"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.dialog.title.coach",
+      "to": "academorix.reports.export::dialog.title.coach"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.dialog.title.payer",
+      "to": "academorix.reports.export::dialog.title.payer"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.dialog.titleNoCount",
+      "to": "academorix.reports.export::dialog.titleNoCount"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.dialog.what",
+      "to": "academorix.reports.export::dialog.what"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.dialog.whatNoScope",
+      "to": "academorix.reports.export::dialog.whatNoScope"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.dialog.why",
+      "to": "academorix.reports.export::dialog.why"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.history.noReason",
+      "to": "academorix.reports.export::history.noReason"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.history.reason",
+      "to": "academorix.reports.export::history.reason"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.history.rows",
+      "to": "academorix.reports.export::history.rows"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.reason.coach_planning",
+      "to": "academorix.reports.export::reason.coach_planning"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.reason.family_letters",
+      "to": "academorix.reports.export::reason.family_letters"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.reason.guardian_request",
+      "to": "academorix.reports.export::reason.guardian_request"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.reason.other",
+      "to": "academorix.reports.export::reason.other"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.tooMuch.groupByTeam",
+      "to": "academorix.reports.export::tooMuch.groupByTeam"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.tooMuch.title",
+      "to": "academorix.reports.export::tooMuch.title"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.tooMuch.titleNoCount",
+      "to": "academorix.reports.export::tooMuch.titleNoCount"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.tooMuch.why",
+      "to": "academorix.reports.export::tooMuch.why"
+    },
+    {
+      "kind": "locale",
       "from": "console.video.upload.unavailable",
       "to": "academorix.video::upload.unavailable"
     },

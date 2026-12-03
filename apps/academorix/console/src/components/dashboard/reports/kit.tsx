@@ -1,9 +1,11 @@
 import { formatNumber } from "@/components/dashboard/format";
 import type { ReportCatalog } from "@academorix/api";
-import { useExportReport, useReportCatalog } from "@academorix/api/react";
+import { useExportReport, useFlag, useReportCatalog } from "@academorix/api/react";
 import {
+  REPORT_EXPORT_GUARD_FLAG,
   REPORT_PERIODS,
   formatMoney,
+  reportDefinition,
   type ReportCell,
   type ReportColumn,
   type ReportFilters,
@@ -13,7 +15,7 @@ import {
 import { roleCan } from "@academorix/iam";
 import { ArrowDownToLine, Printer } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
 
 import { InlineDisclosure } from "@/components/platform/disclosure-section";
@@ -26,6 +28,9 @@ import { useAcademyDefaults } from "@/hooks/use-academy-defaults";
 import { Bound } from "../commerce/kit";
 import { runWithToast } from "../crud";
 import { exportQueuedMessage } from "../notifications/running-jobs";
+import { ExportReasonDialog } from "./export-reason-dialog";
+import { exportAsksReason } from "./export-reason-model";
+import { notify } from "@/components/platform/notify";
 import { useAllOfLevel } from "@academorix/tenancy";
 import { Mark } from "@/components/platform/mark";
 
@@ -289,16 +294,32 @@ export function ChartWithTable({
  * `report.exported`. Print is the browser's: the page prints as A4 through `PrintStyles`, and the
  * browser reports nothing back, so a printed page is not in the audit log.
  */
+/**
+ * Print and CSV under `reports.export`. ACA-3228 (flag `reports.exportGuard`): a CSV whose rows
+ * name people opens "Why do you need it?" first; the server checks the reason, asks for the passkey
+ * ("Confirm it's you" opens on `step_up_required` and sends the export again) and keeps the reason
+ * on the export's audit record. `rows`, `report` and `scope` are the run on screen, for the dialog's
+ * words only.
+ */
 export function ExportButtons({
   input,
   canExport,
+  rows,
+  report,
+  scope,
 }: {
   input: Parameters<ReturnType<typeof useExportReport>["mutateAsync"]>[0];
   canExport: boolean;
+  rows?: number;
+  report?: string;
+  scope?: string;
 }) {
   const t = useT();
   const ex = useExportReport();
+  const guardOn = useFlag(REPORT_EXPORT_GUARD_FLAG);
+  const [asking, setAsking] = useState(false);
   if (!canExport) return null;
+  const asks = exportAsksReason(guardOn, input.key, input.groupBy);
   return (
     <div className="flex items-center gap-2 print:hidden">
       <Button size="sm" variant="secondary" onPress={() => window.print()}>
@@ -309,11 +330,30 @@ export function ExportButtons({
         isPending={ex.isPending}
         size="sm"
         variant="secondary"
-        onPress={() => void runWithToast(() => ex.mutateAsync(input), exportQueuedMessage(t))}
+        onPress={() =>
+          asks
+            ? setAsking(true)
+            : void runWithToast(() => ex.mutateAsync(input), exportQueuedMessage(t))
+        }
       >
         <ArrowDownToLine aria-hidden className="size-4" />
         {t("console.ops.reports.exportCsv")}
       </Button>
+      {asks ? (
+        <ExportReasonDialog
+          groupBy={input.groupBy}
+          isOpen={asking}
+          report={report ?? reportDefinition(input.key).title}
+          reportKey={input.key}
+          rows={rows}
+          scope={scope}
+          onExport={async (reason) => {
+            await ex.mutateAsync({ ...input, reason });
+            notify.success(exportQueuedMessage(t));
+          }}
+          onOpenChange={setAsking}
+        />
+      ) : null}
     </div>
   );
 }

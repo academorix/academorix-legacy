@@ -8,10 +8,14 @@
  *   titles   a catalogue entry that is a settings title and starts with a lowercase letter
  *   missing  a framework group / page id with no catalogue title
  *
- * Checked in English and Russian (the two cased scripts we ship); Arabic has no case. A title the
- * i18n legal-text rule leaves to the approved language (packages/figentra/i18n/check.config.json
- * legalTexts, e.g. settingGroup.legal in Russian until a native sign-off) is read as the reader
- * sees it: the English title, which must itself be present and sentence case.
+ * Checked in English and Russian (the two cased scripts we ship); Arabic has no case. A language is
+ * read whole, as the console loads it: the flat file, its catalogue parts and the words modules keep
+ * in their own locale namespaces under their `movedFrom` keys (ADR 0084 section 10, ACA-3070; e.g.
+ * apps/academorix/console/assets/lang/<locale>/settings.groups.json gives settingGroup.<id>). A title
+ * the i18n legal-text rule leaves to the approved language (packages/figentra/i18n/check.config.json
+ * legalTexts, whose targets name assets/lang/<locale>.json; e.g. settingGroup.legal in Russian until
+ * a native sign-off) is read as the reader sees it: the English title, which must itself be present
+ * and sentence case.
  *
  *   node scripts/check-settings-titles.mjs          (also run by check-platform.mjs, so by `pnpm lint`)
  */
@@ -21,7 +25,7 @@ import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..", "..", "..", "..");
-const locales = join(root, "packages", "figentra", "i18n", "assets", "lang");
+const i18nDir = join(root, "packages", "figentra", "i18n");
 
 /** Catalogue keys whose value is a settings page or section title. */
 export const isSettingsTitleKey = (key) =>
@@ -60,6 +64,14 @@ export function withApprovedLegalTexts(catalogue, approved, legalKeys) {
   return catalogue;
 }
 
+/**
+ * Whether the i18n legal-text rule names a language's catalogue as a target (it may then lack the
+ * legal keys on purpose). check.config.json names targets by their path in the i18n package,
+ * `assets/lang/<locale>.json`.
+ */
+export const isLegalTarget = (targets, lang) =>
+  (targets ?? []).includes(`assets/lang/${lang}.json`);
+
 export async function checkSettingsTitles() {
   const { SETTINGS_PAGES } = await import(
     join(root, "packages", "academorix", "api", "src", "core", "generated", "settings.ts")
@@ -70,11 +82,11 @@ export async function checkSettingsTitles() {
   const { legalTextKeys } = await import(
     join(root, "packages", "figentra", "i18n", "src", "core", "check", "check.ts")
   );
-  const i18nConfig = JSON.parse(
-    readFileSync(join(root, "packages", "figentra", "i18n", "check.config.json"), "utf8"),
-  );
+  // The main file, its parts and the module namespaces' moved words, as the console and the i18n check read it.
+  const { readCatalogue } = await import(join(i18nDir, "scripts", "catalogue-parts.mjs"));
+  const i18nConfig = JSON.parse(readFileSync(join(i18nDir, "check.config.json"), "utf8"));
   const legal = i18nConfig.legalTexts ?? { targets: [], patterns: [], keys: {}, except: {} };
-  const en = JSON.parse(readFileSync(join(locales, "en.json"), "utf8"));
+  const en = readCatalogue(i18nDir, "en");
   const legalKeys = legalTextKeys(en, {
     patterns: legal.patterns ?? [],
     keys: legal.keys ?? {},
@@ -82,10 +94,8 @@ export async function checkSettingsTitles() {
   });
   let failed = 0;
   for (const lang of ["en", "ru"]) {
-    const catalogue =
-      lang === "en" ? en : JSON.parse(readFileSync(join(locales, `${lang}.json`), "utf8"));
-    if ((legal.targets ?? []).includes(`locales/${lang}.json`))
-      withApprovedLegalTexts(catalogue, en, legalKeys);
+    const catalogue = lang === "en" ? en : readCatalogue(i18nDir, lang);
+    if (isLegalTarget(legal.targets, lang)) withApprovedLegalTexts(catalogue, en, legalKeys);
     for (const p of findTitleProblems(catalogue, { groupIds, pageIds })) {
       failed++;
       console.error(`  ✗ ${lang}.json: ${p.key}: ${p.why}`);

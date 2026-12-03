@@ -212,6 +212,26 @@
           }
         },
         {
+          "id": "academorix.settings.groups",
+          "files": {
+            "ar": "apps/academorix/console/assets/lang/ar/settings.groups.json",
+            "bn": "apps/academorix/console/assets/lang/bn/settings.groups.json",
+            "de": "apps/academorix/console/assets/lang/de/settings.groups.json",
+            "en": "apps/academorix/console/assets/lang/en/settings.groups.json",
+            "es": "apps/academorix/console/assets/lang/es/settings.groups.json",
+            "fa": "apps/academorix/console/assets/lang/fa/settings.groups.json",
+            "fil": "apps/academorix/console/assets/lang/fil/settings.groups.json",
+            "fr": "apps/academorix/console/assets/lang/fr/settings.groups.json",
+            "hi": "apps/academorix/console/assets/lang/hi/settings.groups.json",
+            "ml": "apps/academorix/console/assets/lang/ml/settings.groups.json",
+            "pt-BR": "apps/academorix/console/assets/lang/pt-BR/settings.groups.json",
+            "ru": "apps/academorix/console/assets/lang/ru/settings.groups.json",
+            "tr": "apps/academorix/console/assets/lang/tr/settings.groups.json",
+            "ur": "apps/academorix/console/assets/lang/ur/settings.groups.json",
+            "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/settings.groups.json"
+          }
+        },
+        {
           "id": "academorix.video",
           "files": {
             "ar": "apps/academorix/console/assets/lang/ar/video.json",
@@ -691,6 +711,26 @@
             "tr": "apps/academorix/console/assets/lang/tr/people.json",
             "ur": "apps/academorix/console/assets/lang/ur/people.json",
             "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/people.json"
+          }
+        },
+        {
+          "id": "academorix.settings.groups",
+          "files": {
+            "ar": "apps/academorix/console/assets/lang/ar/settings.groups.json",
+            "bn": "apps/academorix/console/assets/lang/bn/settings.groups.json",
+            "de": "apps/academorix/console/assets/lang/de/settings.groups.json",
+            "en": "apps/academorix/console/assets/lang/en/settings.groups.json",
+            "es": "apps/academorix/console/assets/lang/es/settings.groups.json",
+            "fa": "apps/academorix/console/assets/lang/fa/settings.groups.json",
+            "fil": "apps/academorix/console/assets/lang/fil/settings.groups.json",
+            "fr": "apps/academorix/console/assets/lang/fr/settings.groups.json",
+            "hi": "apps/academorix/console/assets/lang/hi/settings.groups.json",
+            "ml": "apps/academorix/console/assets/lang/ml/settings.groups.json",
+            "pt-BR": "apps/academorix/console/assets/lang/pt-BR/settings.groups.json",
+            "ru": "apps/academorix/console/assets/lang/ru/settings.groups.json",
+            "tr": "apps/academorix/console/assets/lang/tr/settings.groups.json",
+            "ur": "apps/academorix/console/assets/lang/ur/settings.groups.json",
+            "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/settings.groups.json"
           }
         },
         {

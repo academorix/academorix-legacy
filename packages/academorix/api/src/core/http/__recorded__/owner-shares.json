@@ -595,8 +595,8 @@
       }
     },
     {
-      "method": "GET",
-      "path": "/public/shares/9a-dRaF8K_UMCEFJYTBEqSIpsFbx-_IcW9pcYOgWZFQ",
+      "method": "POST",
+      "path": "/public/shares/view",
       "status": 200,
       "body": {
         "snapshot": {
@@ -615,8 +615,8 @@
       }
     },
     {
-      "method": "PUT",
-      "path": "/development/shares/9a-dRaF8K_UMCEFJYTBEqSIpsFbx-_IcW9pcYOgWZFQ/revoke",
+      "method": "POST",
+      "path": "/development/shares/revoke",
       "status": 200,
       "body": {
         "revoked": true

@@ -12,6 +12,7 @@ import { DeskSessionChips } from "@/src/components/front-desk/desk-session-chips
 import { DeskSessionGrid } from "@/src/components/front-desk/desk-session-grid";
 import { DeskStats } from "@/src/components/front-desk/desk-stats";
 import { ConflictRow } from "@/src/components/sync/conflict-row";
+import { Empty } from "@/src/components/ui/empty";
 import { MessageScreen } from "@/src/components/ui/message-screen";
 import { PermissionGateState, usePermissionGate } from "@/src/components/ui/permission-gate";
 import { gateWaits } from "@/src/components/ui/permission-gate-model";
@@ -124,9 +125,16 @@ export default function DeskBoardScreen() {
         />
       </Rise>
     ) : (
-      <Text className="px-1 font-body text-sm text-muted">
-        {t("mobile.frontDesk.emptyDescription")}
-      </Text>
+      // The quiet frame (board MobileStaffDesk): no session to check in on today. Calm, with the
+      // desk's illustration and the way out (pull down to refresh), never a bare line of text.
+      <Empty
+        calm
+        compact
+        illustration="primer-kiosk"
+        testID="desk.quiet"
+        title={t("mobile.frontDesk.emptyTitle")}
+        description={t("mobile.frontDesk.emptyDescription")}
+      />
     );
 
   return (

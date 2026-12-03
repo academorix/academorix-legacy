@@ -103,6 +103,8 @@ export const messageContactsFixture: Res<messaging.ServiceClient, "messageContac
       detail: "detail",
       athleteIds: ["athleteIds"],
       minor: false,
+      noGuardianOnRecord: false,
+      blockedReason: null,
     },
   ],
 };

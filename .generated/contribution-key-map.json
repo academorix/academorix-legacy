@@ -110,6 +110,26 @@
     },
     {
       "kind": "locale",
+      "from": "mobile.medicalCard.callA11y",
+      "to": "academorix.medical::callA11y"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.medicalCard.notKept",
+      "to": "academorix.medical::notKept"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.medicalCard.onDutyUntil",
+      "to": "academorix.medical::onDutyUntil"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.medicalCard.viewRecorded",
+      "to": "academorix.medical::viewRecorded"
+    },
+    {
+      "kind": "locale",
       "from": "console.settings.organization.ssoSetup.body",
       "to": "academorix.organization.sso::body"
     },

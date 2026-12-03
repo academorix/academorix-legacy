@@ -7,12 +7,20 @@ import { ACADEMORIX_LOCALES } from "@academorix/i18n/definitions/locales";
 
 import { loadedCatalogs, MOBILE_CATALOGS } from "../catalogs.function";
 
+/** The phone's own namespace words (`medical`, ACA-3195) under their dotted keys, read from the files. */
+const phoneWords = (code: string): Record<string, string> => {
+  const file = join(__dirname, "..", "..", "..", "assets", "lang", code, "medical.json");
+  const words = JSON.parse(readFileSync(file, "utf8")) as Record<string, string>;
+  return Object.fromEntries(Object.entries(words).map(([k, v]) => [`mobile.medicalCard.${k}`, v]));
+};
+
 // ACA-2070: the phone builds English at start-up and every other catalogue only when it is read.
 describe("per-language catalogues on the phone", () => {
   it("offers every catalogue of the package, English built up front", () => {
     expect(Object.keys(MOBILE_CATALOGS).sort()).toEqual(Object.keys(ACADEMORIX_CATALOGS).sort());
     expect([...loadedCatalogs]).toEqual(["en"]);
-    expect(MOBILE_CATALOGS.en).toEqual(ACADEMORIX_CATALOGS.en);
+    // The package's text plus the phone's own namespace words, nothing else.
+    expect(MOBILE_CATALOGS.en).toEqual({ ...ACADEMORIX_CATALOGS.en, ...phoneWords("en") });
   });
 
   it("builds a language on its first read, once, with the package's text", () => {
@@ -20,7 +28,7 @@ describe("per-language catalogues on the phone", () => {
     const hi = MOBILE_CATALOGS.hi;
     expect(loadedCatalogs.has("hi")).toBe(true);
     expect(MOBILE_CATALOGS.hi).toBe(hi);
-    expect(hi).toEqual(ACADEMORIX_CATALOGS.hi);
+    expect(hi).toEqual({ ...ACADEMORIX_CATALOGS.hi, ...phoneWords("hi") });
     // reading Hindi built nothing else
     expect([...loadedCatalogs].sort()).toEqual(["en", "hi"]);
   });

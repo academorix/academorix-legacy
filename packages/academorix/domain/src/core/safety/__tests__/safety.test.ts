@@ -35,7 +35,9 @@ import {
   PICKUP_CODE_NO_LONGER_VALID,
   PICKUP_NOT_ON_LIST,
   cardForScope,
+  contactsForDuty,
   hasEmergencyAlert,
+  maskPhone,
   medicalAccess,
   mediaBlurList,
   latePickupIntents,
@@ -812,6 +814,38 @@ describe("medical card access", () => {
       bloodType: null,
     });
     expect(cardForScope(card, "none")).toBeNull();
+  });
+  it("ACA-3195: maskPhone keeps the country and area digits and the last two", () => {
+    expect(maskPhone("+971 50 123 4511")).toBe("+971 50 ••• ••11");
+    expect(maskPhone("+97150111222")).toBe("+97150••••22");
+    expect(maskPhone("050 123 4567")).toBe("050 ••• ••67");
+    expect(maskPhone("  +44 7700 900123 ")).toBe("+44 770• ••••23");
+    // Too short to keep a head and still hide three digits: the last two only.
+    expect(maskPhone("1234567")).toBe("•••••67");
+    expect(maskPhone("")).toBe("");
+    // Never more digits than it was given.
+    const raw = "+971 55 765 4336";
+    expect(maskPhone(raw).replace(/\D/g, "")).toBe("9715536");
+  });
+  it("ACA-3195: contactsForDuty adds the masked number and keeps the dialable one", () => {
+    const card = {
+      bloodType: "O+",
+      emergencyContacts: [{ name: "Sara", relationship: "Mother", phone: "+971 50 123 4511" }],
+    };
+    const out = contactsForDuty(card);
+    expect(out).toEqual({
+      bloodType: "O+",
+      emergencyContacts: [
+        {
+          name: "Sara",
+          relationship: "Mother",
+          phone: "+971 50 123 4511",
+          phoneMasked: "+971 50 ••• ••11",
+        },
+      ],
+    });
+    // The input is not changed.
+    expect(card.emergencyContacts[0]).not.toHaveProperty("phoneMasked");
   });
   it("ACA-2151: the medical alert flag reflects the emergency information only", () => {
     const card = (severity: "mild" | "moderate" | "severe" | "anaphylaxis" | null) => ({

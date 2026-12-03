@@ -142,12 +142,13 @@ describe("athlete avatar: a person, never an initials tile (CTO, 27 Nov)", () =>
     assert.match(html, /alt=""/);
   });
 
-  test("the athletes list draws PersonAvatar with the photo, the pick and the public id", () => {
+  // ACA-3346 (CTO ruling): a list shows the character, never a real photo, consented or not.
+  test("the athletes list draws PersonAvatar with the pick and the public id, never a photo", () => {
     const view = readFileSync(join(SRC, "components", "dashboard", "athletes-view.tsx"), "utf8");
     const photo = view.slice(view.indexOf("function Photo("), view.indexOf("/** Columns:"));
     assert.match(photo, /<PersonAvatar\b/);
     assert.match(photo, /publicId=\{row\.athlete\.id\}/);
-    assert.match(photo, /photoUrl=\{row\.athlete\.photoUrl\}/);
+    assert.doesNotMatch(photo, /photoUrl=/);
     assert.match(photo, /pickedFace\(row\.athlete\.avatar/);
     assert.doesNotMatch(view, /RoleAvatar|initialsOf/);
   });

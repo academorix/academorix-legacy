@@ -180,6 +180,101 @@
     },
     {
       "kind": "locale",
+      "from": "console.people.athleteCharacter.askHint",
+      "to": "academorix.people::athleteCharacter.askHint"
+    },
+    {
+      "kind": "locale",
+      "from": "console.people.athleteCharacter.canChange",
+      "to": "academorix.people::athleteCharacter.canChange"
+    },
+    {
+      "kind": "locale",
+      "from": "console.people.athleteCharacter.cannotChange",
+      "to": "academorix.people::athleteCharacter.cannotChange"
+    },
+    {
+      "kind": "locale",
+      "from": "console.people.athleteCharacter.change",
+      "to": "academorix.people::athleteCharacter.change"
+    },
+    {
+      "kind": "locale",
+      "from": "console.people.athleteCharacter.chosen",
+      "to": "academorix.people::athleteCharacter.chosen"
+    },
+    {
+      "kind": "locale",
+      "from": "console.people.athleteCharacter.chosenBy",
+      "to": "academorix.people::athleteCharacter.chosenBy"
+    },
+    {
+      "kind": "locale",
+      "from": "console.people.athleteCharacter.chosenByFamily",
+      "to": "academorix.people::athleteCharacter.chosenByFamily"
+    },
+    {
+      "kind": "locale",
+      "from": "console.people.athleteCharacter.chosenByFamilyOn",
+      "to": "academorix.people::athleteCharacter.chosenByFamilyOn"
+    },
+    {
+      "kind": "locale",
+      "from": "console.people.athleteCharacter.column",
+      "to": "academorix.people::athleteCharacter.column"
+    },
+    {
+      "kind": "locale",
+      "from": "console.people.athleteCharacter.noneYet",
+      "to": "academorix.people::athleteCharacter.noneYet"
+    },
+    {
+      "kind": "locale",
+      "from": "console.people.athleteCharacter.notChosen",
+      "to": "academorix.people::athleteCharacter.notChosen"
+    },
+    {
+      "kind": "locale",
+      "from": "console.people.athleteCharacter.staffNote",
+      "to": "academorix.people::athleteCharacter.staffNote"
+    },
+    {
+      "kind": "locale",
+      "from": "console.people.athleteCharacter.title",
+      "to": "academorix.people::athleteCharacter.title"
+    },
+    {
+      "kind": "locale",
+      "from": "console.people.athleteCharacter.who",
+      "to": "academorix.people::athleteCharacter.who"
+    },
+    {
+      "kind": "locale",
+      "from": "console.people.athleteCharacter.whoAthlete",
+      "to": "academorix.people::athleteCharacter.whoAthlete"
+    },
+    {
+      "kind": "locale",
+      "from": "console.people.athleteCharacter.whoCoaches",
+      "to": "academorix.people::athleteCharacter.whoCoaches"
+    },
+    {
+      "kind": "locale",
+      "from": "console.people.athleteCharacter.whoGuardians",
+      "to": "academorix.people::athleteCharacter.whoGuardians"
+    },
+    {
+      "kind": "locale",
+      "from": "console.people.athleteCharacter.whoOwners",
+      "to": "academorix.people::athleteCharacter.whoOwners"
+    },
+    {
+      "kind": "locale",
+      "from": "console.people.athleteCharacter.whoStaff",
+      "to": "academorix.people::athleteCharacter.whoStaff"
+    },
+    {
+      "kind": "locale",
       "from": "console.people.guardianReturn.category.account_deleted",
       "to": "academorix.people::guardianReturn.category.account_deleted"
     },

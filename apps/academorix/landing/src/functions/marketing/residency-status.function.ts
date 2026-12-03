@@ -68,10 +68,13 @@ export async function fetchResidencyStatus(opts: ResidencyFetchOptions = {}): Pr
   try {
     const res = await (opts.fetchImpl ?? fetch)(`${mode.baseURL}${RESIDENCY_PATH}`, {
       headers: { accept: "application/json" },
-      redirect: "error",
+      // Never follow a redirect to another host. "manual", not "error": the landing runs on Cloudflare
+      // Workers, where workerd rejects "error" before any request is made (only "follow" or "manual").
+      // A 3xx is not `res.ok`, so a redirect answer shows the fallback words.
+      redirect: "manual",
       signal: AbortSignal.timeout(RESIDENCY_TIMEOUT_MS),
       next: { revalidate: RESIDENCY_REVALIDATE_SECONDS, tags: ["residency"] },
-    } as RequestInit);
+    });
     return res.ok ? await res.json() : undefined;
   } catch {
     return undefined;

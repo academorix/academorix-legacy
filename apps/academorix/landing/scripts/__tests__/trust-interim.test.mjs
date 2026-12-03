@@ -212,6 +212,20 @@ test("API up: the active region is what the API says (Milan), the display follow
   assert.ok(places.some((p) => p.key === "eu-milan" && p.kind === "stored"));
 });
 
+test("the fetch runs on Cloudflare Workers: redirect is follow or manual, never error", async () => {
+  // workerd (the landing's OpenNext runtime) throws on redirect "error" before any request is made, so
+  // the view would always be unknown in production; Node accepts it, so pin the init itself.
+  const { impl, calls } = fakeFetch(MILAN_ANSWER);
+  await fetchResidencyStatus({ fetchImpl: impl, env: API });
+  assert.equal(calls.length, 1);
+  assert.ok(["follow", "manual"].includes(calls[0].init.redirect), String(calls[0].init.redirect));
+  assert.equal(calls[0].init.redirect, "manual", "a redirect is never followed to another host");
+  // a redirect answer (what "manual" hands back) is not ok: the fallback, never a followed answer
+  const moved = async () =>
+    new Response(null, { status: 302, headers: { location: "https://elsewhere.example.test/" } });
+  assert.deepEqual(await getResidencyView({ fetchImpl: moved, env: API }), { kind: "unknown" });
+});
+
 test("API up with Paris: Paris is active, not Milan", async () => {
   const v = await getResidencyView({ fetchImpl: fakeFetch(PARIS_ANSWER).impl, env: API });
   assert.equal(v.kind, "interim");

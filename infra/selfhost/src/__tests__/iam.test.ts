@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: synth-time IAM assertions for production-selfhost (ACA-3137, CTO IAM rulings 2 Dec): no wildcard Allow outside the documented must-stay list, every created role and user carries academorix-selfhost-boundary, the boundary keeps its region lock and denies, and the host reads SSM only under its stage with kms:Decrypt via SSM only, and every KMS grant carries kms:ViaService (messaging key via SNS and SQS only); the host's exact parameter read list, and academorix-up reading the optional sentry-dsn by NAME (unset = Sentry off). Every synth assertion runs per region (me-central-1 default, me-south-1 for production, owner FIG-88 3 Dec; the interim EU regions eu-south-1 (Milan, preferred) and eu-west-3 (Paris, fallback) with -c interimEu=true, owner FIG-88 3 Dec): ARNs, kms:ViaService and SSM paths name the stack's own region. The bootstrap documents come in two pairs (CTO, 3 Dec): the DEFAULT pair allows exactly the two GCC regions and names no eu-* region, the EU-interim pair allows exactly those plus the two EU ones and differs from the default pair only in those region lists; bootstrap.sh refuses any other region, an EU region without --interim-eu, and --interim-eu with a GCC region, applies the default pair without the flag and the EU-interim pair only with it (checked on the exact documents a run hands to a fake aws).
+// Purpose: synth-time IAM assertions for production-selfhost (ACA-3137, CTO IAM rulings 2 Dec): no wildcard Allow outside the documented must-stay list, every created role and user carries academorix-selfhost-boundary, the boundary keeps its region lock and denies, and the host reads SSM only under its stage with kms:Decrypt via SSM only, and every KMS grant carries kms:ViaService (messaging key via SNS and SQS only); the host's exact parameter read list; the one-click release role (RUNBOOK-PROD.md §4b): trust = the account's GitHub OIDC provider with the exact subject repo:academorix/academorix-legacy:environment:production and audience sts.amazonaws.com, every statement's actions and resources pinned (no * except ecr:GetAuthorizationToken and ssm:GetCommandInvocation), the boundary attached and allowing them; and academorix-up reading the optional sentry-dsn by NAME (unset = Sentry off). Every synth assertion runs per region (me-central-1 default, me-south-1 for production, owner FIG-88 3 Dec; the interim EU regions eu-south-1 (Milan, preferred) and eu-west-3 (Paris, fallback) with -c interimEu=true, owner FIG-88 3 Dec): ARNs, kms:ViaService and SSM paths name the stack's own region. The bootstrap documents come in two pairs (CTO, 3 Dec): the DEFAULT pair allows exactly the two GCC regions and names no eu-* region, the EU-interim pair allows exactly those plus the two EU ones and differs from the default pair only in those region lists; bootstrap.sh refuses any other region, an EU region without --interim-eu, and --interim-eu with a GCC region, applies the default pair without the flag and the EU-interim pair only with it (checked on the exact documents a run hands to a fake aws).
 // Boundary: synth only, dummy account 000000000000, no AWS call; reads the committed bootstrap documents.
 // Runtime: node --test (type stripping), from infra/selfhost: `pnpm test`
 // Governing contract: infra/selfhost/RUNBOOK-PROD.md
@@ -24,8 +24,12 @@ import {
   tunnelUp,
 } from "../app-stack.ts";
 import {
+  DB_INSTANCE_ID,
   edgeReaderUserName,
   GCC_REGIONS,
+  GITHUB_OIDC_HOST,
+  githubOidcProviderArnFor,
+  RELEASE,
   INTERIM_REGIONS,
   isInterimRegion,
   SELFHOST_BOUNDARY,
@@ -85,8 +89,19 @@ function flat(v: unknown): string {
 const resources = (s: Statement) => list(s.Resource).map(flat);
 const actions = (s: Statement) => list(s.Action);
 
+/** One synth per context: the host checks and the release role checks read the same templates. */
+const synthCache = new Map<string, ReturnType<typeof synthOnce>>();
+const synth = (extra: Json = {}) => {
+  const key = JSON.stringify(extra);
+  const hit = synthCache.get(key);
+  if (hit) return hit;
+  const made = synthOnce(extra);
+  synthCache.set(key, made);
+  return made;
+};
+
 /** Synthesises the whole app (cdk.json context, as the CLI does) and returns the IAM principals and grants. */
-function synth(extra: Json = {}) {
+function synthOnce(extra: Json = {}) {
   const cdkJson = JSON.parse(read("cdk.json")) as { context: Json };
   const app = new App({
     context: { ...cdkJson.context, account: ACCOUNT, ...extra },
@@ -179,6 +194,18 @@ const mustStay = (
     FailedBatchesObjects: {
       why: "object ARN form of the one Firehose backup bucket",
       resources: [/^<ref>\/\*$/],
+    },
+    ReleaseEcrToken: {
+      why: "the release role: ecr:GetAuthorizationToken has no resource-level permission",
+      resources: ["*"],
+    },
+    ReleaseCommandResults: {
+      why: "the release role: ssm:GetCommandInvocation has no resource-level permission",
+      resources: ["*"],
+    },
+    ReleaseSnapshot: {
+      why: "the release role: each release names its snapshot pre-<sha12>-<run id>-<attempt>",
+      resources: [arn("rds", `snapshot:${RELEASE.snapshotPrefix}*`)],
     },
   };
 };
@@ -412,6 +439,148 @@ for (const [name, extra, REGION] of configs) {
           ],
         ],
       );
+    });
+  });
+}
+
+/** The release role's statements, exactly (RUNBOOK-PROD.md §4b): Sid → [actions, resources as `flat` reads them]. */
+const releaseGrants = (region: SelfhostRegion): Record<string, [string[], string[]]> => {
+  const arn = arnIn(region);
+  return {
+    ReleaseEcrToken: [["ecr:GetAuthorizationToken"], ["*"]],
+    ReleasePushImages: [
+      [
+        "ecr:BatchCheckLayerAvailability",
+        "ecr:InitiateLayerUpload",
+        "ecr:UploadLayerPart",
+        "ecr:CompleteLayerUpload",
+        "ecr:PutImage",
+        "ecr:BatchGetImage",
+        "ecr:DescribeImages",
+      ],
+      ["<ref>"],
+    ],
+    ReleaseDbInstance: [
+      ["rds:DescribeDBInstances", "rds:CreateDBSnapshot", "rds:DescribeDBSnapshots"],
+      [arn("rds", `db:${DB_INSTANCE_ID}`)],
+    ],
+    ReleaseSnapshot: [
+      ["rds:CreateDBSnapshot", "rds:DescribeDBSnapshots", "rds:AddTagsToResource"],
+      [arn("rds", "snapshot:pre-*")],
+    ],
+    ReleaseRunCommand: [
+      ["ssm:SendCommand"],
+      [arn("ec2", "instance/<ref>"), arn("ssm", "document/academorix-shp-release")],
+    ],
+    ReleaseCommandResults: [["ssm:GetCommandInvocation"], ["*"]],
+    ReleaseImageTag: [
+      ["ssm:GetParameter", "ssm:PutParameter"],
+      [arn("ssm", "parameter/academorix/selfhost/production/image-tag")],
+    ],
+  };
+};
+
+for (const [name, extra, REGION] of configs) {
+  describe(`selfhost release role (one-click release, ACA-3137) at synth (${name})`, () => {
+    const { principals, grants } = synth(extra);
+    const role = principals.find((p) => p.props.RoleName === RELEASE.roleName);
+    const own = grants.filter((g) => role !== undefined && g.principals.includes(role.id));
+
+    it("is one role named AcademorixSelfhostRelease-production in the App stack, with the boundary", () => {
+      assert.ok(role, "no release role");
+      assert.equal(role.stack, "AcademorixSelfhostApp-production");
+      assert.equal(RELEASE.roleName, "AcademorixSelfhostRelease-production");
+      assert.equal(flat(role.props.PermissionsBoundary), BOUNDARY_ARN);
+      assert.equal(role.props.ManagedPolicyArns, undefined);
+      assert.equal(role.props.MaxSessionDuration, 7200);
+      assert.equal(principals.filter((p) => p.props.RoleName === RELEASE.roleName).length, 1);
+    });
+
+    it("trusts only the account's GitHub OIDC provider, with the exact subject and audience", () => {
+      const doc = role!.props.AssumeRolePolicyDocument as { Statement: Json[] };
+      assert.equal(doc.Statement.length, 1);
+      const [t] = doc.Statement;
+      assert.equal(t!.Effect, "Allow");
+      assert.equal(t!.Action, "sts:AssumeRoleWithWebIdentity");
+      assert.deepEqual(t!.Principal, { Federated: githubOidcProviderArnFor(ACCOUNT) });
+      assert.equal(
+        githubOidcProviderArnFor(ACCOUNT),
+        `arn:aws:iam::${ACCOUNT}:oidc-provider/token.actions.githubusercontent.com`,
+      );
+      // StringEquals only: no StringLike, no wildcard, nothing else.
+      assert.deepEqual(t!.Condition, {
+        StringEquals: {
+          [`${GITHUB_OIDC_HOST}:aud`]: "sts.amazonaws.com",
+          [`${GITHUB_OIDC_HOST}:sub`]: "repo:academorix/academorix-legacy:environment:production",
+        },
+      });
+      assert.ok(!JSON.stringify(t).includes("*"), "no wildcard in the trust");
+    });
+
+    it(`grants exactly the release statements, each on its own ARNs in ${REGION} (no * except the two AWS requires)`, () => {
+      const allows = own.filter((g) => g.statement.Effect === "Allow");
+      // CDK sorts the actions and resources of a statement; compare as sets.
+      const sorted = ([a, r]: [string[], string[]]): [string[], string[]] => [
+        [...a].sort(),
+        [...r].sort(),
+      ];
+      const got = Object.fromEntries(
+        allows.map((g) => [
+          g.statement.Sid ?? "",
+          sorted([actions(g.statement), resources(g.statement)]),
+        ]),
+      );
+      const want = Object.fromEntries(
+        Object.entries(releaseGrants(REGION)).map(([sid, v]) => [sid, sorted(v)]),
+      );
+      assert.equal(allows.length, Object.keys(want).length, "one statement per Sid, none merged");
+      assert.deepEqual(got, want);
+      for (const g of allows)
+        for (const r of resources(g.statement))
+          if (r !== "*" && r !== "<ref>") assert.ok(r.includes(`:${REGION}:${ACCOUNT}:`), r);
+    });
+
+    it("pushes to the one repository and runs the one document on the one host", () => {
+      const push = own.find((g) => g.statement.Sid === "ReleasePushImages")!;
+      const [repo] = list(push.statement.Resource) as Json[];
+      const getAtt = (repo as { "Fn::GetAtt"?: [string, string] })["Fn::GetAtt"];
+      assert.ok(getAtt?.[0]?.startsWith("Repository") && getAtt[1] === "Arn", JSON.stringify(repo));
+      const run = own.find((g) => g.statement.Sid === "ReleaseRunCommand")!;
+      assert.match(JSON.stringify(run.statement.Resource), /"Ref":"Host[0-9A-F]+"/);
+    });
+
+    it("never reads data or a secret, never deletes, never touches IAM (explicit deny)", () => {
+      const deny = own.find((g) => g.statement.Sid === "ReleaseNeverData");
+      assert.ok(deny);
+      assert.equal(deny.statement.Effect, "Deny");
+      assert.deepEqual(resources(deny.statement), ["*"]);
+      for (const a of [
+        "secretsmanager:GetSecretValue",
+        "ssm:GetParameters",
+        "ssm:GetParametersByPath",
+        "ssm:StartSession",
+        "s3:GetObject",
+        "rds:DeleteDBInstance",
+        "rds:DeleteDBSnapshot",
+        "ecr:BatchDeleteImage",
+        "iam:*",
+        "sts:AssumeRole",
+      ])
+        assert.ok(actions(deny.statement).includes(a), a);
+      for (const g of own.filter((x) => x.statement.Effect === "Allow"))
+        for (const a of actions(g.statement)) {
+          assert.ok(!/^(iam|sts|secretsmanager|kms|s3):/.test(a), `${g.statement.Sid}: ${a}`);
+          assert.ok(!a.includes("*"), `${g.statement.Sid}: ${a}`);
+        }
+    });
+
+    it("the boundary allows every release action in the stack's region", () => {
+      const b = boundaryFor(REGION);
+      const release = b.Statement.find((s) => s.Sid === "WhatTheReleaseRoleCalls");
+      assert.deepEqual(actions(release!), ["ssm:SendCommand", "ssm:GetCommandInvocation"]);
+      assert.deepEqual(release!.Condition?.StringEquals?.["aws:RequestedRegion"], [
+        ...(isInterimRegion(REGION) ? SELFHOST_REGIONS : GCC_REGIONS),
+      ]);
     });
   });
 }

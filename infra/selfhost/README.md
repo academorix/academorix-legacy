@@ -2,7 +2,10 @@
 
 The Academorix Encore backend run outside Encore Cloud, as a fallback. Two environments share this
 folder and its tools. **Nothing here is applied from the repository**: staging is brought up by the CTO
-on its host, and production needs the owner's own word (`RUNBOOK-PROD.md` §10).
+on its host, and production needs the owner's own word (`RUNBOOK-PROD.md` §10). After the first
+production deploy, a release is one GitHub Actions run, `.github/workflows/selfhost-release.yml`, that
+waits for the owner's `/approve` and the box gate, then builds, snapshots, migrates, restarts, smokes and
+rolls back on its own when the restart or the smoke fails (`RUNBOOK-PROD.md` §4b).
 
 | Environment | Shape | Runbook | Crons |
 | --- | --- | --- | --- |

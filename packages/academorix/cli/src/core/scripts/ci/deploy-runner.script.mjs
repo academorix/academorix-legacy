@@ -56,6 +56,7 @@ export const DEPLOY_RUNNER_JOBS = Object.freeze([
   "infra-platform.yml deploy-production",
   "infra-platform.yml deploy-staging",
   "release.yml mobile-build",
+  "selfhost-release.yml release",
 ]);
 
 /** The GitHub Environments a deploy job may bind (where the deploy secrets live). */

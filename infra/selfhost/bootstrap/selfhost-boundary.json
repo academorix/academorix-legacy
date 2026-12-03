@@ -59,6 +59,35 @@
       }
     },
     {
+      "Sid": "WhatTheReleaseRoleCalls",
+      "Effect": "Allow",
+      "Action": ["ssm:SendCommand", "ssm:GetCommandInvocation"],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": ["me-central-1", "me-south-1"]
+        }
+      }
+    },
+    {
+      "Sid": "OurReleaseDocument",
+      "Effect": "Allow",
+      "Action": [
+        "ssm:CreateDocument",
+        "ssm:DeleteDocument",
+        "ssm:DescribeDocument",
+        "ssm:GetDocument",
+        "ssm:UpdateDocument",
+        "ssm:UpdateDocumentDefaultVersion"
+      ],
+      "Resource": "arn:aws:ssm:*:ACCOUNT_ID:document/academorix-shp-*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": ["me-central-1", "me-south-1"]
+        }
+      }
+    },
+    {
       "Sid": "OurRolesProfilesAndReaderUsers",
       "Effect": "Allow",
       "Action": [

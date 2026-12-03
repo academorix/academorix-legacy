@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: the compute half of production-selfhost (ACA-3137 part B): the ECR repository and one EC2 host in a private subnet that runs the Encore image, cloudflared (Cloudflare Tunnel, egress only) and the cron scheduler (supercronic → the cron gateway on the private Docker network), with a least-privilege instance role.
+// Purpose: the compute half of production-selfhost (ACA-3137 part B): the ECR repository and one EC2 host in a private subnet that runs the Encore image, cloudflared (Cloudflare Tunnel, egress only) and the cron scheduler (supercronic → the cron gateway on the private Docker network), with a least-privilege instance role; plus the one-click release's OIDC role and host document (release-ci.ts).
 // Boundary: the host has no inbound port, no public address and no SSH key (SSM Session Manager only); runtime values come from SSM / Secrets Manager into a tmpfs env file at boot, never from a file in the repository.
 // Runtime: node (CDK synth)
 // Governing contract: infra/selfhost/RUNBOOK-PROD.md
@@ -27,6 +27,7 @@ import {
   type SelfhostRegion,
 } from "./config.ts";
 import { tagSelfhost, type SelfhostDataStack } from "./data-stack.ts";
+import { SelfhostReleaseCi } from "./release-ci.ts";
 import type { EncoreResources } from "./resources.ts";
 
 /** cloudflared pinned by version and digest (same pin as infra/platform/src/constructs/images.ts). */
@@ -100,6 +101,12 @@ export class SelfhostAppStack extends Stack {
   readonly instance: ec2.Instance;
   /** The SSM Agent's registration grant for {@link instance} only. */
   readonly ssmAgentPolicy: iam.Policy;
+  /**
+   * The one-click release (selfhost-release.yml): its OIDC role and the host's release document.
+   * In this stack, not a stack of its own, so the role names the host by its exact instance ARN
+   * with no cross-stack export (a new AMI replaces the host; an export in use would block that).
+   */
+  readonly release: SelfhostReleaseCi;
 
   constructor(scope: Construct, id: string, props: SelfhostAppStackProps) {
     super(scope, id, props);
@@ -312,6 +319,14 @@ export class SelfhostAppStack extends Stack {
           resources: [arn("ec2", `instance/${this.instance.instanceId}`)],
         }),
       ],
+    });
+
+    this.release = new SelfhostReleaseCi(this, "ReleaseCi", {
+      region: c.region,
+      account: this.account,
+      githubOidcProviderArn: c.githubOidcProviderArn,
+      repository: this.repository,
+      instance: this.instance,
     });
   }
 }

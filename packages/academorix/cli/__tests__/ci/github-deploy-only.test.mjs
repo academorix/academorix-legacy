@@ -183,6 +183,7 @@ const DEPLOYS = [
   "release.yml mobile-build",
   "desktop-release.yml build",
   "desktop-release.yml publish",
+  "selfhost-release.yml release",
 ];
 
 /** Does `id` need (directly or through its needs) a job calling box-gate.yml, so that it cannot run without it? */
@@ -232,9 +233,14 @@ test("each box-gate caller reads the commit it ships, with statuses: read and no
         assert.equal(id, "box-gate", `${f}: the guard job is named box-gate`);
         assert.deepEqual(job.permissions, { contents: "read", statuses: "read" }, f);
         const sha = job.with?.sha;
+        // backend.yml's rollback ships `inputs.sha` when given; selfhost-release.yml ships ONLY its required
+        // `inputs.sha` (it checks out and releases exactly that commit, never github.sha).
         assert.ok(
           sha === "${{ github.sha }}" ||
-            (sha === "${{ inputs.sha || github.sha }}" && f === "backend.yml"),
+            (sha === "${{ inputs.sha || github.sha }}" && f === "backend.yml") ||
+            (sha === "${{ inputs.sha }}" &&
+              f === "selfhost-release.yml" &&
+              wf[f].on.workflow_dispatch?.inputs?.sha?.required === true),
           `${f}: sha ${sha}`,
         );
       }
@@ -244,6 +250,7 @@ test("each box-gate caller reads the commit it ships, with statuses: read and no
     "frontends.yml box-gate",
     "infra-platform.yml box-gate",
     "release.yml box-gate",
+    "selfhost-release.yml box-gate",
   ]);
   // The reusable guard: a call only, no secret, reads statuses, runs the one script.
   const g = wf["box-gate.yml"];

@@ -94,7 +94,7 @@ describe("the residency namespace's words", () => {
   });
 
   it("the owner's words, in English", () => {
-    expect(residencyWord("region.eu_milan", en)).toBe("Milan, Italy");
+    expect(residencyWord("region.eu_milan", en)).toBe("European Union (Milan, Italy)");
     expect(residencyWord("status.active_temporary", en)).toBe("Active (temporary)");
     expect(residencyWord("status.paused", en)).toBe("Paused due to current circumstances");
     expect(residencyWord("region.uae", en)).toBe("United Arab Emirates");
@@ -105,7 +105,7 @@ describe("the residency namespace's words", () => {
 
   it("the Arabic words are Arabic", () => {
     for (const key of ALL_KEYS) expect(residencyWord(key, ar), key).toMatch(/[؀-ۿ]/);
-    expect(residencyWord("region.eu_milan", ar)).toBe("ميلانو، إيطاليا");
+    expect(residencyWord("region.eu_milan", ar)).toBe("الاتحاد الأوروبي (ميلانو، إيطاليا)");
   });
 
   it("a language without the namespace falls back to English; a missing key shows itself", () => {

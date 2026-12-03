@@ -82,8 +82,11 @@ test("interim (ACA-3137): the Milan cell's list names its true place and the own
       ["ksa", "paused", false, null],
     ],
   );
-  assert.deepEqual(doc.regions[0].label, { en: "Milan, Italy", ar: "ميلانو، إيطاليا" });
-  assert.deepEqual(doc.regions[0].statusText, { en: "Active (temporary)", ar: "نشط (مؤقتًا)" });
+  assert.deepEqual(doc.regions[0].label, {
+    en: "European Union (Milan, Italy)",
+    ar: "الاتحاد الأوروبي (ميلانو، إيطاليا)",
+  });
+  assert.deepEqual(doc.regions[0].statusText, { en: "Active (temporary)", ar: "نشِط (مؤقتاً)" });
   for (const r of doc.regions.slice(1)) {
     assert.equal(r.statusText.en, "Paused due to current circumstances");
     assert.match(r.statusText.ar, /[\u0600-\u06FF]/);

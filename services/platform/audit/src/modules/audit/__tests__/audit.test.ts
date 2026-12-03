@@ -491,7 +491,11 @@ describe("medical labels are special category (ACA-4003)", () => {
 describe("no chain hashes on the wire (ACA-4009)", () => {
   it("log, history, search and reveal carry no hash, prevHash or contentDigest; the server's chain check still passes; an incident's kind is masked", async () => {
     const hex = newPublicId("event").slice(-8);
-    const diagnosis = `Diagnosis-${hex} meniscus tear`;
+    // The masked values get their own random tokens: the ids below are built from `hex` and a
+    // masked view keeps `target.id` and `athleteId`, so the page check looks for these instead.
+    const dxToken = newPublicId("event").slice(-8);
+    const kindToken = newPublicId("event").slice(-8);
+    const diagnosis = `Diagnosis-${dxToken} meniscus tear`;
     const athleteId = `ath_h${hex}`;
     const injuryId = `inj_h${hex}`;
     const incidentId = `inc_h${hex}`;
@@ -511,7 +515,7 @@ describe("no chain hashes on the wire (ACA-4009)", () => {
       }),
     );
     // What the safety service writes: the incident's kind as its label.
-    const kind = `illness${hex}`;
+    const kind = `illness${kindToken}`;
     await appendAuditEvent(
       msg(tenantId, rootPath, {
         action: "incident.reported",
@@ -553,14 +557,15 @@ describe("no chain hashes on the wire (ACA-4009)", () => {
       ] as const) {
         noChain(name, page.items);
         const json = JSON.stringify(page.items);
-        expect(json, name).not.toContain(hex);
+        expect(json, `${name} diagnosis`).not.toContain(dxToken);
+        expect(json, `${name} kind`).not.toContain(kindToken);
       }
       const inc = mine.items.find((e) => e.target.id === incidentId)!;
       expect(inc.target.label).not.toBe(kind);
       expect(inc.redacted).toBe(true);
       expect(inc.revealable).toBe("special");
       // Search never matches the masked kind, nor the diagnosis in a diff.
-      for (const q of [kind, `Diagnosis-${hex}`]) {
+      for (const q of [kind, `Diagnosis-${dxToken}`]) {
         const hit = await audit.auditLog({ q }, { authData: who });
         expect(hit.items.some((e) => e.target.athleteId === athleteId)).toBe(false);
       }

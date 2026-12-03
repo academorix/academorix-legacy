@@ -81,6 +81,8 @@ const invalid = (res: ApiResponse, persona: string, what: string, body?: unknown
 
 const log = async (c: ApiClient, query: Record<string, string | number> = {}) =>
   c.get("/audit/log", { query });
+/** Fields no audit view carries on the wire (ACA-4009); the chain is verified server-side. */
+const CHAIN_FIELDS = ["hash", "prevHash", "contentDigest"] as const;
 
 // ------------------------------------------------------------------------------------------------
 test.describe("audit log", () => {
@@ -120,27 +122,28 @@ test.describe("audit log", () => {
       must(
         r,
         "owner",
-        /^[0-9a-f]{16,}$/i.test(str(i.hash)) && /^[0-9a-f]{16,}$/i.test(str(i.prevHash)),
-        "event carries hash and prevHash",
-        "schema-gap",
-      );
-      must(
-        r,
-        "owner",
         str(i.scopePath).length > 0 && str(i.tenantId).length > 0,
         "event carries tenant and scope",
         "schema-gap",
       );
     }
-    // Chain linkage between consecutive events.
-    for (let k = 0; k + 1 < items.length; k++)
-      if (Number(items[k]!.seq) === Number(items[k + 1]!.seq) + 1)
-        must(
-          r,
-          "owner",
-          items[k]!.prevHash === items[k + 1]!.hash,
-          `event ${items[k]!.seq} links to the hash of ${items[k + 1]!.seq}`,
-        );
+    // ACA-4009: no view carries the chain fields (each is a hash over what a masked view
+    // withholds); the chain is checked on the server instead.
+    for (const i of items)
+      must(
+        r,
+        "owner",
+        CHAIN_FIELDS.every((f) => !Object.hasOwn(i, f)),
+        `event ${str(i.id)} carries no hash, prevHash or contentDigest`,
+        "isolation",
+      );
+    const verified = await owner.post("/audit/verify");
+    must(
+      verified,
+      "owner",
+      ok(verified, "owner", "verify").ok === true,
+      "the server's chain check passes",
+    );
 
     // Cursor paging: disjoint, still descending.
     const p1 = ok(await log(owner, { limit: 2 }), "owner", "page one");
@@ -381,11 +384,23 @@ test.describe("audit log", () => {
       asRecord((await log(owner, { targetId: str(asRecord(first!.target).id), limit: 100 })).json)
         .items,
     ).find((i) => i.id === first!.id);
+    // The view carries no hash (ACA-4009): compare what it shows, then let the server re-check
+    // the chain over the stored events.
+    const shown = (i: Record<string, unknown> | undefined) =>
+      i ? JSON.stringify([i.seq, i.action, i.occurredAt, i.changes, i.target]) : "missing";
     must(
       await log(owner, { limit: 1 }),
       "owner",
-      after?.hash === first!.hash,
+      shown(after) === shown(first),
       "the event is unchanged after the attempts",
+      "isolation",
+    );
+    const verified = await owner.post("/audit/verify");
+    must(
+      verified,
+      "owner",
+      ok(verified, "owner", "verify").ok === true,
+      "the chain still verifies after the attempts",
       "isolation",
     );
   });

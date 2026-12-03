@@ -119,13 +119,10 @@ describe("redactSafeguardingView is an allow-list", () => {
       [
         "action",
         "changes",
-        "contentDigest",
-        "hash",
         "id",
         "idempotencyKey",
         "ipHash",
         "occurredAt",
-        "prevHash",
         "reason",
         "reasonMasked",
         "redacted",
@@ -141,6 +138,9 @@ describe("redactSafeguardingView is an allow-list", () => {
         "actor",
       ].sort(),
     );
+    // ACA-4009: the chain fields never leave the server, even when the input carries them.
+    for (const field of ["hash", "prevHash", "contentDigest"])
+      expect(out).not.toHaveProperty(field);
     expect(JSON.stringify(out)).not.toContain("secret child note");
     expect(Object.keys(out.target).sort()).toEqual(["id", "label", "type"]);
   });

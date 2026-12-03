@@ -17,7 +17,5 @@ import type { AuditEventViewWire } from "./wire.function";
  *     check is unchanged.
  */
 export function eventView(e: AuditEvent, grant: RevealGrant): AuditEventViewWire {
-  return withholdReporter(
-    redactSafeguardingView(toWireView(redactEvent(e, grant)) as AuditEventViewWire),
-  );
+  return withholdReporter(redactSafeguardingView(toWireView(redactEvent(e, grant))));
 }

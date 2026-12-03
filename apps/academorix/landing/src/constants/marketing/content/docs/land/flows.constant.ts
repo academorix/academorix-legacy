@@ -177,7 +177,7 @@ const STATUS: PageDoc = {
       },
       footer: {
         residency:
-          "Every academy's personal data is hosted on Google Cloud in Doha, Qatar (me-central1). AI processing in the EU or US is the one exception.",
+          "Every academy's personal data is hosted on Amazon Web Services in Milan, Italy (eu-south-1), for now. AI processing in the EU or US is the one exception.",
         times: "Times in Gulf Standard Time (GST) · Run on Better Stack",
       },
     },

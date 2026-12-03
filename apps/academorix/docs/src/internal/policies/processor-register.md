@@ -156,7 +156,7 @@ off unless counsel approves in writing Anthropic's standard retention and no-tra
 | Video analysis worker (RF-DETR, bib reader) | Reads match and trial video: tracks, shirt numbers, events. A CPU job in Doha reads the raw footage; a GPU job in the EU, when switched on, reads only a face-blurred copy. | EU (europe-west4) | raw trial and match video (the CPU job in Doha, GCP me-central1, only; it never leaves Qatar); a face-blurred copy of the video (the EU GPU job, the Netherlands, when switched on; nothing stored there); bib and shirt-number tracks | Off by default |
 | Stripe (Billing, Connect, Checkout) | Card payments, subscriptions and payouts. | Global | academy name; payer name and address; tax id; card details (in Stripe Checkout only) | In use |
 | Resend | Email delivery. | United States | recipient address; subject and body (a title may name a child) | In use |
-| Amazon SES | Email delivery inside the UAE cell, an alternative to Resend. | Our UAE cell (me-central-1) | the same as Resend | Off by default |
+| Amazon SES | Email delivery inside our own cell, an alternative to Resend. | Our own cell (eu-south-1) | the same as Resend | Off by default |
 | Twilio (SMS and Verify) | Text messages and phone verification codes. | United States | phone number; message text; verification codes | Off by default |
 | Unifonic (managed SMS) | Text messages through Academorix's managed account. | Saudi Arabia | phone number; message text | In use |
 | WhatsApp (Meta Cloud API) | Template messages and lead replies on WhatsApp. | Not yet confirmed | phone number; template message; CRM lead messages | Off by default |
@@ -172,15 +172,15 @@ off unless counsel approves in writing Anthropic's standard retention and no-tra
 | Apple Wallet | Membership passes on the phone. | On the person's device | the member's name on the pass (kept on the device) | In use |
 | Google Wallet | Membership passes on Android. | Not yet confirmed | the member's name, stored at Google | Off by default |
 | Amazon Textract | Reads identity documents and receipts. | EU (eu-west-1) | identity and passport images | Off by default |
-| GuardDuty malware protection | Scans every uploaded file for malware. | Our UAE cell (me-central-1) | uploaded file bytes | In use |
-| Amazon Web Services (databases, files) | Where the academy's data lives. | Our UAE cell (me-central-1) | all of an academy's data | In use |
+| GuardDuty malware protection | Scans every uploaded file for malware. | Our own cell (eu-south-1) | uploaded file bytes | In use |
+| Amazon Web Services (databases, files) | Where the academy's data lives. | Our own cell (eu-south-1) | all of an academy's data | In use |
 | Encore Cloud | Runs and deploys the backend. | Not yet confirmed | service logs and traces (no payloads on sensitive routes) | In use |
 | Cloudflare (CDN, firewall, Workers, custom hostnames, Tunnel, Access) | Serves the websites and apps, filters attacks, and fronts our self-hosted tools. | Global | web traffic and form submissions; Twenty traffic through the Tunnel | In use |
 | Cloudflare Turnstile | Tells people from bots on console sign-up, the web sign-in link, the public AI help chat and Help Centre Assistant, and (an opt-in exception after counsel) academy website forms. | Global | the visitor's IP address and browser signals (in Cloudflare's network; no form content); the widget token sent to siteverify (never the IP address) | Off by default |
 | Cloudflare Page Shield (client-side security) | Lists the scripts our websites and the console run, to catch a script nobody added. | Global | the visitor's IP address and browser (in transit, the browser's report); kept: script URLs, the host, and the page URL (with its path) where a script was first and last seen | Off by default |
 | Cloudflare Stream | Clips and live streams in the academy community. | Global | children's video; live streams; replays | Off by default |
 | Sentry | Crash and error reports. | EU | None | In use |
-| GlitchTip (self-hosted) | Crash and error reports on our own servers. | Our UAE cell (me-central-1) | None | Off until configured |
+| GlitchTip (self-hosted) | Crash and error reports on our own servers. | Our own cell (me-central-1) | None | Off until configured |
 | Gatus status page (self-hosted) | The public status page. | EU (eu-west-1) | None | In use |
 | Slack ops webhook | Alerts to the Academorix operators. | Not yet confirmed | None | Off until configured |
 | PostHog | Product analytics. | EU | None | Off by default |
@@ -192,11 +192,11 @@ off unless counsel approves in writing Anthropic's standard retention and no-tra
 | CARTO basemaps | The map tiles behind the console venue map. | Not yet confirmed | the viewer's IP address (tile requests) | In use |
 | Google Fonts (in emails) | Loads a font in some emails. | Not yet confirmed | the reader's IP address when the font loads | In use |
 | Sanity (website content) | Edits the public website's text. | EU | None | In use |
-| Twenty CRM (self-hosted) | Academorix's own sales pipeline. | Our UAE cell (me-central-1) | demo and DPA requests: name, email, phone, organisation (never the message) | Off by default |
+| Twenty CRM (self-hosted) | Academorix's own sales pipeline. | Our own cell (me-central-1) | demo and DPA requests: name, email, phone, organisation (never the message) | Off by default |
 | Zapier and outgoing webhooks | Sends an academy's chosen events to its own tools. | The academy's own endpoint | the event payloads the academy subscribes to | In use |
 | Footbar (wearables) | Match and training data from a player's wearable. | EU | Footbar user id; session data (raw streams are never stored) | Behind consent |
 | ZATCA e-invoicing | Saudi tax e-invoices. | Saudi Arabia | e-invoices | Off by default |
-| Turborepo remote cache (self-hosted) | Speeds up our own builds. | Our UAE cell (me-central-1) | None | In use |
+| Turborepo remote cache (self-hosted) | Speeds up our own builds. | Our own cell (me-central-1) | None | In use |
 | Infisical | Holds our own secrets and keys. | EU (eu.infisical.com) | None | In use |
 | Shopify and WordPress widget plugins | Embed Academorix widgets in an academy's own shop or site. | Not yet confirmed | Not traced yet | Off by default |
 

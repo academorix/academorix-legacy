@@ -700,7 +700,7 @@ const byKey = new Map(strings.map((s) => [s.key, s]));
  * translated by mistake.
  */
 const PLACE =
-  /\b(Qatar|Doha|United States|US|EU|European Union|the Kingdom|Saudi Arabia|Google Cloud|me-central1|Anthropic|PostHog|Cloudflare|Encore Cloud|regions?|cells?|our own servers)\b/;
+  /\b(Qatar|Doha|Italy|Milan|United States|US|EU|European Union|the Kingdom|Saudi Arabia|Google Cloud|me-central1|Anthropic|PostHog|Cloudflare|Encore Cloud|regions?|cells?|our own servers)\b/;
 const VERB =
   /\b(host(?:ed|s|ing)?|stor(?:ed|es|e|age)|kept|keeps?|process(?:es|ed|ing)?|analys(?:ed|es)|deploy(?:s|ing)?|leaves?|stays?|lives|moves?)\b/i;
 const looksLikeHostingClaim = (text) => PLACE.test(text) && VERB.test(text);
@@ -725,7 +725,7 @@ test("the lines the ruling names are tagged hosting claims", () => {
   for (const [key, english] of [
     [
       "page.demo.sections[4:linkGrid].items[0].body",
-      "Your demo details, on Google Cloud. Read the privacy notice.",
+      "Your demo details, on Amazon Web Services. Read the privacy notice.",
     ],
     [
       "page.trust.sections[2:dataResidency].map.places[3].where",
@@ -735,7 +735,7 @@ test("the lines the ruling names are tagged hosting claims", () => {
     ["page.trust.sections[2:dataResidency].map.places[3].providerRegion", "A region of its own"],
     [
       "page.data-residency.sections[0:residencyHero].map.lift.body",
-      "On Google Cloud (region me-central1)",
+      "On Amazon Web Services (region eu-south-1)",
     ],
     [
       "page.data-residency.sections[6:trustSteps].lede",

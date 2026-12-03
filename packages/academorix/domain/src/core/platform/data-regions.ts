@@ -11,8 +11,11 @@
  * logic fields still describe AWS me-central-1). CTO ruling 28 Nov (ACA-2543 r4, b): the UAE is
  * the academy's OPERATING region, never where its data is stored; the id is not re-keyed and
  * nothing migrates. WHERE THE DATA IS HOSTED TODAY is the display-only
- * `hosting` text (ACA-2125): Google Cloud in Doha, Qatar (me-central1); its note is the legal v2.2
- * wording of `DATA_LOCATION` (`company-facts.ts`, ACA-2543), never an announced move. Screens that
+ * `hosting` text: Amazon Web Services in Milan, Italy (eu-south-1), for now (the owner-signed
+ * interim EU hosting package of 3 Dec 2026, FIG-88, ACA-3137: the UAE, Bahrain and Saudi Arabia are
+ * paused due to current circumstances, and the data returns to the Gulf when service there
+ * resumes; Google Cloud in Doha, Qatar before it, ACA-2125); its note is the wording of
+ * `DATA_LOCATION` (`company-facts.ts`, ACA-2543). Screens that
  * say where data is stored show `hosting`, never the region's name. KSA is the one region shown as "coming soon" (sign-up shows it disabled);
  * Bahrain is `planned` and shown nowhere. A region is a property of an academy — never a
  * switcher level and never a host of its own (no `uae.` / `ksa.` app hosts). Opening a
@@ -125,7 +128,7 @@ export interface DataRegion {
     /** ISO 3166-1 alpha-2 of the hosting country (never drawn as a flag: ui.md "Flags"). */
     readonly country: string;
     /**
-     * The place members read wherever an app says where personal data is hosted ("Doha, Qatar"):
+     * The place members read wherever an app says where personal data is hosted ("Milan, Italy"):
      * the city and the country only, never the provider or a cloud region code (CTO 30 Nov 2026,
      * ACA-2872 r4). The provider is due to change (ACA-96), so member copy never depends on it; the
      * provider detail lives on the operators' providers page and in the sub-processor list only.
@@ -138,7 +141,7 @@ export interface DataRegion {
      * the provider or a cloud region code (ACA-2872 r4).
      */
     readonly stored: { readonly en: string; readonly ar: string; readonly ru: string };
-    /** The same in a few words, for the operators' region label and tooltip ("data stored in Qatar"). */
+    /** The same in a few words, for the operators' region label and tooltip ("data stored in Italy, for now"). */
     readonly storedIn: { readonly en: string; readonly ar: string; readonly ru: string };
   } | null;
   /** The public API origin per stage (no trailing slash); null = none yet. */
@@ -171,12 +174,14 @@ export const DATA_REGION_REGISTRY: readonly DataRegion[] = [
       { name: "staging", stage: "staging", role: "demo" },
       { name: "prod", stage: "production", role: "legacy" },
     ],
+    // The interim EU hosting (owner-signed package, 3 Dec 2026, FIG-88, ACA-3137): the data is in
+    // Milan, Italy (AWS eu-south-1) for now, and returns to the Gulf when service there resumes.
     hosting: {
-      country: "QA",
+      country: "IT",
       name: {
-        en: "Doha, Qatar",
-        ar: "الدوحة، قطر",
-        ru: "Доха, Катар",
+        en: "Milan, Italy",
+        ar: "ميلانو، إيطاليا",
+        ru: "Милан, Италия",
       },
       note: {
         en: DATA_LOCATION.en.processing,
@@ -184,14 +189,14 @@ export const DATA_REGION_REGISTRY: readonly DataRegion[] = [
         ru: DATA_LOCATION.ru.processing,
       },
       stored: {
-        en: "Data stored in Doha, Qatar",
-        ar: "البيانات مخزّنة في الدوحة، قطر",
-        ru: "Данные хранятся в Дохе, Катар",
+        en: "Data stored in Milan, Italy, for now",
+        ar: "البيانات مخزّنة حالياً في ميلانو، إيطاليا",
+        ru: "Данные пока хранятся в Милане, Италия",
       },
       storedIn: {
-        en: "data stored in Qatar",
-        ar: "البيانات مخزّنة في قطر",
-        ru: "данные хранятся в Катаре",
+        en: "data stored in Italy, for now",
+        ar: "البيانات مخزّنة حالياً في إيطاليا",
+        ru: "данные пока хранятся в Италии",
       },
     },
     // The origins of the primary environments: `staging-aws` lives on academorix.online; the
@@ -374,7 +379,7 @@ export function dataRegionName(region: DataRegion, locale: string): string {
 /**
  * Where a region's data is hosted today, in a catalogue locale (English for any other): the words
  * and the notice line every "Data hosted in" screen shows (ACA-2125). `name` is the place alone
- * ("Doha, Qatar", ACA-2872 r4). Null for a region not open.
+ * ("Milan, Italy", ACA-2872 r4). Null for a region not open.
  */
 export function dataRegionHosting(
   region: DataRegion,

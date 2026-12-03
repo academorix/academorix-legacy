@@ -80,8 +80,8 @@ export const STRINGS: Record<string, string> = {
   "Earlier in November": "في وقت سابق من نوفمبر",
   "No other incidents.": "لا حوادث أخرى.",
   "See the incident history": "شاهد سجل الحوادث",
-  "Every academy's personal data is hosted on Google Cloud in Doha, Qatar (me-central1). AI processing in the EU or US is the one exception.":
-    "تُستضاف البيانات الشخصية لكل أكاديمية على Google Cloud في الدوحة، قطر (me-central1). معالجة الذكاء الاصطناعي في الاتحاد الأوروبي أو الولايات المتحدة هي الاستثناء الوحيد.",
+  "Every academy's personal data is hosted on Amazon Web Services in Milan, Italy (eu-south-1), for now. AI processing in the EU or US is the one exception.":
+    "تُستضاف البيانات الشخصية لكل أكاديمية على Amazon Web Services في ميلانو، إيطاليا (eu-south-1). معالجة الذكاء الاصطناعي في الاتحاد الأوروبي أو الولايات المتحدة هي الاستثناء الوحيد.",
   "Times in Gulf Standard Time (GST) · Run on Better Stack":
     "الأوقات بتوقيت الخليج (GST) · يعمل على Better Stack",
 };

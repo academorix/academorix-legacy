@@ -29,8 +29,8 @@ export const STRINGS: Record<string, string> = {
   "You can unsubscribe at any time.": "Отписаться можно в любой момент.",
   "Tell us about your academy": "Расскажите о вашей академии",
   "Permission to contact you": "Согласие на связь с вами",
-  "We use these details only to arrange your demo, and store them on Google Cloud in Doha, Qatar. Read the {link}.":
-    "Мы используем эти данные только для организации демо и храним их в Google Cloud в Дохе (Катар). Прочитайте {link}.",
+  "We use these details only to arrange your demo, and store them on Amazon Web Services in Milan, Italy. Read the {link}.":
+    "Мы используем эти данные только для организации демо и храним их в Amazon Web Services в Милане (Италия). Прочитайте {link}.",
   "privacy notice": "уведомление о конфиденциальности",
   Reference: "Номер заявки",
   "We'll email {email} to find a time that suits {academy}. Bring your questions, and your trickiest timetable.":
@@ -107,15 +107,15 @@ export const STRINGS: Record<string, string> = {
   "Yes. Reply to our email and we'll move the call or cancel it, whichever you need.":
     "Да. Ответьте на наше письмо, и мы перенесём или отменим звонок, как вам нужно.",
   "Where are my details kept?": "Где хранятся мои данные?",
-  "We use these details only to arrange your demo, and store them on Google Cloud in Doha, Qatar, as the privacy notice explains.":
-    "Мы используем эти данные только для организации демо и храним их в Google Cloud в Дохе, Катар, как сказано в уведомлении о конфиденциальности.",
+  "We use these details only to arrange your demo, and store them on Amazon Web Services in Milan, Italy, as the privacy notice explains.":
+    "Мы используем эти данные только для организации демо и храним их в Amazon Web Services в Милане, Италия, как сказано в уведомлении о конфиденциальности.",
   "We run more than one academy.": "У нас несколько академий.",
   "Say so in the form. The Enterprise page explains how groups and federations work in one organization.":
     "Укажите это в форме. На странице Enterprise рассказано, как группы и федерации работают в одной организации.",
   "What stays true after the call": "Что остаётся в силе после звонка",
-  "Stored in Doha, Qatar": "Хранение в Дохе, Катар",
-  "Your demo details, on Google Cloud. Read the privacy notice.":
-    "Данные для демо в Google Cloud. Прочитайте уведомление о конфиденциальности.",
+  "Stored in Milan, Italy": "Хранение в Милане, Италия",
+  "Your demo details, on Amazon Web Services. Read the privacy notice.":
+    "Данные для демо в Amazon Web Services. Прочитайте уведомление о конфиденциальности.",
   "A DPA when you need one": "DPA, когда он нужен",
   "Request our data processing agreement on the Trust page.":
     "Запросите соглашение об обработке данных в Центре доверия.",

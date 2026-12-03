@@ -20,7 +20,7 @@ import type { ProductShot, ShipStatus } from "../land.constant";
 import type { PlayerCardData, PlayerCardLabels } from "./home.constant";
 
 /** A country flag drawn beside a fact (always with the country named in the words). */
-export type CompanyFlag = "AE" | "SA" | "QA";
+export type CompanyFlag = "AE" | "SA" | "QA" | "IT";
 
 /**
  * Glyphs the company boards draw that the shared icon set lacks (help, a pencil, a picture, a

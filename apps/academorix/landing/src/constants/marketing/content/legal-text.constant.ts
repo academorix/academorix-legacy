@@ -27,7 +27,8 @@
  * data is hosted, stored or processed shows the approved English under the hosting-claim rule too.
  * Each such line is tagged by its landing key in `LANDING_LEGAL_TEXTS.hostingClaims` (one tag per
  * key, with its reason), never found by its wording, so a new line is caught by its tag. The
- * `hosting` pattern (a text naming Doha) stays as it is, beside the tags.
+ * `hosting` pattern (a text naming Doha, or Milan since the interim EU hosting of 3 Dec 2026)
+ * stays as it is, beside the tags.
  */
 import { ACADEMORIX_LOCALES } from "@academorix/i18n/definitions/locales";
 
@@ -76,9 +77,9 @@ export interface LandingLegalTexts {
 
 /** The reasons a hosting claim is tagged (`LANDING_LEGAL_TEXTS.hostingClaims`). */
 const HOSTED =
-  "hosting claim: where academy data is hosted or stored (Google Cloud in Qatar, me-central1, or a region or cell of its own)";
+  "hosting claim: where academy data is hosted or stored (AWS in Milan, Italy, eu-south-1, for now; Google Cloud in Qatar before 3 Dec 2026; or a region or cell of its own)";
 const PROCESSED =
-  "hosting claim: where data is processed outside the host (AI in the US or EU, an outside app or provider and its country, data leaving Qatar)";
+  "hosting claim: where data is processed outside the host (AI in the US or EU, an outside app or provider and its country, data leaving the hosting country)";
 const RESIDENCY =
   "hosting claim: the residency commitment (one region per academy, fixed at sign-up, written notice before data moves, copies deleted after a move)";
 const PROVIDER =
@@ -119,8 +120,8 @@ export const LANDING_LEGAL_TEXTS: LandingLegalTexts = {
   },
   except: {},
   hosting: {
-    match: "\\bDoha\\b",
-    why: "data hosting: where academy data is hosted (Google Cloud in Doha, Qatar; DPA v1.0 section 8)",
+    match: "\\b(?:Doha|Milan)\\b",
+    why: "data hosting: where academy data is hosted (AWS in Milan, Italy, for now, DPA v1.0.5 section 8; Google Cloud in Doha, Qatar before it)",
   },
   hostingClaims: {
     why: "hosting claims: a marketing line that says where academy data is hosted, stored or processed shows the approved English in a language with no native review recorded (ACA-2837 follow-up, CTO 29 Nov 2026), tagged here by landing key, one tag per key.",

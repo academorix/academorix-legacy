@@ -61,11 +61,11 @@ const BILLING = `One invoice from us, in ${planValue("plans.currency")}`;
 /* ─── The data region ───────────────────────────────────────────────────────────────────── */
 
 /**
- * Where academy data is hosted today: Google Cloud in Doha, Qatar (DPA v1.0 §8, ACA-2108). The
+ * Where academy data is hosted today: Amazon Web Services in Milan, Italy (DPA v1.0 §8, ACA-2108). The
  * registry's default region id (`uae`, AWS me-central-1 in its logic fields) is not the host
  * (ACA-2342).
  */
-const STORED = "Hosted in Doha, Qatar";
+const STORED = "Hosted in Milan, Italy";
 
 /* ─── Pictures (captured from the boards with apps/academorix/landing/scripts/land-shot.mjs) ─────────── */
 
@@ -227,7 +227,7 @@ const ENTERPRISE_PAGE: PageDoc = {
           text: "Above every academy you run, with one switcher and one place to add the next one.",
         },
         {
-          title: "Hosted in Doha, Qatar",
+          title: "Hosted in Milan, Italy",
           text: "Records, files, video and backups, for every academy in the group.",
         },
         {
@@ -384,11 +384,11 @@ const ENTERPRISE_PAGE: PageDoc = {
           ),
         },
         {
-          title: "Data in Doha, Qatar",
+          title: "Data in Milan, Italy",
           body: `Records, files and backups are stored ${DL_EN.short}. We give at least 14 days' written notice before data moves to another region.`,
           shot: part(
             "level-residency",
-            "Where your data is kept, checked today: records, files and video, backups and website form entries in Qatar; the Assistant, when on, in the US or EU",
+            "Where your data is kept, checked today: records, files and video, backups and website form entries in Italy; the Assistant, when on, in the US or EU",
             1020,
             627,
           ),
@@ -447,7 +447,7 @@ const ENTERPRISE_PAGE: PageDoc = {
           title: "Academy records, files, video and backups",
           body: "For every academy in the group, in one region with its own databases, files and backups.",
           where: STORED,
-          whereNote: "Google Cloud me-central1",
+          whereNote: "Amazon Web Services eu-south-1",
           flag: true,
         },
         {
@@ -601,7 +601,7 @@ const ENTERPRISE_PAGE: PageDoc = {
           "Three academies in Dubai, Abu Dhabi and Riyadh. We want one view of attendance and fees, with each academy kept separate.",
         consent: "Academorix may contact me about this request. No newsletters unless I ask.",
         submit: "Send to our team",
-        note: "Your message is hosted on Google Cloud in Doha, Qatar.",
+        note: "Your message is hosted on Amazon Web Services in Milan, Italy.",
         successTitle: "Thank you, your message is with our team",
         successBody: "A person from our team reads it and replies to {email}.",
         errors: {

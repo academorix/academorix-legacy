@@ -1402,7 +1402,7 @@ const SETUP: PageDoc = {
             { text: "Print the same view on paper" },
             { text: "Read-only if you stop paying, with all data kept" },
             { text: "Academy close, with an erasure certificate" },
-            { text: "Personal data hosted in Doha, Qatar" },
+            { text: "Personal data hosted in Milan, Italy" },
             { text: "Delete your account whenever you decide, and it is erased within 30 days" },
           ],
         },

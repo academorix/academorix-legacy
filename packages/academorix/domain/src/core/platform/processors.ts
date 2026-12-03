@@ -16,7 +16,9 @@ import type { ProcessorKey } from "./data-regions";
  *   turnedOnBy     who makes it live: nobody (always), the academy, an operator (a flag or a key), a member, a consent.
  *   where          where it processes. "unconfirmed" means NOT yet traced or confirmed: the page must say so, never
  *                  invent a region. "device" = on the person's own phone or browser, "academy" = the academy's own
- *                  endpoint, "cell" = inside our own region (the UAE cell, AWS me-central-1), "uae" / "saudi" = run
+ *                  endpoint, "cell" = inside our own region (our cell: AWS eu-south-1, Milan, Italy, for now,
+ *                  under the owner-signed interim EU hosting package of 3 Dec 2026; me-central-1, UAE,
+ *                  paused due to current circumstances), "uae" / "saudi" = run
  *                  in that country by its government (UAE PASS, ZATCA), not in our cell.
  *   personalData   the kinds of data it receives; [] = none by rule; null = not traced.
  *
@@ -208,9 +210,9 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     key: "ses",
     name: "Amazon SES",
     category: "messaging",
-    purpose: "Email delivery inside the UAE cell, an alternative to Resend.",
+    purpose: "Email delivery inside our own cell, an alternative to Resend.",
     where: "cell",
-    location: "me-central-1",
+    location: "eu-south-1",
     selfHosted: false,
     personalData: ["the same as Resend"],
     status: "off",
@@ -453,7 +455,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     category: "storage",
     purpose: "Scans every uploaded file for malware.",
     where: "cell",
-    location: "me-central-1",
+    location: "eu-south-1",
     selfHosted: false,
     personalData: ["uploaded file bytes"],
     status: "live",
@@ -469,12 +471,12 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     category: "storage",
     purpose: "Where the academy's data lives.",
     where: "cell",
-    location: "me-central-1",
+    location: "eu-south-1",
     selfHosted: false,
     personalData: ["all of an academy's data"],
     status: "live",
     turnedOnBy: "always",
-    note: "The UAE cell: one home region per academy, fixed at sign-up.",
+    note: "Our cell, hosted in Milan, Italy (eu-south-1), for now: the UAE, Bahrain and Saudi Arabia are paused due to current circumstances, and the data returns to the Gulf when service there resumes (owner-signed interim EU hosting package, 3 Dec 2026). One home region per academy, fixed at sign-up.",
     evidence:
       "packages/academorix/domain/src/core/platform/data-regions.ts, apps/academorix/docs/src/internal/adr/0046",
   }),
@@ -894,7 +896,7 @@ export function processorGroups(catalogue: readonly ProcessorEntry[] = PROCESSOR
 
 /** The register's words for where a processor works (apps/academorix/docs/src/internal/policies/processor-register.md). */
 const REGISTER_WHERE: Readonly<Record<ProcessorWhere, string>> = {
-  cell: "Our UAE cell",
+  cell: "Our own cell",
   us: "United States",
   eu: "EU",
   saudi: "Saudi Arabia",

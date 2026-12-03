@@ -37,7 +37,7 @@ function ruSports(n: number): string {
 }
 
 export const STRINGS: Record<string, string> = {
-  "Hosted in Doha, Qatar": "Размещены в Дохе (Катар)",
+  "Hosted in Milan, Italy": "Размещены в Милане (Италия)",
   "Our mission, and the Academorix team by role": "Наша миссия и команда Academorix по ролям",
   "Our mission": "Наша миссия",
   Founder: "Основатель",
@@ -261,8 +261,8 @@ export const STRINGS: Record<string, string> = {
     "Веб-панель управления, Mac и Windows, iPhone и Android",
   "Where data is hosted": "Где размещены данные",
   "About Academorix, {count} words": "Об Academorix, слов: {count}",
-  "Academorix is the operating system for sports academies. Owners, coaches, front desks and families share one place for schedules, attendance, player progress, guardian safety and payments, in English, Arabic and Russian. Built in the United Arab Emirates, it hosts every academy's personal data on Google Cloud in Doha, Qatar, with AI processing in the EU or US as the one exception, and works for any sport, from football and swimming to karate and padel.":
-    "Academorix — операционная система для спортивных академий. Владельцы, тренеры, администраторы и семьи работают в одном месте: расписание, посещаемость, прогресс игроков, безопасность детей и платежи, на английском, арабском и русском. Продукт создан в ОАЭ, размещает персональные данные каждой академии в Google Cloud в Дохе (Катар) (единственное исключение: обработка ИИ в ЕС или США) и подходит для любого вида спорта, от футбола и плавания до карате и падела.",
+  "Academorix is the operating system for sports academies. Owners, coaches, front desks and families share one place for schedules, attendance, player progress, guardian safety and payments, in English, Arabic and Russian. Built in the United Arab Emirates, it hosts every academy's personal data on Amazon Web Services in Milan, Italy, with AI processing in the EU or US as the one exception, and works for any sport, from football and swimming to karate and padel.":
+    "Academorix — операционная система для спортивных академий. Владельцы, тренеры, администраторы и семьи работают в одном месте: расписание, посещаемость, прогресс игроков, безопасность детей и платежи, на английском, арабском и русском. Продукт создан в ОАЭ, размещает персональные данные каждой академии в Amazon Web Services в Милане (Италия) (единственное исключение: обработка ИИ в ЕС или США) и подходит для любого вида спорта, от футбола и плавания до карате и падела.",
   "Copy text": "Скопировать текст",
   "For articles in another language": "Для статей на другом языке",
   "Colour and type sheet": "Лист цветов и шрифтов",
@@ -514,8 +514,8 @@ export const STRINGS: Record<string, string> = {
     "Академии в любой точке мира, а приложения и этот сайт — на 15 языках.",
   "Where we are: a flight map to our office in Dubai":
     "Где мы: карта полёта до нашего офиса в Дубае",
-  "Map of the Gulf: our office in Dubai and academy data stored in Doha, Qatar.":
-    "Карта Залива: наш офис в Дубае и данные академий, которые хранятся в Дохе, Катар.",
+  "Map of the Gulf: our office in Dubai and academy data stored in Milan, Italy.":
+    "Карта Залива: наш офис в Дубае и данные академий, которые хранятся в Милане, Италия.",
   "Flight map from {origin}, your time zone, to our office in Dubai, {distance} km away.":
     "Карта полёта от вашего часового пояса ({origin}) до нашего офиса в Дубае, {distance} км.",
   "Our office": "Наш офис",

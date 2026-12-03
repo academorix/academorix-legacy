@@ -383,7 +383,7 @@ export const STRINGS: Record<string, string> = {
   "Illustration: {child}'s training moves through {stages}; a card confirms {child} was collected by {by} at {time}, {method}.":
     "Иллюстрация: тренировка {child} проходит этапы {stages}; карточка подтверждает, что {child} забрал(а) {by} в {time}, {method}.",
   "{child} is collected": "{child} передан(а)",
-  [`Diagram: on Google Cloud ${DL_EN.short} sit {stores}. Only opaque ids go to product analytics; children's names, photos and medical notes never go to product analytics.`]: `Схема: в Google Cloud ${DL_RU.short} находятся {stores}. В продуктовую аналитику попадают только обезличенные идентификаторы; имена, фото и медицинские заметки детей в продуктовую аналитику никогда не попадают.`,
+  [`Diagram: on Amazon Web Services ${DL_EN.short} sit {stores}. Only opaque ids go to product analytics; children's names, photos and medical notes never go to product analytics.`]: `Схема: в Amazon Web Services ${DL_RU.short} находятся {stores}. В продуктовую аналитику попадают только обезличенные идентификаторы; имена, фото и медицинские заметки детей в продуктовую аналитику никогда не попадают.`,
   "No names, photos or medical notes": "Без имён, фото и медицинских заметок",
   "Live pickup": "Передача в реальном времени",
   "By {by} at {time}": "{by} в {time}",

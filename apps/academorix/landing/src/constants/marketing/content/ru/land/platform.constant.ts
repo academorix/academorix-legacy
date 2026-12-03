@@ -270,7 +270,7 @@ export const STRINGS: Record<string, string> = {
   "Prices in AED, SAR, QAR, KWD, BHD, OMR and USD": "Цены в AED, SAR, QAR, KWD, BHD, OMR и USD",
   "UAE PASS sign-in": "Вход через UAE PASS",
   "WPS file for UAE payroll": "Файл WPS для зарплат в ОАЭ",
-  "Data hosted in Doha, Qatar": "Данные размещены в Дохе (Катар)",
+  "Data hosted in Milan, Italy": "Данные размещены в Милане (Италия)",
   "Saudi Arabia and EU regions next": "Затем регионы Саудовской Аравии и ЕС",
   "Made for children": "Для детей",
   "Guardians copied on threads with a child": "Опекуны в копии переписок с ребёнком",
@@ -413,8 +413,8 @@ export const STRINGS: Record<string, string> = {
     "Дерево уровней, переключатель филиалов, роли в рамках филиала и сводные цифры. Для групп есть организация над академиями.",
   "API and webhooks": "API и вебхуки",
   "Underneath everything": "В основе всего",
-  "Personal data hosted in Doha, Qatar. See where each kind of data lives.":
-    "Персональные данные размещены в Дохе, Катар. Посмотрите, где хранится каждый вид данных.",
+  "Personal data hosted in Milan, Italy. See where each kind of data lives.":
+    "Персональные данные размещены в Милане, Италия. Посмотрите, где хранится каждый вид данных.",
   "A child, a coach and a payment are written once and read everywhere":
     "Ребёнок, тренер и платёж записываются один раз и видны везде",
   "Terms, card fields and boards follow your sport":

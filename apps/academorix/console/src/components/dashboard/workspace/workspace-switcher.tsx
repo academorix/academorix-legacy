@@ -209,7 +209,7 @@ export function useScopeSeasonLine(): string {
 /**
  * An academy's two region facts as the row's sub-labels (ACA-2872 r4, ADR 0046; ui.md "Flags"):
  *   "Academy region"           the region's flag, then the country's full name (DataRegionLabel)
- *   "Personal data hosted in"  the map pin, then the place, "Doha, Qatar" (DataRegionHostingLabel)
+ *   "Personal data hosted in"  the map pin, then the place, "Milan, Italy" (DataRegionHostingLabel)
  * Each is a line of visible words inside the row's button: what a screen reader hears is what the
  * row shows, never a tooltip-only fact or a combined label. A line wraps instead of truncating, the
  * icon staying with its words, so both facts stay legible at phone width. Nothing for an id the

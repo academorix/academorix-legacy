@@ -26,7 +26,7 @@ function arLanguages(n: number): string {
 }
 
 export const STRINGS: Record<string, string> = {
-  "Hosted in Doha, Qatar": "مستضافة في الدوحة، قطر",
+  "Hosted in Milan, Italy": "مستضافة في ميلانو، إيطاليا",
   "Our mission, and the Academorix team by role": "مهمتنا، وفريق أكاديموريكس حسب الدور",
   "Our mission": "مهمتنا",
   Founder: "المؤسس",
@@ -491,8 +491,8 @@ export const STRINGS: Record<string, string> = {
   "Academies anywhere in the world, with the apps and this site in 15 languages.":
     "أكاديميات في أي مكان في العالم، والتطبيقات وهذا الموقع بـ 15 لغة.",
   "Where we are: a flight map to our office in Dubai": "أين نحن: خريطة رحلة إلى مكتبنا في دبي",
-  "Map of the Gulf: our office in Dubai and academy data stored in Doha, Qatar.":
-    "خريطة الخليج: مكتبنا في دبي، وبيانات الأكاديميات المخزّنة في الدوحة بقطر.",
+  "Map of the Gulf: our office in Dubai and academy data stored in Milan, Italy.":
+    "خريطة الخليج: مكتبنا في دبي، وبيانات الأكاديميات المخزّنة في ميلانو بإيطاليا.",
   "Flight map from {origin}, your time zone, to our office in Dubai, {distance} km away.":
     "خريطة رحلة من {origin}، منطقتك الزمنية، إلى مكتبنا في دبي، على بُعد {distance} كم.",
   "Our office": "مكتبنا",

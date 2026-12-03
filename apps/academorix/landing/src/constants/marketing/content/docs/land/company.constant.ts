@@ -481,7 +481,7 @@ const ABOUT: PageDoc = {
           illustration: "fees",
         },
         {
-          title: "Personal data hosted in Doha, Qatar",
+          title: "Personal data hosted in Milan, Italy",
           body: "Records, files and backups. AI processing in the EU or US is the one exception.",
           flags: ["QA"],
           link: { label: "Trust centre", href: "/trust#data-residency" },
@@ -584,7 +584,7 @@ const ABOUT: PageDoc = {
         details: [
           { label: "Places", value: "Built in the UAE, for academies everywhere" },
           { label: "Languages", value: "English, Arabic, Russian" },
-          { label: "Data", value: "Hosted in Doha, Qatar", flag: "QA" },
+          { label: "Data", value: "Hosted in Milan, Italy", flag: "IT" },
         ],
       },
       contact: {
@@ -827,7 +827,7 @@ const CONTACT: PageDoc = {
       },
       flight: {
         screenLabel: "Where we are: a flight map to our office in Dubai",
-        mapHome: "Map of the Gulf: our office in Dubai and academy data stored in Doha, Qatar.",
+        mapHome: "Map of the Gulf: our office in Dubai and academy data stored in Milan, Italy.",
         mapRoute:
           "Flight map from {origin}, your time zone, to our office in Dubai, {distance} km away.",
         dubai: "Dubai",
@@ -1388,7 +1388,7 @@ const PRESS: PageDoc = {
         },
         { label: "Languages", value: "English, Arabic and Russian" },
         { label: "Apps", value: "Web console, Mac and Windows, iPhone and Android" },
-        { label: "Where data is hosted", value: "Doha, Qatar", flag: "QA" },
+        { label: "Where data is hosted", value: "Milan, Italy", flag: "IT" },
       ],
       boilerplate: {
         heading: "About Academorix, {count} words",

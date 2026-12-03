@@ -1,7 +1,7 @@
 /**
  * Product screens retaken with the hosting the console shows today (ACA-2137, after ACA-2125):
- * academy data is hosted on Google Cloud in Doha, Qatar (me-central1; DPA v1.0 §8), and the
- * console's data settings read "Data hosted in: Google Cloud in Doha, Qatar" and "outside Qatar".
+ * academy data is hosted on Amazon Web Services in Milan, Italy (me-central1; DPA v1.0 §8), and the
+ * console's data settings read "Data hosted in: Amazon Web Services in Milan, Italy" and "outside Qatar".
  *
  * These screens were grabbed from design boards that still drew the UAE as the place academy data
  * is stored ("UAE · stored", "Your region: United Arab Emirates", "Backups: UAE", "Outside the UAE").
@@ -20,7 +20,7 @@
 type Swap = readonly [from: string, to: string];
 
 const UAE_FLAG = '<span class="flag ae" aria-hidden="true"></span>UAE';
-const QA_FLAG = '<span class="flag qa" aria-hidden="true"></span>Qatar';
+const QA_FLAG = '<span class="flag it" aria-hidden="true"></span>Italy';
 
 /**
  * Doha sits about 3.8 degrees of longitude west of Dubai, where the board put its pin: 18.5 units
@@ -29,14 +29,14 @@ const QA_FLAG = '<span class="flag qa" aria-hidden="true"></span>Qatar';
 const MAP_SWAPS: readonly Swap[] = [
   [
     "Map: your academy's data is stored in the UAE;",
-    "Map: your academy's data is hosted on Google Cloud in Doha, Qatar;",
+    "Map: your academy's data is hosted on Amazon Web Services in Milan, Italy;",
   ],
   ['d="M874 345Q770 190 691 122"', 'd="M856 345Q760 190 691 122"'],
   ['d="M874 345Q540 -40 142 262"', 'd="M856 345Q530 -40 142 262"'],
   ['style="left: 469px; top: 168px"', 'style="left: 458px; top: 168px"'],
   [
     '<span class="db-lab uae w" style="left: 485px; top: 186px">UAE · stored</span>',
-    '<span class="db-lab uae w" style="left: 474px; top: 186px">Doha · hosted</span>',
+    '<span class="db-lab uae w" style="left: 474px; top: 186px">Milan · hosted</span>',
   ],
 ];
 
@@ -48,7 +48,7 @@ export const HOSTING_SWAPS: Readonly<Record<string, readonly Swap[]>> = {
     [UAE_FLAG, QA_FLAG],
     [
       "Turning it off stops all processing outside the UAE.",
-      "Turning it off stops all processing outside Qatar.",
+      "Turning it off stops all processing outside Italy.",
     ],
   ],
   "trust/residency-data-region": [
@@ -58,27 +58,27 @@ export const HOSTING_SWAPS: Readonly<Record<string, readonly Swap[]>> = {
     ],
     [
       '<span class="flag ae" aria-hidden="true"></span>United Arab Emirates',
-      '<span class="flag qa" aria-hidden="true"></span>Google Cloud in Doha, Qatar',
+      '<span class="flag it" aria-hidden="true"></span>Amazon Web Services in Milan, Italy',
     ],
   ],
   "trust/security-data-settings": [
-    ["Databases and files, in the UAE", "Databases and files, in Doha, Qatar"],
+    ["Databases and files, in the UAE", "Databases and files, in Milan, Italy"],
     [UAE_FLAG, QA_FLAG],
   ],
   "tours-grow/apps-governance": [
-    ["the switch that allows apps outside the UAE", "the switch that allows apps outside Qatar"],
-    [">Outside the UAE<", ">Outside Qatar<"],
-    [">Outside-UAE apps allowed<", ">Outside-Qatar apps allowed<"],
-    [">Allow apps outside the UAE<", ">Allow apps outside Qatar<"],
+    ["the switch that allows apps outside the UAE", "the switch that allows apps outside Italy"],
+    [">Outside the UAE<", ">Outside Italy<"],
+    [">Outside-UAE apps allowed<", ">Outside-Italy apps allowed<"],
+    [">Allow apps outside the UAE<", ">Allow apps outside Italy<"],
   ],
   "tours-run/fin-books-2": [
     [
       "An app that processes data outside the UAE needs",
-      "An app that processes data outside Qatar needs",
+      "An app that processes data outside Italy needs",
     ],
     [
       "An owner allows any processing outside the UAE first.",
-      "An owner allows any processing outside Qatar first.",
+      "An owner allows any processing outside Italy first.",
     ],
   ],
 };

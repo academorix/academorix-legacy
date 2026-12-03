@@ -25,7 +25,7 @@ export async function FoundingBenefits({ section, site }: SectionProps<FoundingB
               <Picto icon={f.icon} size="sm" />
               <h3 className="ld-h3 flex items-center gap-2">
                 {showsHostingFlag(f) ? (
-                  <CountryFlag code="QA" label={hostingFlagLabel(site.settings.land)} size="sm" />
+                  <CountryFlag code="IT" label={hostingFlagLabel(site.settings.land)} size="sm" />
                 ) : null}
                 {offerText(f.title, values)}
               </h3>

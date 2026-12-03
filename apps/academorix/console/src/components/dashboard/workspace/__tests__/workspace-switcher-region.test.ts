@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
  * chip (UAE flag + "UAE", its only words an aria-label inside the row's button). Under the role,
  * each row names two facts as sub-labels, in visible words:
  *   "Academy region"           the region's flag, then the country's full name (DataRegionLabel)
- *   "Personal data hosted in"  the map pin, then "Doha, Qatar" (DataRegionHostingLabel)
+ *   "Personal data hosted in"  the map pin, then "Milan, Italy" (DataRegionHostingLabel)
  * Never a tooltip-only fact or a combined label; the lines wrap rather than truncate, so they stay
  * legible at phone width (ui.md "Flags", "Tooltips hold names, hints and shortcuts only").
  */

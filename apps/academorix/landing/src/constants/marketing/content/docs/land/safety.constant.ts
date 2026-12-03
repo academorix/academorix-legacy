@@ -176,7 +176,7 @@ const SAFETY: PageDoc = {
   seo: {
     title: "Guardian safety: the safest place your child trains",
     description:
-      "Pickup by one-time code, photo consent checked before sharing, verified coaches, ratio guard and an access log families read. Personal data is hosted in Doha, Qatar.",
+      "Pickup by one-time code, photo consent checked before sharing, verified coaches, ratio guard and an access log families read. Personal data is hosted in Milan, Italy.",
   },
   sections: [
     {
@@ -528,7 +528,7 @@ const SAFETY: PageDoc = {
       eyebrow: "Data protection",
       title: "Less data, kept closer, never sold",
       titleMark: "never",
-      lede: "A child's record holds what the academy needs to run a session safely, and nothing it doesn't. Personal data is hosted on Google Cloud in Doha, Qatar, it never feeds analytics, and families can take it or erase it.",
+      lede: "A child's record holds what the academy needs to run a session safely, and nothing it doesn't. Personal data is hosted on Amazon Web Services in Milan, Italy, it never feeds analytics, and families can take it or erase it.",
       keptLabel: "Kept",
       neverLabel: "Never",
       record: [
@@ -549,7 +549,7 @@ const SAFETY: PageDoc = {
         },
         {
           icon: "pin",
-          title: "Hosted in Doha, Qatar",
+          title: "Hosted in Milan, Italy",
           body: `Records, files and backups are stored ${DL_EN.short}. ${AI_EN.where}`,
         },
         {

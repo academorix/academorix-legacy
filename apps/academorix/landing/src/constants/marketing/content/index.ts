@@ -520,7 +520,7 @@ async function readSiteSettings(locale: Locale): Promise<SiteSettingsDoc> {
     settings.land = (await draft(LOCAL_SITE_SETTINGS, locale)).land;
   }
   // Redesign default 1c: the hosting flag's name (ACA-2108), until the dataset's `land` has it: the
-  // snapshot's "Flag of Qatar" in this language, from the i18n catalogue (ACA-2137).
+  // snapshot's "Flag of Italy" in this language, from the i18n catalogue (ACA-2137).
   if (!settings.land.hostingFlag?.trim()) {
     noteSnapshotContent("redesign-default", "siteSettings.land.hostingFlag");
     settings.land = withHostingFlag(settings.land, (await draft(LOCAL_SITE_SETTINGS, locale)).land);

@@ -27,8 +27,8 @@ export const STRINGS: Record<string, string> = {
   "You can unsubscribe at any time.": "يمكنك إلغاء الاشتراك في أي وقت.",
   "Tell us about your academy": "حدّثنا عن أكاديميتك",
   "Permission to contact you": "الإذن بالتواصل معك",
-  "We use these details only to arrange your demo, and store them on Google Cloud in Doha, Qatar. Read the {link}.":
-    "نستخدم هذه البيانات فقط لترتيب عرضك التوضيحي، ونخزّنها على Google Cloud في الدوحة، قطر. اقرأ {link}.",
+  "We use these details only to arrange your demo, and store them on Amazon Web Services in Milan, Italy. Read the {link}.":
+    "نستخدم هذه البيانات فقط لترتيب عرضك التوضيحي، ونخزّنها على Amazon Web Services في ميلانو، إيطاليا. اقرأ {link}.",
   "privacy notice": "إشعار الخصوصية",
   Reference: "الرقم المرجعي",
   "We'll email {email} to find a time that suits {academy}. Bring your questions, and your trickiest timetable.":
@@ -104,15 +104,15 @@ export const STRINGS: Record<string, string> = {
   "Yes. Reply to our email and we'll move the call or cancel it, whichever you need.":
     "نعم. رُدّ على رسالتنا وننقل المكالمة أو نلغيها، بحسب ما تحتاج.",
   "Where are my details kept?": "أين تُحفظ بياناتي؟",
-  "We use these details only to arrange your demo, and store them on Google Cloud in Doha, Qatar, as the privacy notice explains.":
-    "نستخدم هذه البيانات فقط لترتيب عرضك التوضيحي، ونخزّنها على Google Cloud في الدوحة، قطر، كما يوضّح إشعار الخصوصية.",
+  "We use these details only to arrange your demo, and store them on Amazon Web Services in Milan, Italy, as the privacy notice explains.":
+    "نستخدم هذه البيانات فقط لترتيب عرضك التوضيحي، ونخزّنها على Amazon Web Services في ميلانو، إيطاليا، كما يوضّح إشعار الخصوصية.",
   "We run more than one academy.": "نحن ندير أكثر من أكاديمية.",
   "Say so in the form. The Enterprise page explains how groups and federations work in one organization.":
     "اذكر ذلك في النموذج. وتشرح صفحة Enterprise كيف تعمل المجموعات والاتحادات ضمن مؤسسة واحدة.",
   "What stays true after the call": "ما يبقى ثابتاً بعد المكالمة",
-  "Stored in Doha, Qatar": "مخزّنة في الدوحة، قطر",
-  "Your demo details, on Google Cloud. Read the privacy notice.":
-    "بيانات عرضك التوضيحي، على Google Cloud. اقرأ إشعار الخصوصية.",
+  "Stored in Milan, Italy": "مخزّنة في ميلانو، إيطاليا",
+  "Your demo details, on Amazon Web Services. Read the privacy notice.":
+    "بيانات عرضك التوضيحي، على Amazon Web Services. اقرأ إشعار الخصوصية.",
   "A DPA when you need one": "اتفاقية معالجة البيانات عند حاجتك",
   "Request our data processing agreement on the Trust page.":
     "اطلب اتفاقية معالجة البيانات من مركز الثقة.",

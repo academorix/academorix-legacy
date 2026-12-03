@@ -8,12 +8,13 @@
  * 1px ring is drawn over the flag so a white field keeps its edge in both themes. Decorative, like
  * the stand-in: the screen's words name the country.
  */
-import { AE, BH, EU, KW, OM, QA, SA, SE, US } from "country-flag-icons/string/3x2";
+import { AE, BH, EU, IT, KW, OM, QA, SA, SE, US } from "country-flag-icons/string/3x2";
 
 const SVG: Readonly<Record<string, string>> = {
   ae: AE,
   bh: BH,
   eu: EU,
+  it: IT,
   kw: KW,
   om: OM,
   qa: QA,

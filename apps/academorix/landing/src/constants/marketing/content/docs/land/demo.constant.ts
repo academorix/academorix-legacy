@@ -31,7 +31,7 @@ const NEXT = [
 
 /** Where the demo details are kept: the form's privacy line and the FAQ answer say it alike. */
 const HOSTED =
-  "We use these details only to arrange your demo, and store them on Google Cloud in Doha, Qatar";
+  "We use these details only to arrange your demo, and store them on Amazon Web Services in Milan, Italy";
 
 const DEMO: PageDoc = {
   _type: "page",
@@ -90,7 +90,7 @@ const DEMO: PageDoc = {
         consentName: "Permission to contact you",
         privacy: `${HOSTED}. Read the {link}.`,
         privacyLink: { label: "privacy notice", href: "/legal/privacy" },
-        flag: "Flag of Qatar",
+        flag: "Flag of Italy",
         done: {
           chip: "Request received",
           reference: "Reference",
@@ -232,8 +232,8 @@ const DEMO: PageDoc = {
       columns: 4,
       items: [
         {
-          title: "Stored in Doha, Qatar",
-          body: "Your demo details, on Google Cloud. Read the privacy notice.",
+          title: "Stored in Milan, Italy",
+          body: "Your demo details, on Amazon Web Services. Read the privacy notice.",
           href: "/legal/privacy",
           pictogram: "venue",
         },

@@ -124,7 +124,7 @@ export const DOCS: AnyDoc[] = [
         title: "From the final whistle to the morning brief",
         titleMark: "morning brief",
         body: "Academorix AI is the Assistant at the heart of the console: ask it about your academy, or tell it what to do. It proposes, you approve. Follow one training session to see what it reads, what it removes before anything leaves, what it has ready by morning and what it will never do.",
-        chips: ["Beta", "On every plan", "Personal data hosted in Doha, Qatar"],
+        chips: ["Beta", "On every plan", "Personal data hosted in Milan, Italy"],
         ctas: [
           { label: "Book a demo", href: DEMO_HREF, variant: "primary" },
           { label: "Start free trial", href: START_TRIAL_HREF },
@@ -547,11 +547,11 @@ export const DOCS: AnyDoc[] = [
               {
                 label: "Where data lives",
                 title:
-                  "Hosted in Doha, Qatar, with AI processed in the United States or the European Union",
+                  "Hosted in Milan, Italy, with AI processed in the United States or the European Union",
                 body: `${DL_EN.long} ${DL_EN.processing} ${AI_EN.where}`,
                 scene: "safety-where",
                 specs: [
-                  "Personal data hosted in Doha, Qatar",
+                  "Personal data hosted in Milan, Italy",
                   "AI requests processed in the United States or the European Union",
                   "Not used to train AI models",
                   "Match video analysed on our own servers",
@@ -721,7 +721,7 @@ export const DOCS: AnyDoc[] = [
           { key: "ct-l4", text: "Sunday 19:00 · AI read the schedule · weekly summary" },
           { key: "ct-l5", text: "Last week · AI read progress · term report" },
           // safety
-          { key: "sf-store", text: "Hosted in Doha, Qatar" },
+          { key: "sf-store", text: "Hosted in Milan, Italy" },
           { key: "sf-away", text: "AI processing" },
           { key: "sf-exception", text: "EU or US: the one exception" },
           { key: "sf-training", text: "Not used to train models" },
@@ -888,7 +888,7 @@ export const DOCS: AnyDoc[] = [
         regions: [
           {
             flag: "qa",
-            name: "Doha, Qatar (Google Cloud)",
+            name: "Milan, Italy (Amazon Web Services)",
             body: "Your records, the answers and the drafts are hosted here",
             kind: "stored",
             chip: "Stored",
@@ -943,7 +943,7 @@ export const DOCS: AnyDoc[] = [
           },
           {
             q: "Is our data used to train AI models?",
-            a: `No. Your data is hosted on Google Cloud in Doha, Qatar. ${AI_EN.where} Only the questions and the records needed to answer them are sent, and contact details and ID numbers are removed first.`,
+            a: `No. Your data is hosted on Amazon Web Services in Milan, Italy. ${AI_EN.where} Only the questions and the records needed to answer them are sent, and contact details and ID numbers are removed first.`,
           },
           {
             q: "Which languages does it write in?",

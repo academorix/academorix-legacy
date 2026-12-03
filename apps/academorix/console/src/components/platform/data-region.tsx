@@ -15,11 +15,11 @@ import { useI18n } from "@/components/i18n/i18n";
  *   DataRegionLabel  flag + full name: the "Academy region" fact, for a settings value, a table
  *                    cell, a switcher row or a choice
  *   DataRegionHostingLabel  where personal data is hosted: the map pin + the place in words
- *                    ("Doha, Qatar"), never a flag, a provider or a cloud region code (ui.md
+ *                    ("Milan, Italy"), never a flag, a provider or a cloud region code (ui.md
  *                    "Flags", CTO 29 and 30 Nov 2026, ACA-2872 r2 and r4)
  *
  * The two facts are always shown apart, each with its own visible words (ACA-2872 r3 and r4): the
- * combined region chip ("UAE", "Academy region: … · data stored in Qatar") is gone from the console.
+ * combined region chip ("UAE", "Academy region: … · data stored in Italy, for now") is gone from the console.
  */
 
 const FLAGS: Record<string, typeof AE> = { AE, BH, QA, SA };
@@ -45,7 +45,7 @@ export function DataRegionFlag({ region, className }: { region: DataRegion; clas
 
 /**
  * Where the region's personal data is hosted today (ACA-2125): the map pin, then the place alone
- * ("Doha, Qatar", the registry's member words: never the provider or a region code, ACA-2872 r4);
+ * ("Milan, Italy", the registry's member words: never the provider or a region code, ACA-2872 r4);
  * the region's name for a region with no hosting text. A line that says where data is hosted is a
  * location line (ui.md "Flags", ACA-2872 r2): the pin from the platform set, decorative (the words
  * carry the place), never a flag or the globe, and not mirrored in RTL (it points down, not along

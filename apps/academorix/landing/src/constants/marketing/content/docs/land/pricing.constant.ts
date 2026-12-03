@@ -8,7 +8,7 @@
  *
  * Owner rules of 15 Nov shown here over the price book: your own domain is a priced add-on on every
  * plan (the catalogue still includes it from Pro: `OWN_DOMAIN`), safeguarding is on every plan,
- * "Start free trial" is never the lime action, the Showcase add-on reads "price shown at checkout".
+ * "Start free trial" is never the lime action, an add-on not on sale reads "Not on sale yet".
  *
  * Numbers come from code: plan prices from the price book version checkouts quote
  * (`@academorix/domain` price books), limits, storage, payment fee and allowances from
@@ -659,9 +659,6 @@ const ADD_ON_ITEMS = [
   },
 ];
 
-/** "Price shown at checkout": an add-on the price book does not price yet (owner, 15 Nov). */
-const AT_CHECKOUT = "Price shown at checkout";
-
 /** How each add-on card is drawn: icon, status chip and short facts (numbers from code). */
 const ADD_ON_FACTS_BASE: PricingAddOnsLand["items"] = [
   {
@@ -823,7 +820,7 @@ const ADD_ON_FACTS_BASE: PricingAddOnsLand["items"] = [
     id: "showcase",
     icon: "person",
     facts: [
-      { label: "Price", value: pricesOn("showcase") || AT_CHECKOUT },
+      { label: "Price", value: pricesOn("showcase") || NOT_ON_SALE },
       { label: "Consent", value: "A guardian's yes for every child" },
       { label: "Needs", value: needs("showcase") },
     ],
@@ -832,7 +829,7 @@ const ADD_ON_FACTS_BASE: PricingAddOnsLand["items"] = [
     id: "shop",
     icon: "briefcase",
     facts: [
-      { label: "Price", value: pricesOn("shop") || AT_CHECKOUT },
+      { label: "Price", value: pricesOn("shop") || NOT_ON_SALE },
       { label: "Included on", value: includedOn("shop") },
       { label: "Needs", value: needs("shop") },
     ],
@@ -841,7 +838,7 @@ const ADD_ON_FACTS_BASE: PricingAddOnsLand["items"] = [
     id: "operations",
     icon: "checklist",
     facts: [
-      { label: "Price", value: pricesOn("operations") || AT_CHECKOUT },
+      { label: "Price", value: pricesOn("operations") || NOT_ON_SALE },
       { label: "Included on", value: includedOn("operations") },
       { label: "Needs", value: needs("operations") },
     ],
@@ -1295,7 +1292,7 @@ const PRICING: PageDoc = {
       tone: "muted",
       eyebrow: "Add-ons",
       title: "Add only what you need",
-      lede: "Extras are add-ons, each priced once in Apps. Higher plans include more of them, so moving up is the better deal once you need several.",
+      lede: "Extras are add-ons in Apps, each at one price every month. Higher plans include more of them, so moving up is the better deal once you need several.",
       items: ADD_ON_ITEMS.filter((a) => ADD_ON_FACTS.find((f) => f.id === a.id)?.featured),
       land: {
         href: ADD_ONS_HREF,

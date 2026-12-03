@@ -52,7 +52,7 @@ sitemap, the share image and the Sanity `page` type without touching the foundat
   Never type "Coming".
 - **Prices** are never typed or copied: `capsuleOf(slug)` / `tableOf(slug)` read `ADD_ONS`, `METERS`,
   `PLAN_CATALOGUE`, `VIDEO_PACKS`; money prints "AED 79.00" (code and two decimals). A page with a
-  special price shape (a meter, a pack, "price shown at checkout") gets its branch in `addons-prices.ts`.
+  special price shape (a meter, a pack, "Not on sale yet") gets its branch in `addons-prices.ts`.
 - **Sticky page navigation** (shared/subnav.tsx): fixed under the header, shown when the hero's action
   row (`[data-ao-action]`) has scrolled away, uses `.lk-pbar` styles; anchors are `#overview`, `#need`,
   `#pricing`, `#faq`. Keep those ids on your sections (`anchor` in the document).

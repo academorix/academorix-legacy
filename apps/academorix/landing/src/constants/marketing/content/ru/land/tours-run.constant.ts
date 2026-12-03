@@ -229,7 +229,8 @@ export const STRINGS: Record<string, string> = {
   "Session money: liability, deferred, recognised and expiring":
     "Деньги за занятия: обязательства, отложенные, признанные и истекающие",
   "Session funding report": "Отчёт о финансировании занятий",
-  "Reports in two currencies with frozen rates": "Отчёты в двух валютах с зафиксированными курсами",
+  "Reports in your currency, at each payment's frozen rate":
+    "Отчёты в вашей валюте, по курсу, зафиксированному для каждого платежа",
   "Profit worked out after refunds, expenses and payroll":
     "Прибыль после возвратов, расходов и зарплат",
   "Spend with control": "Тратьте под контролем",

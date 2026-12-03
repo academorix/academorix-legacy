@@ -114,8 +114,8 @@ export const STRINGS: Record<string, string> = {
   "Four plans by capacity, excluding VAT, and a card fee that falls as you grow.":
     "أربع باقات حسب السعة، بأسعار غير شاملة ضريبة القيمة المضافة، ورسوم بطاقة تنخفض كلما كبرت.",
   "Add-ons and estimator": "الإضافات وحاسبة التكلفة",
-  "Own domain, white label and more, priced once and added when you need them.":
-    "نطاقك الخاص والعلامة البيضاء وغيرهما، بسعر واضح وتضيفها عند الحاجة.",
+  "Own domain, white label and more, at one price every month, added when you need them.":
+    "نطاقك الخاص والعلامة البيضاء وغيرهما، بسعر واحد كل شهر، تضيفها عند الحاجة.",
   "Shop: kit and equipment": "المتجر: الأطقم والمعدات",
   "Sell team kit and equipment from your academy site and the app. A catalogue with collections, prices and stock, orders that families pay for with the rest of their account, and a pick-up list for the front desk.":
     "بِع الأطقم والمعدات من موقع أكاديميتك والتطبيق. كتالوج بمجموعات وأسعار ومخزون، وطلبات تدفعها العائلات مع بقية حسابها، وقائمة استلام للاستقبال.",

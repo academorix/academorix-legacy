@@ -116,8 +116,8 @@ export const STRINGS: Record<string, string> = {
   "Four plans by capacity, excluding VAT, and a card fee that falls as you grow.":
     "Четыре тарифа по ёмкости, без НДС и с комиссией за карты, которая снижается по мере роста.",
   "Add-ons and estimator": "Дополнения и калькулятор",
-  "Own domain, white label and more, priced once and added when you need them.":
-    "Свой домен, белый лейбл и другое: цена известна заранее, подключайте, когда нужно.",
+  "Own domain, white label and more, at one price every month, added when you need them.":
+    "Свой домен, белый лейбл и другое: одна цена каждый месяц, подключайте, когда нужно.",
   "Shop: kit and equipment": "Магазин: форма и инвентарь",
   "Sell team kit and equipment from your academy site and the app. A catalogue with collections, prices and stock, orders that families pay for with the rest of their account, and a pick-up list for the front desk.":
     "Продавайте форму и инвентарь на сайте академии и в приложении. Каталог с коллекциями, ценами и остатками, заказы, которые семьи оплачивают вместе с остальным счётом, и список выдачи для ресепшена.",

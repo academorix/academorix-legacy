@@ -436,8 +436,8 @@ export const STRINGS: Record<string, string> = {
   "Stop reading the month from five tools": "كفّ عن قراءة الشهر من خمس أدوات",
   "The register holds the attendance, an invoice tool holds the fees and a chat holds the leads. Nobody adds them up until the end of term, and then the numbers disagree.":
     "السجل يحمل الحضور، وأداة الفواتير تحمل الرسوم، ومحادثة تحمل العملاء المحتملين. لا أحد يجمعها حتى نهاية الفصل، وحينها تختلف الأرقام.",
-  "Every figure comes from the live records with the time it was worked out beside it. Money is added up per currency and never converted, and a weekly digest tells each person only what they may see.":
-    "كل رقم يأتي من السجلات الحية ومعه وقت حسابه. المبالغ تُجمع لكل عملة ولا تُحوَّل أبداً، وملخص أسبوعي يخبر كل شخص بما يحق له رؤيته فقط.",
+  "Every figure comes from the live records with the time it was worked out beside it. Dashboards add money up per currency, and a weekly digest tells each person only what they may see.":
+    "كل رقم يأتي من السجلات الحية ومعه وقت حسابه. واللوحات تجمع المبالغ لكل عملة على حدة، وملخص أسبوعي يخبر كل شخص بما يحق له رؤيته فقط.",
   "A dashboard per role, with defaults you can set": "لوحة لكل دور، بإعدادات افتراضية تحددها",
   "Figures stamped with when they were worked out": "أرقام مختومة بوقت حسابها",
   "A weekly digest for families, coaches and owners": "ملخص أسبوعي للأسر والمدربين والملاك",
@@ -500,12 +500,13 @@ export const STRINGS: Record<string, string> = {
   "Business+": "Business+",
   "Scheduled reports by email": "تقارير مجدولة بالبريد",
   "Every export recorded: who, format, rows": "كل تصدير مسجَّل: من أخذه وبأي صيغة وكم صفاً",
-  "Money in two currencies with a frozen rate": "المبالغ بعملتين بسعر صرف ثابت",
+  "Finance reports in your currency, at each payment's frozen rate":
+    "تقارير مالية بعملتك، بسعر الصرف المثبّت لكل دفعة",
   "Read it your way": "اقرأه بطريقتك",
   "A term review for each athlete": "مراجعة فصلية لكل لاعب",
   "An Assistant brief on the owner overview": "ملخص من المساعد على نظرة المالك العامة",
   "English, Arabic and Russian": "الإنجليزية والعربية والروسية",
-  "Money per currency, never converted": "المبالغ لكل عملة، ولا تُحوَّل أبداً",
+  "Dashboards keep money per currency": "اللوحات تعرض المبالغ لكل عملة على حدة",
   "Dashboard Studio": "استوديو اللوحات",
   "Dashboards and budgets": "لوحات المتابعة والميزانيات",
   "Budgets against the ledger": "ميزانيات مقابل دفتر الأستاذ",
@@ -528,8 +529,8 @@ export const STRINGS: Record<string, string> = {
   "See your own month, live": "شاهد شهرك أنت، مباشراً",
   "We show you the dashboards on a practice academy set up with your sports, then answer your questions.":
     "نعرض لك اللوحات على أكاديمية تجريبية مُعدّة برياضاتك، ثم نجيب عن أسئلتك.",
-  "Apps is the store inside your console: switch on an add-on, choose the service it works with, and it lands on the Academorix invoice you already get, priced once, in AED.":
-    "Apps هو المتجر داخل لوحة التحكم: فعّل إضافة، واختر الخدمة التي تعمل معها، فتصل إلى فاتورة أكاديموريكس التي تتلقاها أصلاً، بسعر واحد وبالدرهم.",
+  "Apps is the store inside your console: switch on an add-on, choose the service it works with, and it lands on the Academorix invoice you already get, at one price every month, in AED.":
+    "Apps هو المتجر داخل لوحة التحكم: فعّل إضافة، واختر الخدمة التي تعمل معها، فتصل إلى فاتورة أكاديموريكس التي تتلقاها أصلاً، بسعر واحد كل شهر وبالدرهم.",
   "Apps and add-ons": "التطبيقات والإضافات",
   "One store, one bill": "متجر واحد، وفاتورة واحدة",
   "Every extra tool is another login and another bill":
@@ -644,6 +645,8 @@ export const STRINGS: Record<string, string> = {
   "Showcase studio": "استوديو العرض",
   "Cuts and collages from match video": "مقاطع وكولاجات من فيديو المباريات",
   "Price shown at checkout": "السعر يظهر عند الدفع",
+  "Priced per plan": "السعر حسب الخطة",
+  "See the price on each plan below.": "اطّلع على السعر في كل خطة أدناه.",
   "Room and support": "الغرفة والدعم",
   "Premium support": "دعم متميز",
 
@@ -1035,8 +1038,8 @@ export const STRINGS: Record<string, string> = {
   "Export it as a spreadsheet or a CSV and bring it in the same way. The Assistant reads your column names and drafts the fixes for you to confirm. Imported history of past sessions and attendance comes in the same way.":
     "صدّره كجدول أو كملف CSV وأدخله بالطريقة نفسها. ويقرأ المساعد أسماء أعمدتك ويصوغ لك الإصلاحات لتؤكدها. والتاريخ المستورد للجلسات والحضور السابقين يدخل بالطريقة نفسها.",
   "What does set-up cost?": "كم يكلف الإعداد؟",
-  "The import, the practice academy and the readiness check are on every plan. Guided onboarding, where we import your data with you and run two trainings, is an add-on priced once: {{price:addon.guided_onboarding.starter}} on Starter (light (10 hours)) and {{price:addon.guided_onboarding.pro}} on Pro and Business. Enterprise includes it.":
-    "الاستيراد والأكاديمية التجريبية وفحص الجاهزية في كل الخطط. أما التأهيل الموجّه، حيث نستورد بياناتك معك ونقدم تدريبين، فهو إضافة تُسعَّر مرة واحدة: {{price:addon.guided_onboarding.starter}} في خطة Starter (خفيف (10 ساعات)) و{{price:addon.guided_onboarding.pro}} في Pro وBusiness. وتشمله خطة Enterprise.",
+  "The import, the practice academy and the readiness check are on every plan. Guided onboarding, where we import your data with you and run two trainings, is a one-off add-on: {{price:addon.guided_onboarding.starter}} on Starter (light (10 hours)) and {{price:addon.guided_onboarding.pro}} on Pro and Business. Enterprise includes it.":
+    "الاستيراد والأكاديمية التجريبية وفحص الجاهزية في كل الخطط. أما التأهيل الموجّه، حيث نستورد بياناتك معك ونقدم تدريبين، فهو إضافة تُدفع مرة واحدة: {{price:addon.guided_onboarding.starter}} في خطة Starter (خفيف (10 ساعات)) و{{price:addon.guided_onboarding.pro}} في Pro وBusiness. وتشمله خطة Enterprise.",
   "Can we leave?": "هل نستطيع المغادرة؟",
   "Yes. Export any list to CSV, Excel or PDF whenever you like. If you stop paying, the academy turns read-only with all data kept, and closing the academy ends with an erasure certificate.":
     "نعم. صدّر أي قائمة إلى CSV أو Excel أو PDF متى شئت. وإن توقفت عن الدفع تصبح الأكاديمية للقراءة فقط مع حفظ كل البيانات، وينتهي إغلاق الأكاديمية بشهادة محو.",
@@ -1211,10 +1214,10 @@ export const STRINGS: Record<string, string> = {
     "نعرض لك الكتالوج وطلباً واستلاماً على أكاديمية تجريبية مُعدّة برياضاتك وزيّك، ثم نجيب عن أسئلتك.",
   // ACA-2608: the Apps page as a short overview (board AppsStoreLanding) and the Product menu's store link.
   "Add what you need, on one bill": "أضف ما تحتاجه، على فاتورة واحدة",
-  "Apps is the store inside your console. Switch on an add-on, choose the service it works with, and it lands on the Academorix invoice you already get, priced once, in {{currency}}.":
-    "Apps هو المتجر داخل لوحة التحكم. فعّل إضافة، واختر الخدمة التي تعمل معها، فتصل إلى فاتورة أكاديموريكس التي تتلقاها أصلاً، بسعر واحد بـ {{currency}}.",
+  "Apps is the store inside your console. Switch on an add-on, choose the service it works with, and it lands on the Academorix invoice you already get, at one price every month, in {{currency}}.":
+    "Apps هو المتجر داخل لوحة التحكم. فعّل إضافة، واختر الخدمة التي تعمل معها، فتصل إلى فاتورة أكاديموريكس التي تتلقاها أصلاً، بسعر واحد كل شهر بـ {{currency}}.",
   "Open the Apps store": "افتح متجر التطبيقات",
-  "Priced once, in {{currency}}": "سعر واحد بـ {{currency}}",
+  "One price every month, in {{currency}}": "سعر واحد كل شهر بـ {{currency}}",
   "Your add-ons, a month on {plan}": "إضافاتك، شهرياً على خطة {plan}",
   "{count} apps on the shelf. Switched on: {names}, {total} a month on {plan}.":
     "عدد التطبيقات على الرف: {count}. المفعّلة منها: {names}، بمبلغ {total} شهرياً على خطة {plan}.",

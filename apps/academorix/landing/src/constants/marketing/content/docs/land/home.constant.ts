@@ -1185,7 +1185,7 @@ const PRICING: HomePricingSection = {
       text: "Nothing stops in the middle of the month: you are warned at 80% and at 100% of an allowance",
     },
     { text: "Child safety is never counted or capped on any plan" },
-    { text: "Add-ons such as your own domain or payroll live in Apps, priced once" },
+    { text: "Add-ons such as your own domain or payroll live in Apps, at one price every month" },
     { text: "Prices exclude VAT; VAT is added where the law requires it" },
   ],
 };

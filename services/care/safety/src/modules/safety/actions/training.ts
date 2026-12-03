@@ -371,7 +371,9 @@ export const logTraining = api(
               : "the certificate is still being checked; try again in a moment",
           );
       }
-      const out = await write(a, "logTraining", req.idempotencyKey, async (em) => {
+      // The callback answers the finished wire (plain JSON): a replay hands back the stored body
+      // parsed from JSON, so an entity (Date fields) would come back as strings (ACA-3998).
+      return write(a, "logTraining", req.idempotencyKey, async (em) => {
         const { c, staff, manage } = await credentialFor(em, a, req.credentialId);
         const all = await credentialsOf(em, [staff.id]);
         if (!isCurrentCredential(all, domainCredential(c)))
@@ -420,15 +422,14 @@ export const logTraining = api(
           { credentialId: c.id },
           { orderBy: [{ doneOn: "desc" }, { createdAt: "desc" }] },
         );
-        return { c, staff, all, entries, manage };
+        const credential = credentialWire(c, staff, all, entries);
+        return {
+          credential,
+          entries: entries.map(entryWire),
+          canLog: credential.current,
+          canSetTarget: manage,
+        };
       });
-      const credential = credentialWire(out.c, out.staff, out.all, out.entries);
-      return {
-        credential,
-        entries: out.entries.map(entryWire),
-        canLog: credential.current,
-        canSetTarget: out.manage,
-      };
     }),
 );
 
@@ -458,7 +459,8 @@ export const setTrainingTarget = api(
           "safety_training_target_invalid",
           "the hours needed are whole minutes from 0 to 60,000, or none",
         );
-      const out = await write(a, "setTrainingTarget", req.idempotencyKey, async (em) => {
+      // As logTraining: the stored body is the finished wire, never an entity (ACA-3998).
+      return write(a, "setTrainingTarget", req.idempotencyKey, async (em) => {
         const { c, staff, manage } = await credentialFor(em, a, req.credentialId);
         // ACA-3192 wave f7: the target is safety.manage's within its reach; holding the credential
         // is not enough (a manager elsewhere does not set their own), and outside it is not_found.
@@ -479,14 +481,13 @@ export const setTrainingTarget = api(
           { credentialId: c.id },
           { orderBy: [{ doneOn: "desc" }, { createdAt: "desc" }] },
         );
-        return { c, staff, all, entries };
+        const credential = credentialWire(c, staff, all, entries);
+        return {
+          credential,
+          entries: entries.map(entryWire),
+          canLog: credential.current,
+          canSetTarget: true,
+        };
       });
-      const credential = credentialWire(out.c, out.staff, out.all, out.entries);
-      return {
-        credential,
-        entries: out.entries.map(entryWire),
-        canLog: credential.current,
-        canSetTarget: true,
-      };
     }),
 );

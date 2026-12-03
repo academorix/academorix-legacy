@@ -187,9 +187,23 @@ describe("the holder", () => {
   it("a replay of the same request stores one entry", async () => {
     const key = idem();
     const before = (await entriesOf(A, headCred)).length;
-    await log(A.headCoach, headCred, { key, minutes: 30 });
-    await log(A.headCoach, headCred, { key, minutes: 30 });
+    const first = await log(A.headCoach, headCred, { key, minutes: 30 });
+    // ACA-3998: the replay answers the stored response (it used to throw on the entities' dates).
+    const again = await log(A.headCoach, headCred, { key, minutes: 30 });
+    expect(again).toEqual(first);
     expect((await entriesOf(A, headCred)).length).toBe(before + 1);
+  });
+
+  it("a replayed target answers the same response", async () => {
+    const key = idem();
+    const set = () =>
+      safety.setTrainingTarget(
+        { idempotencyKey: key, credentialId: headCred, minutesRequired: 300 },
+        { authData: A.owner },
+      );
+    const first = await set();
+    expect(await set()).toEqual(first);
+    expect(first.credential.progress.minutesRequired).toBe(300);
   });
 
   it("minutes, the title and the day are checked, and nothing is stored when they fail", async () => {

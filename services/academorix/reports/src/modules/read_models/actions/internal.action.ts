@@ -70,16 +70,20 @@ async function upsert<T extends object>(
 /**
  * Upsert one athlete row, unless the athlete's own account was erased (`erased_at`, ACA-2104):
  * then the masked name and the cleared photo stay, whatever a late or redelivered event carries.
+ *
+ * ACA-3954 (CTO ruling 3 Dec, child data): reports draws no child photo anywhere, so every write
+ * here (the sync endpoint and the athlete-registered event alike) stores `photo_url` NULL and so
+ * clears a copy stored before the ruling.
  */
-async function upsertAthlete(
-  em: Em,
-  tenantId: string,
-  id: string,
-  data: { name: string; photoUrl?: string | null },
-) {
+async function upsertAthlete(em: Em, tenantId: string, id: string, data: { name: string }) {
   const row = await em.findOne(RptAthleteRow, { id: id as never });
   if (row?.erasedAt) return;
-  await upsert(em, RptAthleteRow, { id }, { tenantId, ...data, updatedAt: new Date() });
+  await upsert(
+    em,
+    RptAthleteRow,
+    { id },
+    { tenantId, name: data.name, photoUrl: null, updatedAt: new Date() },
+  );
 }
 
 // --- apply: events --------------------------------------------------------------------------------
@@ -577,12 +581,8 @@ export const syncAthlete = api(
     guard(async () => {
       fromPublicId("athlete", req.id);
       await inTenant(req.tenantId, async (em) => {
-        await upsertAthlete(em, req.tenantId, req.id, {
-          name: req.name,
-          // ACA-3954 (CTO ruling 3 Dec, child data): reports draws no child photo anywhere, so the
-          // read model keeps none: whatever the feed sends, the stored copy is cleared.
-          photoUrl: null,
-        });
+        // ACA-3954: `req.photoUrl` is never stored; upsertAthlete clears any stored copy.
+        await upsertAthlete(em, req.tenantId, req.id, { name: req.name });
         await em.flush();
       });
       return { ok: true };

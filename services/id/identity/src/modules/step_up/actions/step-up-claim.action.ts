@@ -31,6 +31,7 @@ import {
 import { api } from "encore.dev/api";
 import { CacheKeyExists } from "encore.dev/storage/cache";
 
+import type { AuthData } from "#lib/auth-data";
 import { caller } from "#lib/authz";
 import { coded, guard } from "#lib/errors";
 import { STEP_UP_MAX_WINDOW_MINUTES, STRONG_SECOND_FACTORS } from "#lib/step-up";
@@ -65,40 +66,47 @@ export const claimStepUpProof = api(
     path: "/internal/identity/me/step-up/claim",
   },
   async (req: ClaimStepUpProofRequest): Promise<ClaimStepUpProofResponse> =>
-    guard(async () => {
-      const a = caller();
-      if (!isStepUpAction(req.act))
-        throw coded.invalidArgument(
-          "invalid_input",
-          `act must be one of ${STEP_UP_ACTIONS.join(", ")}`,
-        );
-      const act = req.act;
-      if (
-        !Number.isFinite(req.windowMinutes) ||
-        req.windowMinutes <= 0 ||
-        req.windowMinutes > STEP_UP_MAX_WINDOW_MINUTES
-      )
-        throw coded.invalidArgument("invalid_input", "windowMinutes must be 1 to 60");
-      if (a.actingFor) return { ok: false };
-      const session = sessionIdOf(a);
-      if (!session) return { ok: false };
-      const proof = await stepUpProofs.get({ session });
-      if (!proof) return { ok: false };
-      const now = Date.now();
-      if (proof.at > now + 60_000 || now - proof.at > req.windowMinutes * 60_000)
-        return { ok: false };
-      if (stepUpFactorOf(act) === "strong" && !STRONG.includes(proof.factor)) return { ok: false };
-      const key = { session, proof: String(proof.at) };
-      const mine: StepUpProofClaim = { act, single: stepUpSingleUse(act) };
-      let decision = stepUpClaimDecision(null, act);
-      try {
-        await stepUpClaims.setIfNotExists(key, mine);
-      } catch (e) {
-        if (!(e instanceof CacheKeyExists)) throw e;
-        const held = claimOf(await stepUpClaims.get(key));
-        // A record that can't be read back is no binding to reuse: ask again.
-        decision = held ? stepUpClaimDecision(held, act) : "refuse";
-      }
-      return { ok: decision !== "refuse" };
-    }),
+    guard(() => claimStepUpProofFor(caller(), req)),
 );
+
+/**
+ * The ledger's answer for caller `a` (the body of `claimStepUpProof`): also called in process by
+ * identity's own policy acts (API keys, api-keys.action.ts), whose caller is the request's own.
+ */
+export async function claimStepUpProofFor(
+  a: AuthData,
+  req: ClaimStepUpProofRequest,
+): Promise<ClaimStepUpProofResponse> {
+  if (!isStepUpAction(req.act))
+    throw coded.invalidArgument(
+      "invalid_input",
+      `act must be one of ${STEP_UP_ACTIONS.join(", ")}`,
+    );
+  const act = req.act;
+  if (
+    !Number.isFinite(req.windowMinutes) ||
+    req.windowMinutes <= 0 ||
+    req.windowMinutes > STEP_UP_MAX_WINDOW_MINUTES
+  )
+    throw coded.invalidArgument("invalid_input", "windowMinutes must be 1 to 60");
+  if (a.actingFor) return { ok: false };
+  const session = sessionIdOf(a);
+  if (!session) return { ok: false };
+  const proof = await stepUpProofs.get({ session });
+  if (!proof) return { ok: false };
+  const now = Date.now();
+  if (proof.at > now + 60_000 || now - proof.at > req.windowMinutes * 60_000) return { ok: false };
+  if (stepUpFactorOf(act) === "strong" && !STRONG.includes(proof.factor)) return { ok: false };
+  const key = { session, proof: String(proof.at) };
+  const mine: StepUpProofClaim = { act, single: stepUpSingleUse(act) };
+  let decision = stepUpClaimDecision(null, act);
+  try {
+    await stepUpClaims.setIfNotExists(key, mine);
+  } catch (e) {
+    if (!(e instanceof CacheKeyExists)) throw e;
+    const held = claimOf(await stepUpClaims.get(key));
+    // A record that can't be read back is no binding to reuse: ask again.
+    decision = held ? stepUpClaimDecision(held, act) : "refuse";
+  }
+  return { ok: decision !== "refuse" };
+}

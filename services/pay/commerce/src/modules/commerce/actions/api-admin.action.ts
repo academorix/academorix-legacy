@@ -27,7 +27,14 @@ import {
   planRefundAsPaid,
   providerAmountProblem,
 } from "@academorix/domain";
-import { decodeCursor, encodeCursor, fromPublicId, newPublicId, pageLimit } from "@academorix/db";
+import {
+  decodeCursor,
+  encodeCursor,
+  fromPublicId,
+  newPublicId,
+  pageLimit,
+  tryFromPublicId,
+} from "@academorix/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 
 import { guard, coded } from "#lib/errors";
@@ -98,6 +105,10 @@ import {
 import { registryRows } from "../services/numbering.service";
 import { stepUpReaders } from "../services/step-up-readers.service";
 import { methodBlocker } from "../functions/refund-cancel-rules.function";
+import {
+  refundApprovalStepUpAmount,
+  type RefundForApproval,
+} from "../functions/refund-approval-step-up.function";
 import { refundCancelPolicyAt, salesPolicyAt } from "../../tax/services/tax-policy.service";
 import {
   dropCachedSettings,
@@ -1019,6 +1030,24 @@ export const decideRefunds = api(
     guard(async () => {
       const a = await paymentsCaller();
       staff(a, "invoices.refund");
+      // ACA-3565 (f3 review): a refund a family asked for was confirmed by no one at the academy,
+      // so approving it is the refund act: above the academy's amount it asks "Confirm it's you"
+      // (once, for the batch's largest). Asked before any row is decided, so the refusal reaches
+      // the console as itself rather than as a failed row.
+      if (req.approve) {
+        const ask = refundApprovalStepUpAmount(
+          await read(a, async (em) => {
+            const rows: RefundForApproval[] = [];
+            for (const id of req.refundIds) {
+              if (tryFromPublicId("refund", id) === null) continue;
+              const r = await em.findOne(RefundRow, { id: id as never });
+              if (r) rows.push({ requestedBy: r.requestedBy, amountMinor: r.amountMinor });
+            }
+            return rows;
+          }),
+        );
+        if (ask) await requireStepUpFor(a, "refunds", stepUpReaders(a.tenantID), ask);
+      }
       return bulk(req.refundIds, (id) =>
         writeOp(
           userActor(a),

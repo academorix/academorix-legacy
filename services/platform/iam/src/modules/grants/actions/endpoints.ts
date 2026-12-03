@@ -118,11 +118,20 @@ import { rebaseParams, rebaseSql } from "../../../../../service-kit/ltree";
  * produces) has no person to prove a factor and passes, as for the enrolment rule
  * (lib/step-up.ts `secondFactorRuleApplies`). Called after the permission and owner checks, so a
  * caller who may not change the owner role learns nothing about it.
+ *
+ * ACA-3565: while the "Confirm it's you" policy is on, an owner-role change is the always-asked
+ * `ownershipTransfer` act, as a transfer's offer and accept are: asked every time, and the proof is
+ * single-use in identity's ledger (one confirmation never gives two owner grants). The fresh check
+ * above is today's guard (`whenOff`), kept only for a member's own sign-in, so server-built AuthData
+ * passes as before; a delegated member with no session (a chat, an outside app) is refused.
  */
 async function requireOwnerChangeProof(a: AuthData): Promise<void> {
   refuseNonPerson(a);
-  if (!secondFactorRuleApplies(a)) return;
-  await requireFreshStrongSecondFactor(a, () => identity.secondFactorEnrolled());
+  await requireStepUpFor(a, "ownershipTransfer", stepUpReaders(a.tenantID), {
+    whenOff: secondFactorRuleApplies(a)
+      ? () => requireFreshStrongSecondFactor(a, () => identity.secondFactorEnrolled())
+      : undefined,
+  });
 }
 
 /** The users who own the academy now (an active owner grant on its root, either way). */
@@ -314,7 +323,8 @@ export const createGrant = api(
       });
       if (ownerProblem) throw OWNER_GRANT_REFUSALS[ownerProblem]();
       requirePermission(a, "iam.grants.manage", scope.path);
-      // A co-owner hands control of the academy: a person with a fresh strong second factor.
+      // A co-owner hands control of the academy: a person with a fresh strong second factor (with
+      // the policy on, a confirmation of its own, asked every time).
       if (req.role === "owner") await requireOwnerChangeProof(a);
       // ACA-3565: giving someone a role or a single permission asks "Confirm it's you" when the
       // academy chose so (making someone an owner is always asked, just above).
@@ -616,6 +626,7 @@ export const updateGrant = api(
         conditions: req.conditions ?? held.conditions,
       });
       if (editProblem) throw OWNER_GRANT_REFUSALS[editProblem]();
+      // An owner grant's change asks what giving one asks (`requireOwnerChangeProof`).
       if (held.role === "owner") await requireOwnerChangeProof(a);
       // ACA-3565: changing a role's or a permission's reach or end asks when the academy chose so.
       else await requireStepUpFor(a, "roleChange", stepUpReaders(a.tenantID));

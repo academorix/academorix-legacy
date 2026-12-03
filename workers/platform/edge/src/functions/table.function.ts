@@ -202,12 +202,18 @@ const app = (kind: "app" | "slug" | "custom", key: AppKey): Resolution => ({
   binding: BINDINGS[key],
 });
 
-/** Ours or local: never a custom domain (same list as the console's custom-host.ts). */
+/**
+ * Ours or local: never a custom domain. A COPY of `PLATFORM_SUFFIXES` in `@academorix/domain`
+ * (packages/academorix/domain/src/core/platform/platform-hosts.ts, ACA-3137 FLAG 9), the one source of
+ * truth: this Worker imports no workspace package. runway.yaml `platformSuffixes` (the generated
+ * table) carries it too; edge.test.ts fails when either differs from the source.
+ */
 export const PLATFORM_SUFFIXES: readonly string[] = [
   "academorix.com",
   "academorix.app",
   "academorix.dev",
   "academorix.online",
+  "academorix.site",
   "workers.dev",
   "localhost",
 ];

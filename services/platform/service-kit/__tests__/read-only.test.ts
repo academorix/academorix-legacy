@@ -182,6 +182,13 @@ describe("SAFETY_READ", () => {
         "academorix/attendance/src/modules/attendance/actions/api.action.ts registerSummaries",
         "academorix/attendance/src/modules/attendance/actions/credentials.action.ts listCredentials",
         "academorix/attendance/src/modules/attendance/actions/credentials.action.ts listGates",
+        // ACA-3482: the register's session, session list, team names and the coach's teams; while
+        // suspended only behind safety.suspendedRegisterReads (the list in the register window).
+        "academorix/scheduling/src/modules/scheduling/actions/api.action.ts event",
+        "academorix/scheduling/src/modules/scheduling/actions/api.action.ts events",
+        "academorix/people/src/modules/enrollment/actions/rosters.action.ts teamRosterEntries",
+        "platform/tenancy/src/modules/tenancy/actions/console.action.ts myTeams",
+        "platform/tenancy/src/modules/tenancy/actions/console.action.ts teamDetail",
         "desk/front-desk/src/modules/front_desk/actions/reception.action.ts receptionBoard",
         "desk/front-desk/src/modules/reception/actions/station.action.ts stationBoard",
         "desk/front-desk/src/modules/visitors/actions/visitors.action.ts visitorLog",
@@ -193,6 +200,8 @@ describe("SAFETY_READ", () => {
         "care/safety/src/modules/session_safety/actions/coach.action.ts pickupPersonPhoto",
         "care/safety/src/modules/session_safety/actions/coach.action.ts safetyAthleteName",
         "care/safety/src/modules/session_safety/actions/coach.action.ts sessionSafety",
+        // ACA-1372: a staff member's standing (under 18 / volunteer) stays readable on a suspended academy's safety screens.
+        "care/safety/src/modules/safety/actions/staff-standing.ts staffStanding",
         "care/safety/src/modules/safety_admin/actions/console.action.ts adminAccessLog",
         "care/safety/src/modules/safety_admin/actions/console.action.ts adminIncidentReporting",
         "care/safety/src/modules/safety_admin/actions/console.action.ts adminIncidents",

@@ -255,8 +255,9 @@ export const appleMessageIds = new IntKeyspace<AppleMessageKey>(cluster, {
 });
 
 /**
- * ACA-2738: the inbound emails seen in the last two hours, by SES's message id (an id SES assigns;
- * no address, subject or text), so a redelivered notification runs no second turn.
+ * ACA-2738 / ACA-3137: the inbound emails seen in the last two hours, by the stored object's id
+ * (Mail Manager's key, or its hash; no address, subject or text), so an object read twice runs no
+ * second turn.
  */
 export interface EmailInboundKey {
   message: string;

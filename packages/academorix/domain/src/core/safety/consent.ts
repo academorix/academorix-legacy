@@ -22,7 +22,10 @@ export type ConsentCenterKind =
   // Skills challenges (AI scope wave 2, video.skillsChallenges): first name on team leaderboards.
   | "leaderboard_name"
   // Skills challenges: filming at home on a phone, the count, and the team's anonymous ranks.
-  | "skills_challenges";
+  | "skills_challenges"
+  // ACA-3163 (CTO ruling 2 Dec, FIG-88): community live, clips and replays shown to the academy's
+  // members. Its own kind and version; the coaching `video` kind is untouched.
+  | "community_video";
 
 export const CONSENT_CENTER_KINDS: readonly ConsentCenterKind[] = [
   "photo",
@@ -36,6 +39,7 @@ export const CONSENT_CENTER_KINDS: readonly ConsentCenterKind[] = [
   "video_analysis",
   "leaderboard_name",
   "skills_challenges",
+  "community_video",
 ];
 
 /**
@@ -48,7 +52,10 @@ export type ConsentFeature =
   | "videoAnalysis"
   | "skillsChallenges"
   | "leaderboardNames"
-  | "ai";
+  | "ai"
+  // ACA-3163: community live, clips and replays (the `community` module with the platform's
+  // `community.video.available`); families are asked about community video only where it exists.
+  | "communityVideo";
 
 export const CONSENT_KIND_FEATURE: Readonly<Partial<Record<ConsentCenterKind, ConsentFeature>>> = {
   marketing: "marketing",
@@ -56,6 +63,7 @@ export const CONSENT_KIND_FEATURE: Readonly<Partial<Record<ConsentCenterKind, Co
   skills_challenges: "skillsChallenges",
   leaderboard_name: "leaderboardNames",
   ai: "ai",
+  community_video: "communityVideo",
 };
 
 /**
@@ -78,6 +86,28 @@ export function visibleConsentKinds(
     return feature === undefined || on?.[feature] === true;
   });
 }
+
+/**
+ * ACA-3163: the marker the community video consent words carried while they were a placeholder.
+ * The owner signed the words on 3 Dec 2026 (FIG-88) and they replaced it everywhere (this label,
+ * the console's `community` and the phone's `community.phone` locale namespaces, en + ar). The
+ * guard test (@academorix/api `community-video-placeholder.test.ts`) fails if the marker ever
+ * returns to any of them.
+ */
+export const COMMUNITY_VIDEO_CONSENT_PLACEHOLDER_MARKER =
+  "PLACEHOLDER-ACA-3163-COMMUNITY-VIDEO-TEXT";
+
+/**
+ * ACA-3163: the owner-signed community video consent words in English (signed 3 Dec 2026, FIG-88;
+ * the community DPIA's 3 Dec 2026 addition, section 4). Never re-word: a change is a new text for
+ * the owner to sign and a new `COMMUNITY_VIDEO_CONSENT_TEXT_VERSION`. The Arabic signed words live
+ * in the apps' `ar` locale namespaces; every other language shows these English words with the
+ * "translation pending review" line (ACA-2987 legal fallback).
+ */
+export const COMMUNITY_VIDEO_CONSENT_SIGNED_TEXT_EN = {
+  title: "Community video",
+  body: "I agree that my child may appear in live streams, clips and replays in the academy's community. Only signed-in members of this academy can watch. Cloudflare, our video provider, handles the video and may process and serve it outside the UAE. Replays are kept for the academy's replay period, 30 days at most. If I say no, staff must keep my child out of the camera's view. I can withdraw at any time in the Consent Centre. Clips tagged with my child are hidden within minutes and deleted within 30 days, except items kept as evidence for an open safety review, which are deleted 30 days after the review closes. Replays that may show my child are deleted. This is separate from coaching video.",
+} as const;
 
 export const CONSENT_CENTER_LABELS: Record<
   ConsentCenterKind,
@@ -156,6 +186,13 @@ export const CONSENT_CENTER_LABELS: Record<
     description:
       "You may film your child doing a skills challenge their coach sets, such as keep-ups, on your own phone, up to 60 seconds each. The clip may show your home in the background. Its sound is removed before it is measured and is never listened to. Only a count or time is measured, from your child's movement and the ball, never by face or voice. Your child's coaches see every result. Teammates' families see your child's score only as an anonymous rank on the team leaderboard, with a first name only if you also allow \"Name on skills leaderboards\". Clips are hosted on Google Cloud in Doha, Qatar. They are analysed on secure servers in the EU, or in the US if the EU is unavailable, and nothing is kept there. Clips are deleted within 30 days.",
   },
+  // ACA-3163 (CTO ruling 2 Dec, FIG-88): community live, clips and replays shown to the academy's
+  // members, apart from the coaching `video` consent. The words are the owner-signed text of
+  // 3 Dec 2026 (FIG-88), never re-worded. Opt-in: no decision = no (`communityVideoGranted`).
+  community_video: {
+    label: COMMUNITY_VIDEO_CONSENT_SIGNED_TEXT_EN.title,
+    description: COMMUNITY_VIDEO_CONSENT_SIGNED_TEXT_EN.body,
+  },
 };
 
 /**
@@ -192,6 +229,9 @@ export function videoAnalysisGranted(
  * (it still had the condition) or to 2026-11-30.1 (it had no match video passage) is asked again
  * (the existing re-ask, `consentGrantCurrent`). Decisions made before versions were recorded carry
  * none.
+ * 2 Dec 2026 (owner, FIG-88): the Arabic product name changed from «ذكاء أكاديموريكس» to «أكاديموريكس AI».
+ * Name only, non-material: no re-consent, the version stays 2026-11-30.2; counsel confirms after
+ * launch.
  */
 export const AI_CONSENT_TEXT_VERSION = "2026-11-30.2";
 
@@ -230,12 +270,26 @@ export const SKILLS_CHALLENGES_CONSENT_TEXT_VERSION = "2026-11-27.1";
  */
 export const PHOTO_CONSENT_TEXT_VERSION = "2026-11-27.1";
 
+/**
+ * ACA-3163 (CTO ruling 2 Dec, FIG-88): the version of the community video consent wording
+ * (`CONSENT_CENTER_LABELS.community_video`, the console's `console.community.videoConsent.*` and
+ * the phone's `mobile.community.videoConsent.*` words, each in its app's locale namespace). Every new `community_video`
+ * decision records it; a yes to another version is asked again by the existing re-ask
+ * (`consentGrantCurrent` / `consentInForce`), never a new mechanism. Bump it whenever the text
+ * changes, so the owner-signed text that replaces the placeholder gets a new version too.
+ * 2026-12-02.1: the first version (the placeholder). Nothing is migrated from the coaching `video`
+ * kind: families are asked fresh. 2026-12-03.1: the owner-signed words (3 Dec 2026, FIG-88); a yes
+ * given to the placeholder is asked again.
+ */
+export const COMMUNITY_VIDEO_CONSENT_TEXT_VERSION = "2026-12-03.1";
+
 /** The wording version per consent kind; a kind not listed has no versioned text yet. */
 export const CONSENT_TEXT_VERSIONS: Readonly<Partial<Record<ConsentCenterKind, string>>> = {
   photo: PHOTO_CONSENT_TEXT_VERSION,
   ai: AI_CONSENT_TEXT_VERSION,
   video_analysis: VIDEO_ANALYSIS_CONSENT_TEXT_VERSION,
   skills_challenges: SKILLS_CHALLENGES_CONSENT_TEXT_VERSION,
+  community_video: COMMUNITY_VIDEO_CONSENT_TEXT_VERSION,
 };
 
 /** The wording version a new decision of this kind is given against; null when unversioned. */
@@ -384,6 +438,26 @@ export function leaderboardNameGranted(
  */
 export function aiConsentGranted(entries: readonly ConsentEntry[], athleteId: string): boolean {
   return consentGrantCurrent("ai", currentConsents(entries, athleteId).ai);
+}
+
+/**
+ * ACA-3163 (CTO ruling 2 Dec, FIG-88): may this athlete appear in community live, clips and
+ * replays shown to the academy's members? Opt-in: only a `community_video` yes IN FORCE, given
+ * against the current community video wording (a yes to older words is "ask again"). The coaching
+ * `video` yes never counts here: nothing is carried over, families are asked fresh. Community keeps
+ * this answer on the athlete's facts (`mediaConsents`, `consent-changed`) and still needs photo
+ * consent too (`communityMediaConsent`).
+ */
+export function communityVideoGranted(
+  entries: readonly ConsentEntry[],
+  athleteId: string,
+  now: Date = new Date(),
+): boolean {
+  return consentInForce(
+    "community_video",
+    currentConsents(entries, athleteId).community_video,
+    now,
+  );
 }
 
 /**

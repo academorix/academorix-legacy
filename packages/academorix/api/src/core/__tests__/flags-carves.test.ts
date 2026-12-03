@@ -33,6 +33,12 @@ const ACA_3161 = [
   "carve.ai_video_usage.enabled",
 ] as const;
 
+/**
+ * The realms carve (ACA-2799, HIGH: access control; CTO ruling 2 Dec, FIG-88). Its flag is declared on
+ * the 2799 carve branch, so it is in the registry by string and covered the moment it lands.
+ */
+const REALMS = "carve.tenancy_realms.enabled";
+
 const ENVS: readonly AppEnv[] = ["development", "staging", "production"];
 
 /** A catalogue of one boolean flag per key, switched as asked (the real ones are global only). */
@@ -117,6 +123,51 @@ describe("the ACA-3161 carves fail closed", () => {
     expect(carveWriteRefusal("carve.staff_credentials.enabled", true, false)).toBeNull();
     expect(carveWriteRefusal("carve.staff_credentials.enabled", false, true)).toBeNull();
     expect(carveWriteRefusal("studio", false, true)).toBeNull();
+  });
+});
+
+describe("the realms carve (ACA-2799) fails closed", () => {
+  it("is in the fail-closed list, with no rollback", () => {
+    expect(Object.hasOwn(CARVE_FLAGS_FAIL_CLOSED, REALMS)).toBe(true);
+    expect(Object.hasOwn(CARVE_FLAGS_WITH_ROLLBACK, REALMS)).toBe(false);
+    expect(CARVE_FLAGS_FAIL_CLOSED[REALMS]).toMatch(/ACA-2799.*CTO ruling 2 Dec.*FIG-88/);
+  });
+
+  it("is classified once 2799's declaration is in the catalogue", () => {
+    expect(unclassifiedCarveFlags([...FLAG_KEYS, REALMS])).toEqual([]);
+  });
+
+  it("a default, a global override or an academy override that says on reads off", () => {
+    const def = (on: boolean): FlagDefinition => ({
+      label: "realms",
+      kind: "capability",
+      type: "boolean",
+      default: { development: on, staging: on, production: on },
+      tenantOverridable: true,
+      userOverridable: false,
+    });
+    for (const env of ENVS) {
+      const byDefault = withFailClosedCarvesOff(layerFlags({ [REALMS]: def(true) }, env));
+      expect(byDefault.values[REALMS]).toBe(false);
+      expect(byDefault.forced).toEqual([REALMS]);
+      const byGlobal = withFailClosedCarvesOff(
+        layerFlags({ [REALMS]: def(false) }, env, { global: { [REALMS]: true } }),
+      );
+      expect(byGlobal.values[REALMS]).toBe(false);
+      expect(byGlobal.forced).toEqual([REALMS]);
+      const byTenant = withFailClosedCarvesOff(
+        layerFlags({ [REALMS]: def(false) }, env, { tenant: { [REALMS]: true } }),
+      );
+      expect(byTenant.values[REALMS]).toBe(false);
+      expect(byTenant.forced).toEqual([REALMS]);
+    }
+  });
+
+  it("refuses ON always, and OFF or a removal once it was on", () => {
+    expect(carveWriteRefusal(REALMS, true, false)).toBe("carve_on_without_copy_back");
+    expect(carveWriteRefusal(REALMS, false, true)).toBe("carve_off_after_on");
+    expect(carveWriteRefusal(REALMS, null, true)).toBe("carve_off_after_on");
+    expect(carveWriteRefusal(REALMS, false, false)).toBeNull();
   });
 });
 

@@ -49,7 +49,17 @@ environments:
 edge:
   # The edge engine's own facts: the zone whose routes it attaches, and our own domains (never an academy's own domain).
   zone: academorix.com
-  platformSuffixes: [academorix.com, academorix.app, academorix.dev, academorix.online, workers.dev, localhost]
+  # A copy of @academorix/domain platform-hosts.ts PLATFORM_SUFFIXES (ACA-3137 FLAG 9); edge.test.ts compares them.
+  platformSuffixes:
+    [
+      academorix.com,
+      academorix.app,
+      academorix.dev,
+      academorix.online,
+      academorix.site,
+      workers.dev,
+      localhost,
+    ]
   # assets. and investors. are served by their own Workers or buckets. status. is a DNS-only record to the status page.
   staging:
     excluded: [assets.academorix.com, investors.academorix.com]

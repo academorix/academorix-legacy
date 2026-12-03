@@ -97,8 +97,9 @@ export const canRevoke = (invite: { status: string }): boolean => invite.status 
 const CONSOLE_ORIGINS = new Map<string, string>([
   ["ops.academorix.com", "https://console.academorix.com"],
   ["staging.ops.academorix.com", "https://staging.console.academorix.com"],
-  // staging-aws: the host map on its own domain (owner direction 2026-11-13).
-  ["ops.academorix.online", "https://app.academorix.online"],
+  // staging-aws: the host map on its own domain (owner direction 2026-11-13); console. is the
+  // console there as in production (ACA-3137 FLAG 3), app. only 301s to it.
+  ["ops.academorix.online", "https://console.academorix.online"],
   // Dev on workers.dev (apps/academorix/docs/src/internal/runbooks/review-loop.md): the Workers of the same environment.
   [
     "academorix-operator-dev.academorix.workers.dev",

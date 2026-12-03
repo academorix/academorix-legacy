@@ -294,6 +294,8 @@ export class SelfhostMonitorStack extends Stack {
       encryptionKey: data.dataKey,
       bucketKeyEnabled: true,
       lifecycleRules: [{ id: "fourteen-days", expiration: Duration.days(14) }],
+      // DESTROY, never autoDeleteObjects (a Lambda custom resource): the move-back teardown empties
+      // it by name first (RUNBOOK-PROD.md §1b step 3).
       removalPolicy: RemovalPolicy.DESTROY,
     });
     const deliveryLogs = new logs.LogGroup(this, "LogDelivery", {

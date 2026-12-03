@@ -646,6 +646,34 @@
       "calls": 1,
       "sinks": ["native-alert"],
       "why": "Alert.alert title, message or button (native dialog, string only)"
+    },
+    {
+      "file": "apps/academorix/console/src/components/dashboard/safety/kit.tsx",
+      "key": "console.community.videoConsent.kindLabel",
+      "calls": 1,
+      "sinks": ["string-prop"],
+      "why": "useSafetyLabels returns plain strings (tables, selects, aria) for every consent kind; ACA-3163 community video label shares that sink"
+    },
+    {
+      "file": "apps/academorix/console/src/components/dashboard/safety/kit.tsx",
+      "key": "console.community.videoConsent.kindDescription",
+      "calls": 1,
+      "sinks": ["string-prop"],
+      "why": "useSafetyLabels returns plain strings (tables, selects, aria) for every consent kind; ACA-3163 community video description shares that sink"
+    },
+    {
+      "file": "apps/academorix/mobile/src/components/community/video-consent-ask.tsx",
+      "key": "mobile.community.videoConsent.allowA11y",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/components/community/video-consent-ask.tsx",
+      "key": "mobile.community.videoConsent.declineA11y",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
     }
   ]
 }

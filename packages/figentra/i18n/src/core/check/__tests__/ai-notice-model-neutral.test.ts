@@ -49,6 +49,14 @@ const text = (lang: Lang): string => String(CATALOGUES[lang][KEY]);
 const CARRYING: readonly Lang[] = ["en", "ar"];
 
 /**
+ * The brand in Arabic text (owner, 30 Nov 2026; the ACA-2947 brand sweep, 2 Dec 2026): «أكاديموريكس»
+ * replaces the Latin "Academorix", the notice included (the name only, non-material: the version is
+ * unchanged). The baselines stay verbatim; the word-for-word comparison renames them first.
+ */
+const renamed = (lang: Lang, s: string): string =>
+  lang === "ar" ? s.replaceAll("لـ Academorix", "لأكاديموريكس") : s;
+
+/**
  * The statements the owner and the guardians were told, per language. Each one is asserted in the
  * old baseline too, so a typo here fails before it can excuse a change in the catalogue.
  */
@@ -153,7 +161,7 @@ describe("every processor, place, hosting and no-training statement is word for 
     it(`${lang}: each protected statement is in the old text, and in the new one where carried`, () => {
       for (const part of PROTECTED[lang]) expect(OLD[lang], `old ${lang}: ${part}`).toContain(part);
       for (const part of CARRYING.includes(lang) ? PROTECTED[lang] : [])
-        expect(text(lang), `new ${lang}: ${part}`).toContain(part);
+        expect(text(lang), `new ${lang}: ${part}`).toContain(renamed(lang, part));
     });
 
   for (const lang of CARRYING)
@@ -162,7 +170,7 @@ describe("every processor, place, hosting and no-training statement is word for 
       const old = OLD[lang];
       expect(old).toContain(model);
       expect(old).toContain(switches);
-      expect(text(lang)).toBe(old.replace(model, "").replace(switches, ""));
+      expect(text(lang)).toBe(renamed(lang, old.replace(model, "").replace(switches, "")));
     });
 });
 

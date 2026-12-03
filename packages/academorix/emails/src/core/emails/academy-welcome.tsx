@@ -46,7 +46,7 @@ const copy = bilingual({
     reason: "You're getting this because you created an academy on Academorix.",
   },
   ar: {
-    subject: (p: AcademyWelcomeEmailProps) => `${p.academyName} جاهزة على Academorix`,
+    subject: (p: AcademyWelcomeEmailProps) => `${p.academyName} جاهزة على أكاديموريكس`,
     preview: "ثلاث خطوات لتشغيل أكاديميتك.",
     eyebrow: "أهلاً بك",
     title: (p: AcademyWelcomeEmailProps) => `${p.academyName} جاهزة`,
@@ -61,7 +61,7 @@ const copy = bilingual({
       invite: "ادعُ المدرّبين وموظفي الاستقبال",
     },
     cta: "فتح لوحة التحكم",
-    reason: "تصلك هذه الرسالة لأنك أنشأت أكاديمية على Academorix.",
+    reason: "تصلك هذه الرسالة لأنك أنشأت أكاديمية على أكاديموريكس.",
   },
   ru: {
     subject: (p: AcademyWelcomeEmailProps) => `${p.academyName} готова в Academorix`,

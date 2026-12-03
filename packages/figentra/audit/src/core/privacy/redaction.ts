@@ -7,7 +7,8 @@
  * diagnosis), old events included.
  *
  * The server redacts before a view leaves it; the console only renders what it
- * was sent and asks for a revealed copy (which is itself audited) on demand.
+ * was sent and asks for a revealed copy (which is itself audited) on demand. A
+ * view leaves without the chain hashes (ACA-4009, `toWireView`).
  */
 import type { AuditEvent } from "../log/event";
 import { AUDIT_ACTIONS } from "../log/actions";
@@ -130,7 +131,49 @@ export function redactEvent(
   };
 }
 
-/** Shape a redacted view back into an event for `verifyChain` (links only). */
+/**
+ * ACA-4009: the chain fields of an event. Each is a SHA-256 over content a redacted view withholds
+ * (`contentDigest` over the diff and reason, `hash` over the header with the label), so a reader
+ * could test a guess ("Grade 2 ACL tear"?) against them. A redacted view never carries them, and
+ * neither does an unredacted one: its `prevHash` IS the previous event's `hash`, and its own `hash`
+ * is computed from that, so a neighbour's chain fields would test a guess at a redacted event just
+ * the same. The chain is verified on the server, over the stored events (`verifyChain`).
+ */
+export type AuditChainField = "hash" | "prevHash" | "contentDigest";
+
+export const AUDIT_CHAIN_FIELDS = [
+  "hash",
+  "prevHash",
+  "contentDigest",
+] as const satisfies readonly AuditChainField[];
+
+/**
+ * A view as it leaves the server (ACA-4009): no `labelMasked` (that stays server-side; the wire
+ * carries `redacted`) and no chain fields. They stay optional in the type so a client reads an
+ * older server's copy too; it never verifies the chain itself.
+ */
+export type AuditEventWireView = Omit<AuditEventView, AuditChainField | "labelMasked"> &
+  Partial<Pick<AuditEventView, AuditChainField>>;
+
+/** The value without its chain fields (any shape that may carry them). */
+export function withoutChain<T extends Partial<Record<AuditChainField, string>>>(
+  v: T,
+): Omit<T, AuditChainField> {
+  const { hash: _h, prevHash: _p, contentDigest: _c, ...rest } = v;
+  return rest;
+}
+
+/**
+ * The wire copy of a view (ACA-4009): without `hash`, `prevHash` and `contentDigest`, whatever this
+ * reader may see (a redacted view's own hashes, or an unredacted neighbour's, would test a guess at
+ * what was withheld), and without `labelMasked`. The server's chain check is unchanged.
+ */
+export function toWireView(v: AuditEventView): AuditEventWireView {
+  const { labelMasked: _l, ...rest } = v;
+  return withoutChain(rest);
+}
+
+/** Shape a redacted view back into an event for `verifyChain` (links only, server-side). */
 export function viewAsEvent(v: AuditEventView): AuditEvent {
   const { reasonMasked: _r, labelMasked: _l, redacted: _d, revealable: _v, changes, ...rest } = v;
   return { ...rest, changes: changes.map(({ masked: _m, ...c }) => c) };

@@ -1,6 +1,6 @@
 import type {
   AuditAction,
-  AuditEventView,
+  AuditEventWireView,
   AuditModule,
   AuditTargetType,
   ChainBreak,
@@ -17,6 +17,14 @@ import type { Iso } from "@academorix/domain";
  * `audit.reveal_pii` / `audit.reveal_special` — the server redacts, the client never
  * holds the raw value. Revealing an event is itself an audited read.
  */
+
+/**
+ * One event as the client receives it. ACA-4009: the server sends no `hash`, `prevHash` or
+ * `contentDigest` (each is a hash over what a redacted view withholds); they stay optional for an
+ * older server's copy. The chain is verified by the server (`chain`, `verifyAuditChain`), never by
+ * the client.
+ */
+export type AuditEventView = AuditEventWireView;
 
 export interface AuditLogFilter {
   actorUserId?: string;
@@ -221,4 +229,4 @@ export interface AuditApi {
   exportAiActivity(input: ExportAiActivityInput): Promise<AiActivityExport>;
 }
 
-export type { AuditEventView, FieldClass };
+export type { FieldClass };

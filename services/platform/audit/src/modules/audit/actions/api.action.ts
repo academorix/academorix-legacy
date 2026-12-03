@@ -6,7 +6,6 @@ import {
   encodeCursor,
   isAuditAction,
   labelClass,
-  redactEvent,
   specialLabelTargets,
   type AuditEvent,
   type RetentionClass,
@@ -35,9 +34,8 @@ import {
   caseVisibleSql,
   notCaseKey,
   notReporterSql,
-  redactSafeguardingView,
-  withholdReporter,
 } from "../functions/safeguarding.function";
+import { eventView } from "../functions/event-view.function";
 import type {
   AuditChainStatusWire,
   AuditEventViewWire,
@@ -66,12 +64,8 @@ const LIST_GRANT: RevealGrant = Object.freeze({ pii: false, special: false });
  */
 const canReadCases = (a: AuthData): boolean => can(a, "safeguarding.cases.read", null);
 
-function view(e: AuditEvent, grant: RevealGrant): AuditEventViewWire {
-  // ACA-4003: a medical record's label arrives masked (`target.label` is the mask) unless the grant
-  // reveals special category; `labelMasked` stays server-side (the wire carries `redacted`).
-  const { labelMasked: _l, ...v } = redactEvent(e, grant);
-  return withholdReporter(redactSafeguardingView(v as AuditEventViewWire));
-}
+/** One event as it leaves the server: redacted, and without the chain hashes (ACA-4009). */
+const view = (e: AuditEvent, grant: RevealGrant): AuditEventViewWire => eventView(e, grant);
 
 /**
  * ACA-4003: the target types whose label is special category (a medical record's; an old injury's

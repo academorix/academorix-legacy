@@ -278,13 +278,22 @@ function EventBody({ event, canReveal }: { event: AuditEventView; canReveal: Aud
                 label: t("console.finance.audit.event.deviceHash"),
                 value: <code className="type-caption">{shown.uaHash?.slice(0, 12) ?? "—"}</code>,
               },
+              // ACA-4009: the server sends no chain hashes (it verifies the chain itself).
               {
                 label: t("console.finance.audit.event.hash"),
-                value: <code className="type-caption">{shown.hash.slice(0, 16)}…</code>,
+                value: (
+                  <code className="type-caption">
+                    {shown.hash ? `${shown.hash.slice(0, 16)}…` : "—"}
+                  </code>
+                ),
               },
               {
                 label: t("console.finance.audit.event.previous"),
-                value: <code className="type-caption">{shown.prevHash.slice(0, 16)}…</code>,
+                value: (
+                  <code className="type-caption">
+                    {shown.prevHash ? `${shown.prevHash.slice(0, 16)}…` : "—"}
+                  </code>
+                ),
               },
             ]}
           />

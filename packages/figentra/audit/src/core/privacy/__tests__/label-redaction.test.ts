@@ -60,12 +60,13 @@ describe("medical target labels (ACA-4003)", () => {
   });
 
   it("classifies every medical target's label as special, others stay public", () => {
-    for (const t of ["injury", "clearance", "medical_card", "medical_profile"] as const)
+    for (const t of ["injury", "clearance", "medical_card", "medical_profile", "incident"] as const)
       expect(labelClass(t)).toBe("special");
     expect(labelClass("invoice")).toBe("public");
     expect(labelClass("athlete")).toBe("public");
     expect(specialLabelTargets().sort()).toEqual(
-      ["clearance", "injury", "medical_card", "medical_profile"].sort(),
+      // ACA-4009: an incident's label is its kind ("injury", "illness", ...).
+      ["clearance", "incident", "injury", "medical_card", "medical_profile"].sort(),
     );
   });
 

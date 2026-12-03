@@ -130,9 +130,8 @@ export function redactSafeguardingView(v: AuditEventViewWire): AuditEventViewWir
     occurredAt: v.occurredAt,
     retention: v.retention,
     retainUntil: v.retainUntil,
-    contentDigest: v.contentDigest,
-    prevHash: v.prevHash,
-    hash: v.hash,
+    // ACA-4009: no `contentDigest`, `prevHash` or `hash`: they are hashes over the fields this
+    // view withholds (the chain is verified on the server).
   };
 }
 

@@ -78,11 +78,14 @@ export const DEFAULT_CLASSIFICATION = defineFieldClassification({
   // ACA-4003: medical targets (the card, the profile with its clinical notes and scans, a
   // clearance, an injury). New writers put a neutral label there ("Injury record"); an old event
   // may still carry a diagnosis, so the label is masked on every read, whatever it says.
+  // ACA-4009: an incident report's label is its kind ("injury", "illness", ...), health data about
+  // a child, so it is masked like a medical label without `audit.reveal_special`.
   labels: {
     medical_card: "special",
     medical_profile: "special",
     clearance: "special",
     injury: "special",
+    incident: "special",
   },
 });
 

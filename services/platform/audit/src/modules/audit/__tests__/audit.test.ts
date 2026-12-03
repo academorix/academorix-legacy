@@ -487,3 +487,97 @@ describe("medical labels are special category (ACA-4003)", () => {
     }
   });
 });
+
+describe("no chain hashes on the wire (ACA-4009)", () => {
+  it("log, history, search and reveal carry no hash, prevHash or contentDigest; the server's chain check still passes; an incident's kind is masked", async () => {
+    const hex = newPublicId("event").slice(-8);
+    const diagnosis = `Diagnosis-${hex} meniscus tear`;
+    const athleteId = `ath_h${hex}`;
+    const injuryId = `inj_h${hex}`;
+    const incidentId = `inc_h${hex}`;
+    // What the medical service writes (ACA-4003): a neutral label, the diagnosis in the diff.
+    await appendAuditEvent(
+      msg(tenantId, rootPath, {
+        action: "injury.recorded",
+        target: {
+          type: "injury",
+          id: injuryId,
+          label: "Injury record",
+          athleteId,
+          eventId: null,
+          parent: null,
+        },
+        changes: [{ field: "label", after: diagnosis, class: "special" }],
+      }),
+    );
+    // What the safety service writes: the incident's kind as its label.
+    const kind = `illness${hex}`;
+    await appendAuditEvent(
+      msg(tenantId, rootPath, {
+        action: "incident.reported",
+        target: {
+          type: "incident",
+          id: incidentId,
+          label: kind,
+          athleteId,
+          eventId: null,
+          parent: null,
+        },
+        changes: [{ field: "kind", after: kind, class: "internal" }],
+      }),
+    );
+    // A plain event after them: its prevHash would be the incident's hash.
+    await appendAuditEvent(msg(tenantId, rootPath));
+    const holder = authAs({
+      tenantID: tenantId,
+      grants: [grant("owner", rootPath), grant("dsl", rootPath)],
+    });
+    const noChain = (name: string, items: readonly object[]) => {
+      for (const ev of items)
+        for (const f of ["hash", "prevHash", "contentDigest"])
+          expect(Object.hasOwn(ev, f), `${name} ${f}`).toBe(false);
+    };
+    for (const who of [owner, holder]) {
+      const log = await audit.auditLog({}, { authData: who });
+      const mine = await audit.auditLog({ athleteId }, { authData: who });
+      const hist = await audit.recordHistory(
+        { targetType: "athlete", targetId: athleteId },
+        { authData: who },
+      );
+      const found = await audit.auditLog({ q: "Reem" }, { authData: who });
+      for (const [name, page] of [
+        ["log", log],
+        ["athlete", mine],
+        ["history", hist],
+        ["search", found],
+      ] as const) {
+        noChain(name, page.items);
+        const json = JSON.stringify(page.items);
+        expect(json, name).not.toContain(hex);
+      }
+      const inc = mine.items.find((e) => e.target.id === incidentId)!;
+      expect(inc.target.label).not.toBe(kind);
+      expect(inc.redacted).toBe(true);
+      expect(inc.revealable).toBe("special");
+      // Search never matches the masked kind, nor the diagnosis in a diff.
+      for (const q of [kind, `Diagnosis-${hex}`]) {
+        const hit = await audit.auditLog({ q }, { authData: who });
+        expect(hit.items.some((e) => e.target.athleteId === athleteId)).toBe(false);
+      }
+    }
+    // A reveal by a reveal_special holder shows the values, without the chain fields.
+    const injuryEvent = (await audit.auditLog({ athleteId }, { authData: holder })).items.find(
+      (e) => e.target.id === injuryId,
+    )!;
+    const shown = await audit.revealAuditEvent(
+      { idempotencyKey: idem(), eventId: injuryEvent.id, reason: "Checking the injury record" },
+      { authData: holder },
+    );
+    expect(JSON.stringify(shown)).toContain(diagnosis);
+    noChain("reveal", [shown]);
+    // The chain is verified on the server, unchanged.
+    const chain = await audit.verifyAuditChain({ authData: owner });
+    expect(chain.ok).toBe(true);
+    expect(chain.broken).toBeNull();
+  });
+});

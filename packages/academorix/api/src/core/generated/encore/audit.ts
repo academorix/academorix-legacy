@@ -437,9 +437,15 @@ export namespace audit {
         occurredAt: string
         retention: string
         retainUntil: string
-        contentDigest: string
-        prevHash: string
-        hash: string
+        /**
+         * ACA-4009: never sent. Each chain field is a hash over what a redacted view withholds (and an
+         * unredacted neighbour's `prevHash` is a redacted event's `hash`). Optional so the client still
+         * reads an older copy; the chain is verified on the server (`chain`, `POST /audit/verify`).
+         */
+        contentDigest?: string
+
+        prevHash?: string
+        hash?: string
     }
 
     export interface AuditLogPageWire {

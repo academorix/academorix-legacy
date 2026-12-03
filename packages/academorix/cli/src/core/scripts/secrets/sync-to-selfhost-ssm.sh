@@ -154,7 +154,7 @@ case "${region_arg:-me-central-1}" in
       exit 2
     fi
     aws_region="$region_arg"
-    echo "WARNING: interim EU region $aws_region: these secrets are stored OUTSIDE THE GCC (residency gap; no real academy data until the owner signs the interim wording, RUNBOOK-PROD.md §1a)" >&2
+    echo "WARNING: interim EU region $aws_region: these secrets are stored OUTSIDE THE GCC, under the owner-signed interim EU package (FIG-88, 3 Dec; RUNBOOK-PROD.md §1a)" >&2
     ;;
   eu-north-1)
     # Staging only (test data), and only with the interim flag (CTO ruling, 3 Dec): never production,

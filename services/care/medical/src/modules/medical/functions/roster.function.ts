@@ -4,7 +4,7 @@
  * immunisation count, an injury's diagnosis); clinical detail opens per athlete through the read
  * reason step (ACA-3500).
  */
-import type { MedicalRosterRowWire, StatusWire } from "./wire.function";
+import type { MedicalRosterRowWire, StatusWire, TeamMedicalStatusWire } from "./wire.function";
 
 /** Every field a roster row carries; a test holds the wire to exactly these. */
 export const ROSTER_ROW_FIELDS = [
@@ -51,5 +51,24 @@ export function rosterRow(r: RosterRowInput): MedicalRosterRowWire {
     status: listStatus(r.status, false),
     openInjuries: r.injuries.filter((i) => i.status === "open").length,
     canManageClearances: r.canManageClearances,
+  };
+}
+
+/**
+ * One row of a team's medical status (coach roster, Studio, console), for every reader: status
+ * words only, never an injury's label (R1, 3 Dec). A medical staff reader gets the same row as a
+ * coach; the diagnosis opens per athlete through the read reason step (ACA-3500).
+ */
+export function teamStatusRow(r: {
+  athleteId: string;
+  name: string;
+  status: StatusWire;
+  clearance: string;
+}): TeamMedicalStatusWire {
+  return {
+    athleteId: r.athleteId,
+    name: r.name,
+    status: listStatus(r.status, false),
+    clearance: r.clearance,
   };
 }

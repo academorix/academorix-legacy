@@ -569,6 +569,13 @@ describe("profile, clinical notes and clearances", () => {
       status: "injured",
       note: "Not cleared to play",
     });
+    // R1 / Lukas's rule 4 (f4): nor to medical staff (`medical.profile.read`): status words only.
+    const medicTeam = await medical.teamMedicalStatus({ teamId: w.u10.id }, m);
+    expect(medicTeam.athletes.find((x) => x.athleteId === adam)?.status).toEqual({
+      status: "injured",
+      note: "Not cleared to play",
+    });
+    expect(JSON.stringify(medicTeam)).not.toMatch(/ankle/i);
     expect(
       await code(
         medical.recordClearance(

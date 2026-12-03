@@ -70,6 +70,39 @@ describe("Who viewed is one line per opening (ACA-3500 f3)", () => {
     expect(counts()).toEqual([7, 3]);
   });
 
+  it("a card kept open 30 minutes starts a new family line (f4 cap)", async () => {
+    const accessed = vi.spyOn(medicalAccessed, "publish");
+    const readCard = () =>
+      medical.medicalCard(
+        { athleteId: kid, reasonCode: "injury_follow_up" },
+        { authData: w.medic },
+      );
+    const lines = () =>
+      accessed.mock.calls.filter(([m]) => m.actorUserId === w.medic.userID && m.athleteId === kid)
+        .length;
+    await readCard();
+    await readCard();
+    expect(lines()).toBe(1);
+    // The opening started 30 minutes ago (the marker holds its start): the next read is new.
+    const line = accessed.mock.calls.map(([m]) => m).find((m) => m.athleteId === kid)!;
+    await readOpenings.set(
+      openingKey({
+        tenantId: line.tenantId,
+        actorUserId: w.medic.userID,
+        athleteId: kid,
+        target: "medical_card",
+        eventId: line.eventId,
+        basis: "medical_staff",
+        reasonCode: "injury_follow_up",
+      }),
+      String(Date.now() - 30 * 60 * 1000),
+    );
+    await readCard();
+    expect(lines()).toBe(2);
+    await readCard();
+    expect(lines()).toBe(2);
+  });
+
   it("a guardian's own reads are audited and never reach the family's log", async () => {
     const adam = w.u10.athletes[0]!;
     const accessed = vi.spyOn(medicalAccessed, "publish");

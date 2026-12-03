@@ -6,6 +6,8 @@
  *
  *   - per wire: each audited wire that feeds a list, an avatar or a read model sends (or stores)
  *     `photoUrl: null` and no longer reads a row's photo;
+ *   - read models: every write clears a stored copy, whatever its path or version (safety's
+ *     clear stands outside the snapshot-version branch; reports' one upsert writes null);
  *   - surface: no production service file assigns `photoUrl` anything but `null`, except the
  *     allowed photo surfaces below, each checked for its consent and role gate;
  *   - planted failures prove the scan still bites.
@@ -159,6 +161,32 @@ describe("ACA-3954 athlete photo wires", () => {
     expect(offenders).toEqual([]);
     for (const [file, { count }] of Object.entries(ALLOWED))
       expect({ file, count: allowedSeen[file] ?? 0 }).toEqual({ file, count });
+  });
+
+  it("safety clears a stored copy on every snapshot, stale or unversioned too", () => {
+    const text = read("care/safety/src/modules/read_model/actions/internal.action.ts");
+    const fn = text.slice(
+      text.indexOf("export async function upsertAthlete("),
+      text.indexOf("export async function upsertTeam("),
+    );
+    const stale = fn.indexOf("A newer (or any versioned) snapshot already stands");
+    // At the function's top level (two spaces), after the version branch: not inside it.
+    const clear = fn.indexOf("\n  x.photoUrl = null;");
+    expect(stale).toBeGreaterThan(-1);
+    expect(clear).toBeGreaterThan(stale);
+    expect(clear).toBeLessThan(fn.indexOf("if (req.guardians)"));
+  });
+
+  it("reports stores null on every athlete write (sync endpoint and athlete-registered)", () => {
+    const text = read("academorix/reports/src/modules/read_models/actions/internal.action.ts");
+    const fn = text.slice(
+      text.indexOf("async function upsertAthlete("),
+      text.indexOf("// --- apply: events"),
+    );
+    expect(fn).toContain("photoUrl: null");
+    expect(fn).not.toContain("...data");
+    expect(text).toContain("applyAthleteRegistered");
+    expect(text.match(/\bupsertAthlete\(em,/g)?.length).toBe(2);
   });
 
   it("the allowed shared record is still projected to the family's granted fields", () => {

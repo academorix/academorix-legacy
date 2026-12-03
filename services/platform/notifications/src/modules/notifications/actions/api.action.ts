@@ -30,6 +30,7 @@ import { can, requirePermission, tenantCaller } from "#lib/authz";
 import type { AuthData } from "#lib/auth-data";
 import { coded, guard } from "#lib/errors";
 import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { requireStepUpFor } from "#lib/step-up-policy";
 import { readOnlyError, suspendedError } from "#lib/read-only";
 import { legacyOpen, movedHint } from "#lib/legacy-window";
 import { recordAudit } from "../functions/audit-publish.function";
@@ -68,6 +69,7 @@ import {
   type NotificationE,
 } from "../../../database/entities/entities";
 import { deliverIntents } from "../services/fanout.service";
+import { stepUpReaders } from "../services/step-up-readers.service";
 import { getOrm } from "../../../database/orm";
 import { announce, memberChange } from "#lib/realtime/changes";
 import { recordChanged } from "../../../../../live/src/infra/topics";
@@ -1169,6 +1171,17 @@ interface AudienceWire {
 }
 
 /**
+ * Whether an announcement goes to families at once (ACA-3565 "Message all families at once"): a
+ * family persona (guardians or athletes) and no team list, so its reach is the academy or a scope.
+ */
+function reachesAllFamilies(audience: AudienceWire): boolean {
+  return (
+    audience.teamIds.length === 0 &&
+    audience.personas.some((p) => p === "guardian" || p === "athlete")
+  );
+}
+
+/**
  * Recipients: grants (iam) of the chosen personas at / under the chosen scopes (guardian and
  * athlete grants sit on the academy root, so they count for "whole academy"); team audiences go
  * through the roster (people) and the guardian links this service keeps.
@@ -1336,6 +1349,10 @@ export const sendAnnouncement = api(
       for (const p of req.audience.personas)
         if (!Object.hasOwn(ANNOUNCEMENT_PERSONA_LABELS, p))
           throw coded.invalidArgument("notifications_unknown_persona", `unknown persona ${p}`);
+      // ACA-3565: a message to families beyond named teams (the academy or a branch, guardians or
+      // athletes) asks "Confirm it's you" when the academy chose so; messages to teams aren't asked.
+      if (reachesAllFamilies(req.audience))
+        await requireStepUpFor(a, "messageAllFamilies", stepUpReaders(a.tenantID));
       return idempotent(
         idempotencyStore,
         {

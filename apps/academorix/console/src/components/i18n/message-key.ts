@@ -15,6 +15,7 @@ import type enBilling from "../../../assets/lang/en/billing.json";
 import type enPeople from "../../../assets/lang/en/people.json";
 import type enVideo from "../../../assets/lang/en/video.json";
 import type enOrganizationSso from "../../../assets/lang/en/organization.sso.json";
+import type enSecurityConfirm from "../../../assets/lang/en/security.confirm.json";
 
 /** The dotted leaf paths of a namespace file nested by path, each under `P.`. */
 export type NamespaceKeys<T, P extends string> = {
@@ -29,4 +30,5 @@ export type ConsoleMessageKey =
   | NamespaceKeys<typeof enBilling, "console.billing">
   | NamespaceKeys<typeof enPeople, "console.people">
   | NamespaceKeys<typeof enVideo, "console.video">
-  | NamespaceKeys<typeof enOrganizationSso, "console.settings.organization.ssoSetup">;
+  | NamespaceKeys<typeof enOrganizationSso, "console.settings.organization.ssoSetup">
+  | NamespaceKeys<typeof enSecurityConfirm, "console.settings.stepUp">;

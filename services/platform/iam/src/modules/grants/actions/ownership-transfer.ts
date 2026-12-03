@@ -28,6 +28,8 @@ import { coded, guard } from "../../../../../service-kit/errors";
 import { idempotent, idempotencyActor } from "../../../../../service-kit/idempotency";
 import { sendIntents } from "../../../../../service-kit/notify-intents";
 import { requireFreshStrongSecondFactor } from "../../../../../service-kit/step-up";
+import { requireStepUpFor } from "../../../../../service-kit/step-up-policy";
+import { stepUpReaders } from "../services/step-up-readers.service";
 import { recordAudit } from "../../iam/functions/audit-publish.function";
 import { idempotencyStore } from "../../../infra/cache";
 import { publishGrantChangesSoon, stageGrantChange } from "./grant-outbox";
@@ -511,7 +513,10 @@ export const offerOwnership = api(
       const mine = ownershipOf(before, a.userID, root.id, new Date());
       if (!mine.direct && !mine.viaOrganization) throw OFFER_REFUSALS.not_owner();
       if (mine.viaOrganization) throw OFFER_REFUSALS.owned_through_organization();
-      await requireFreshStrongSecondFactor(a, () => identity.secondFactorEnrolled());
+      // ACA-3565: an ownership transfer asks every time while the policy is on.
+      await requireStepUpFor(a, "ownershipTransfer", stepUpReaders(a.tenantID), {
+        whenOff: () => requireFreshStrongSecondFactor(a, () => identity.secondFactorEnrolled()),
+      });
       const person = await personFacts(a.tenantID, req.toUserId);
       return idempotent(
         idempotencyStore,
@@ -719,7 +724,10 @@ export const acceptOwnership = api(
       const a = tenantCaller();
       refuseNonPerson(a);
       await requireParty(a, req.id, "accept");
-      await requireFreshStrongSecondFactor(a, () => identity.secondFactorEnrolled());
+      // ACA-3565: an ownership transfer asks every time while the policy is on.
+      await requireStepUpFor(a, "ownershipTransfer", stepUpReaders(a.tenantID), {
+        whenOff: () => requireFreshStrongSecondFactor(a, () => identity.secondFactorEnrolled()),
+      });
       const root = await tenancy.rootScope();
       const person = await personFacts(a.tenantID, a.userID);
       return idempotent(

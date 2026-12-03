@@ -1,0 +1,73 @@
+{
+  "title": "Kumpirmahin na ikaw ito",
+  "description": "Bago ang malaking pagbabago, hinihiling namin sa tao na patunayang siya ito gamit ang passkey o code. Sa loob ng takdang oras, hindi na kami muling magtatanong.",
+  "always": {
+    "title": "Laging hinihingi",
+    "badge": "Itinakda ng Academorix",
+    "helper": "Tinatanggap ang passkey o code ng app. Hindi kailanman ang code sa email.",
+    "body": "Naglilipat ang mga ito ng pera, nagbibigay ng akademya o nagpapahintulot sa software na kumilos para dito. Hinihingi ito ng bawat akademya at hindi ito maaaring i-off.",
+    "everyTime": "Bawat beses",
+    "again": "Muli pagkalipas ng {minutes} min",
+    "payoutBank": "Palitan ang bank account para sa payout",
+    "payrollBankFile": "I-export ang bank file ng payroll",
+    "closeAcademy": "Isara ang akademya",
+    "ownershipTransfer": "Ilipat ang pagmamay-ari",
+    "appInstall": "Mag-install ng app na kayang magbago ng mga rekord",
+    "apiAccess": "Gumawa ng API key o access ng panlabas na app"
+  },
+  "also": {
+    "title": "Hingin din para sa mga ito",
+    "helper": "Ikaw ang pipili. Hingin muli pagkalipas ng",
+    "minutes": "{minutes} min",
+    "windowLabel": "Hingin muli pagkalipas ng, para sa {action}",
+    "switchLabel": "Hingin bago ang: {action}",
+    "amountLabel": "Mga refund na higit sa halagang ito",
+    "note": "Tinatanong ang lahat ng kayang gawin ito, pati ang mga may-ari. Hindi makakapagkumpirma para sa iyo ang suporta ng Academorix, kaya sarado ang mga ito habang may support session.",
+    "refunds": {
+      "title": "Mga refund na higit sa isang halaga",
+      "body": "Passkey o code ng app. Ang mas maliliit na refund ay dadaan gaya ngayon."
+    },
+    "teamDelete": {
+      "title": "Magbura ng koponan",
+      "body": "Passkey, code ng app o code sa email."
+    },
+    "messageAllFamilies": {
+      "title": "Magmensahe sa lahat ng pamilya nang sabay",
+      "body": "Passkey, code ng app o code sa email. Hindi hinihingi para sa mga mensahe sa tiyak na koponan."
+    },
+    "roleChange": {
+      "title": "Palitan ang tungkulin ng isang tao",
+      "body": "Passkey o code ng app. Laging hinihingi ang paggawa sa isang tao bilang may-ari."
+    }
+  },
+  "preview": {
+    "title": "Ang nakikita ng staff",
+    "srOnly": "Mga halimbawa ng nakikita ng staff: ang hiling na kumpirmahin gamit ang passkey o code ng app, ang paalala na magdagdag muna ng passkey, at ang tala kapag nakumpirma na.",
+    "prompt": {
+      "title": "Kumpirmahin na ikaw ito",
+      "passkey": "Gamitin ang iyong passkey",
+      "code": "Gamitin ang code mula sa iyong app",
+      "why": "Kailangan ito ng mga refund na higit sa {amount}. Hindi na kami magtatanong muli sa loob ng {minutes} minuto sa session na ito."
+    },
+    "first": {
+      "title": "Magdagdag muna ng passkey",
+      "body": "Wala ka pang passkey o code ng app. Kailangan ito ng refund na ito. Mga isang minuto lang, pagkatapos ay magpapatuloy ang refund.",
+      "add": "Magdagdag ng passkey",
+      "cancel": "Kanselahin"
+    },
+    "confirmed": {
+      "chip": "Nakumpirma sa loob ng {minutes} min",
+      "body": "Nakumpirma gamit ang passkey. Ang isa pang refund sa oras na iyon ay diretsong dadaan.",
+      "other": "Ang pagbabagong may mas maikling takdang oras, o hinihingi bawat beses, ay magtatanong pa rin."
+    }
+  },
+  "audit": {
+    "line": "Nasa audit log ang bawat pagbabago rito kasama kung sino at kailan.",
+    "history": "Kasaysayan"
+  },
+  "save": {
+    "asked": "Hinihingi bago ang: {action}.",
+    "notAsked": "Hindi na hinihingi bago ang: {action}.",
+    "saved": "Na-save. Ilalapat ang mga pagsusuri mula sa susunod na pagbabago."
+  }
+}

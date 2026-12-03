@@ -1107,6 +1107,25 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * "Confirm it's you" policy (ACA-3565, `services/platform/service-kit/step-up-policy.ts`, the rule in
+   * `@academorix/domain` step-up-policy.ts): the always-asked acts (payout bank account, payroll bank
+   * file, closing the academy, ownership transfer, installing an app that can change records) ask a
+   * fresh passkey or app code with their own window, and the academy's own rows (`security.stepUp.actions`:
+   * refunds above an amount, deleting a team, messaging all families, changing a role) ask too. Read
+   * per request by each service; a read that fails applies the policy (fail closed). Off: every act
+   * keeps today's guard. On in development and staging; OFF in production until the test track's
+   * adversarial verify (owner law, FIG-88 30 Nov: HIGH items ship with their flag off), then a
+   * Platform Operator turns it on. Global only.
+   */
+  "security.stepUpPolicy": {
+    label: "Confirm it's you policy for sensitive actions",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
    * Owner rank (ACA-2894, `services/platform/iam/src/modules/grants/actions/owner-rank.ts`): only an owner gives owner rank (the
    * owner role, an owner-only permission, or a custom role holding one), at any node and in their own
    * session, never an admin; and an owner made in the last 90 days by someone in a safeguarding lead

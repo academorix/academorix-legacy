@@ -1,0 +1,73 @@
+{
+  "title": "Confirma que eres tú",
+  "description": "Antes de un cambio importante pedimos a la persona que demuestre que es ella con una llave de acceso o un código. Dentro del plazo, no volvemos a pedirlo.",
+  "always": {
+    "title": "Siempre se pide",
+    "badge": "Definido por Academorix",
+    "helper": "Vale una llave de acceso o un código de la app. Un código por correo nunca vale.",
+    "body": "Estas acciones mueven dinero, entregan la academia o dejan que un software actúe por ella. Todas las academias las piden y no se pueden desactivar.",
+    "everyTime": "Cada vez",
+    "again": "De nuevo tras {minutes} min",
+    "payoutBank": "Cambiar la cuenta bancaria de cobros",
+    "payrollBankFile": "Exportar el archivo bancario de nóminas",
+    "closeAcademy": "Cerrar la academia",
+    "ownershipTransfer": "Transferir la propiedad",
+    "appInstall": "Instalar una app que puede cambiar registros",
+    "apiAccess": "Crear una clave de API o el acceso de una app externa"
+  },
+  "also": {
+    "title": "Pedir también para estas",
+    "helper": "Tú eliges. Volver a pedir tras",
+    "minutes": "{minutes} min",
+    "windowLabel": "Volver a pedir tras, para {action}",
+    "switchLabel": "Pedir antes de: {action}",
+    "amountLabel": "Reembolsos por encima de este importe",
+    "note": "Se pide a todos los que pueden hacerlo, también a los propietarios. El soporte de Academorix no puede confirmar por ti, así que quedan cerradas durante una sesión de soporte.",
+    "refunds": {
+      "title": "Reembolsos por encima de un importe",
+      "body": "Llave de acceso o código de la app. Los reembolsos menores pasan como hoy."
+    },
+    "teamDelete": {
+      "title": "Eliminar un equipo",
+      "body": "Llave de acceso, código de la app o código por correo."
+    },
+    "messageAllFamilies": {
+      "title": "Escribir a todas las familias a la vez",
+      "body": "Llave de acceso, código de la app o código por correo. Los mensajes a equipos concretos no se piden."
+    },
+    "roleChange": {
+      "title": "Cambiar el rol de alguien",
+      "body": "Llave de acceso o código de la app. Hacer a alguien propietario siempre se pide."
+    }
+  },
+  "preview": {
+    "title": "Lo que ve el personal",
+    "srOnly": "Ejemplos de lo que ve el personal: la petición de confirmar con llave de acceso o código de la app, el aviso de añadir primero una llave de acceso y la nota tras confirmar.",
+    "prompt": {
+      "title": "Confirma que eres tú",
+      "passkey": "Usar tu llave de acceso",
+      "code": "Usar un código de tu app",
+      "why": "Los reembolsos por encima de {amount} lo necesitan. No volveremos a pedirlo durante {minutes} minutos en esta sesión."
+    },
+    "first": {
+      "title": "Añade primero una llave de acceso",
+      "body": "Aún no tienes llave de acceso ni código de app. Este reembolso necesita uno. Lleva un minuto y luego el reembolso continúa.",
+      "add": "Añadir llave de acceso",
+      "cancel": "Cancelar"
+    },
+    "confirmed": {
+      "chip": "Confirmado durante {minutes} min",
+      "body": "Confirmado con llave de acceso. Otro reembolso en ese tiempo pasa directamente.",
+      "other": "Un cambio con un plazo más corto, o que se pide cada vez, se sigue pidiendo."
+    }
+  },
+  "audit": {
+    "line": "Cada cambio aquí queda en el registro de auditoría con quién y cuándo.",
+    "history": "Historial"
+  },
+  "save": {
+    "asked": "Se pide antes de: {action}.",
+    "notAsked": "Ya no se pide antes de: {action}.",
+    "saved": "Guardado. Las comprobaciones se aplican desde el próximo cambio."
+  }
+}

@@ -15,6 +15,7 @@ import { resolvePermissions } from "@academorix/iam";
 import { can, tenantCaller, toIamGrants } from "#lib/authz";
 import { coded, guard } from "#lib/errors";
 import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { requireStepUpFor } from "#lib/step-up-policy";
 import type { TenantWire } from "#lib/contracts/tenancy";
 import { recordAudit } from "../functions/audit-publish.function";
 import { idempotencyStore } from "../../../infra/cache";
@@ -33,6 +34,7 @@ import {
 } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import { archiveTeamProfile, publishArchivedTeam } from "./structure.action";
+import { stepUpReaders } from "../services/step-up-readers.service";
 import { publishScope, tenantById, tenantWire } from "../services/tree.service";
 import { gate } from "./gate";
 
@@ -123,6 +125,9 @@ export const archiveStructure = api(
           "tenancy_missing_permission_structure_edit",
           "missing permission structure.edit",
         );
+      // ACA-3565: deleting (archiving) a team asks "Confirm it's you" when the academy chose so.
+      if (req.resource === "teams")
+        await requireStepUpFor(a, "teamDelete", stepUpReaders(a.tenantID));
       return idempotent(
         idempotencyStore,
         {

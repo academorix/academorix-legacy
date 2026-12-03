@@ -1,0 +1,73 @@
+{
+  "title": "Confirmez que c'est vous",
+  "description": "Avant un changement important, nous demandons à la personne de prouver son identité avec une clé d'accès ou un code. Pendant le délai, nous ne redemandons pas.",
+  "always": {
+    "title": "Toujours demandé",
+    "badge": "Défini par Academorix",
+    "helper": "Une clé d'accès ou un code d'application compte. Un code par e-mail jamais.",
+    "body": "Ces actions déplacent de l'argent, cèdent l'académie ou laissent un logiciel agir pour elle. Chaque académie les demande et on ne peut pas les désactiver.",
+    "everyTime": "À chaque fois",
+    "again": "De nouveau après {minutes} min",
+    "payoutBank": "Changer le compte bancaire de versement",
+    "payrollBankFile": "Exporter le fichier bancaire de paie",
+    "closeAcademy": "Fermer l'académie",
+    "ownershipTransfer": "Transférer la propriété",
+    "appInstall": "Installer une application qui peut modifier les dossiers",
+    "apiAccess": "Créer une clé API ou l'accès d'une application externe"
+  },
+  "also": {
+    "title": "Demander aussi pour ceci",
+    "helper": "Votre choix. Redemander après",
+    "minutes": "{minutes} min",
+    "windowLabel": "Redemander après, pour {action}",
+    "switchLabel": "Demander avant : {action}",
+    "amountLabel": "Remboursements au-dessus de ce montant",
+    "note": "Toute personne qui peut le faire est sollicitée, propriétaires compris. Le support Academorix ne peut pas confirmer à votre place : ces actions restent fermées pendant une session de support.",
+    "refunds": {
+      "title": "Remboursements au-dessus d'un montant",
+      "body": "Clé d'accès ou code d'application. Les remboursements plus petits passent comme aujourd'hui."
+    },
+    "teamDelete": {
+      "title": "Supprimer une équipe",
+      "body": "Clé d'accès, code d'application ou code par e-mail."
+    },
+    "messageAllFamilies": {
+      "title": "Écrire à toutes les familles à la fois",
+      "body": "Clé d'accès, code d'application ou code par e-mail. Les messages à des équipes précises ne sont pas concernés."
+    },
+    "roleChange": {
+      "title": "Changer le rôle de quelqu'un",
+      "body": "Clé d'accès ou code d'application. Nommer un propriétaire est toujours demandé."
+    }
+  },
+  "preview": {
+    "title": "Ce que voit le personnel",
+    "srOnly": "Exemples de ce que voit le personnel : la demande de confirmer avec une clé d'accès ou un code d'application, l'invitation à ajouter d'abord une clé d'accès, et la note une fois confirmé.",
+    "prompt": {
+      "title": "Confirmez que c'est vous",
+      "passkey": "Utiliser votre clé d'accès",
+      "code": "Utiliser un code de votre application",
+      "why": "Les remboursements au-dessus de {amount} le demandent. Nous ne redemanderons pas pendant {minutes} minutes dans cette session."
+    },
+    "first": {
+      "title": "Ajoutez d'abord une clé d'accès",
+      "body": "Vous n'avez encore ni clé d'accès ni code d'application. Ce remboursement en demande un. Cela prend environ une minute, puis le remboursement continue.",
+      "add": "Ajouter une clé d'accès",
+      "cancel": "Annuler"
+    },
+    "confirmed": {
+      "chip": "Confirmé pour {minutes} min",
+      "body": "Confirmé avec une clé d'accès. Un autre remboursement pendant ce temps passe directement.",
+      "other": "Un changement avec un délai plus court, ou demandé à chaque fois, demande quand même."
+    }
+  },
+  "audit": {
+    "line": "Chaque changement ici figure dans le journal d'audit avec qui et quand.",
+    "history": "Historique"
+  },
+  "save": {
+    "asked": "Demandé avant : {action}.",
+    "notAsked": "Plus demandé avant : {action}.",
+    "saved": "Enregistré. Les vérifications s'appliquent dès le prochain changement."
+  }
+}

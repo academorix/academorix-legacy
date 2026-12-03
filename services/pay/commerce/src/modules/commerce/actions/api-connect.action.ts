@@ -18,9 +18,11 @@ import { config, identity, tenancy, verification } from "~encore/clients";
 import { envConfig } from "#lib/env-config";
 import { coded, guard, withCode } from "#lib/errors";
 import { requireEnrolledSecondFactor } from "#lib/step-up";
+import { requireStepUpFor } from "#lib/step-up-policy";
 import { authAs } from "#lib/synthetic-auth";
 import { connectCountries, connectCountryOn } from "../functions/connect-countries.function";
 import { resolveIssuer } from "../services/issuer.service";
+import { stepUpReaders } from "../services/step-up-readers.service";
 import { DERIVED, tenantRoot, userActor, writeOp } from "../services/op.service";
 import { getOrm } from "../../../database/orm";
 import { payoutsCsv } from "../functions/payouts-csv.function";
@@ -432,6 +434,8 @@ export const startConnectOnboarding = api(
       staff(a, "finance.manage");
       // Row 20.7: a money moment needs a passkey or two-step verification on the account.
       await requireEnrolledSecondFactor(a, () => identity.secondFactorEnrolled());
+      // ACA-3565: where payouts land is an always-asked act ("every time", a passkey or app code).
+      await requireStepUpFor(a, "payoutBank", stepUpReaders(a.tenantID));
       // A sandbox academy (tenancy/sandbox.ts, row 20.28) connects a Stripe TEST-mode account:
       // `paymentProviderFor` hands it the test client, so no real money and no live account.
       const sandbox = await isSandboxTenant(a.tenantID);
@@ -562,6 +566,8 @@ export const startConnectOAuth = api(
       staff(a, "finance.manage");
       // Row 20.7: a money moment needs a passkey or two-step verification on the account.
       await requireEnrolledSecondFactor(a, () => identity.secondFactorEnrolled());
+      // ACA-3565: where payouts land is an always-asked act ("every time", a passkey or app code).
+      await requireStepUpFor(a, "payoutBank", stepUpReaders(a.tenantID));
       await assertConnectCountry(await defaultCountry(a));
       const back = new URL(checkUrl(req.redirectUri, "redirectUri"));
       for (const k of OAUTH_RETURN_PARAMS) back.searchParams.delete(k);

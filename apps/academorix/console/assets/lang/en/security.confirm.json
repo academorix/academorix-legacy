@@ -1,0 +1,73 @@
+{
+  "title": "Confirm it's you",
+  "description": "Before a major change we ask the person to prove it's them with a passkey or a code. Inside the window, we don't ask again.",
+  "always": {
+    "title": "Always asked",
+    "badge": "Set by Academorix",
+    "helper": "A passkey or an app code counts. An email code never does.",
+    "body": "These move money, hand over the academy or let software act for it. Every academy asks for them, and they can't be switched off.",
+    "everyTime": "Every time",
+    "again": "Again after {minutes} min",
+    "payoutBank": "Change the payout bank account",
+    "payrollBankFile": "Export the payroll bank file",
+    "closeAcademy": "Close the academy",
+    "ownershipTransfer": "Transfer ownership",
+    "appInstall": "Install an app that can change records",
+    "apiAccess": "Create an API key or an outside app's access"
+  },
+  "also": {
+    "title": "Also ask for these",
+    "helper": "Your choice. Ask again after",
+    "minutes": "{minutes} min",
+    "windowLabel": "Ask again after, for {action}",
+    "switchLabel": "Ask before: {action}",
+    "amountLabel": "Refunds above this amount",
+    "note": "Everyone who can do these is asked, owners too. Academorix support can't confirm for you, so these stay closed during a support session.",
+    "refunds": {
+      "title": "Refunds above an amount",
+      "body": "Passkey or app code. Smaller refunds go through as today."
+    },
+    "teamDelete": {
+      "title": "Delete a team",
+      "body": "Passkey, app code or email code."
+    },
+    "messageAllFamilies": {
+      "title": "Message all families at once",
+      "body": "Passkey, app code or email code. Messages to named teams aren't asked."
+    },
+    "roleChange": {
+      "title": "Change someone's role",
+      "body": "Passkey or app code. Making someone an owner is always asked."
+    }
+  },
+  "preview": {
+    "title": "What staff see when asked",
+    "srOnly": "Examples of what staff see: the prompt to confirm with a passkey or an app code, the sheet asking them to add a passkey first, and the note once they have confirmed.",
+    "prompt": {
+      "title": "Confirm it's you",
+      "passkey": "Use your passkey",
+      "code": "Use a code from your app",
+      "why": "Refunds above {amount} need this. We won't ask again for {minutes} minutes in this session."
+    },
+    "first": {
+      "title": "Add a passkey first",
+      "body": "You have no passkey and no app code yet. This refund needs one. It takes about a minute, then the refund carries on.",
+      "add": "Add a passkey",
+      "cancel": "Cancel"
+    },
+    "confirmed": {
+      "chip": "Confirmed for {minutes} min",
+      "body": "Confirmed with a passkey. Another refund in that time goes straight through.",
+      "other": "A change with a shorter window, or one asked every time, still asks."
+    }
+  },
+  "audit": {
+    "line": "Every change here is in the audit log with who and when.",
+    "history": "History"
+  },
+  "save": {
+    "asked": "Asks before: {action}.",
+    "notAsked": "No longer asks before: {action}.",
+    "saved": "Saved. The checks apply from the next change."
+  }
+}

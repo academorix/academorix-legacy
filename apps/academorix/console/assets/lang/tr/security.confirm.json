@@ -1,0 +1,73 @@
+{
+  "title": "Siz olduğunuzu doğrulayın",
+  "description": "Önemli bir değişiklikten önce kişiden geçiş anahtarı veya kodla kendisi olduğunu kanıtlamasını isteriz. Süre içinde tekrar sormayız.",
+  "always": {
+    "title": "Her zaman sorulur",
+    "badge": "Academorix belirler",
+    "helper": "Geçiş anahtarı veya uygulama kodu geçerlidir. E-posta kodu asla geçerli değildir.",
+    "body": "Bunlar para taşır, akademiyi devreder veya bir yazılımın onun adına işlem yapmasına izin verir. Her akademi bunları sorar ve kapatılamaz.",
+    "everyTime": "Her seferinde",
+    "again": "{minutes} dk sonra tekrar",
+    "payoutBank": "Ödeme banka hesabını değiştir",
+    "payrollBankFile": "Bordro banka dosyasını dışa aktar",
+    "closeAcademy": "Akademiyi kapat",
+    "ownershipTransfer": "Sahipliği devret",
+    "appInstall": "Kayıtları değiştirebilen bir uygulama yükle",
+    "apiAccess": "API anahtarı veya dış uygulama erişimi oluştur"
+  },
+  "also": {
+    "title": "Bunlar için de sor",
+    "helper": "Sizin seçiminiz. Tekrar sorma süresi",
+    "minutes": "{minutes} dk",
+    "windowLabel": "Tekrar sorma süresi, {action} için",
+    "switchLabel": "Önce sor: {action}",
+    "amountLabel": "Bu tutarın üzerindeki iadeler",
+    "note": "Bunları yapabilen herkese sorulur, sahipler dahil. Academorix desteği sizin yerinize doğrulayamaz; bu yüzden destek oturumunda bunlar kapalı kalır.",
+    "refunds": {
+      "title": "Belirli bir tutarın üzerindeki iadeler",
+      "body": "Geçiş anahtarı veya uygulama kodu. Daha küçük iadeler bugünkü gibi geçer."
+    },
+    "teamDelete": {
+      "title": "Takım sil",
+      "body": "Geçiş anahtarı, uygulama kodu veya e-posta kodu."
+    },
+    "messageAllFamilies": {
+      "title": "Tüm ailelere aynı anda mesaj gönder",
+      "body": "Geçiş anahtarı, uygulama kodu veya e-posta kodu. Belirli takımlara giden mesajlar sorulmaz."
+    },
+    "roleChange": {
+      "title": "Birinin rolünü değiştir",
+      "body": "Geçiş anahtarı veya uygulama kodu. Birini sahip yapmak her zaman sorulur."
+    }
+  },
+  "preview": {
+    "title": "Personelin gördükleri",
+    "srOnly": "Personelin gördüklerine örnekler: geçiş anahtarı veya uygulama koduyla doğrulama isteği, önce geçiş anahtarı ekleme uyarısı ve doğrulandıktan sonraki not.",
+    "prompt": {
+      "title": "Siz olduğunuzu doğrulayın",
+      "passkey": "Geçiş anahtarınızı kullanın",
+      "code": "Uygulamanızdan bir kod kullanın",
+      "why": "{amount} üzerindeki iadeler bunu gerektirir. Bu oturumda {minutes} dakika boyunca tekrar sormayacağız."
+    },
+    "first": {
+      "title": "Önce bir geçiş anahtarı ekleyin",
+      "body": "Henüz geçiş anahtarınız veya uygulama kodunuz yok. Bu iade için biri gerekir. Yaklaşık bir dakika sürer, sonra iade devam eder.",
+      "add": "Geçiş anahtarı ekle",
+      "cancel": "İptal"
+    },
+    "confirmed": {
+      "chip": "{minutes} dk için doğrulandı",
+      "body": "Geçiş anahtarıyla doğrulandı. Bu sürede başka bir iade doğrudan geçer.",
+      "other": "Daha kısa süreli veya her seferinde sorulan bir değişiklik yine de sorar."
+    }
+  },
+  "audit": {
+    "line": "Buradaki her değişiklik kimin ve ne zaman yaptığıyla denetim kaydında yer alır.",
+    "history": "Geçmiş"
+  },
+  "save": {
+    "asked": "Önce sorulur: {action}.",
+    "notAsked": "Artık önce sorulmaz: {action}.",
+    "saved": "Kaydedildi. Kontroller bir sonraki değişiklikten itibaren geçerli."
+  }
+}

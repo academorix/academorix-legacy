@@ -37,6 +37,7 @@ import {
 import { envConfig } from "../../../../../service-kit/env-config";
 import { coded, guard } from "../../../../../service-kit/errors";
 import { idempotent, idempotencyActor } from "../../../../../service-kit/idempotency";
+import { requireStepUpFor } from "../../../../../service-kit/step-up-policy";
 import { assertFakesAllowed } from "../../../../../service-kit/provider-mode";
 import { isProductionEnv } from "../../../../../service-kit/stripe-mode";
 import {
@@ -48,6 +49,7 @@ import { idempotencyStore } from "../../../infra/cache";
 import { getOrm } from "../../../database/orm";
 import { planOf } from "./plans.action";
 import { callerName } from "./caller-name";
+import { stepUpReaders } from "../services/step-up-readers.service";
 
 /*
  * Installing an app of the Apps store from the console (ACA-2606, board AppsStore F4). The store's
@@ -448,6 +450,10 @@ export const installAddOn = api(
       const a = tenantCaller();
       requirePermission(a, "settings.billing.manage", academyRoot(a));
       const id = catalogueAddOn(req.addOn);
+      // ACA-3565: an app that can change records is always asked (a passkey or app code, again
+      // after 10 min while the "Confirm it's you" policy is on); one that only reads is not.
+      if ((addOnDataAccess(id)?.changes.length ?? 0) > 0)
+        await requireStepUpFor(a, "appInstall", stepUpReaders(a.tenantID));
       return idempotent(
         idempotencyStore,
         {

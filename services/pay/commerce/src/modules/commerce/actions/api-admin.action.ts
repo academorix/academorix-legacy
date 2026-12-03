@@ -31,6 +31,7 @@ import { decodeCursor, encodeCursor, fromPublicId, newPublicId, pageLimit } from
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 
 import { guard, coded } from "#lib/errors";
+import { requireStepUpFor } from "#lib/step-up-policy";
 import {
   applyPayment,
   applyTransition,
@@ -95,6 +96,7 @@ import {
   targetOf,
 } from "../services/refunds.service";
 import { registryRows } from "../services/numbering.service";
+import { stepUpReaders } from "../services/step-up-readers.service";
 import { methodBlocker } from "../functions/refund-cancel-rules.function";
 import { refundCancelPolicyAt, salesPolicyAt } from "../../tax/services/tax-policy.service";
 import {
@@ -821,6 +823,10 @@ export const issueRefund = api(
     guard(async () => {
       const a = await paymentsCaller();
       staff(a, "refunds.request");
+      // ACA-3565: a refund above the academy's amount asks "Confirm it's you" when it chose so.
+      await requireStepUpFor(a, "refunds", stepUpReaders(a.tenantID), {
+        amountMinor: Number.isSafeInteger(req.amountMinor) ? req.amountMinor : null,
+      });
       if (!REFUND_DESTINATION_REQUESTS.includes(req.destination))
         throw coded.invalidArgument(
           "commerce_destination_is_card_wallet_cash_bank_transfer",
@@ -965,6 +971,8 @@ export const refundAsPaid = api(
       const orderId = req.orderId ?? null;
       const invoiceId = req.invoiceId ?? null;
       await refundScopeFor(a, orderId, invoiceId);
+      // ACA-3565: as above; a full refund (no amount yet) asks while the academy's row is on.
+      await requireStepUpFor(a, "refunds", stepUpReaders(a.tenantID), { amountMinor });
       const done = await writeOp(
         userActor(a),
         {

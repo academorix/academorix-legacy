@@ -41,6 +41,13 @@
     },
     {
       "kind": "locale_namespace",
+      "key": "security.confirm",
+      "product": "academorix",
+      "module": "security",
+      "source": "apps/academorix/console/src/modules/security/security.confirm.locale.ts"
+    },
+    {
+      "kind": "locale_namespace",
       "key": "video",
       "product": "academorix",
       "module": "video",

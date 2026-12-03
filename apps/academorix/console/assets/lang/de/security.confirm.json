@@ -1,0 +1,73 @@
+{
+  "title": "Bestätigen Sie, dass Sie es sind",
+  "description": "Vor einer wichtigen Änderung bitten wir die Person, sich mit einem Passkey oder einem Code auszuweisen. Innerhalb des Zeitfensters fragen wir nicht erneut.",
+  "always": {
+    "title": "Immer abgefragt",
+    "badge": "Von Academorix festgelegt",
+    "helper": "Ein Passkey oder ein App-Code zählt. Ein E-Mail-Code nie.",
+    "body": "Diese Aktionen bewegen Geld, übergeben die Akademie oder lassen Software für sie handeln. Jede Akademie fragt danach, und sie lassen sich nicht ausschalten.",
+    "everyTime": "Jedes Mal",
+    "again": "Erneut nach {minutes} Min.",
+    "payoutBank": "Auszahlungskonto ändern",
+    "payrollBankFile": "Gehaltsbankdatei exportieren",
+    "closeAcademy": "Akademie schließen",
+    "ownershipTransfer": "Eigentum übertragen",
+    "appInstall": "App installieren, die Datensätze ändern kann",
+    "apiAccess": "API-Schlüssel oder Zugriff für eine externe App erstellen"
+  },
+  "also": {
+    "title": "Auch hierfür fragen",
+    "helper": "Ihre Wahl. Erneut fragen nach",
+    "minutes": "{minutes} Min.",
+    "windowLabel": "Erneut fragen nach, für {action}",
+    "switchLabel": "Vorher fragen: {action}",
+    "amountLabel": "Erstattungen über diesem Betrag",
+    "note": "Alle, die das tun können, werden gefragt, auch Inhaber. Der Academorix-Support kann nicht für Sie bestätigen, daher bleibt dies während einer Support-Sitzung gesperrt.",
+    "refunds": {
+      "title": "Erstattungen über einem Betrag",
+      "body": "Passkey oder App-Code. Kleinere Erstattungen laufen wie bisher."
+    },
+    "teamDelete": {
+      "title": "Team löschen",
+      "body": "Passkey, App-Code oder E-Mail-Code."
+    },
+    "messageAllFamilies": {
+      "title": "Alle Familien auf einmal anschreiben",
+      "body": "Passkey, App-Code oder E-Mail-Code. Nachrichten an benannte Teams werden nicht abgefragt."
+    },
+    "roleChange": {
+      "title": "Rolle einer Person ändern",
+      "body": "Passkey oder App-Code. Jemanden zum Inhaber zu machen, wird immer abgefragt."
+    }
+  },
+  "preview": {
+    "title": "Was Mitarbeitende sehen",
+    "srOnly": "Beispiele dafür, was Mitarbeitende sehen: die Aufforderung, mit Passkey oder App-Code zu bestätigen, den Hinweis, zuerst einen Passkey hinzuzufügen, und die Notiz nach der Bestätigung.",
+    "prompt": {
+      "title": "Bestätigen Sie, dass Sie es sind",
+      "passkey": "Passkey verwenden",
+      "code": "Code aus Ihrer App verwenden",
+      "why": "Erstattungen über {amount} brauchen das. Wir fragen {minutes} Minuten lang in dieser Sitzung nicht erneut."
+    },
+    "first": {
+      "title": "Zuerst einen Passkey hinzufügen",
+      "body": "Sie haben noch keinen Passkey und keinen App-Code. Diese Erstattung braucht einen. Das dauert etwa eine Minute, dann geht die Erstattung weiter.",
+      "add": "Passkey hinzufügen",
+      "cancel": "Abbrechen"
+    },
+    "confirmed": {
+      "chip": "Bestätigt für {minutes} Min.",
+      "body": "Mit Passkey bestätigt. Eine weitere Erstattung in dieser Zeit geht direkt durch.",
+      "other": "Eine Änderung mit kürzerem Zeitfenster oder eine, die jedes Mal abgefragt wird, fragt trotzdem."
+    }
+  },
+  "audit": {
+    "line": "Jede Änderung hier steht im Prüfprotokoll mit wer und wann.",
+    "history": "Verlauf"
+  },
+  "save": {
+    "asked": "Vorher abgefragt: {action}.",
+    "notAsked": "Nicht mehr abgefragt: {action}.",
+    "saved": "Gespeichert. Die Prüfungen gelten ab der nächsten Änderung."
+  }
+}

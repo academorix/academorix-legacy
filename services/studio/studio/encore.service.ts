@@ -6,8 +6,11 @@ import { Service } from "encore.dev/service";
 import { impersonationGuard } from "#lib/impersonation";
 import { principalGuard } from "#lib/principal-guard";
 import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "#lib/read-only";
+import { assertSelfhostBoot } from "#lib/selfhost-boot";
 
 import { supportRecorder } from "./src/modules/studio/functions/support-recorder.function";
+
+assertSelfhostBoot("studio");
 
 /**
  * studio — Coach Studio: tactics boards (versioned board schema), drills (own / academy /

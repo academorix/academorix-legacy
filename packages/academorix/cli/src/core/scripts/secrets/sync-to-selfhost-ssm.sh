@@ -10,24 +10,23 @@
 # child's environment. Names come from the secret("…") declarations in services/ at the checked-out
 # commit, so a new secret is picked up without editing this script.
 #
-#   bash packages/academorix/cli/src/core/scripts/secrets/sync-to-selfhost-ssm.sh --stage <staging|production> [--region <me-central-1|me-south-1>] [--region <eu-south-1|eu-west-3> --interim-eu] [--check | --dry-run] [NAME…]
+#   bash packages/academorix/cli/src/core/scripts/secrets/sync-to-selfhost-ssm.sh --stage <staging|production> [--region me-central-1] [--region eu-south-1 --interim-eu] [--check | --dry-run] [NAME…]
 #   bash packages/academorix/cli/src/core/scripts/secrets/sync-to-selfhost-ssm.sh --stage staging --region eu-north-1 --interim-eu [--check | --dry-run] [NAME…]
 #   bash packages/academorix/cli/src/core/scripts/secrets/sync-to-selfhost-ssm.sh --stage staging --dry-run
 #   bash packages/academorix/cli/src/core/scripts/secrets/sync-to-selfhost-ssm.sh --stage staging
 #   bash packages/academorix/cli/src/core/scripts/secrets/sync-to-selfhost-ssm.sh --stage production --check
 #   bash packages/academorix/cli/src/core/scripts/secrets/sync-to-selfhost-ssm.sh --stage production StripeSecretKey
-#   bash packages/academorix/cli/src/core/scripts/secrets/sync-to-selfhost-ssm.sh --stage production --region me-south-1 --check
 #   bash packages/academorix/cli/src/core/scripts/secrets/sync-to-selfhost-ssm.sh --stage production --region eu-south-1 --interim-eu --check
-#   bash packages/academorix/cli/src/core/scripts/secrets/sync-to-selfhost-ssm.sh --stage production --region eu-west-3 --interim-eu --check
 #
 # Stages: --stage staging reads Infisical env `staging`; --stage production reads `prod`. Nothing
 # else is accepted. AWS is always --profile ks-admin and the region of --region: me-central-1 by
-# default, or me-south-1 (Bahrain), where production-selfhost runs while AWS reports me-central-1
-# impaired (owner FIG-88, 3 Dec). Residency rule: GCC only, so any other --region is refused, with
-# one exception: the owner's INTERIM EU regions while me-south-1 is unreachable (FIG-88, 3 Dec),
-# eu-south-1 (Milan, preferred) and eu-west-3 (Paris, fallback), each accepted only together with
-# --interim-eu and announced with a warning on stderr naming the region (outside the GCC;
-# RUNBOOK-PROD.md §1a). A second exception is for STAGING only (TEST DATA ONLY; CTO ruling, 3 Dec):
+# default. Residency rule: GCC only, so any other --region is refused, with one exception: the
+# owner's INTERIM EU region while me-south-1 is unreachable (FIG-88, 3 Dec), eu-south-1, accepted
+# only together with --interim-eu and announced with a warning on stderr naming the region (outside
+# the GCC; RUNBOOK-PROD.md §1a). Every region in the unsigned-region gate
+# infra/selfhost/unsigned-regions.txt (eu-west-3, me-south-1; ACA-3982 waves r6, r7) is refused
+# first, with or without --interim-eu (runway.yaml regions.data does not list it; it needs the
+# owner's signature); an unreadable gate refuses. A second exception is for STAGING only (TEST DATA ONLY; CTO ruling, 3 Dec):
 # eu-north-1, where the staging box lives, so a staging roll does not depend on the impaired
 # me-central-1. It is accepted only as `--stage staging --region eu-north-1 --interim-eu` (warning
 # on stderr) and refused for production in every combination. --interim-eu with any other region
@@ -61,7 +60,7 @@ case "$-" in
 esac
 
 usage() {
-  echo "usage: sync-to-selfhost-ssm.sh --stage <staging|production> [--region <me-central-1|me-south-1> | --region <eu-south-1|eu-west-3> --interim-eu | --stage staging --region eu-north-1 --interim-eu] [--check | --dry-run] [NAME…]" >&2
+  echo "usage: sync-to-selfhost-ssm.sh --stage <staging|production> [--region me-central-1 | --region eu-south-1 --interim-eu | --stage staging --region eu-north-1 --interim-eu] [--check | --dry-run] [NAME…]" >&2
   exit 2
 }
 
@@ -135,22 +134,39 @@ case "$stage" in
 esac
 
 # The profile is fixed per the ruling; the region is one of the GCC regions (default me-central-1)
-# or, with --interim-eu only, an interim EU region (eu-south-1, eu-west-3), or for staging only
+# or, with --interim-eu only, the interim EU region (eu-south-1), or for staging only
 # eu-north-1 (the staging box's region, test data only). Every aws call names both, and an
 # environment pointing elsewhere is refused rather than silently overridden, so nobody believes
 # they wrote to another account or region.
 aws_profile="ks-admin"
+# ACA-3982 waves r6, r7: a region in the ONE unsigned-region gate (infra/selfhost/unsigned-regions.txt;
+# infra/selfhost src/config.ts UNSIGNED_REGIONS reads the same file) is refused first, with any flag,
+# before anything is read. An unreadable gate refuses (fail closed).
+unsigned_gate="$(dirname "${BASH_SOURCE[0]}")/../../../../../../../infra/selfhost/unsigned-regions.txt"
+gate_rc=0
+grep -qxF -- "${region_arg:-me-central-1}" "$unsigned_gate" || gate_rc=$?
+case "$gate_rc" in
+  0)
+    echo "refused: region: ${region_arg:-me-central-1} is refused: it needs a new owner signature before any use (runway.yaml regions.data does not list it; ACA-3982), with or without --interim-eu" >&2
+    exit 2
+    ;;
+  1) ;;
+  *)
+    echo "refused: the unsigned-region gate infra/selfhost/unsigned-regions.txt could not be read; it fails closed (ACA-3982)" >&2
+    exit 2
+    ;;
+esac
 case "${region_arg:-me-central-1}" in
-  me-central-1 | me-south-1)
+  me-central-1)
     if [[ -n "$interim_eu" ]]; then
-      echo "refused: --interim-eu is only for an interim EU region (eu-south-1, eu-west-3; staging also eu-north-1); '${region_arg:-me-central-1}' is a GCC region (drop --interim-eu)" >&2
+      echo "refused: --interim-eu is only for the interim EU region (eu-south-1; staging also eu-north-1); '${region_arg:-me-central-1}' is a GCC region (drop --interim-eu)" >&2
       exit 2
     fi
     aws_region="${region_arg:-me-central-1}"
     ;;
-  eu-south-1 | eu-west-3)
+  eu-south-1)
     if [[ -z "$interim_eu" ]]; then
-      echo "refused: region '$region_arg' is not a GCC region (residency rule: me-central-1 or me-south-1); it is an interim EU region of the owner and needs --interim-eu" >&2
+      echo "refused: region '$region_arg' is not a GCC region (residency rule: me-central-1); it is an interim EU region of the owner and needs --interim-eu" >&2
       exit 2
     fi
     aws_region="$region_arg"
@@ -160,18 +176,18 @@ case "${region_arg:-me-central-1}" in
     # Staging only (test data), and only with the interim flag (CTO ruling, 3 Dec): never production,
     # whatever the flags say.
     if [[ "$stage" != "staging" ]]; then
-      echo "refused: region 'eu-north-1' is for staging secrets only (test data); production secrets go to me-central-1 or me-south-1 (eu-south-1 or eu-west-3 only with --interim-eu)" >&2
+      echo "refused: region 'eu-north-1' is for staging secrets only (test data); production secrets go to me-central-1 (eu-south-1 only with --interim-eu)" >&2
       exit 2
     fi
     if [[ -z "$interim_eu" ]]; then
-      echo "refused: region 'eu-north-1' is not a GCC region (residency rule: me-central-1 or me-south-1); staging may use it only with --interim-eu" >&2
+      echo "refused: region 'eu-north-1' is not a GCC region (residency rule: me-central-1); staging may use it only with --interim-eu" >&2
       exit 2
     fi
     aws_region="eu-north-1"
     echo "WARNING: interim staging region eu-north-1: staging secrets (TEST DATA ONLY) are stored OUTSIDE THE GCC, next to the staging box (infra/selfhost/RUNBOOK.md)" >&2
     ;;
   *)
-    echo "refused: region '$region_arg' is not a GCC region; self-host secrets go to me-central-1 or me-south-1 only (eu-south-1 or eu-west-3 only with --interim-eu; staging also eu-north-1 with --interim-eu)" >&2
+    echo "refused: region '$region_arg' is not a GCC region; self-host secrets go to me-central-1 only (eu-south-1 only with --interim-eu; staging also eu-north-1 with --interim-eu)" >&2
     exit 2
     ;;
 esac

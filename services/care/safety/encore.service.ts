@@ -1,5 +1,7 @@
 import { Service } from "encore.dev/service";
 
+import { assertSelfhostBoot } from "#lib/selfhost-boot";
+
 import { impersonationGuard } from "#lib/impersonation";
 import {
   humanOnly,
@@ -9,6 +11,8 @@ import {
 } from "#lib/read-only";
 import { supportRecorder } from "./src/modules/safety/functions/support-recorder.function";
 import { principalGuard } from "#lib/principal-guard";
+
+assertSelfhostBoot("safety");
 
 /**
  * safety — Guardian safety & compliance (M11 special category):

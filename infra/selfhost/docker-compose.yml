@@ -1,6 +1,7 @@
 # Academorix self-hosted STAGING (ACA-3137, Plan B): one host, TEST DATA ONLY. Production is not this file.
 #
-#   cd infra/selfhost && ./up.sh                       # after build-image.sh <sha> and a filled .env; up.sh reads
+#   cd infra/selfhost && ./up.sh                       # after build-image.sh <sha> --stack staging and a filled
+#                                                      # .env; up.sh reads
 #                                                      # every secret by NAME from SSM into tmpfs env files first
 #
 # Order: postgres → migrate (one-shot, must succeed) and minio → minio-init (buckets + the app's key) → app
@@ -45,6 +46,11 @@ services:
       DB_ADMIN_PASSWORD: ${POSTGRES_PASSWORD}
       DB_APP_PASSWORD: ${DB_APP_PASSWORD:?set DB_APP_PASSWORD in .env}
       MIGRATE_BASELINE: ${MIGRATE_BASELINE:-0}
+      # The self-host marker and the exact environment name, on every service that runs our own image
+      # (ACA-3982 wave r4). migrate.sh sets both itself from the name baked into the image by build-image.sh
+      # and refuses when these disagree with it (the wrong image on this stack).
+      ACADEMORIX_SELFHOST: "1"
+      ACADEMORIX_SELFHOST_ENV_NAME: staging-selfhost
     depends_on:
       postgres:
         condition: service_healthy
@@ -157,12 +163,18 @@ services:
       OBJECT_STORAGE_SECRET_ACCESS_KEY: ${OBJECT_STORAGE_SECRET_ACCESS_KEY}
       # The cron gateway (services/platform/cron-gateway) dispatches only on a self-hosted stack and only
       # with this key (the Encore secret CronGatewayKey); without the marker it answers not_found to every call.
+      # Every service refuses to boot unless this is exactly "1" AND the image's own env_name is exactly
+      # staging-selfhost (ACA-3982): the name is baked into academorix-backend:<sha> by build-image.sh
+      # (gen-infra-config.mjs --env-name, default staging-selfhost); ACADEMORIX_SELFHOST_ENV_NAME does not
+      # set it, it names what this stack expects: an image built under another name (production-selfhost)
+      # refuses to boot here.
       ACADEMORIX_SELFHOST: "1"
+      ACADEMORIX_SELFHOST_ENV_NAME: staging-selfhost
       # Care files (ACA-3142): empty (the default) refuses care-file uploads like production; exactly
       # "staging" lets them follow files.careFiles.requireScanner without a scanner (compose.env.example).
       ACADEMORIX_ALLOW_CARE_UPLOADS_WITHOUT_SCANNER: ${ACADEMORIX_ALLOW_CARE_UPLOADS_WITHOUT_SCANNER:-}
-      # The staging box's cloud region (ACA-3137 wave h4; compose.env.example). eu-north-1 here makes the
-      # public GET /platform/residency answer "EU (Sweden), staging" (test data); empty = the registry's.
+      # The staging box's cloud region (ACA-3137 wave h4; compose.env.example). Empty = no active region:
+      # services refuse to send email or accept uploads (ACA-3982).
       ACADEMORIX_SELFHOST_REGION: ${ACADEMORIX_SELFHOST_REGION:-}
       # Sentry (optional): up.sh writes SENTRY_DSN from the SSM SecureString /academorix/selfhost/staging/sentry-dsn
       # by name; empty = Sentry off. The tags are value-free (ADR 0008: no user, IP or request data).
@@ -212,6 +224,9 @@ services:
         format: raw
     environment:
       CRON_GATEWAY_URL: http://app:8080
+      # The self-host marker on every service that runs our own image (ACA-3982 wave r4). The scheduler runs
+      # no backend code (supercronic + curl), so it has no environment name to carry.
+      ACADEMORIX_SELFHOST: "1"
     volumes:
       - type: bind
         source: ${SELFHOST_OUT:-./out}/scheduler.crontab

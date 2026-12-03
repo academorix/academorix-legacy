@@ -5,6 +5,15 @@
 // Governing contract: infra/selfhost/RUNBOOK-PROD.md §3 (the host role, no IAM user keys); services/vision/video-analysis batch-client.function.ts (the same container / IRSA order)
 import { readFile } from "node:fs/promises";
 
+import {
+  activeCloudRegion,
+  isSelfhostEnvName,
+  isSelfhostMarker,
+  SELFHOST_MARKER_NAME,
+} from "@academorix/domain";
+
+import { SELFHOST_REGION_ENV as HOST_REGION_ENV } from "./selfhost-region";
+
 /*
  * No static keys (ACA-3137 x7, CTO 3 Dec): on production-selfhost the boundary forbids IAM users and
  * access keys, so a service that once took an IAM user's key pair from two Encore secrets takes its
@@ -165,38 +174,62 @@ export class RuntimeCredentials {
   }
 }
 
-/** The self-host marker the self-host app container carries (infra/selfhost config.ts `SELFHOST_MARKER`). */
-export const SELFHOST_MARKER_NAME = "ACADEMORIX_SELFHOST";
+/** The self-host marker the self-host app container carries (the region model's, infra/selfhost config.ts `SELFHOST_MARKER`). */
+export { SELFHOST_MARKER_NAME };
 
 /**
- * Whether this process runs self-hosted: the marker `ACADEMORIX_SELFHOST=1`, or an Encore environment
- * name with `selfhost` in it (files care-upload-gate's `isSelfHosted`, the same two signals).
+ * Whether this process runs self-hosted: the marker (exactly `ACADEMORIX_SELFHOST=1`, the one marker
+ * helper `isSelfhostMarker`, ACA-3982 r2), or an Encore environment name that is exactly
+ * `production-selfhost` or `staging-selfhost` (files care-upload-gate's `isSelfHosted`, the same two
+ * signals). The name check is the ONE shared rule, `isSelfhostEnvName` in `@academorix/domain`
+ * (ACA-3973), never a pattern: a lookalike (`selfhost-dev`, `my-selfhost`, `PRODUCTION-SELFHOST`,
+ * `staging-self-host`), an empty name and an unset one never turn on the self-host path (IMDS
+ * instance-role credentials, the self-host region); the boot check (./selfhost-boot.ts) refuses a
+ * process under such a name outright.
  */
-export function runningSelfHosted(env: Env, encoreEnvName: string): boolean {
-  return env[SELFHOST_MARKER_NAME]?.trim() === "1" || /self-?host/i.test(encoreEnvName);
+export function runningSelfHosted(env: Env, encoreEnvName: string | null | undefined): boolean {
+  return isSelfhostMarker(env[SELFHOST_MARKER_NAME]) || isSelfhostEnvName(encoreEnvName);
 }
 
 /**
- * The regions a self-host may run in (infra/selfhost config.ts `SELFHOST_REGIONS`: the GCC pair and
- * the interim EU pair). Written out (Encore-safe), checked against the list with `satisfies`.
+ * The regions a self-host may run in (infra/selfhost config.ts `SELFHOST_REGIONS`: the GCC region and
+ * the interim EU region). Written out (Encore-safe), checked against the list with `satisfies`.
+ * ACA-3982 waves r6, r7: no region of the unsigned-region gate (infra/selfhost/unsigned-regions.txt:
+ * eu-west-3, me-south-1) is one; a test keeps this list free of every gate entry. A listed region is
+ * only ever ACTIVE when the region model accepts it (`activeCloudRegion`), else
+ * {@link activeSelfHostRegion} answers null.
  */
-export type SelfhostRegion = "me-central-1" | "me-south-1" | "eu-south-1" | "eu-west-3";
+export type SelfhostRegion = "me-central-1" | "eu-south-1";
 export const SELFHOST_REGIONS = [
   "me-central-1",
-  "me-south-1",
   "eu-south-1",
-  "eu-west-3",
 ] as const satisfies readonly SelfhostRegion[];
 
-/** The variable `academorix-up` writes the configured self-host region into (infra `HOST_ENV.awsRegion`). */
+/**
+ * The AWS SDK's region variable, which `academorix-up` also writes from the stack's `-c region`
+ * (infra `HOST_ENV.awsRegion`). Never read ALONE for a region (ACA-3982 wave r3): it only has to agree
+ * with the active region ({@link activeSelfHostRegion}, the video bucket's `videoBucketRegion`).
+ */
 export const SELFHOST_REGION_ENV = "AWS_REGION";
 
 /**
- * The configured self-host region (the stack's `-c region`, handed to the app container by
- * `academorix-up`), or null when it is unset or not a self-host region: a caller then refuses
- * instead of guessing a region. Nothing here defaults to one region.
+ * The ACTIVE self-host region (ACA-3982 wave r3, CTO 3 Dec), for a self-host caller that talks to AWS
+ * itself (OCR's Textract engine, the assistant's inbound-mail bucket): the region model's one active
+ * region (`activeCloudRegion` in @academorix/domain) from the Encore environment name and the host's
+ * `ACADEMORIX_SELFHOST_REGION`, never `AWS_REGION` alone. `AWS_REGION`, when it is set as well
+ * (`academorix-up` writes both from the stack's `-c region`), must agree, and the answer must be one
+ * of the self-host regions. FAIL CLOSED, null (the caller stays off or refuses): off a self-host, and
+ * on a self-host whose region is unset, unknown, not a self-host region (staging's own place) or
+ * disagreeing with `AWS_REGION`. Nothing here defaults to one region.
  */
-export function selfHostRegion(env: Env): SelfhostRegion | null {
-  const v = env[SELFHOST_REGION_ENV]?.trim() ?? "";
-  return (SELFHOST_REGIONS as readonly string[]).includes(v) ? (v as SelfhostRegion) : null;
+export function activeSelfHostRegion(
+  env: Env,
+  encoreEnvName: string | null | undefined,
+): SelfhostRegion | null {
+  if (!runningSelfHosted(env, encoreEnvName)) return null;
+  const active = activeCloudRegion(encoreEnvName, env[HOST_REGION_ENV], { selfHosted: true });
+  if (active === null) return null;
+  const aws = env[SELFHOST_REGION_ENV]?.trim().toLowerCase();
+  if (aws && aws !== active) return null;
+  return SELFHOST_REGIONS.find((r) => r === active) ?? null;
 }

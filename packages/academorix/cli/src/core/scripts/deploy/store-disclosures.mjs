@@ -61,12 +61,21 @@ export const AI_FLAGS = Object.freeze({
   videoAsk: "ai.video.ask",
 });
 
-/** Where each allow-listed Bedrock Region (and the Claude API geography) processes data. */
+/**
+ * Where each allow-listed Bedrock Region (and the Claude API geography) processes data. Every cloud
+ * region the region model can make a cell's ACTIVE region (ACA-3982: the data regions', the interim
+ * entries' and the staging place's `cloudRegion` in packages/academorix/domain data-regions.ts) has
+ * its entry, so a Region that follows the active region always names its country; a test reads the
+ * model's regions and holds this map to them. A lookup, never a default region.
+ */
 export const REGION_COUNTRY = Object.freeze({
   "eu-north-1": "Sweden",
   "eu-west-1": "Ireland",
   "eu-central-1": "Germany",
+  "eu-south-1": "Italy",
+  "eu-west-3": "France",
   "me-central-1": "United Arab Emirates",
+  "me-south-1": "Bahrain",
   "us-east-1": "United States",
   "us-east-2": "United States",
   "us-west-2": "United States",

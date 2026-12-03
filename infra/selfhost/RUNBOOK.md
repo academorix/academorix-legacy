@@ -142,7 +142,7 @@ The CTO provisions the machine (one KS host; 4 vCPU / 16 GB is plenty: see "Size
 
 ```bash
 cd /srv/academorix && git fetch origin && git checkout --detach <sha>
-infra/selfhost/build-image.sh <sha>            # prints: IMAGE academorix-backend:<sha> <bytes> <size>
+infra/selfhost/build-image.sh <sha> --stack staging   # prints: IMAGE academorix-backend:<sha> <bytes> <size>
 cd infra/selfhost
 sed -i "s/^APP_SHA=.*/APP_SHA=<sha>/" .env
 ./up.sh --key-only                             # every secret from SSM into the tmpfs env files (compose needs them)
@@ -159,6 +159,17 @@ docker compose logs --since 3m scheduler       # each job: no "curl: (22)" line 
   service runs exactly `academorix-migrate:<APP_SHA>` (`docker compose run --rm migrate`), never a floating
   tag. Its last lines (`ECR-TAG …`) are the three tags production pushes to its one ECR repository
   (`<sha>`, `scheduler-<sha>`, `migrate-<sha>`, RUNBOOK-PROD.md §4); staging uses the local images only.
+- The self-host marker and the environment name (ACA-3982): `build-image.sh <sha> --stack staging` builds both
+  images under exactly `staging-selfhost` (gen-infra-config.mjs `--env-name`, its default; any other name but
+  `production-selfhost` is refused). The stack has no default: a `--stack staging` build that targets any
+  name but `staging-selfhost` is refused, and so is a `--stack production` build under any name but
+  `production-selfhost`, so an image for the wrong stack is never built. Every service of our own image in `docker-compose.yml` (app, migrate,
+  scheduler) sets `ACADEMORIX_SELFHOST=1`, so every one-off `docker compose run --rm migrate` (with or
+  without `MIGRATE_BASELINE=1`) carries it with `ACADEMORIX_SELFHOST_ENV_NAME=staging-selfhost`; migrate.sh
+  also sets both itself from the name in its image and refuses when they disagree. The app reads its name
+  from the image only; compose's `app` also passes `ACADEMORIX_SELFHOST_ENV_NAME=staging-selfhost`, and the
+  boot check refuses when the image's name differs, so an image built under another name
+  (`production-selfhost`) refuses to boot here.
 - `build-image.sh` reads the infra config from **that sha's** metadata, so a new database, topic, bucket or
   secret is picked up. A new secret also needs its SSM parameter `/academorix/selfhost/staging/secrets/<Name>`
   (`app.env.example` lists the names; `sync-to-selfhost-ssm.sh --stage staging <Name>`).

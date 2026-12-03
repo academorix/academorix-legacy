@@ -1,4 +1,5 @@
 import { fromPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
+import { SELFHOST_MARKER_NAME } from "@academorix/domain";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
 import { api } from "encore.dev/api";
@@ -7,7 +8,7 @@ import { error, info, warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { config, iam } from "~encore/clients";
 
-import { envConfig } from "#lib/env-config";
+import { activeRegionFor, envConfig } from "#lib/env-config";
 import { coded } from "#lib/errors";
 import { authAs } from "#lib/synthetic-auth";
 import { recordSystemAudit } from "../functions/audit-publish.function";
@@ -20,7 +21,6 @@ import {
   careFilesBootFindings,
   careSelfHostGuard,
   careUploadDecision,
-  SELFHOST_MARKER_ENV,
   type CareBootFinding,
   type CareFlagRead,
   type CareGateEnvironment,
@@ -109,26 +109,40 @@ export interface ScanBucket {
 }
 
 /**
- * Scan-staging buckets by Encore environment NAME (non-secret; created by the owner,
- * cbc6fc6270:docs/history/REMAINING-TASKS.md 18.5). GuardDuty Malware Protection for S3 only protects a bucket in its own
- * region, and the UAE environments keep uploads in me-central-1 (data residency), so each
- * environment scans in its own region.
+ * Encore Cloud's original pair (`staging` demo, `prod` legacy): their scan-staging buckets were made
+ * in eu-west-1 beside those environments (cbc6fc6270:docs/history/REMAINING-TASKS.md 18.5), so their
+ * region is fixed here. They are not cells with an active region of their own.
  */
-export const SCAN_BUCKET_BY_ENV_NAME: Readonly<Record<string, ScanBucket>> = {
+export const LEGACY_SCAN_BUCKET_BY_ENV_NAME: Readonly<Record<string, ScanBucket>> = {
   staging: { bucket: "academorix-scan-staging", region: "eu-west-1" },
   prod: { bucket: "academorix-scan-prod", region: "eu-west-1" },
-  "staging-aws": { bucket: "academorix-scan-staging-aws", region: "me-central-1" },
-  "production-aws": { bucket: "academorix-scan-prod-aws", region: "me-central-1" },
+};
+
+/**
+ * The AWS account's scan-staging bucket NAMES by Encore environment NAME (non-secret; infra/platform
+ * `bucketNames.scanStaging`). GuardDuty Malware Protection for S3 only protects a bucket in its own
+ * region and uploads stay in the cell's region, so the bucket's REGION is the cell's active region
+ * (ACA-3982, `activeRegionFor`), never a fixed one: a name with no active region has no bucket.
+ */
+export const SCAN_BUCKET_BY_ENV_NAME: Readonly<Record<string, string>> = {
+  "staging-aws": "academorix-scan-staging-aws",
+  "production-aws": "academorix-scan-prod-aws",
 };
 
 /**
  * The bucket and region for an Encore environment name; null = not configured (files stay
- * `scanning`, fail-closed). Exact names only: an unknown name never falls back to another region.
+ * `scanning`, fail-closed). Exact names only: an unknown name never falls back to another region,
+ * and an AWS account bucket with no active region (`activeRegion` null) is not configured either.
+ * `activeRegion` defaults to the region model's answer for the name here; tests pass their own.
  */
-export function scanBucketFor(encoreEnvName: string): ScanBucket | null {
-  return Object.hasOwn(SCAN_BUCKET_BY_ENV_NAME, encoreEnvName)
-    ? SCAN_BUCKET_BY_ENV_NAME[encoreEnvName]!
-    : null;
+export function scanBucketFor(
+  encoreEnvName: string,
+  activeRegion: string | null = activeRegionFor(encoreEnvName),
+): ScanBucket | null {
+  if (Object.hasOwn(LEGACY_SCAN_BUCKET_BY_ENV_NAME, encoreEnvName))
+    return LEGACY_SCAN_BUCKET_BY_ENV_NAME[encoreEnvName]!;
+  if (!Object.hasOwn(SCAN_BUCKET_BY_ENV_NAME, encoreEnvName) || !activeRegion) return null;
+  return { bucket: SCAN_BUCKET_BY_ENV_NAME[encoreEnvName]!, region: activeRegion };
 }
 
 /** The scan-staging target, or null until the bucket and both secrets exist here. */
@@ -317,7 +331,7 @@ export function careGateEnvironment(): CareGateEnvironment {
     name,
     type,
     cloud,
-    selfHostMarker: process.env[SELFHOST_MARKER_ENV],
+    selfHostMarker: process.env[SELFHOST_MARKER_NAME],
     allowWithoutScanner: process.env[CARE_UPLOADS_WITHOUT_SCANNER_ENV],
   };
 }
@@ -357,7 +371,8 @@ export async function careUploadGate(
   const flag: CareFlagRead = scanner
     ? await (careFlagOverride ?? readCareFlagFromConfig)()
     : { ok: false };
-  return careUploadDecision({ scanner, flag, env: careGateEnvironment() });
+  const env = careGateEnvironment();
+  return careUploadDecision({ scanner, flag, env, activeRegion: activeRegionFor(env.name) });
 }
 
 /**
@@ -373,6 +388,11 @@ export async function careUploadsOpen(opts: { scanner?: boolean } = {}): Promise
       flag: CARE_FILES_REQUIRE_SCANNER_FLAG,
     };
     if (d.reason === "refused_by_flag") warn("files: care-files write refused", fields);
+    else if (d.reason === "region_unknown")
+      error(
+        "files: care-files write refused: this cell's region is unknown (ACADEMORIX_SELFHOST_REGION unset or not a known region)",
+        fields,
+      );
     else
       error(
         `files: care-files write refused by the self-host guard (${CARE_FILES_REQUIRE_SCANNER_FLAG} OFF or unreadable)`,

@@ -1,7 +1,11 @@
 import { Service } from "encore.dev/service";
 
+import { assertSelfhostBoot } from "#lib/selfhost-boot";
+
 import { humanOnly, suspendedGuard } from "#lib/read-only";
 import { principalGuard } from "#lib/principal-guard";
+
+assertSelfhostBoot("site-sync");
 
 /**
  * site-sync — the academy website's shared live draft (plan sites-builder-2026-11-12 §18, Stage

@@ -19,12 +19,14 @@
  * ("EU (Sweden), staging", `STAGING_REGION_REGISTRY`) as active. Test data only: the label is never in
  * `residencyDisplay`, and `parseResidencyStatus` refuses it, so no /trust page ever shows it.
  */
-import type {
-  DataRegionId,
-  InterimRegion,
-  InterimRegionKey,
-  StagingRegion,
-  StagingRegionKey,
+import {
+  INTERIM_REGION_REGISTRY,
+  isSignedInterimRegion,
+  type DataRegionId,
+  type InterimRegion,
+  type InterimRegionKey,
+  type StagingRegion,
+  type StagingRegionKey,
 } from "./data-regions";
 
 /**
@@ -114,13 +116,14 @@ const CITY_KEY = {
 
 /**
  * The display while a cell runs in `active` (the running interim entry): that entry, ACTIVE
- * (temporary), first, then the paused GCC regions. Paris shows only when it is the running entry.
- * Null when no interim entry is active: the default path shows no display at all.
+ * (temporary), first, then the paused GCC regions. Null when no interim entry is active: the default
+ * path shows no display at all. ACA-3982 wave r6: an entry the owner has not signed
+ * (`signed: false`) is never active, so it gets no display either (fail closed).
  */
 export function residencyDisplay(
   active: InterimRegion | null | undefined,
 ): readonly ResidencyDisplayRow[] | null {
-  if (!active) return null;
+  if (!active || !isSignedInterimRegion(active)) return null;
   return [
     {
       key: active.key,
@@ -174,7 +177,8 @@ export function residencyBanner(
   words: ResidencyWords | null | undefined,
   fallback?: ResidencyWords | null,
 ): string {
-  if (!active) return residencyWord("banner.unplaced", words, fallback);
+  if (!active || !isSignedInterimRegion(active))
+    return residencyWord("banner.unplaced", words, fallback);
   return fillResidencyWord(residencyWord("banner.placed", words, fallback), {
     place: residencyWord(CITY_KEY[active.key], words, fallback),
     cloudRegion: active.cloudRegion,
@@ -292,15 +296,24 @@ export function residencyStatus(
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 
+/**
+ * The interim keys the owner has not signed (ACA-3982 wave r6: `eu-paris`): never a key a page
+ * accepts, active or paused.
+ */
+const UNSIGNED_INTERIM_KEYS: ReadonlySet<string> = new Set(
+  INTERIM_REGION_REGISTRY.filter((e) => !isSignedInterimRegion(e)).map((e) => e.key),
+);
+
 const isStatusKey = (v: unknown): v is ResidencyDisplayKey =>
-  typeof v === "string" && Object.hasOwn(STATUS_LABEL_KEY, v);
+  typeof v === "string" && Object.hasOwn(STATUS_LABEL_KEY, v) && !UNSIGNED_INTERIM_KEYS.has(v);
 
 /**
  * The strict reader of a `GET /platform/residency` body (a page reads it at request time). Null for
  * anything that is not exactly the server's shape: an unknown key, a name key that is not the key's
  * own, a provider region that is not a region code, `temporary` that disagrees with the key (only an
  * interim entry is temporary, and it always is), a paused row repeating the active one, and the
- * staging place label (wave h4: a staging cell's test-data label is never a page's answer). Extra fields
+ * staging place label (wave h4: a staging cell's test-data label is never a page's answer), and an
+ * interim key the owner has not signed (wave r6, ACA-3982: `eu-paris`). Extra fields
  * are dropped. A page that gets null shows the always-true fallback words, never a Gulf region as active.
  */
 export function parseResidencyStatus(json: unknown): ResidencyStatus | null {

@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { describe, it } from "node:test";
 
 import { declaredSecretNames, hostBootstrap, secretJsonUp } from "../app-stack.ts";
-import { DEFAULT_REGION, SELFHOST_REGIONS, ssmPaths, TUNNEL_TOKEN_NAME } from "../config.ts";
+import { SELFHOST_REGIONS, ssmPaths, TUNNEL_TOKEN_NAME } from "../config.ts";
 import { loadEncoreResources, type EncoreResources } from "../resources.ts";
 
 const resources = loadEncoreResources();
@@ -43,7 +43,7 @@ function secretJson(params: Record<string, string>, res: EncoreResources = resou
   chmodSync(join(bin, "aws"), 0o755);
   const script = [
     "set -euo pipefail",
-    `REGION=${DEFAULT_REGION}`,
+    `REGION=${SELFHOST_REGIONS[0]}`,
     `ROOT=${ssmPaths.root}`,
     ...secretJsonUp(res),
     `printf '%s' "$SJ"`,

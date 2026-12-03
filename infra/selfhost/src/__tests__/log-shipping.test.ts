@@ -24,7 +24,7 @@ type Resource = { Type: string; Properties?: Record<string, unknown> };
 function synthResources(extra: Record<string, unknown>): Resource[] {
   const cdkJson = JSON.parse(read("cdk.json")) as { context: Record<string, unknown> };
   const app = new App({
-    context: { ...cdkJson.context, account: "000000000000", ...extra },
+    context: { ...cdkJson.context, account: "000000000000", region: "me-central-1", ...extra },
     outdir: mkdtempSync(join(tmpdir(), "selfhost-logs-")),
   });
   buildSelfhostApp(app, (k) => app.node.tryGetContext(k) as unknown);

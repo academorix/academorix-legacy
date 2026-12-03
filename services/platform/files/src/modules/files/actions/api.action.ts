@@ -52,6 +52,11 @@ import {
 import { getOrm } from "../../../database/orm";
 import { isReusable, reuseFingerprint, reuseSince, sha256Of } from "../functions/reuse.function";
 import {
+  ownedFilesFilter,
+  OwnedFilesTimeError,
+  type OwnedFilesFilter,
+} from "../functions/owned-files-filter.function";
+import {
   dequeueScan,
   enqueueScan,
   assertCareUploadsOpen,
@@ -1225,7 +1230,8 @@ export const grantReaders = api(
  * narrows it to some of them (absent = all). `keepFileIds` leaves the named ones out and
  * `createdBefore` (ISO 8601) takes only files uploaded no later than that moment, so an owed purge
  * can remove everything a record had at a withdrawal except what was set after it (a player card
- * photo, ACA-3979).
+ * photo, ACA-3979). Both are AND-only filters (`ownedFilesFilter`): absent, null or empty, the
+ * query is exactly the one every other caller had before them.
  *
  * No storage call runs inside an open transaction (F34, ACA-1700): (1) a short transaction reads
  * the rows and marks them `removing`, so from then on no URL is signed for them, they can't be
@@ -1257,22 +1263,20 @@ export const removeOwnedFiles = api(
       if (req.fileIds?.length === 0) return { removed: 0 };
       for (const id of [...(req.fileIds ?? []), ...(req.keepFileIds ?? [])])
         fromPublicId("file", id);
-      const createdBefore = req.createdBefore === undefined ? null : new Date(req.createdBefore);
-      if (createdBefore && Number.isNaN(createdBefore.getTime()))
-        throw coded.invalidArgument("files_invalid_argument", "createdBefore must be a time");
-      const id = {
-        ...(req.fileIds ? { $in: req.fileIds as never[] } : {}),
-        ...(req.keepFileIds?.length ? { $nin: req.keepFileIds as never[] } : {}),
-      };
+      // Without `keepFileIds` / `createdBefore` this is the filter every caller always had; the
+      // two only AND onto it (ACA-3979 p6: existing callers unchanged, null counts as absent).
+      let where: OwnedFilesFilter;
+      try {
+        where = ownedFilesFilter(req);
+      } catch (e) {
+        if (e instanceof OwnedFilesTimeError)
+          throw coded.invalidArgument("files_invalid_argument", "createdBefore must be a time");
+        throw e;
+      }
       const orm = await getOrm();
       // (1) Read and mark, in one short transaction.
       const rows = await withTenant(orm, a, async (em) => {
-        const found = await em.find(FileRow, {
-          ownerId: req.ownerId,
-          purpose: req.purpose,
-          ...(Object.keys(id).length ? { id } : {}),
-          ...(createdBefore ? { createdAt: { $lte: createdBefore } } : {}),
-        });
+        const found = await em.find(FileRow, where as never);
         if (found.length)
           await em.nativeUpdate(
             FileRow,

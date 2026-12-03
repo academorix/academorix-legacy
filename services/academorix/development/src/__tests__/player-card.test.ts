@@ -261,6 +261,19 @@ describe("player card photo: read by the athlete, guardians and assigned coaches
     }
   };
 
+  /**
+   * A payload served WITH the photo (ACA-3979 p6): its signed link names the stored object, as
+   * every signed download does (the object key, `<tenant uuid>/<file uuid>`, is the URL's path),
+   * and is the photo the caller may read. So the link may carry the object key, never the public
+   * file id; and nothing else in the payload carries either. Checking the whole payload with
+   * `noTrace` would flag the link itself, not a leak (the 3 reds of train 50b).
+   */
+  const noTraceButLink = (x: { portrait: unknown }, ...fileIds: string[]) => {
+    const { uri } = x.portrait as { uri: string };
+    for (const id of fileIds) expect(uri).not.toContain(id);
+    noTrace({ ...x, portrait: { ...(x.portrait as object), uri: "<signed>" } }, ...fileIds);
+  };
+
   /** files' own download route, as `authData`. */
   const download = (fileId: string, authData: AuthData) =>
     code(files.downloadUrl({ fileId }, { authData }));
@@ -380,7 +393,7 @@ describe("player card photo: read by the athlete, guardians and assigned coaches
     );
     const x = await development.playerCardExtras({ athleteId: self }, { authData: W.athleteSelf });
     signed(x, "photo");
-    noTrace(x, mine); // a signed link, never the file id
+    noTraceButLink(x, mine); // a signed link, never the file id
     expect(x.can.setPhoto).toBe(false); // reading is not writing
     // Their own photo still never comes from files' generic route.
     expect(await download(mine, W.athleteSelf)).toBe("not_found");
@@ -439,7 +452,7 @@ describe("player card photo: read by the athlete, guardians and assigned coaches
     );
     const x = await development.playerCardExtras({ athleteId: adultId }, { authData: adult });
     signed(x, "photo");
-    noTrace(x, pic);
+    noTraceButLink(x, pic);
     expect(x.can).toMatchObject({ setPhoto: false, makeAvatar: false });
     expect(await download(pic, adult)).toBe("not_found");
   });
@@ -495,7 +508,7 @@ describe("player card photo: read by the athlete, guardians and assigned coaches
         { authData: swimCoach },
       );
       signed(seen, "photo");
-      noTrace(seen, last);
+      noTraceButLink(seen, last);
     } finally {
       audits.mockRestore();
     }

@@ -60,7 +60,8 @@
   provider call and deletes it right after). A replaced or removed card photo / cut-out is
   removed right after the change (`fileIds`); an owed purge after a re-grant removes every one
   uploaded no later than the withdrawal except the photo set after it (`createdBefore` +
-  `keepFileIds`).
+  `keepFileIds`). Both only AND onto the old filter (`ownedFilesFilter`): absent, null or empty,
+  every other caller (staff photos, erasure, documents) reads exactly the rows it did before.
 - A file is downloadable only when `clean`; never mark a file clean without a verdict from a `ScanProvider` (`scan.ts`).
 - Venue recordings (`venue_recording`, the venue recorder ACA-2832; `venue-recording.ts`): only facilities asks for the
   slot (internal `requestRecordingUpload` / `resignRecordingUpload` / `completeRecordingUpload`, as the person who paired

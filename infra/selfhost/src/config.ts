@@ -178,12 +178,61 @@ export const edgeReaderUserName = (bucket: string) => `${NAME_PREFIX}-${bucket}-
 /** The ECR repository the production image is pushed to (immutable tags). */
 export const ECR_REPOSITORY = "academorix/backend-selfhost";
 
-/** Fixed AZ names: synth never looks them up. */
-export const AZS = [`${REGION}a`, `${REGION}b`] as const;
+/**
+ * Every AZ suffix of me-central-1. They are recorded as the region's AZs in context, so synth never
+ * looks them up.
+ */
+export const REGION_AZ_SUFFIXES = ["a", "b", "c"] as const;
+
+/** One AZ suffix of me-central-1. */
+export type AzSuffix = (typeof REGION_AZ_SUFFIXES)[number];
+
+/**
+ * The AZ suffixes the VPC spans when `-c azs=` is not given: a and c. On 3 Dec 2026 EC2 refused
+ * subnets in me-central-1b (mec1-az2): "Availability Zone mec1-az2 is unavailable", even though
+ * describe-availability-zones listed it as available. That rolled back the production Data deploy
+ * (CTO, ACA-3137). The app host runs in the first one.
+ */
+export const DEFAULT_AZ_SUFFIXES: readonly AzSuffix[] = ["a", "c"];
+
+/** Full AZ names, at least two (the first holds the app host). */
+export type AzList = [string, string, ...string[]];
+
+/**
+ * Reads `-c azs=a,c` (a comma list of suffixes, or full names such as me-central-1a) into full AZ
+ * names. It needs at least two distinct AZs of the region, because the RDS subnet group spans two.
+ * @param v - the raw context value (a string, or an array from cdk.json).
+ * @throws when a name is not an AZ of the region, is repeated, or fewer than two are given.
+ */
+export function parseAzs(v: unknown): AzList {
+  const raw =
+    v === undefined || v === ""
+      ? [...DEFAULT_AZ_SUFFIXES]
+      : Array.isArray(v)
+        ? v.map(String)
+        : String(v).split(",");
+  const names = raw
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0)
+    .map((s) => (s.startsWith(REGION) ? s : `${REGION}${s}`));
+  const allowed = new Set(REGION_AZ_SUFFIXES.map((s) => `${REGION}${s}`));
+  for (const n of names)
+    if (!allowed.has(n)) throw new Error(`azs: ${n} is not an AZ of ${REGION} (a, b or c)`);
+  if (new Set(names).size !== names.length) throw new Error("azs: an AZ is listed twice");
+  const [first, second, ...rest] = names;
+  if (first === undefined || second === undefined)
+    throw new Error("azs: at least two AZs are needed (the RDS subnet group spans two)");
+  return [first, second, ...rest];
+}
 
 /** Everything the CDK app takes from context. */
 export interface SelfhostConfig {
   account: string;
+  /**
+   * The AZs the VPC spans, as full names (`-c azs=a,c`, default a,c). The app host runs in the
+   * first one.
+   */
+  azs: AzList;
   vpcCidr: string;
   /** EC2 host size: m7i.xlarge = 4 vCPU (the region's quota is 5). */
   instanceType: string;
@@ -241,6 +290,7 @@ export function configFromContext(ctx: (k: string) => unknown): SelfhostConfig {
     );
   const c: SelfhostConfig = {
     account,
+    azs: parseAzs(ctx("azs")),
     vpcCidr: str(ctx, "vpcCidr") ?? "10.60.0.0/16",
     instanceType: str(ctx, "instanceType") ?? "m7i.xlarge",
     amiId: str(ctx, "amiId"),

@@ -16,7 +16,6 @@ import * as ssm from "aws-cdk-lib/aws-ssm";
 import type { Construct } from "constructs";
 
 import {
-  AZS,
   bucketName,
   cacheGroupId,
   DB_INSTANCE_ID,
@@ -144,7 +143,7 @@ export class SelfhostDataStack extends Stack {
     // --- network ---------------------------------------------------------------------------------
     this.vpc = new ec2.Vpc(this, "Vpc", {
       ipAddresses: ec2.IpAddresses.cidr(c.vpcCidr),
-      availabilityZones: [...AZS],
+      availabilityZones: [...c.azs],
       natGateways: 1,
       subnetConfiguration: [
         { name: "public", subnetType: ec2.SubnetType.PUBLIC, cidrMask: 24 },

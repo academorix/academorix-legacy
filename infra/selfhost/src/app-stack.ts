@@ -12,7 +12,6 @@ import type { Construct } from "constructs";
 
 import {
   ALARM_TOPIC,
-  AZS,
   CARE_FILES_GUARD,
   CRON_GATEWAY,
   dlqName,
@@ -279,7 +278,7 @@ export class SelfhostAppStack extends Stack {
 
     this.instance = new ec2.Instance(this, "Host", {
       vpc: data.vpc,
-      vpcSubnets: { subnetType: ec2.SubnetType.PRIVATE_WITH_EGRESS, availabilityZones: [AZS[0]] },
+      vpcSubnets: { subnetType: ec2.SubnetType.PRIVATE_WITH_EGRESS, availabilityZones: [c.azs[0]] },
       instanceType: new ec2.InstanceType(c.instanceType),
       machineImage,
       securityGroup: data.hostSg,

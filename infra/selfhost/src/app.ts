@@ -8,9 +8,9 @@ import * as iam from "aws-cdk-lib/aws-iam";
 
 import { SelfhostAppStack } from "./app-stack.ts";
 import {
-  AZS,
   configFromContext,
   REGION,
+  REGION_AZ_SUFFIXES,
   SELFHOST_BOUNDARY,
   stackIds,
   type SelfhostConfig,
@@ -41,7 +41,10 @@ export function buildSelfhostApp(app: App, ctx: (key: string) => unknown): Selfh
   const resources = loadEncoreResources();
   const azKey = `availability-zones:account=${config.account}:region=${REGION}`;
   if (app.node.tryGetContext(azKey) === undefined)
-    app.node.setContext(azKey, [...AZS, `${REGION}c`]);
+    app.node.setContext(
+      azKey,
+      REGION_AZ_SUFFIXES.map((s) => `${REGION}${s}`),
+    );
   const env = { account: config.account, region: REGION };
 
   const data = new SelfhostDataStack(app, stackIds.data, {

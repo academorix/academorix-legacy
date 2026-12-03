@@ -1,0 +1,33 @@
+{
+  "drawer": "Assessment",
+  "back": "All assessments",
+  "open": "Open",
+  "openLabel": "Open the assessment of {date}",
+  "overview": "Overview",
+  "date": "Date",
+  "sport": "Sport",
+  "team": "Team",
+  "season": "Season",
+  "assessor": "Assessor",
+  "position": "In the history",
+  "positionValue": "{position} of {total}",
+  "categories": "Categories: current, previous and target",
+  "first": "The first assessment in this sport, so there is nothing earlier to compare with.",
+  "scores": "Scores",
+  "noScores": "This assessment rated no skills.",
+  "recommendations": "Recommendations",
+  "recommendationsWhy": "Worked out from this assessment, the one before it and the athlete's goal targets. The coach decides what to work on.",
+  "noRecommendations": "Nothing stands out: no drops, no open targets and every category is rated.",
+  "rec": {
+    "reverseDecline": "Work on {skill}: down {change} since the last assessment ({previous} to {current}).",
+    "closeGap": "Close the gap on {skill}: {gap} to go to the target of {target} (now {current}).",
+    "rateCategory": "Rate {category} skills next time: this assessment has none.",
+    "buildOnStrength": "Build on {skill}: the highest rating in this assessment ({current})."
+  },
+  "comment": "Coach comment",
+  "history": "History",
+  "thisOne": "This assessment",
+  "changedCount": "{count, plural, =0 {No changes} one {# skill changed} other {# skills changed}}",
+  "notFound": "Assessment not found",
+  "notFoundWhy": "It isn't in this athlete's history. The link may be old or for another athlete."
+}

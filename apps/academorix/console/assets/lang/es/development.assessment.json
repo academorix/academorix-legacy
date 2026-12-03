@@ -1,0 +1,33 @@
+{
+  "drawer": "Evaluación",
+  "back": "Todas las evaluaciones",
+  "open": "Abrir",
+  "openLabel": "Abrir la evaluación del {date}",
+  "overview": "Resumen",
+  "date": "Fecha",
+  "sport": "Deporte",
+  "team": "Equipo",
+  "season": "Temporada",
+  "assessor": "Evaluador",
+  "position": "En el historial",
+  "positionValue": "{position} de {total}",
+  "categories": "Categorías: actual, anterior y objetivo",
+  "first": "Es la primera evaluación en este deporte, así que no hay nada anterior con qué comparar.",
+  "scores": "Puntuaciones",
+  "noScores": "Esta evaluación no puntuó ninguna habilidad.",
+  "recommendations": "Recomendaciones",
+  "recommendationsWhy": "Calculadas a partir de esta evaluación, la anterior y los objetivos del deportista. El entrenador decide en qué trabajar.",
+  "noRecommendations": "Nada destaca: sin bajadas, sin objetivos abiertos y todas las categorías puntuadas.",
+  "rec": {
+    "reverseDecline": "Trabajar {skill}: baja {change} desde la última evaluación (de {previous} a {current}).",
+    "closeGap": "Reducir la distancia en {skill}: faltan {gap} para el objetivo de {target} (ahora {current}).",
+    "rateCategory": "Puntuar las habilidades de «{category}» la próxima vez: esta evaluación no tiene ninguna.",
+    "buildOnStrength": "Aprovechar {skill}: la puntuación más alta de esta evaluación ({current})."
+  },
+  "comment": "Comentario del entrenador",
+  "history": "Historial",
+  "thisOne": "Esta evaluación",
+  "changedCount": "{count, plural, =0 {Sin cambios} one {# habilidad cambiada} other {# habilidades cambiadas}}",
+  "notFound": "Evaluación no encontrada",
+  "notFoundWhy": "No está en el historial de este deportista. Puede que el enlace sea antiguo o de otro deportista."
+}

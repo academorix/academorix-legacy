@@ -201,6 +201,24 @@
       }
     },
     {
+      "key": "development.assessment",
+      "kind": "locale_namespace",
+      "product": "academorix",
+      "unit": "apps/academorix/console",
+      "ownerModule": "development",
+      "source": "apps/academorix/console/src/modules/development/development.assessment.locale.ts",
+      "declaration": {
+        "id": "development.assessment",
+        "surfaces": [
+          "console",
+          "desktop"
+        ],
+        "visibility": "module",
+        "legal": [],
+        "movedFrom": "console.development.assessment"
+      }
+    },
+    {
       "key": "documents",
       "kind": "locale_namespace",
       "product": "academorix",

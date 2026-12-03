@@ -1,0 +1,33 @@
+{
+  "drawer": "Beurteilung",
+  "back": "Alle Beurteilungen",
+  "open": "Öffnen",
+  "openLabel": "Beurteilung vom {date} öffnen",
+  "overview": "Übersicht",
+  "date": "Datum",
+  "sport": "Sportart",
+  "team": "Team",
+  "season": "Saison",
+  "assessor": "Beurteilt von",
+  "position": "Im Verlauf",
+  "positionValue": "{position} von {total}",
+  "categories": "Kategorien: aktuell, vorher und Ziel",
+  "first": "Die erste Beurteilung in dieser Sportart, daher gibt es nichts Früheres zum Vergleich.",
+  "scores": "Bewertungen",
+  "noScores": "In dieser Beurteilung wurden keine Fähigkeiten bewertet.",
+  "recommendations": "Empfehlungen",
+  "recommendationsWhy": "Abgeleitet aus dieser Beurteilung, der vorherigen und den Zielwerten in den Zielen. Woran gearbeitet wird, entscheidet das Trainerteam.",
+  "noRecommendations": "Nichts fällt auf: keine Rückgänge, keine offenen Zielwerte und jede Kategorie ist bewertet.",
+  "rec": {
+    "reverseDecline": "An {skill} arbeiten: seit der letzten Beurteilung um {change} gesunken ({previous} auf {current}).",
+    "closeGap": "Lücke bei {skill} schließen: noch {gap} bis zum Zielwert {target} (jetzt {current}).",
+    "rateCategory": "Beim nächsten Mal Fähigkeiten der Kategorie {category} bewerten: Diese Beurteilung hat keine.",
+    "buildOnStrength": "Auf {skill} aufbauen: die höchste Bewertung in dieser Beurteilung ({current})."
+  },
+  "comment": "Kommentar des Trainerteams",
+  "history": "Verlauf",
+  "thisOne": "Diese Beurteilung",
+  "changedCount": "{count, plural, =0 {Keine Änderungen} one {# Fähigkeit geändert} other {# Fähigkeiten geändert}}",
+  "notFound": "Beurteilung nicht gefunden",
+  "notFoundWhy": "Sie steht nicht im Verlauf dieser Person. Der Link ist vielleicht veraltet oder gehört zu einer anderen Person."
+}

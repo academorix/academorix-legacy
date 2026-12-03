@@ -23,6 +23,7 @@ export {
   CertificatePreview,
   IssueAwardRoute,
 } from "./awards-view";
+export { AssessmentDetailRoute } from "./assessment-detail";
 export { CoachNotesView } from "./coach-notes-view";
 export { GoalsView } from "./goals-view";
 export { GradingCreateRoute, GradingDetailRoute, GradingsView } from "./gradings-view";

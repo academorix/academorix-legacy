@@ -127,12 +127,28 @@ test("canonical neighbours are not redirected", () => {
     "/competition/fixtures/fix_1",
     "/competition/standings",
     "/competition/history",
+    "/competition/ladders",
+    "/competition/match-live",
+    "/competition/match-reports",
+    "/competition/video/highlights",
+    "/competition/video/fix_1",
     "/development/progress/ath_1",
     "/development/assessments",
+    "/development/assessments/ath_1",
+    "/development/assessments/ath_1/asm_1",
+    "/development/drills",
+    "/development/curricula",
   ]) {
     assert.equal(canonicalPath(url), null, url);
     assert.doesNotMatch(routeFor(url) ?? "", /^legacy:/, url);
   }
+});
+
+test("no page the router declares reads as a legacy URL (the route gate waves legacy URLs through)", () => {
+  const legacy = PAGE_PATHS.filter((path) => !LEGACY_ROUTE_PATHS.includes(path))
+    .map((path) => `/${path.replace(/:([A-Za-z]+)/g, "$1_1")}`)
+    .filter((url) => canonicalPath(url) !== null);
+  assert.deepEqual(legacy, []);
 });
 
 test("the nav (sidebar, breadcrumbs, ⌘K) links only canonical URLs", () => {

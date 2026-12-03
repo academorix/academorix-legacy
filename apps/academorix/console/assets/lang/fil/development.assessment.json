@@ -1,0 +1,33 @@
+{
+  "drawer": "Pagtatasa",
+  "back": "Lahat ng pagtatasa",
+  "open": "Buksan",
+  "openLabel": "Buksan ang pagtatasa noong {date}",
+  "overview": "Buod",
+  "date": "Petsa",
+  "sport": "Sport",
+  "team": "Team",
+  "season": "Season",
+  "assessor": "Nagtasa",
+  "position": "Sa kasaysayan",
+  "positionValue": "{position} sa {total}",
+  "categories": "Mga kategorya: kasalukuyan, nauna at target",
+  "first": "Ito ang unang pagtatasa sa sport na ito, kaya walang naunang maihahambing.",
+  "scores": "Mga score",
+  "noScores": "Walang skill na na-rate sa pagtatasang ito.",
+  "recommendations": "Mga rekomendasyon",
+  "recommendationsWhy": "Kinuha mula sa pagtatasang ito, sa nauna rito at sa mga target sa mga goal ng atleta. Ang coach ang nagpapasya kung ano ang pagtutuunan.",
+  "noRecommendations": "Walang kapansin-pansin: walang pagbaba, walang bukas na target at na-rate ang bawat kategorya.",
+  "rec": {
+    "reverseDecline": "Pagtuunan ang {skill}: bumaba ng {change} mula sa huling pagtatasa (mula {previous} naging {current}).",
+    "closeGap": "Paliitin ang agwat sa {skill}: {gap} pa bago maabot ang target na {target} (ngayon {current}).",
+    "rateCategory": "I-rate ang mga {category} na skill sa susunod: wala nito ang pagtatasang ito.",
+    "buildOnStrength": "Palakasin pa ang {skill}: ang pinakamataas na rating sa pagtatasang ito ({current})."
+  },
+  "comment": "Komento ng coach",
+  "history": "Kasaysayan",
+  "thisOne": "Ang pagtatasang ito",
+  "changedCount": "{count, plural, =0 {Walang pagbabago} one {# skill ang nagbago} other {# skill ang nagbago}}",
+  "notFound": "Hindi nahanap ang pagtatasa",
+  "notFoundWhy": "Wala ito sa kasaysayan ng atletang ito. Maaaring luma na ang link o para sa ibang atleta."
+}

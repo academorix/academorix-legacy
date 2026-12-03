@@ -253,11 +253,21 @@ export const safeguardingCases = api(
       return withTenant(await getOrm(), a, async (em) => {
         await enrolInRota(em, a);
         const mine = await withCases(em, () => readableCases(em, a));
-        if (!holdsDsl(a) && mine.length === 0)
-          throw coded.permissionDenied(
+        if (!holdsDsl(a) && mine.length === 0) {
+          const refused = coded.permissionDenied(
             "safety_restricted_only_designated_safeguarding_lead",
             "Restricted: only the Designated Safeguarding Lead and people they add can open the case log",
           );
+          // ACA-3192 (board SafetyMapP1, way 1): the restricted state names who to talk to, the
+          // leads whose reach meets the caller's own nodes (names only; never a case, a count or
+          // a lead of another branch). Fails closed to no names when iam can't answer.
+          const leadNames = await leadNamesWithin(
+            a.tenantID,
+            await dslRota(em),
+            a.grantedPaths.length ? a.grantedPaths : [academyRootOf(a)],
+          );
+          throw refused.withDetails({ ...refused.details, leadNames });
+        }
         const kids = await athletesById(
           em,
           mine.map((c) => c.athleteId).filter((id): id is NonNullable<typeof id> => !!id),

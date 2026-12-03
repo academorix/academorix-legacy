@@ -1,6 +1,7 @@
 {
   "restricted": {
-    "body": "Vaka kaydını yalnızca atanmış koruma sorumlusu ve onun eklediği kişiler açabilir."
+    "body": "Vaka kaydını yalnızca atanmış koruma sorumlusu ve onun eklediği kişiler açabilir.",
+    "leads": "Bir endişenizi konuşmak için iletişime geçin: {names}."
   },
   "reveal": {
     "title": "Gizli değerleri göster",

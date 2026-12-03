@@ -1,6 +1,7 @@
 {
   "restricted": {
-    "body": "Nur die benannte Kinderschutzbeauftragte Person und die von ihr hinzugefügten Personen können das Fallprotokoll öffnen."
+    "body": "Nur die benannte Kinderschutzbeauftragte Person und die von ihr hinzugefügten Personen können das Fallprotokoll öffnen.",
+    "leads": "Wenn Sie über eine Sorge sprechen möchten, wenden Sie sich an {names}."
   },
   "reveal": {
     "title": "Verborgene Werte anzeigen",

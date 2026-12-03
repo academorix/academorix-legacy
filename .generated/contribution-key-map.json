@@ -280,6 +280,11 @@
     },
     {
       "kind": "locale",
+      "from": "console.care.safetyMap.restricted.leads",
+      "to": "academorix.care.safety::restricted.leads"
+    },
+    {
+      "kind": "locale",
       "from": "console.care.safetyMap.reveal.logged",
       "to": "academorix.care.safety::reveal.logged"
     },

@@ -1,6 +1,7 @@
 {
   "restricted": {
-    "body": "Seuls la personne désignée responsable de la protection et les personnes qu’elle ajoute peuvent ouvrir le journal des dossiers."
+    "body": "Seuls la personne désignée responsable de la protection et les personnes qu’elle ajoute peuvent ouvrir le journal des dossiers.",
+    "leads": "Pour parler d’une inquiétude, contactez {names}."
   },
   "reveal": {
     "title": "Afficher les valeurs masquées",

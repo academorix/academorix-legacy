@@ -315,3 +315,48 @@ describe("lead names and counts are scoped to the node asked about", () => {
     }
   });
 });
+
+describe("the restricted case log names who to talk to (ACA-3192, board SafetyMapP1)", () => {
+  /** The refusal a call answers with: its code and the lead names it carries. */
+  const refusal = async (p: Promise<unknown>) => {
+    try {
+      await p;
+      return { code: "ok", leadNames: undefined as unknown };
+    } catch (e) {
+      const x = e as { code?: string; details?: { leadNames?: unknown } | null };
+      return { code: x.code ?? String(e), leadNames: x.details?.leadNames };
+    }
+  };
+  const coachOf = (node: { path: string }, name: string) =>
+    authAs({ tenantID: w.tenantId, grants: [grant("coach", node.path)], name });
+
+  it("a U12 coach is refused, and told Uma and Dana, never Ola", async () => {
+    const r = await refusal(safety.safeguardingCases({ authData: coachOf(w.u12, "Cora U12") }));
+    expect(r.code).toBe("permission_denied");
+    const names = r.leadNames as string[];
+    expect(names).toContain("Uma Branch");
+    expect(names).not.toContain("Ola Branch");
+    expect(names).toEqual(await leadNamesWithin(w.tenantId, await rotaNow(), [w.u12.path]));
+  });
+
+  it("a U10 coach is told Ola and Dana, never Uma", async () => {
+    const r = await refusal(safety.safeguardingCases({ authData: coachOf(w.u10, "Cole U10") }));
+    expect(r.code).toBe("permission_denied");
+    expect(r.leadNames).toContain("Ola Branch");
+    expect(r.leadNames).not.toContain("Uma Branch");
+  });
+
+  it("the refusal carries names only: no case, count, child or id", async () => {
+    const r = await refusal(safety.safeguardingCases({ authData: coachOf(w.u12, "Cora U12") }));
+    const text = JSON.stringify(r.leadNames);
+    for (const id of [u10Case, u12Case, u10Child, u12Child]) expect(text).not.toContain(id);
+    expect((r.leadNames as unknown[]).every((n) => typeof n === "string")).toBe(true);
+  });
+
+  it("iam down: still refused, with no names (fails closed)", async () => {
+    vi.spyOn(iam, "resolve").mockRejectedValue(new Error("iam unavailable"));
+    const r = await refusal(safety.safeguardingCases({ authData: coachOf(w.u12, "Cora U12") }));
+    expect(r.code).toBe("permission_denied");
+    expect(r.leadNames).toEqual([]);
+  });
+});

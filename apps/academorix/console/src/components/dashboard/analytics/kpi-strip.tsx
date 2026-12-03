@@ -3,7 +3,10 @@ import type { ReactNode } from "react";
 
 /*
  * A row of MetricKpis: the platform `KpiGroup` (Pro KPIGroup). Kept as the analytics kit's
- * name so callers do not change.
+ * name so callers do not change. A tile in it takes the board's template parts: a money figure
+ * with its currency code as a prefix (`MetricKpi currencyPrefix`), a verified tick beside the
+ * label (`verified`, with words), the change chip with its comparison, and a detail line whose
+ * warning or danger carries an icon (ACA-3789).
  */
 export function KpiStrip({
   label,

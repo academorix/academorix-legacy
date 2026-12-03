@@ -54,6 +54,14 @@ export function kpiValueKind(value: unknown): "figure" | "words" | "node" {
   return "node";
 }
 
+/**
+ * The figure as one spoken string: the prefix (a currency code), the formatted value and its
+ * unit, empty parts dropped ("AED 41,047", "87%", "12 min").
+ */
+export function kpiFigureText(input: { prefix?: string; text: string; unit?: string }): string {
+  return [input.prefix, input.text, input.unit].filter(Boolean).join(" ");
+}
+
 /** "Attendance: 87%, up 3 pts vs previous 30 days" — parts that are empty are dropped. */
 export function kpiSummary(parts: readonly (string | null | undefined | false)[]): string {
   return parts.filter(Boolean).join(", ");

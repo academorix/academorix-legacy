@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { kpiIsInteractive, kpiPhase, kpiSummary, kpiValueKind } from "../kpi-model";
+import { kpiFigureText, kpiIsInteractive, kpiPhase, kpiSummary, kpiValueKind } from "../kpi-model";
 
 describe("kpiPhase", () => {
   it("stays blank while loading until the delay has passed", () => {
@@ -26,6 +26,18 @@ describe("kpiIsInteractive", () => {
     expect(kpiIsInteractive("value", { href: "/x" })).toBe(true);
     expect(kpiIsInteractive("value", {})).toBe(false);
     expect(kpiIsInteractive("failed", { onPress: () => {} })).toBe(false);
+  });
+});
+
+describe("kpiFigureText", () => {
+  it("reads the currency prefix, the figure and its unit as one string (ACA-3789)", () => {
+    expect(kpiFigureText({ prefix: "AED", text: "41,047" })).toBe("AED 41,047");
+    expect(kpiFigureText({ text: "12", unit: "min" })).toBe("12 min");
+    expect(kpiFigureText({ text: "87%" })).toBe("87%");
+  });
+  it("drops empty parts", () => {
+    expect(kpiFigureText({ prefix: "", text: "3", unit: undefined })).toBe("3");
+    expect(kpiFigureText({ prefix: "AED", text: "" })).toBe("AED");
   });
 });
 

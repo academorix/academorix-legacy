@@ -27,13 +27,14 @@ import {
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header, type Query } from "encore.dev/api";
-import { iam, identity, people, safety, tenancy } from "~encore/clients";
+import { config, iam, identity, people, safety, tenancy } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { can, requirePermission, tenantCaller } from "#lib/authz";
 import { memberAvatarMap, type MemberAvatar } from "#lib/member-avatars";
 import { coded, guard } from "#lib/errors";
 import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { admitSuspendedRegisterRead, SUSPENDED_REGISTER_READS_FLAG } from "#lib/read-only";
 import { blockedAudit, requireStaffCleared } from "#lib/staff-clearance";
 import { holdsStaffRole } from "#lib/staff-role";
 import { announce, recordChange } from "#lib/realtime/changes";
@@ -2667,9 +2668,24 @@ export const updateStaff = api(
 
 // --- the coach's teams (mobile) --------------------------------------------------------------------
 
+/**
+ * ACA-3482: a suspended academy's coach still takes the register and reads the team's medical
+ * status, so the coach's teams and the team carry `safety-read` and answer while suspended only
+ * behind `safety.suspendedRegisterReads` (lib/read-only.ts `admitSuspendedRegisterRead`).
+ */
+const registerReadsFlag = () =>
+  config.platformCapabilityFlag({ key: SUSPENDED_REGISTER_READS_FLAG });
+
 /** `GET /tenancy/my-teams` — the teams the caller coaches (their staff record's assignments). */
 export const myTeams = api(
-  { expose: true, sensitive: true, auth: true, method: "GET", path: "/tenancy/my-teams" },
+  {
+    expose: true,
+    tags: ["safety-read"],
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/tenancy/my-teams",
+  },
   async (): Promise<{
     teams: {
       team: TeamWire;
@@ -2680,6 +2696,7 @@ export const myTeams = api(
   }> =>
     guard(async () => {
       const a = tenantCaller();
+      await admitSuspendedRegisterRead(a.tenantStatus, registerReadsFlag);
       await gate.requireModule("teams", a.tenantID);
       const x = await read(a, (_em, academy) => academy);
       const me = x.staff.find((s) => s.userId === a.userID && s.status === "active");
@@ -2719,7 +2736,14 @@ export const myTeams = api(
  * people's; the http adapter joins `GET /people/athletes?teamId=`). Staff reach on the team.
  */
 export const teamDetail = api(
-  { expose: true, sensitive: true, auth: true, method: "GET", path: "/tenancy/teams/:teamId" },
+  {
+    expose: true,
+    tags: ["safety-read"],
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/tenancy/teams/:teamId",
+  },
   async ({
     teamId,
   }: {
@@ -2733,6 +2757,7 @@ export const teamDetail = api(
   }> =>
     guard(async () => {
       const a = tenantCaller();
+      await admitSuspendedRegisterRead(a.tenantStatus, registerReadsFlag);
       await gate.requireModule("teams", a.tenantID);
       fromPublicId("team", teamId);
       const x = await read(a, (_em, academy) => academy);

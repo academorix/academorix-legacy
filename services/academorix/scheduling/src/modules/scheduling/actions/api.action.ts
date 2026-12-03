@@ -14,7 +14,7 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, withScope, withTenant } from "@academorix/db";
 import { api, type Header, type Query } from "encore.dev/api";
-import { safety, settings, tenancy } from "~encore/clients";
+import { config, safety, settings, tenancy } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { can, requirePermission, tenantCaller } from "#lib/authz";
@@ -23,6 +23,11 @@ import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { announce, recordChange } from "#lib/realtime/changes";
 import { recordChanged } from "../../../../../../platform/live/src/infra/topics";
 import { staffReadScope, type StaffReadScope } from "#lib/coach-scope";
+import {
+  admitSuspendedRegisterRead,
+  SUSPENDED_REGISTER_READS_FLAG,
+  suspendedRegisterRange,
+} from "#lib/read-only";
 import { allowedOn } from "#lib/relations";
 import {
   blockedAudit,
@@ -919,14 +924,30 @@ interface EventsRequest {
 const EVENT_KINDS = ["training", "match", "trial", "private_session"];
 
 /**
+ * ACA-3482: a suspended academy's coach still takes the register, so the session and the session
+ * list carry `safety-read` and answer while suspended only behind `safety.suspendedRegisterReads`
+ * (lib/read-only.ts `admitSuspendedRegisterRead`); the list then keeps to the register window.
+ */
+const registerReadsFlag = () =>
+  config.platformCapabilityFlag({ key: SUSPENDED_REGISTER_READS_FLAG });
+
+/**
  * Sessions for the signed-in person: staff see what their grants cover; guardians and
  * athletes see their children's / their own teams (with their RSVPs as `mine`).
  */
 export const events = api(
-  { expose: true, sensitive: true, auth: true, method: "GET", path: "/events" },
+  {
+    expose: true,
+    tags: ["safety-read"],
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/events",
+  },
   async (q: EventsRequest): Promise<{ items: EventSummaryWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      const suspended = await admitSuspendedRegisterRead(a.tenantStatus, registerReadsFlag);
       await gate.requireModule("schedule", a.tenantID);
       const from = Date.parse(q.from);
       const to = Date.parse(q.to);
@@ -942,6 +963,9 @@ export const events = api(
         );
       if (q.kind !== undefined && !EVENT_KINDS.includes(q.kind))
         throw coded.invalidArgument("scheduling_unknown_session_kind", "unknown session kind");
+      // Suspended: only the register window of what was asked (the rest of the schedule is closed).
+      const range = suspended ? suspendedRegisterRange({ from, to }, Date.now()) : { from, to };
+      if (!range) return { items: [] };
       const orm = await getOrm();
       const reach = sessionReach(a);
       const familyView = q.view === "family" || q.view === "athlete";
@@ -956,8 +980,8 @@ export const events = api(
           q.athleteId ? mineIds.filter((x) => x === q.athleteId) : mineIds,
         );
         const where: Record<string, unknown> = {
-          startsAt: { $lt: new Date(to) },
-          endsAt: { $gt: new Date(from) },
+          startsAt: { $lt: new Date(range.to) },
+          endsAt: { $gt: new Date(range.from) },
         };
         if (q.teamId) where.teamId = q.teamId;
         if (q.kind) where.kind = q.kind;
@@ -1045,10 +1069,19 @@ async function summarize(
 
 /** One session. Families see only their own children's invitations; not_found outside access. */
 export const event = api(
-  { expose: true, sensitive: true, auth: true, method: "GET", path: "/events/:id" },
+  {
+    expose: true,
+    tags: ["safety-read"],
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/events/:id",
+  },
   async ({ id }: { id: string }): Promise<EventDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
+      // ACA-3482: the register's session; suspended, only behind the flag.
+      await admitSuspendedRegisterRead(a.tenantStatus, registerReadsFlag);
       await gate.requireModule("schedule", a.tenantID);
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {

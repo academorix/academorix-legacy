@@ -511,7 +511,7 @@ export const seedCare: DemoAreaSeed = async (ctx) => {
   await block("medical", async () => {
     if (!adam || !layla) throw new Error("no demo children");
     const view = await medical.medicalProfile(
-      { athleteId: adam.athleteId, reasonCode: "clearance_review" },
+      { athleteId: adam.athleteId, reasonKind: "clearance_review" },
       noor,
     );
     if (view.profile?.immunisations.length) return null;
@@ -543,7 +543,7 @@ export const seedCare: DemoAreaSeed = async (ctx) => {
 
     const profile = async (athleteId: string, key: string, notes: string, withCard: boolean) => {
       const loaded = (
-        await medical.medicalProfile({ athleteId, reasonCode: "clearance_review" }, noor)
+        await medical.medicalProfile({ athleteId, reasonKind: "clearance_review" }, noor)
       ).profile;
       return medical.updateMedicalProfile(
         {
@@ -679,7 +679,7 @@ export const seedCare: DemoAreaSeed = async (ctx) => {
     );
     if (rows.get("injury_entries") || !otherGirl) return null;
     const view = await medical.medicalProfile(
-      { athleteId: otherGirl.athleteId, reasonCode: "injury_follow_up" },
+      { athleteId: otherGirl.athleteId, reasonKind: "injury_follow_up" },
       noor,
     );
     const ankle = view.injuries.find((i) => i.label === "Left ankle sprain");

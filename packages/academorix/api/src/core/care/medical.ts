@@ -65,7 +65,7 @@ export interface MedicalRoster {
 /**
  * What a medical write answers (ACA-3500, rule-4 review). Without a picked reason: the ids and
  * the status words only (never a diagnosis), `view` null, and no read is logged; a save or a
- * no-op resave is never a reasonless read. With a listed `reasonCode`: also the profile, read
+ * no-op resave is never a reasonless read. With a listed `reasonKind`: also the profile, read
  * and logged (`record.viewed`, the family's Who viewed) with that reason like a profile read.
  */
 export interface MedicalWriteAck {
@@ -143,24 +143,26 @@ export interface TeamMedicalStatus {
 export interface MedicalApi {
   /** Status-level list (needs `medical.status.read`): status words only, for every reader (R1). */
   medicalRoster(query?: { q?: string; teamId?: string }): Promise<MedicalRoster>;
-  /** Every call is audited as `record.viewed`; coaches pass the session for the window. */
+  /**
+   * Every call is audited as `record.viewed`; coaches pass the session for the window. ACA-4042: a
+   * GET query carries ids and the listed `reasonKind` only, never free text.
+   */
   medicalProfile(
     athleteId: Id<"athlete">,
     query?: {
       eventId?: Id<"event">;
-      reason?: string;
       /**
        * ACA-3500: the listed reason a medical staff reader picked. With `care.medicalReadReason` on,
        * their read without one is refused `medical_read_reason_required` (the phone then asks).
        */
-      reasonCode?: MedicalReadReason;
+      reasonKind?: MedicalReadReason;
     },
   ): Promise<MedicalProfileView>;
   /**
    * Medical staff: the whole profile (the card part writes through to safety's card).
    * `expectedVersion` is the `MedicalProfile.version` the form loaded, and a `card` needs
    * `expectedCardVersion` (`MedicalProfile.cardVersion`): a stale save is `aborted`, nothing is
-   * replaced. Answers an acknowledgement (`MedicalWriteAck`); the profile only with `reasonCode`.
+   * replaced. Answers an acknowledgement (`MedicalWriteAck`); the profile only with `reasonKind`.
    */
   updateMedicalProfile(
     input: Idempotent & {
@@ -174,27 +176,27 @@ export interface MedicalApi {
       clinicalNotes: string;
       expectedVersion: number;
       expectedCardVersion?: number;
-      reasonCode?: MedicalReadReason;
+      reasonKind?: MedicalReadReason;
     },
   ): Promise<MedicalWriteAck>;
-  /** Answers an acknowledgement (`MedicalWriteAck`); the profile only with `reasonCode`. */
+  /** Answers an acknowledgement (`MedicalWriteAck`); the profile only with `reasonKind`. */
   recordClearance(
     input: Idempotent &
-      ClearanceDraft & { athleteId: Id<"athlete">; reasonCode?: MedicalReadReason },
+      ClearanceDraft & { athleteId: Id<"athlete">; reasonKind?: MedicalReadReason },
   ): Promise<MedicalWriteAck>;
-  /** Answers an acknowledgement (`MedicalWriteAck`); the profile only with `reasonCode`. */
+  /** Answers an acknowledgement (`MedicalWriteAck`); the profile only with `reasonKind`. */
   recordInjury(
     input: Idempotent & {
       athleteId: Id<"athlete">;
       label: string;
       occurredOn: string;
       incidentId?: string | null;
-      reasonCode?: MedicalReadReason;
+      reasonKind?: MedicalReadReason;
     },
   ): Promise<MedicalWriteAck>;
   /**
    * One step on an injury's recovery timeline (row 12.5); clinical kinds need medical staff.
-   * Answers an acknowledgement (`MedicalWriteAck`); the profile only with `reasonCode`.
+   * Answers an acknowledgement (`MedicalWriteAck`); the profile only with `reasonKind`.
    */
   addInjuryEntry(
     input: Idempotent & {
@@ -203,7 +205,7 @@ export interface MedicalApi {
       body: string;
       fileId?: Id<"file"> | null;
       enteredOn: string;
-      reasonCode?: MedicalReadReason;
+      reasonKind?: MedicalReadReason;
     },
   ): Promise<MedicalWriteAck>;
   /** Coach roster / Studio: status words for a team the caller coaches. */

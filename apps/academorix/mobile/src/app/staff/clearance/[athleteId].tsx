@@ -58,8 +58,8 @@ export default function RecordClearanceScreen() {
   const { athleteId } = useLocalSearchParams<{ athleteId: Id<"athlete"> }>();
   // ACA-3500: the reason picked on the profile comes along inside the app (`takeReadReason`), never
   // from the URL (a link's `?reason=` is ignored); asked here only if the server wants one.
-  const [reasonCode, setReasonCode] = useState(() => takeReadReason(athleteId));
-  const q = useMedicalProfile(athleteId, reasonCode ? { reasonCode } : {});
+  const [reasonKind, setReasonKind] = useState(() => takeReadReason(athleteId));
+  const q = useMedicalProfile(athleteId, reasonKind ? { reasonKind } : {});
   return (
     <>
       <Stack.Screen
@@ -72,7 +72,7 @@ export default function RecordClearanceScreen() {
       />
       <Screen onRefresh={() => q.refetch()}>
         {needsReadReason(q.error) ? (
-          <MedicalReadReasonPrompt onOpen={setReasonCode} onCancel={() => router.back()} />
+          <MedicalReadReasonPrompt onOpen={setReasonKind} onCancel={() => router.back()} />
         ) : (
           <QueryState query={q} title={t("mobile.queryState.title.clearance")}>
             {(p) => (

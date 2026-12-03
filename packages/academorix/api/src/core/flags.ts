@@ -1281,7 +1281,7 @@ export const CAPABILITY_FLAGS = {
    * Medical read reason (ACA-3500, HIGH: medical data; `services/care/medical/src/modules/medical/services/read-reason-flag.service.ts`,
    * `@academorix/domain` read-reason.ts). With it on, a medical staff read of someone else's child
    * (`GET /medical/profiles/:athleteId`) is refused with `medical_read_reason_required` until the reader
-   * picks a listed reason (`reasonCode`); the audit log and the family's Who viewed then carry the
+   * picks a listed reason (`reasonKind`); the audit log and the family's Who viewed then carry the
    * server's words for it after the basis ("Medical staff · Pre-session check"). The phone asks on that
    * refusal (board MobileSafetyMedical frame 10), the console on its reason prompt (ACA-3465). An access
    * gate (ACA-4005, CTO 3 Dec): GUARDED by default in every environment, production included. No stored

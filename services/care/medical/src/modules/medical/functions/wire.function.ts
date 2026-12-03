@@ -196,7 +196,7 @@ export interface MedicalProfileViewWire {
 
 /**
  * ACA-3500 (rule-4 review): what a medical write answers. Without a picked reason: the ids and the
- * status words only (never a diagnosis), `view` null. With a listed `reasonCode`: also the profile,
+ * status words only (never a diagnosis), `view` null. With a listed `reasonKind`: also the profile,
  * read and logged with that reason like a profile read.
  */
 export interface MedicalWriteAckWire {

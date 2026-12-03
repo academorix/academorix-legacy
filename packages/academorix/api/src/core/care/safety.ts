@@ -635,12 +635,12 @@ export interface SafetyApi {
   ): Promise<FamilyConsentStatus>;
   /**
    * Coaches pass the session; every read is access-logged. Medical staff reading someone else's
-   * child pick a listed reason (`reasonCode`, ACA-3500 / ACA-3960): with `care.medicalReadReason`
+   * child pick a listed reason (`reasonKind`, ACA-3500 / ACA-3960): with `care.medicalReadReason`
    * on (or unreadable) a read without one is refused `medical_read_reason_required`.
    */
   medicalCard(
     athleteId: Id<"athlete">,
-    query?: { eventId?: Id<"event">; reason?: string; reasonCode?: MedicalReadReason },
+    query?: { eventId?: Id<"event">; reasonKind?: MedicalReadReason },
   ): Promise<MedicalCardView>;
   /**
    * Replaces the card. `expectedVersion` is the `MedicalCard.version` the form loaded (0 for a

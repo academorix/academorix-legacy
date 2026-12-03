@@ -21,9 +21,11 @@ to it; other services get status words and an alert flag through events / `statu
 - **Read reasons** (ACA-3500, flag `care.medicalReadReason`, guarded by default in every environment,
   ACA-4005; a stored global OFF is the only kill switch): a medical
   staff read of someone else's child (`medicalProfile` and `medicalCard`, basis `medical_staff`,
-  not the child's guardian or the adult athlete themself) carries a listed `reasonCode` (`@academorix/domain`
+  not the child's guardian or the adult athlete themself) carries a listed `reasonKind` (`@academorix/domain`
   `MEDICAL_READ_REASONS`). The audit line and the family's access log read "Medical staff ·
-  Pre-session check" (the server's words, never free text; a `reason` note still follows, marked).
+  Pre-session check" (the server's words, never free text). ACA-4042: the reads are GETs, and a GET
+  query carries ids and the listed `reasonKind` only: no free-text note travels in a URL (free text
+  goes in a POST body), pinned by `get-query-no-free-text.test.ts`.
   With the flag on, such a read without a code is refused `medical_read_reason_required` before
   anything is read or logged, and the phone asks for the reason on that refusal; a code that is
   not listed is `medical_read_reason_unknown` for everyone. The answer's `readReason` is the code
@@ -36,7 +38,7 @@ to it; other services get status words and an alert flag through events / `statu
 - **A write is never a reasonless read** (ACA-3500 rule-4 review): `updateMedicalProfile`,
   `recordClearance`, `recordInjury` and `addInjuryEntry` answer `MedicalWriteAckWire` (the athlete,
   the record made, the status words without a diagnosis), `view` null and no `record.viewed`, a
-  no-op resave and a replay included. With a listed `reasonCode` the answer also carries the
+  no-op resave and a replay included. With a listed `reasonKind` the answer also carries the
   profile, logged with that reason like a profile read. An unlisted code is refused before the write.
 - **Roster** (CTO ruling R1, 3 Dec): `medicalRoster` rows are status words and counts only
   (`rosterRow`); no allergy, immunisation or diagnosis for anyone, so the roster is no record read.

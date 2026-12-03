@@ -37,7 +37,7 @@ export function readReason(basis: string, note: string | undefined): string {
  * read that needs none logs its own basis, so a code it sent is dropped. The flag fails closed
  * (CTO 3 Dec): when `required` cannot answer (it throws), the reason is asked for.
  *
- * @param code - the `reasonCode` the client sent, if any.
+ * @param code - the `reasonKind` the client sent, if any.
  * @param needed - whether this read needs a reason.
  * @param required - reads `care.medicalReadReason` (asked only when a needed reason is missing).
  */

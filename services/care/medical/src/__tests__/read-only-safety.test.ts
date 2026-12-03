@@ -73,7 +73,7 @@ describe("read-only academy: medical care keeps working", () => {
         },
         clinicalNotes: "",
         expectedVersion: 0,
-        reasonCode: "emergency",
+        reasonKind: "emergency",
       },
       ro(w.medic),
     );
@@ -98,7 +98,7 @@ describe("read-only academy: medical care keeps working", () => {
         kind: "restriction",
         body: "No contact drills",
         enteredOn: day(0),
-        reasonCode: "injury_follow_up",
+        reasonKind: "injury_follow_up",
       },
       ro(w.medic),
     );

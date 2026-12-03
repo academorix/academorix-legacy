@@ -55,14 +55,14 @@ describe("readReasonStep", () => {
   it("reads with the picked reason", () => {
     assert.deepEqual(readReasonStep({ askFirst: true, refused: true, picked: "emergency" }), {
       step: "read",
-      reasonCode: "emergency",
+      reasonKind: "emergency",
     });
   });
 
   it("lets everyone else read without a reason (the server decides what they see)", () => {
     assert.deepEqual(readReasonStep({ askFirst: false, refused: false, picked: null }), {
       step: "read",
-      reasonCode: null,
+      reasonKind: null,
     });
   });
 });

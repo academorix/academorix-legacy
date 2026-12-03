@@ -266,6 +266,63 @@ export function editOutcome(
   return { kind: "save", value };
 }
 
+/** The steps a scale cell offers when the list names none (a coach rating). */
+export const DEFAULT_SCALE = { min: 1, max: 5 } as const;
+/** The most steps a scale cell draws; a wider range is a typed number, not a scale. */
+export const MAX_SCALE_STEPS = 10;
+
+/**
+ * The steps of a scale cell, low to high: whole numbers from `min` to `max`. Bounds are rounded,
+ * swapped when given high to low, and the range is cut to `MAX_SCALE_STEPS` from `min`. Missing or
+ * unusable bounds give the default 1 to 5.
+ */
+export function scaleSteps(scale?: { min: number; max: number } | null): number[] {
+  const usable = scale && Number.isFinite(scale.min) && Number.isFinite(scale.max);
+  const a = Math.round(usable ? scale.min : DEFAULT_SCALE.min);
+  const b = Math.round(usable ? scale.max : DEFAULT_SCALE.max);
+  const low = Math.min(a, b);
+  const high = Math.min(Math.max(a, b), low + MAX_SCALE_STEPS - 1);
+  return Array.from({ length: high - low + 1 }, (_, i) => low + i);
+}
+
+/**
+ * What a key does on a scale or colour picker (a radio group): the arrows move along the choices
+ * (Right / Down forward, Left / Up back, swapped right to left for the horizontal arrows), Home and
+ * End jump to the ends. Returns the index to focus, or null when the key is not the picker's.
+ */
+export function pickerStep(key: string, index: number, count: number, rtl = false): number | null {
+  if (count <= 0) return null;
+  const at = Math.min(Math.max(index, 0), count - 1);
+  const forward = rtl ? "ArrowLeft" : "ArrowRight";
+  const back = rtl ? "ArrowRight" : "ArrowLeft";
+  if (key === forward || key === "ArrowDown") return (at + 1) % count;
+  if (key === back || key === "ArrowUp") return (at - 1 + count) % count;
+  if (key === "Home") return 0;
+  if (key === "End") return count - 1;
+  return null;
+}
+
+/** What picking a choice does: the same as now just closes; anything else saves it. */
+export function pickOutcome(picked: string, original: string): EditOutcome {
+  return picked === original ? { kind: "cancel" } : { kind: "save", value: picked };
+}
+
+/** How long a changed row keeps its inline "Saved · Undo" state (board ListRows). */
+export const SAVED_ROW_MS = 6000;
+
+/**
+ * Whether a card just moved can be put back (the board's "Moved · Undo" toast): the list's own
+ * move rule, asked for the way back. Never past `free` / `reversible`, never into "Other".
+ */
+export function planBoardUndo<T>(
+  move: BoardMoveRule<T> | undefined | null,
+  row: T,
+  from: string,
+  to: string,
+): BoardMovePlan {
+  return planBoardMove(move, row, to, from);
+}
+
 /**
  * First and last name from one typed name. What was not touched stays: a draft that still starts
  * with the old first name keeps it (the rest is the last name), one that still ends with the old

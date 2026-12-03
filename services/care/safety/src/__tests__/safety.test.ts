@@ -949,6 +949,9 @@ describe("consent center + access log", () => {
 
     // The childhood answers still count until the adult answers.
     expect(await photoAllowed()).toEqual([id]);
+    expect(
+      (await safety.photoConsents({ athleteIds: [id] }, { authData: w.coach })).declined,
+    ).toEqual([]);
     expect(await medicalSharing()).toBe(true);
     const asGuardian = await safety.consentCenter({ athleteId: id }, { authData: w.guardian });
     expect(asGuardian).toMatchObject({ viewer: "guardian", canDecide: false });
@@ -968,6 +971,10 @@ describe("consent center + access log", () => {
       adultToAnswer: false,
     });
     expect(await photoAllowed()).toEqual([]);
+    // ACA-867: a photo "no" is named as declined (Media day reads Declined, never waiting).
+    expect(
+      (await safety.photoConsents({ athleteIds: [id] }, { authData: w.coach })).declined,
+    ).toEqual([id]);
     const sameYes = await decide(athleteUser, "transport", true);
     expect(sameYes.current.transport).toMatchObject({ granted: true, adultToAnswer: false });
     await decide(athleteUser, "medical_sharing", false);

@@ -1,4 +1,9 @@
-import { useInspectorHome, useMapAcademies, useSession } from "@academorix/oversight-api/react";
+import {
+  useAlerts,
+  useInspectorHome,
+  useMapAcademies,
+  useSession,
+} from "@academorix/oversight-api/react";
 import { useMemo } from "react";
 
 import { academiesOf } from "./academies.function";
@@ -36,3 +41,8 @@ export function useAcademyItems() {
   );
   return { items, query: map, view: map.data ?? null };
 }
+
+const OPEN_ALERTS = { tab: "open" } as const;
+
+/** The open alerts in reach (M3, ACA-1331): the list and a pushed alert read the same query. */
+export const useOpenAlerts = () => useAlerts(OPEN_ALERTS);

@@ -61,7 +61,7 @@ import { ButtonSpinner } from "@/src/components/ui/button-spinner";
 import { Icon } from "@/src/components/ui/icon";
 import { Pill } from "@/src/components/ui/pill";
 import { SuccessTick } from "@/src/components/ui/success-tick";
-import { ViewSegment } from "@/src/components/ui/view-segment";
+import { SegmentedControl } from "@/src/components/ui/segmented-control";
 import { ToneGlow } from "@/src/components/ui/tone-glow";
 import { Title } from "@/src/components/ui/typography";
 import { SwitchRow } from "@/src/components/ui/switch-row";
@@ -299,16 +299,16 @@ function AppearanceStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
         await ctx.complete({ mode, preset });
       }}
     >
-      <ViewSegment<Appearance>
-        accessibilityLabel={t("mobile.onb.appearance.title")}
-        value={mode}
-        onChange={(v) => {
+      <SegmentedControl<Appearance>
+        label={t("mobile.onb.appearance.title")}
+        selectedKey={mode}
+        onSelectionChange={(v) => {
           setMode(v);
           setAppearance({ mode: v });
           ctx.setAnswers({ mode: v, preset });
         }}
-        options={(["system", "light", "dark"] as const).map((v) => ({
-          value: v,
+        items={(["system", "light", "dark"] as const).map((v) => ({
+          id: v,
           label: t(`mobile.settings.appearance.${v}`),
         }))}
       />
@@ -445,15 +445,15 @@ function PreferencesStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
       subtitle={t("mobile.onb.preferences.subtitle")}
       onContinue={() => ctx.complete({ digits })}
     >
-      <ViewSegment
-        accessibilityLabel={t("mobile.onb.preferences.title")}
-        value={digits}
-        onChange={(v) => {
+      <SegmentedControl
+        label={t("mobile.onb.preferences.title")}
+        selectedKey={digits}
+        onSelectionChange={(v) => {
           setDigits(v === "arab" ? "arab" : "latn");
           ctx.setAnswers({ digits: v });
         }}
-        options={(["latn", "arab"] as const).map((v) => ({
-          value: v,
+        items={(["latn", "arab"] as const).map((v) => ({
+          id: v,
           label: t(`common.digits.${v}`),
         }))}
       />

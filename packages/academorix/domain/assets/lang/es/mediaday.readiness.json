@@ -1,0 +1,8 @@
+{
+  "ready": "Listo",
+  "waiting_for_family": "Esperando a la familia",
+  "no_reference_photo": "Sin foto de referencia",
+  "photo_consent_refused": "Rechazado",
+  "too_young": "Por debajo de la edad mínima",
+  "left_out": "Excluido"
+}

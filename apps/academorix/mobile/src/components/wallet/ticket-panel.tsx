@@ -20,7 +20,7 @@ import { Rise } from "@/src/components/ui/rise";
 import { Card, Section } from "@/src/components/ui/section";
 import { SheetHeader } from "@/src/components/ui/sheet-header";
 import { ToneGlow } from "@/src/components/ui/tone-glow";
-import { ViewSegment } from "@/src/components/ui/view-segment";
+import { SegmentedControl } from "@/src/components/ui/segmented-control";
 import { useI18n } from "@/src/components/i18n/i18n";
 
 import { addLabelKey } from "./pass-model";
@@ -73,19 +73,19 @@ export function TicketPanel({
         ) : (
           <TicketBack testID="ticket.back" facts={facts} code={code} shortCode={shortCode} />
         )}
-        <ViewSegment<Side>
+        <SegmentedControl<Side>
           testID="ticket.side"
-          accessibilityLabel={t("mobile.walletTicket.side.a11y")}
-          value={side}
-          onChange={setSide}
-          options={[
+          label={t("mobile.walletTicket.side.a11y")}
+          selectedKey={side}
+          onSelectionChange={setSide}
+          items={[
             {
-              value: "front",
+              id: "front",
               label: t("mobile.walletTicket.side.front"),
               testID: "ticket.side.front",
             },
             {
-              value: "back",
+              id: "back",
               label: t("mobile.walletTicket.side.back"),
               testID: "ticket.side.back",
             },

@@ -17,6 +17,7 @@ import { onFileUploaded } from "../modules/files/actions/scan.action";
 import { LOGO_ICON_VARIANTS } from "../modules/images/functions/svg-raster.function";
 import { isSanitizedSvg } from "../modules/images/functions/svg-sanitize.function";
 import { storeUpload } from "../modules/files/actions/upload.action";
+import { tokenOf } from "../modules/files/__tests__/upload-token";
 
 /*
  * SVG academy logos end to end (backlog V10): flag gate, sanitise-before-storage on the upload
@@ -67,12 +68,6 @@ const request = (who: OpsWorld, bytes: Buffer, purpose = "brand_logo") =>
     { idempotencyKey: idem(), purpose, name: "crest.svg", mime: SVG, sizeBytes: bytes.length },
     { authData: who.owner },
   );
-
-// A fresh upload always has a URL; null only answers a reused file (M11), which these never are.
-const tokenOf = (uploadUrl: string | null) => {
-  if (!uploadUrl) throw new Error("expected an upload URL for a fresh upload");
-  return uploadUrl.split("/").pop()!;
-};
 
 const rowOf = async (who: OpsWorld, id: string) =>
   withTenant(await getOrm(), who.owner, (em) => em.findOneOrFail(FileRow, { id: id as never }));

@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 
 import { fromPublicId, isLtreePath, toPublicId, uuidv7, withTenant } from "@academorix/db";
+import { STEP_UP_POLICY_FLAG } from "@academorix/domain";
 import {
   aboveCeiling,
   apiKeyCeiling,
@@ -9,11 +10,14 @@ import {
 } from "@academorix/iam";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header } from "encore.dev/api";
+import { config } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { can, requirePermission, scopeWithinGrants, tenantCaller, toIamGrants } from "#lib/authz";
 import { coded, guard } from "#lib/errors";
 import { requireFresh, type FreshKind } from "../../../../../../platform/service-kit/step-up";
+import { requireStepUpFor } from "../../../../../../platform/service-kit/step-up-policy";
+import { claimStepUpProofFor } from "../../step_up/actions/step-up-claim.action";
 import { recordAccountChange } from "./account-change";
 import { API_KEY_PREFIX, hashOf, type ApiKeyAccess } from "../services/api-key-lookup.service";
 import { recordAudit } from "../functions/audit-publish.function";
@@ -49,7 +53,8 @@ async function holdCreatorMembership(em: EntityManager, creatorUuid: string): Pr
  *   PUT  /identity/api-keys/:keyId/revoke   stop a key at once (a second call is a no-op)
  *
  *   ACA-2769: create and rotate need a fresh strong "Confirm it's you", revoke a fresh one of any
- *   kind (`confirmedFor` below).
+ *   kind (`confirmedFor` below). ACA-3565: with the policy flag on, create and rotate are also
+ *   the always-asked `apiAccess` act (`confirmedForKeyMint`).
  *
  * A key is `amx_` + 32 random bytes (base64url). Only its SHA-256 is stored, with a short prefix
  * to recognise it in the list. Presented as `Authorization: Bearer amx_…`, the authHandler
@@ -144,8 +149,27 @@ function manager(): AuthData & { tenantID: string } {
 async function confirmedFor(a: AuthData, kind: FreshKind): Promise<void> {
   if (a.method === "api_key")
     throw coded.permissionDenied("step_up_required", "manage API keys signed in as yourself");
-  await requireFresh(a, kind, {
-    enrolled: async () => ({ enrolled: await accountHasFactor(fromPublicId("user", a.userID)) }),
+  await requireFresh(a, kind, { enrolled: enrolledOf(a) });
+}
+
+const enrolledOf = (a: AuthData) => async () => ({
+  enrolled: await accountHasFactor(fromPublicId("user", a.userID)),
+});
+
+/**
+ * ACA-3565 (f3 review): making or rotating a key is the always-asked `apiAccess` act of the
+ * "Confirm it's you" policy, on top of the key's own strong confirmation above (kept, flag on or
+ * off): while the platform flag `security.stepUpPolicy` is on, the confirmation must also be the
+ * prompt's own, inside the act's ten minutes, and bound to this kind of change in the ledger
+ * (step-up-claim.action.ts), so a confirmation made for another act doesn't mint a key. A delegated
+ * member with no session (a chat, an outside app) is refused.
+ */
+async function confirmedForKeyMint(a: AuthData): Promise<void> {
+  await confirmedFor(a, "strong");
+  await requireStepUpFor(a, "apiAccess", {
+    flag: () => config.platformCapabilityFlag({ key: STEP_UP_POLICY_FLAG }),
+    enrolled: enrolledOf(a),
+    claim: (r) => claimStepUpProofFor(a, r),
   });
 }
 
@@ -314,7 +338,7 @@ export const createApiKey = api(
   async (req: CreateApiKeyRequest): Promise<{ key: ApiKeyView; secret: string }> =>
     guard(async () => {
       const a = manager();
-      await confirmedFor(a, "strong");
+      await confirmedForKeyMint(a);
       const name = req.name?.trim() ?? "";
       if (!name || name.length > 60)
         throw coded.invalidArgument(
@@ -445,7 +469,7 @@ export const rotateApiKey = api(
   }): Promise<{ key: ApiKeyView; secret: string; revoked: ApiKeyView }> =>
     guard(async () => {
       const a = manager();
-      await confirmedFor(a, "strong");
+      await confirmedForKeyMint(a);
       if (!req.idempotencyKey)
         throw coded.invalidArgument(
           "identity_idempotency_key_is_required",

@@ -1,9 +1,10 @@
 import { withGlobal } from "@academorix/db";
 import { errorCodeOf } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
-import { settings, tenancy } from "~encore/clients";
+import { identity, settings, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "#lib/testing";
+import { completeStepUp } from "../../../../../../id/identity/src/__tests__/step-up/testing";
 import { TenantRow } from "../../../database/entities/entities";
 import {
   erasureCancelRefusal,
@@ -14,7 +15,11 @@ import {
 } from "../actions/erasure.action";
 import { getOrm } from "../../../database/orm";
 
-/* Closing an academy: owner-only, fresh second factor, typed name, read-only grace, cancellable. */
+/*
+ * Closing an academy: owner-only, fresh second factor, typed name, read-only grace, cancellable.
+ * ACA-3565 (CTO option (a), 3 Dec): with `security.stepUpPolicy` on, a closing that passes confirms
+ * for real (`confirmed`), so identity's step-up ledger holds the proof the act claims.
+ */
 
 const code = async (p: Promise<unknown>) => {
   try {
@@ -48,9 +53,27 @@ async function academy(tag: string) {
     flags: {},
     scopeConfig: { enabled: ["academy", "branch", "team"] },
   });
-  const signedIn = authAs({ tenantID: t.tenantId, grants: [grant("owner", t.rootPath)] });
-  // The owner proved a second factor a minute ago with an authenticator app (platform/service-kit/step-up.ts);
-  // `stale` did not recently; `byEmail` confirmed with a code mailed to their own address.
+  // A real member (ACA-3565): closing is the always-asked `closeAcademy` act, which claims the proof
+  // identity's step-up ledger holds, so the owner is a person who can confirm for real. Named, as the
+  // synthetic owner was ("Test User"): server-built AuthData, which meets today's guard.
+  const ownerUser = await identity.createUser({
+    email: `${testSlug(`${tag}-owner`)}@example.test`,
+    name: "Olivia Owner",
+    password: null,
+    givenName: "Olivia",
+    familyName: "Owner",
+  });
+  const signedIn = authAs({
+    tenantID: t.tenantId,
+    userID: ownerUser.userId,
+    name: "Test owner",
+    grants: [grant("owner", t.rootPath)],
+  });
+  /** A real "Confirm it's you" (identity's shared `completeStepUp`): what closing claims. */
+  const confirmed = () => completeStepUp(signedIn);
+  // The owner proved a second factor a minute ago with an authenticator app (platform/service-kit/step-up.ts),
+  // with no proof in the ledger (the reads and the cancel); `stale` did not recently; `byEmail`
+  // confirmed with a code mailed to their own address.
   const owner = {
     ...signedIn,
     secondFactor: "totp" as const,
@@ -67,7 +90,7 @@ async function academy(tag: string) {
     secondFactorAt: new Date(Date.now() - 60_000).toISOString(),
   };
   const admin = authAs({ tenantID: t.tenantId, grants: [grant("admin", t.rootPath)] });
-  return { ...t, owner, stale, byEmail, signedIn, admin, name: `${tag} academy` };
+  return { ...t, owner, confirmed, stale, byEmail, signedIn, admin, name: `${tag} academy` };
 }
 
 describe("tenant closure", () => {
@@ -85,7 +108,7 @@ describe("tenant closure", () => {
       await code(
         tenancy.closeAcademy(
           { idempotencyKey: idem(), academyName: "nope" },
-          { authData: A.owner },
+          { authData: await A.confirmed() },
         ),
       ),
     ).toBe("invalid_argument");
@@ -100,7 +123,7 @@ describe("tenant closure", () => {
 
     const closed = await tenancy.closeAcademy(
       { idempotencyKey: idem(), academyName: A.name },
-      { authData: A.owner },
+      { authData: await A.confirmed() },
     );
     expect(closed.status).toBe("closing");
     const days = (Date.parse(closed.eraseAfter!) - Date.parse(closed.closingAt!)) / 86_400_000;
@@ -138,7 +161,7 @@ describe("tenant closure", () => {
     // The same owner with a fresh authenticator code closes it.
     const closed = await tenancy.closeAcademy(
       { idempotencyKey: idem(), academyName: A.name },
-      { authData: A.owner },
+      { authData: await A.confirmed() },
     );
     expect(closed.status).toBe("closing");
   });
@@ -269,7 +292,7 @@ describe("an operator takes back an operator-started closure (ACA-2110)", () => 
     const A = await academy("opcancelowner");
     await tenancy.closeAcademy(
       { idempotencyKey: idem(), academyName: A.name },
-      { authData: A.owner },
+      { authData: await A.confirmed() },
     );
     expect(await stable(tenancy.operatorCancelErasure({ tenantId: A.tenantId }))).toBe(
       "tenancy_erasure_owner_started",
@@ -295,7 +318,7 @@ describe("erasure due", () => {
     for (const X of [A, B])
       await tenancy.closeAcademy(
         { idempotencyKey: idem(), academyName: X.name },
-        { authData: X.owner },
+        { authData: await X.confirmed() },
       );
     await withGlobal(await getOrm(), async (em) => {
       const row = await em.findOneOrFail(TenantRow, { id: A.tenantId as never });
@@ -333,7 +356,7 @@ describe("erasure due", () => {
     await put("retention.financial.years", 7);
     await tenancy.closeAcademy(
       { idempotencyKey: idem(), academyName: A.name },
-      { authData: A.owner },
+      { authData: await A.confirmed() },
     );
     await withGlobal(await getOrm(), async (em) => {
       const row = await em.findOneOrFail(TenantRow, { id: A.tenantId as never });

@@ -1,0 +1,53 @@
+{
+  "portraits": {
+    "title": "Retratos del día de medios",
+    "intro": "Retratos de estudio con IA de tus atletas, hechos con una foto de referencia y fotos de la equipación real.",
+    "request": "Solicitar un retrato",
+    "notice": {
+      "title": "Los retratos aún no se muestran",
+      "body": "Esta página sigue cada trabajo de retrato. Un retrato terminado permanece oculto hasta que existan el consentimiento del atleta y la aprobación de la familia."
+    },
+    "col": {
+      "athlete": "Atleta",
+      "status": "Estado",
+      "kit": "Fotos de la equipación",
+      "requested": "Solicitado",
+      "actions": "Acciones"
+    },
+    "status": {
+      "queued": "En espera",
+      "running": "En proceso",
+      "succeeded": "Hecho",
+      "failed": "Fallido",
+      "cancelled": "Cancelado"
+    },
+    "failure": {
+      "files": "Falta una foto o no se puede usar.",
+      "provider": "No se pudo crear el retrato.",
+      "credits": "La IA está desactivada o sin créditos en esta academia."
+    },
+    "cancel": {
+      "action": "Cancelar",
+      "named": "Cancelar el retrato de {athlete}",
+      "title": "¿Cancelar este retrato?",
+      "body": "El retrato de {athlete} sale de la cola y sus fotos se liberan. Puedes solicitar uno nuevo.",
+      "confirm": "Cancelar retrato",
+      "done": "Retrato cancelado"
+    },
+    "empty": {
+      "title": "Aún no hay retratos",
+      "body": "Solicita un retrato para empezar. Solo los atletas activos pueden tener uno."
+    },
+    "more": "Cargar más retratos",
+    "unknownAthlete": "Atleta que no está en tu lista",
+    "sheet": {
+      "reference": "Foto de referencia",
+      "referenceHint": "Una foto nítida del rostro del atleta.",
+      "kitHint": "De una a seis fotos de la equipación real.",
+      "submit": "Solicitar retrato",
+      "note": "Se conserva el rostro. Solo cambian la equipación, la luz y el fondo. Nada de lo que escribas cambia el método.",
+      "done": "Retrato solicitado",
+      "checking": "Espera a que se revisen todas las fotos."
+    }
+  }
+}

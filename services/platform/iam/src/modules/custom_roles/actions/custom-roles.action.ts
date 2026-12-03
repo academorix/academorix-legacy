@@ -8,6 +8,7 @@ import type { AuthData } from "#lib/auth-data";
 import { can, requirePermission, tenantCaller } from "#lib/authz";
 import { coded, guard } from "#lib/errors";
 import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { requireStepUpFor } from "#lib/step-up-policy";
 import { recordAudit } from "../../iam/functions/audit-publish.function";
 import { idempotencyStore } from "../../../infra/cache";
 import {
@@ -18,6 +19,8 @@ import {
 } from "../functions/custom-roles-core.function";
 import { CustomRoleRow, type CustomRole } from "../../../database/entities/entities";
 import { bumpVersion } from "../../grants/services/grants.service";
+import { stepUpReaders } from "../../grants/services/step-up-readers.service";
+import { roleChangeAct } from "../../grants/functions/step-up-role-act.function";
 import { assertCustomRoleEditKeepsGuestsOut } from "../../grants/actions/org-guest-grants";
 import { getOrm } from "../../../database/orm";
 import type { ActionContext } from "../../../../../service-kit/kit/action";
@@ -167,6 +170,19 @@ export const updateCustomRole = api(
       // Authorise before the helper (C-37): a replay never runs the callback.
       const root = await tenancy.rootScope();
       requirePermission(a, "iam.grants.manage", root.path);
+      // ACA-3565 (f3 review): an edit changes every holder's reach at once, so it is a role
+      // change: "Confirm it's you" when the academy chose so (after the permission check). An
+      // edit whose permissions can do an always-asked act is always asked (CTO 3 Dec).
+      await requireStepUpFor(
+        a,
+        req.groups
+          ? roleChangeAct({
+              role: customRoleKey(req.id),
+              customPermissions: expandGroups(req.groups),
+            })
+          : "roleChange",
+        stepUpReaders(a.tenantID),
+      );
       return idempotent(
         idempotencyStore,
         {

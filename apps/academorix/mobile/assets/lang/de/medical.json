@@ -1,4 +1,5 @@
 {
+  "age": "Alter {age}",
   "callA11y": "{name} anrufen, {relationship}",
   "notKept": "Nicht auf diesem Telefon gespeichert. Sie schließt sich, wenn Sie sie verlassen.",
   "onDutyUntil": "Im Dienst bis {time}.",

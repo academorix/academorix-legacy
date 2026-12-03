@@ -1,0 +1,33 @@
+{
+  "drawer": "Değerlendirme",
+  "back": "Tüm değerlendirmeler",
+  "open": "Aç",
+  "openLabel": "{date} tarihli değerlendirmeyi aç",
+  "overview": "Genel bakış",
+  "date": "Tarih",
+  "sport": "Spor",
+  "team": "Takım",
+  "season": "Sezon",
+  "assessor": "Değerlendiren",
+  "position": "Geçmişteki yeri",
+  "positionValue": "{position} / {total}",
+  "categories": "Kategoriler: mevcut, önceki ve hedef",
+  "first": "Bu spordaki ilk değerlendirme, bu yüzden karşılaştırılacak daha önceki bir değerlendirme yok.",
+  "scores": "Puanlar",
+  "noScores": "Bu değerlendirmede hiçbir beceri puanlanmadı.",
+  "recommendations": "Öneriler",
+  "recommendationsWhy": "Bu değerlendirmeden, bir öncekinden ve sporcunun hedeflerindeki hedef değerlerden çıkarıldı. Neye çalışılacağına antrenör karar verir.",
+  "noRecommendations": "Öne çıkan bir şey yok: düşüş yok, açık hedef yok ve her kategori puanlanmış.",
+  "rec": {
+    "reverseDecline": "{skill} üzerinde çalışın: son değerlendirmeden bu yana {change} düştü (önce {previous}, şimdi {current}).",
+    "closeGap": "{skill} için açığı kapatın: hedef {target}, kalan {gap} (şimdi {current}).",
+    "rateCategory": "Bir dahaki sefere {category} becerilerini puanlayın: bu değerlendirmede hiç yok.",
+    "buildOnStrength": "{skill} üzerine inşa edin: bu değerlendirmedeki en yüksek puan ({current})."
+  },
+  "comment": "Antrenör yorumu",
+  "history": "Geçmiş",
+  "thisOne": "Bu değerlendirme",
+  "changedCount": "{count, plural, =0 {Değişiklik yok} one {# beceri değişti} other {# beceri değişti}}",
+  "notFound": "Değerlendirme bulunamadı",
+  "notFoundWhy": "Bu sporcunun geçmişinde yok. Bağlantı eski olabilir ya da başka bir sporcuya ait olabilir."
+}

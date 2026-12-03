@@ -6250,6 +6250,22 @@
     "limit": 40
   },
   {
+    "key": "live.showList",
+    "en": "Show as a list",
+    "ar": "عرض كقائمة",
+    "ru": "Показать списком",
+    "where": ["live/timetable"],
+    "limit": 40
+  },
+  {
+    "key": "live.showWeek",
+    "en": "Show the week",
+    "ar": "عرض الأسبوع",
+    "ru": "Показать неделю",
+    "where": ["live/timetable"],
+    "limit": 40
+  },
+  {
     "key": "live.sport",
     "en": "Sport",
     "ar": "الرياضة",

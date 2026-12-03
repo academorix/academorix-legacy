@@ -126,6 +126,7 @@ import { OPEN_SIDEKICK_SETTINGS_EVENT } from "@/components/platform/ui-tools/reg
 import { contextLabel, quickActions, suggestedPrompts, type QuickAction } from "./prompts";
 import { StepProgress } from "./step-progress";
 import { ConversationsMenu, ThreadTitle } from "./thread-menu";
+import { RaiseConcernAction } from "../safety/raise-concern-action";
 import { QualityModePicker } from "./quality-mode-picker";
 import { WebToggle } from "./web-toggle";
 import { ATTACH_ACCEPT, consoleAttachmentFormat, outsideAccept } from "./attachments-model";
@@ -1501,6 +1502,10 @@ function Reply({
             </ChatMessage.Content>
             {/* No retry for "budget": the same question would spend a credit and stop again. */}
             {retry ? rerun : null}
+            {/* ACA-3192 (board SafetyMapP2): a question the assistant may not answer because it
+                touches safeguarding or medical records offers Raise a concern, shown only to the
+                caller the server lets raise one. The signed refusal sentence stays as it is. */}
+            {f === "denied" && !turn.notKept ? <RaiseConcernAction /> : null}
           </>
         )}
       </>

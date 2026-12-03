@@ -1,4 +1,5 @@
 {
+  "age": "idade {age}",
   "callA11y": "Ligar para {name}, {relationship}",
   "notKept": "Não fica guardada neste celular. Ela fecha quando você sai dela.",
   "onDutyUntil": "De plantão até {time}.",

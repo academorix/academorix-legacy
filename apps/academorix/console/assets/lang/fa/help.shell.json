@@ -1,0 +1,33 @@
+{
+  "search": {
+    "label": "جست‌وجو در راهنما",
+    "placeholder": "جست‌وجو در راهنما"
+  },
+  "assistant": {
+    "title": "از دستیار بپرسید چطور",
+    "hint": "این صفحه را می‌شناسد",
+    "prompt": "از این صفحه چطور استفاده کنم؟"
+  },
+  "foot": {
+    "label": "راهنمای بیشتر",
+    "shortcuts": "میان‌برهای صفحه‌کلید",
+    "whatsNew": "تازه‌ها",
+    "whatsNewCount": "{count, plural, one {# تازه} other {# تازه}}"
+  },
+  "shortcuts": {
+    "group": {
+      "anywhere": "همه‌جا",
+      "goTo": "رفتن به",
+      "lists": "فهرست‌ها",
+      "drawers": "پنل‌های کناری"
+    },
+    "browserKeys": "میان‌برهای مرورگر دست‌نخورده می‌مانند: {keys} همچنان تمام‌صفحه است."
+  },
+  "whatsNew": {
+    "dated": "نسخه {version} · {date}",
+    "newChip": "تازه",
+    "showMe": "نشانم بده",
+    "tryIt": "امتحان کنید",
+    "allChanges": "همه تغییرات"
+  }
+}

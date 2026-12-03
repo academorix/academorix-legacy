@@ -1,5 +1,6 @@
 import { CONSOLE_ROLE_KEYS } from "@academorix/iam";
 import {
+  DEFAULT_STEP_UP_POLICY,
   EMPTY_DASHBOARD_LAYOUTS,
   APP_ICON_VARIANTS,
   DEFAULT_APP_ICON,
@@ -13,6 +14,7 @@ import {
   SIGN_IN_METHODS,
   SIGNUP_INVITE_ONLY_SETTING_KEY,
   isSignInMethod,
+  stepUpPolicyProblem,
   validateDashboardLayouts,
   validateDismissals,
   validateConsoleLayout,
@@ -481,6 +483,27 @@ export default defineSettings("identity", {
     group: "signIn",
     order: 7,
     ui: { min: 1, max: 60, unit: "setting.unit.minutes" },
+    surfaces: ["console"],
+  },
+  // ACA-3565: the academy's own "Confirm it's you" rows (refunds above an amount, deleting a team,
+  // messaging all families, changing a role). Edited on its own page (/settings/step-up, board
+  // SettingsStepUp); each service reads it through `settings.tenantValues` when the platform flag
+  // `security.stepUpPolicy` is on (the rule: @academorix/domain step-up-policy.ts). Public: it says
+  // which acts ask, nothing about a person. Writing it asks a fresh passkey or app code itself
+  // (platform/settings write.service.ts), so a borrowed session can't switch the checks off first.
+  "security.stepUp.actions": {
+    type: "json",
+    default: DEFAULT_STEP_UP_POLICY,
+    scopes: ["tenant"],
+    permission: { tenant: TENANT_EDIT },
+    validate: (v) => stepUpPolicyProblem(v),
+    sensitivity: "public",
+    i18n: { label: "console.security.confirm.title" },
+    keywords: ["step-up", "confirm", "passkey", "refund", "role"],
+    page: "security",
+    group: "signIn",
+    order: 8,
+    ui: { customPage: "step-up" },
     surfaces: ["console"],
   },
   "appearance.digits": {

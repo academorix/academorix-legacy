@@ -34,9 +34,9 @@ The pure half (states, request shape, provider contract, allow-list, result chec
 | Key | Who | Reach |
 | --- | --- | --- |
 | `mediaday.manage` (L3) | owner and admin only (through `*`) | request, list and cancel portraits (`can(a, key, null)`: held anywhere in the academy) |
-| `mediaday.look` (L3) | owner, admin, head coach | the academy look (ACA-867 sets; no endpoint yet): held anywhere, the look has no personal data |
-| `mediaday.run` (L3) | owner, admin; head coach and coach on their own teams | team sets (no endpoint yet): `requireOnNode` on the team's node; another team is `not_found` |
-| `mediaday.download` (L3) | owner and admin only (through `*`) | download the portraits families chose to use (no endpoint yet); every use audited |
+| `mediaday.look` (L3) | owner, admin, head coach | the academy look (`GET` / `PUT /mediaday/look`): held anywhere, the look has no personal data |
+| `mediaday.run` (L3) | owner, admin; head coach and coach on their own teams | team sets and the staff reference photo: on the team's node (`allowedOn`, own-teams for coaches); another team is `not_found` |
+| `mediaday.download` (L3) | owner and admin only (through `*`) | download the portraits families chose to use (`POST /mediaday/sets/:id/download`), on the team's node; every use audited |
 
 Branch managers do not hold it: the athlete is not narrowed to a branch yet, so reach narrowing
 and the guardian and athlete permissions belong to the review flow (MD-5), where the key may be
@@ -53,6 +53,48 @@ Every write takes an `Idempotency-Key` header and is authorised before `idempote
 | `getPortrait` | GET | `/mediaday/portraits/:id` | `resultReady` says the portrait exists; `resultUrl` is ALWAYS null in this row |
 | `cancelPortrait` | POST | `/mediaday/portraits/:id/cancel` | only while queued; a running or finished job is `mediaday_job_not_cancellable` |
 | `runPortraitJob` | POST | `/internal/mediaday/run-jobs` | not exposed; the cron `mediaday-run-jobs` (every minute) calls it; up to 5 jobs a run |
+
+### Media day sets (ACA-867 slice 2)
+
+Behind the same flag; the overview alone answers `enabled: false` while it is off. Closed words are
+the written-out unions of `mediaday-set.ts` (domain). No response carries a child's photo, a
+reference photo's file id or a URL.
+
+| Endpoint | Method | Path | Notes |
+| --- | --- | --- | --- |
+| `mediadayOverview` | GET | `/mediaday/overview` | manage, look or run. Processing acceptance, the look's minimum age, the sets of the teams the caller may run, credits (manage only) |
+| `acceptProcessing` | POST | `/mediaday/processing-acceptance` | `mediaday.manage` + step-up; `textVersion` (a `-draft` is `mediaday_processing_text_draft`); append-only |
+| `getLook` | GET | `/mediaday/look` | look or run: the version in use and a newer `checking` / `refused` one |
+| `saveLook` | PUT | `/mediaday/look` | `mediaday.look`; `expectedVersion` (else `aborted` `mediaday_look_changed`), presets, minimum age 6 to 18, kit photos: a crest and a shirt or tracksuit (else `mediaday_look_incomplete`), the caller's own clean unattached `portrait_kit` uploads |
+| `createSet` | POST | `/mediaday/sets` | `mediaday.run` on the team; needs a look in use; one live set per team (`mediaday_set_already_live`); members = the team's active athletes; optional `startsOn` (`YYYY-MM-DD`, today or later, else `mediaday_set_start_date_invalid`) |
+| `listSets` | GET | `/mediaday/sets` | reach-filtered; `teamId`, `status`, `cursor`, `limit` |
+| `getSet` | GET | `/mediaday/sets/:id` | every member's readiness computed now |
+| `setMemberIncluded` | PUT | `/mediaday/sets/:id/members/:athleteId` | `included`; only while `preparing` or `in_review` |
+| `askFamilies` | POST | `/mediaday/sets/:id/ask-families` | photo yes and never asked: notify the guardians (the adult athlete from 18) once; no child's name in the notification; one ask per athlete ever |
+| `startSet` | POST | `/mediaday/sets/:id/start` | pins the look in use; readiness and both consents read now (`portraitJobConsentAt`); one queued job per ready member; `mediaday_set_nobody_ready` |
+| `stopSet` | POST | `/mediaday/sets/:id/stop` | cancels queued jobs; `in_review` if anything was made, else `stopped` |
+| `sendSetToFamilies` | POST | `/mediaday/sets/:id/send-to-families` | every portrait coach-approved (MD-5, not built: `mediaday_set_not_reviewed` until it is) |
+| `downloadSet` | POST | `/mediaday/sets/:id/download` | `mediaday.download`; "Use it" portraits only (MD-5: no link until it is built); audited with a count |
+| `putVenueReferencePhoto` | PUT | `/mediaday/athletes/:athleteId/reference-photo` | `mediaday.run` on the athlete, only with photo AND AI portrait yes (`mediaday_reference_consent_missing`) |
+| `putFamilyReferencePhoto` | PUT | `/mediaday/family/athletes/:athleteId/reference-photo` | the athlete's guardian or the adult athlete (server's answer); replaces the previous photo |
+| `removeFamilyReferencePhoto` | DELETE | `/mediaday/family/athletes/:athleteId/reference-photo` | same; file then row, at once |
+| `sweepReferenceRetention` | POST | `/internal/mediaday/reference-retention` | not exposed; cron `mediaday-reference-retention` (daily) |
+
+**Reference photo retention (CTO 2 Dec 2026).** The daily sweep deletes a reference photo 30 days
+after it was added unless a set that is scheduled (`preparing`) or under way (`making`, `in_review`,
+`with_families`) holds it, so a photo added for next month's set survives until that set runs; a
+scheduled set holds photos only while its start day (`startsOn`, optional when the set is created)
+is at most 60 days away, or for 60 days after it was created when it has none, and then the 30-day
+rule applies; 30 days after the last set it was in ended; and at once when the athlete's membership with the academy
+ended (people: archived or gone; if people can't be read, the time rule alone applies). The storage
+object goes first, then the row; one audit event per academy (`portrait.references_expired`,
+counts per reason only); safe to repeat. A consent withdrawal, the family's delete and the athlete's
+purge delete it at once as before. The rule is `referencePhotoDue` in the domain package.
+`portrait_reference` and `portrait_kit` are strict removal purposes in platform/files: a failed
+bucket delete keeps the files row and ours until the object is really gone. The sweep tries each
+due photo five times with backoff; after that it raises one ops alert per academy
+(`media_day_reference_photo.removal_failed`, the photo id and counts only, routed to the alerts
+channel) and the next run tries again.
 
 ## The job
 

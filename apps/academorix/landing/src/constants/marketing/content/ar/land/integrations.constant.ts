@@ -48,6 +48,8 @@ export const STRINGS: Record<string, string> = {
   "Take card payments from families and get paid out to your bank.":
     "استلم مدفوعات العائلات بالبطاقة وحولها إلى حسابك البنكي.",
   "Free · every plan": "مجاني · في كل الباقات",
+  "Free to connect · card fee by plan": "الربط مجاني · رسوم البطاقة حسب الباقة",
+  "Every plan. Free to connect": "كل الباقات. الربط مجاني",
   "Send texts under your own sender name through your Unifonic account.":
     "أرسل رسائل نصية باسم المرسل الخاص بك عبر حسابك في Unifonic.",
   "Send texts through your own Twilio account, billed by Twilio.":
@@ -227,8 +229,8 @@ export const STRINGS: Record<string, string> = {
   "Send texts through your own Twilio account, billed by Twilio. What it does with your data, how to connect it, and the questions academies ask.":
     "أرسل رسائل نصية عبر حسابك في Twilio، وتحاسبك Twilio عليها. ماذا يفعل ببياناتك، وكيف تربطه، وأسئلة الأكاديميات.",
   "Texts through your own Twilio account": "رسائل نصية عبر حسابك في Twilio",
-  "Send SMS through Twilio, on our account or yours, billed by Twilio for what you send.":
-    "أرسل رسائل SMS عبر Twilio، من حسابنا أو من حسابك، وتحاسبك Twilio على ما ترسله.",
+  "Send SMS through Twilio, on our account or yours. On yours, Twilio bills you for what you send.":
+    "أرسل رسائل SMS عبر Twilio، من حسابنا أو من حسابك. وإن أرسلت من حسابك، تحاسبك Twilio على ما ترسله.",
   "Twilio for Academorix": "Twilio مع أكاديموريكس",
   "No. Connecting is free on every plan. Twilio bills you for its own service.":
     "لا. الربط مجاني في كل الباقات، وتحاسبك Twilio على خدمتها.",
@@ -241,8 +243,8 @@ export const STRINGS: Record<string, string> = {
   "WhatsApp for Academorix": "WhatsApp مع أكاديموريكس",
   "Reminders and announcements on WhatsApp": "التذكيرات والإعلانات على WhatsApp",
   "Replies land in your inbox": "تصل الردود إلى صندوق الوارد لديك",
-  "No. Connecting is free on every plan. WhatsApp bills you for its own service.":
-    "لا. الربط مجاني في كل الباقات، وتحاسبك WhatsApp على خدمتها.",
+  "Not today. WhatsApp is not on sale yet, and nothing is charged before it opens.":
+    "ليس الآن. WhatsApp لم يُطرح للبيع بعد، ولا يُحتسب أي مبلغ قبل إطلاقه.",
   "Resend integration: Email that reaches families": "تكامل Resend: بريد إلكتروني يصل إلى العائلات",
   "Email delivery for invoices, reminders and messages from your address. What it does with your data, how to connect it, and the questions academies ask.":
     "إرسال الفواتير والتذكيرات والرسائل بالبريد من عنوانك. ماذا يفعل ببياناتك، وكيف تربطه، وأسئلة الأكاديميات.",
@@ -433,8 +435,8 @@ export const STRINGS: Record<string, string> = {
     "يكتب وقت الحصة وعنوانها ومكانها في تقويم المدرب",
   "Reads only free or busy times, never the coach's own events":
     "يقرأ أوقات الفراغ أو الانشغال فقط، ولا يقرأ أحداث المدرب الخاصة أبداً",
-  "No. Connecting is free on every plan. Google bills you for its own service.":
-    "لا. الربط مجاني في كل الباقات، وتحاسبك Google على خدمتها.",
+  "No. Connecting is free on every plan, and nothing is metered.":
+    "لا. الربط مجاني في كل الباقات، ولا يُحتسب أي استخدام.",
   "Sessions stop appearing in coaches' calendars and their busy times leave the academy agenda.":
     "تتوقف الحصص عن الظهور في تقويمات المدربين، وتختفي أوقات انشغالهم من جدول الأكاديمية.",
   "Your schedule in Academorix is untouched. Events already written to a coach's calendar stay there until the coach removes them.":

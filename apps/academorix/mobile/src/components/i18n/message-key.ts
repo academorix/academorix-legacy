@@ -9,6 +9,7 @@
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 
 import type {
+  AiPhoneWords,
   CardShareWords,
   CommunityPhoneWords,
   MedicalAccessWords,
@@ -28,4 +29,5 @@ export type MobileMessageKey =
   | NamespaceKeys<MedicalWords, "mobile.medicalCard">
   | NamespaceKeys<MedicalAccessWords, "mobile.medicalAccess">
   | NamespaceKeys<CardShareWords, "mobile.cardShare">
-  | NamespaceKeys<VideoPhoneWords, "mobile.video">;
+  | NamespaceKeys<VideoPhoneWords, "mobile.video">
+  | NamespaceKeys<AiPhoneWords, "mobile.ai">;

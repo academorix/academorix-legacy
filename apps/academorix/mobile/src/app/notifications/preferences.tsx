@@ -13,7 +13,7 @@ import * as Haptics from "@/src/functions/haptics.function";
 import { router } from "expo-router";
 import { LinkButton, ListGroup, useThemeColor } from "heroui-native";
 import { ToggleButton } from "heroui-native-pro";
-import { ViewSegment } from "@/src/components/ui/view-segment";
+import { SegmentedControl } from "@/src/components/ui/segmented-control";
 import { Lock, Moon } from "lucide-react-native";
 import { useState } from "react";
 import { Text, View } from "react-native";
@@ -77,7 +77,6 @@ function Editor({ view }: { view: PreferencesView }) {
   }
 
   const channels = view.channels.filter((c) => c.available);
-  const later = view.channels.filter((c) => !c.available).map((c) => c.label);
 
   const commit = async (patch: PreferencePatch, optimistic: Preference) => {
     const before = pref;
@@ -272,18 +271,18 @@ function Editor({ view }: { view: PreferencesView }) {
                     </Text>
                   ) : null}
                   {!cat.mandatory && !child ? (
-                    <ViewSegment
+                    <SegmentedControl
                       isDisabled={!online}
-                      value={pref.mode[cat.category]}
-                      onChange={(v) => {
+                      selectedKey={pref.mode[cat.category]}
+                      onSelectionChange={(v) => {
                         const mode = v === "digest" ? "digest" : "instant";
                         const next = structuredClone(pref);
                         next.mode[cat.category] = mode;
                         void commit({ mode: { [cat.category]: mode } }, next);
                       }}
-                      options={[
-                        { value: "instant", label: t("mobile.notifications.prefs.instant") },
-                        { value: "digest", label: t("mobile.notifications.prefs.digest") },
+                      items={[
+                        { id: "instant", label: t("mobile.notifications.prefs.instant") },
+                        { id: "digest", label: t("mobile.notifications.prefs.digest") },
                       ]}
                     />
                   ) : null}
@@ -291,13 +290,6 @@ function Editor({ view }: { view: PreferencesView }) {
               </Rise>
             );
           })}
-        {later.length ? (
-          <Text className="px-1 font-body text-xs text-muted">
-            {t("mobile.notifications.prefs.comingLater", {
-              channels: later.join(t("mobile.notifications.prefs.listAnd")),
-            })}
-          </Text>
-        ) : null}
       </Rise>
 
       {!child ? (

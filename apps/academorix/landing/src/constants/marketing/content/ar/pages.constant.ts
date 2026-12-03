@@ -379,8 +379,7 @@ export const STRINGS: Record<string, string> = {
   "iPhone and iPad": "iPhone وiPad",
   "The console for academy staff": "لوحة التحكم لفريق الأكاديمية",
   "For coaches, families and athletes": "للمدرّبين والعائلات والرياضيين",
-  "macOS 10.13 or later, on Apple silicon or Intel.":
-    "macOS 10.13 أو أحدث، بمعالجات Apple أو Intel.",
+  "macOS 12 or later, on Apple silicon or Intel.": "macOS 12 أو أحدث، بمعالجات Apple أو Intel.",
   "Windows 10 or 11, 64-bit (x64 or Arm).": "Windows 10 أو 11، 64 بت (x64 أو Arm).",
   "iOS or iPadOS 16.4 or later.": "iOS أو iPadOS 16.4 أو أحدث.",
   "Android 7.0 or later.": "Android 7.0 أو أحدث.",

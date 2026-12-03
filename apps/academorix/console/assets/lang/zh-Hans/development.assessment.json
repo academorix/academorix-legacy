@@ -1,0 +1,33 @@
+{
+  "drawer": "评估",
+  "back": "全部评估",
+  "open": "打开",
+  "openLabel": "打开 {date} 的评估",
+  "overview": "概览",
+  "date": "日期",
+  "sport": "运动项目",
+  "team": "队伍",
+  "season": "赛季",
+  "assessor": "评估人",
+  "position": "在历史记录中",
+  "positionValue": "第 {position} 次，共 {total} 次",
+  "categories": "类别：当前、上次和目标",
+  "first": "这是该运动项目的第一次评估，因此没有更早的记录可供比较。",
+  "scores": "评分",
+  "noScores": "这次评估没有为任何技能评分。",
+  "recommendations": "建议",
+  "recommendationsWhy": "根据这次评估、上一次评估和运动员的目标得出。由教练决定练习什么。",
+  "noRecommendations": "没有突出的问题：没有下降，没有未完成的目标，每个类别都已评分。",
+  "rec": {
+    "reverseDecline": "练习{skill}：自上次评估以来下降了 {change}（从 {previous} 到 {current}）。",
+    "closeGap": "缩小{skill}的差距：距目标 {target} 还差 {gap}（目前为 {current}）。",
+    "rateCategory": "下次为{category}技能评分：这次评估没有涉及。",
+    "buildOnStrength": "发挥{skill}的优势：这是这次评估中的最高评分（{current}）。"
+  },
+  "comment": "教练评语",
+  "history": "历史记录",
+  "thisOne": "这次评估",
+  "changedCount": "{count, plural, =0 {没有变化} other {# 项技能有变化}}",
+  "notFound": "未找到评估",
+  "notFoundWhy": "这名运动员的历史记录中没有这次评估。链接可能已过期，或属于另一名运动员。"
+}

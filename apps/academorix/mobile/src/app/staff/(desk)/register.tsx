@@ -75,11 +75,15 @@ export default function DeskRegisterScreen() {
     return <PermissionGateState gate={gate} title={t("mobile.queryState.title.desk")} />;
   if (!allowed)
     return (
-      <Empty
-        icon={DoorOpen}
-        title={t("mobile.desk.register.noAccessTitle")}
-        description={t("mobile.desk.register.noAccessDescription")}
-      />
+      // A full screen on the app background, like the desk's other no-access frames.
+      <View className="flex-1 bg-background">
+        <Empty
+          icon={DoorOpen}
+          testID="desk.register.noAccess"
+          title={t("mobile.desk.register.noAccessTitle")}
+          description={t("mobile.desk.register.noAccessDescription")}
+        />
+      </View>
     );
 
   const index = REGISTER_STEPS.indexOf(step);

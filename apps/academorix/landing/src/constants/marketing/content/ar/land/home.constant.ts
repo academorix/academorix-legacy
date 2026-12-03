@@ -324,8 +324,8 @@ export const STRINGS: Record<string, string> = {
   "Nothing stops in the middle of the month: you are warned at 80% and at 100% of an allowance":
     "لا شيء يتوقف في منتصف الشهر: ننبّهك عند 80% وعند 100% من الحصة",
   "Child safety is never counted or capped on any plan": "سلامة الأطفال لا تُحتسب ولا تُقيَّد في أي خطة",
-  "Add-ons such as your own domain or payroll live in Apps, priced once":
-    "الإضافات مثل نطاقك الخاص أو الرواتب تجدها في التطبيقات، ويُحدَّد سعرها مرة واحدة",
+  "Add-ons such as your own domain or payroll live in Apps, at one price every month":
+    "الإضافات مثل نطاقك الخاص أو الرواتب تجدها في التطبيقات، بسعر واحد كل شهر",
   "Prices exclude VAT; VAT is added where the law requires it":
     "الأسعار لا تشمل ضريبة القيمة المضافة؛ تُضاف الضريبة حيث يفرضها القانون",
   "The operating system for sports academies: scheduling, attendance, player development, safeguarding and payments in one platform. A mobile app for coaches, families and athletes, and a web console for owners and admins.":

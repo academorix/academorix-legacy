@@ -10,6 +10,7 @@ import { video_analysis } from "~encore/clients";
 
 import { idem } from "#lib/testing";
 import { storeUpload } from "../../../../platform/files/src/modules/files/actions/upload.action";
+import { tokenOf } from "../../../../platform/files/src/modules/files/__tests__/upload-token";
 import { VideoJobRow } from "../database/entities/entities";
 import { getOrm } from "../database/orm";
 import { operatorAuth, setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
@@ -45,7 +46,7 @@ beforeAll(async () => {
     as(),
   );
   for (const p of up.parts)
-    await storeUpload(p.url.split("/").pop()!, "video/mp4", Buffer.alloc(p.sizeBytes));
+    await storeUpload(tokenOf(p.url), "video/mp4", Buffer.alloc(p.sizeBytes));
   await video_analysis.matchUploaded({ idempotencyKey: idem(), id: m.id }, as());
   // ... and one failed run on the same match.
   await withTenant(await getOrm(), { tenantID: w.tenantId }, async (em) => {

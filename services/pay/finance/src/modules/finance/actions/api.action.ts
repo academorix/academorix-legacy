@@ -63,7 +63,9 @@ import { exportFiles, jobs } from "../../reporting/functions/job-ports.function"
 import { jobInputs } from "../../reporting/actions/job-inputs.action";
 import { financeJobRequested } from "../../../infra/topics";
 import { expensesCaller, gate } from "../functions/gate.function";
+import { stepUpReaders } from "../services/step-up-readers.service";
 import { requireEnrolledSecondFactor } from "#lib/step-up";
+import { requireStepUpFor } from "#lib/step-up-policy";
 import {
   CategoryRow,
   ExpenseRow,
@@ -1734,6 +1736,11 @@ export const exportPayRun = api(
       requirePermission(a, "payroll.export", null);
       // Row 20.7: a payroll export (bank details) needs a passkey or two-step verification.
       await requireEnrolledSecondFactor(a, () => identity.secondFactorEnrolled());
+      // ACA-3565: the payroll bank file is always asked (a passkey or app code, again after 10 min).
+      // ACA-3978: an API key, a delegated caller (chat write, OAuth app) or a support session is
+      // refused, flag or not (a support session is refused first by the impersonation guard: the
+      // endpoint is tagged financial; this is defence in depth).
+      await requireStepUpFor(a, "payrollBankFile", stepUpReaders(a.tenantID));
       fromPublicId("payRun", req.id);
       if (req.format !== "bank_csv" && req.format !== "wps_sif")
         throw coded.invalidArgument(

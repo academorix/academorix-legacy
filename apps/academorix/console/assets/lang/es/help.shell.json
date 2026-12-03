@@ -1,0 +1,33 @@
+{
+  "search": {
+    "label": "Buscar ayuda",
+    "placeholder": "Buscar ayuda"
+  },
+  "assistant": {
+    "title": "Pregunta al Asistente cómo",
+    "hint": "Conoce esta página",
+    "prompt": "¿Cómo uso esta página?"
+  },
+  "foot": {
+    "label": "Más ayuda",
+    "shortcuts": "Atajos de teclado",
+    "whatsNew": "Novedades",
+    "whatsNewCount": "{count, plural, one {# nueva} other {# nuevas}}"
+  },
+  "shortcuts": {
+    "group": {
+      "anywhere": "En cualquier lugar",
+      "goTo": "Ir a",
+      "lists": "Listas",
+      "drawers": "Paneles laterales"
+    },
+    "browserKeys": "Los atajos del navegador no se tocan: {keys} sigue siendo pantalla completa."
+  },
+  "whatsNew": {
+    "dated": "Versión {version} · {date}",
+    "newChip": "Nuevo",
+    "showMe": "Muéstrame",
+    "tryIt": "Pruébalo",
+    "allChanges": "Todos los cambios"
+  }
+}

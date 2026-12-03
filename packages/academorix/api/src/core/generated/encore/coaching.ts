@@ -8,6 +8,61 @@
 
 export namespace coaching {
     /**
+     * The AI portrait answer (its own consent kind, MD-2). Only `yes` lets a job start.
+     */
+    export type MediadayAiPortraitAnswer = "yes" | "no" | "not_asked" | "asked" | "no_answer"
+
+    /**
+     * The check of one kit photo (shirt, crest, tracksuit). Kit photos show objects, never a person.
+     */
+    export type MediadayKitCheck = "pending" | "sharp" | "too_blurry" | "has_person"
+
+    /**
+     * Why a member of a set got no portrait job.
+     */
+    export type MediadayLeftOutReason = "coach_left_out" | "no_reference_photo" | "consent_missing" | "too_young" | "failed_checks"
+
+    /**
+     * A version of the academy look. A refused version never replaces the one in use.
+     */
+    export type MediadayLookStatus = "checking" | "in_use" | "refused" | "superseded"
+
+    /**
+     * The photo answer of the Consent Centre, as a set reads it.
+     */
+    export type MediadayPhotoAnswer = "yes" | "no" | "none"
+
+    /**
+     * The pose of the academy look. `ball_under_arm` becomes `arms_crossed` for a sport without a ball.
+     */
+    export type MediadayPose = "arms_crossed" | "hands_behind" | "ball_under_arm"
+
+    /**
+     * Where Media day photos are processed. The only region is the UAE (owner, 14 Nov).
+     */
+    export type MediadayProcessingRegion = "uae"
+
+    /**
+     * A member's readiness, computed on every read.
+     */
+    export type MediadayReadiness = "ready" | "waiting_for_family" | "no_reference_photo" | "photo_consent_refused" | "too_young" | "left_out"
+
+    /**
+     * Who added the athlete's reference photo: the family, or a coach at training.
+     */
+    export type MediadayReferenceSource = "family" | "venue"
+
+    /**
+     * One team set: one run of portraits for one team.
+     */
+    export type MediadaySetStatus = "preparing" | "making" | "in_review" | "with_families" | "finished" | "stopped"
+
+    /**
+     * The studio background of the academy look.
+     */
+    export type MediadayStudioLook = "glow" | "grey" | "white" | "dusk"
+
+    /**
      * The closed words are written out as explicit unions (Encore's parser refuses typeof-indexed ones).
      */
     export type PortraitStatus = "queued" | "running" | "succeeded" | "failed" | "cancelled"

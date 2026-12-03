@@ -532,6 +532,14 @@ html.ax{scroll-padding-top:16px}
 @media (hover: hover){.ax a.st-slot:hover{background:color-mix(in oklab,var(--link) 9%,var(--st-ground-2))}}
 @media (prefers-reduced-motion: reduce){.ax a.st-slot:active{transform:none}}
 .ax .st-lpick{display:none}
+.ax .st-sec-hr .st-lview{align-self:center}
+@media (max-width: 767.98px){.ax.ax .st-lview{display:none}}
+.ax .st-llist{grid-template-columns:minmax(0,1fr);gap:4px}
+.ax .st-llist .st-lday .st-week-h{flex-direction:row;align-items:baseline;justify-content:space-between;padding-block-start:16px}
+.ax .st-llist .st-lday-de{display:none}
+.ax .st-llist .st-lday-ph{display:inline}
+.ax .st-llist .st-slot{display:grid;grid-template-columns:160px minmax(0,1fr) auto;align-items:center;gap:16px;min-height:56px;padding-block:8px}
+.ax .st-llist .st-slot-go{display:block;color:var(--muted)}
 @media (max-width: 767.98px){.ax.ax .st-lpick{display:flex;margin-block-end:8px}}
 @media (max-width: 767.98px){.ax.ax .st-lweek{grid-template-columns:minmax(0,1fr);gap:4px}}
 @media (max-width: 767.98px){.ax.ax .st-lday .st-week-h{flex-direction:row;align-items:baseline;justify-content:space-between;padding-block-start:16px}}

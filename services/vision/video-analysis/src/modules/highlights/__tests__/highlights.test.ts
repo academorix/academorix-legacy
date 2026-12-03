@@ -9,6 +9,7 @@ import { fakeScan } from "../../../../../../platform/files/src/__tests__/fake-sc
 import { getOrm as filesOrm } from "../../../../../../platform/files/src/database/orm";
 import { onFileUploaded } from "../../../../../../platform/files/src/modules/files/actions/scan.action";
 import { storeUpload } from "../../../../../../platform/files/src/modules/files/actions/upload.action";
+import { tokenOf } from "../../../../../../platform/files/src/modules/files/__tests__/upload-token";
 import {
   HighlightClipRow,
   HighlightPersonRow,
@@ -73,9 +74,9 @@ async function analysed(fixtureId: string): Promise<string> {
     as(),
   );
   for (const p of up.parts)
-    expect(
-      (await storeUpload(p.url.split("/").pop()!, "video/mp4", Buffer.alloc(p.sizeBytes))).status,
-    ).toBe(200);
+    expect((await storeUpload(tokenOf(p.url), "video/mp4", Buffer.alloc(p.sizeBytes))).status).toBe(
+      200,
+    );
   await video_analysis.matchUploaded({ idempotencyKey: idem(), id: m.id }, as());
   for (const [trackId, athleteId] of [
     ["t2", w.p[3]!],

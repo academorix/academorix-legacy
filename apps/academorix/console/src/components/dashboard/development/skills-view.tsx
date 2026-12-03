@@ -17,7 +17,7 @@ import {
 } from "@academorix/domain";
 import { Button } from "@heroui/react";
 import { useMemo, type ReactNode } from "react";
-import { useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 
 import { moduleOn } from "@/functions/config.function";
 import { useT } from "@/components/i18n/i18n";
@@ -42,7 +42,8 @@ import { attributeBreakdown, gapToTarget, skillTargets } from "./skill-taxonomy-
  *                                         assessment history (filter by team / sport; "Assess"
  *                                         opens the skill card)
  *   /development/assessments/:athleteId   every saved assessment, newest first, with the
- *                                         change per category against the one before (drawer)
+ *                                         change per category against the one before (drawer);
+ *                                         each opens on its own (assessment-detail.tsx)
  * Recording an assessment stays on the athlete's skill card (People › Athlete › Card).
  */
 
@@ -158,14 +159,15 @@ function AthletesPage({ mode }: { mode: Mode }) {
 export const ProgressView = () => <AthletesPage mode="progress" />;
 export const AssessmentsView = () => <AthletesPage mode="assessments" />;
 
+/** The latest assessment's time in a group, "" for an empty one. */
+const latestAt = (rows: readonly AthleteAssessment[]) => rows.at(-1)?.assessedAt ?? "";
+
 /** Assessments per sport, oldest first; the most recently assessed sport first. */
 function bySport(assessments: readonly AthleteAssessment[]) {
   const groups = new Map<SportKey, AthleteAssessment[]>();
   for (const a of [...assessments].sort((x, y) => x.assessedAt.localeCompare(y.assessedAt)))
     groups.set(a.sportKey, [...(groups.get(a.sportKey) ?? []), a]);
-  return [...groups].sort(([, a], [, b]) =>
-    b.at(-1)!.assessedAt.localeCompare(a.at(-1)!.assessedAt),
-  );
+  return [...groups].sort(([, a], [, b]) => latestAt(b).localeCompare(latestAt(a)));
 }
 
 const profileOf = (
@@ -231,7 +233,13 @@ function AthleteDrawer({
   );
 }
 
-function CategoryRow({ c, withTarget = false }: { c: SkillCategoryProfile; withTarget?: boolean }) {
+export function CategoryRow({
+  c,
+  withTarget = false,
+}: {
+  c: SkillCategoryProfile;
+  withTarget?: boolean;
+}) {
   const t = useT();
   const gap = gapToTarget(c.current, c.target);
   const label = t(`console.development.skills.category.${c.category satisfies SkillCategory}`);
@@ -340,7 +348,7 @@ export function AthleteProgressRoute() {
             key={key}
             title={t("console.development.skills.sportSection", {
               sport: sportLabel(t, key),
-              date: formatDate(rows.at(-1)!.assessedAt.slice(0, 10)),
+              date: formatDate(latestAt(rows).slice(0, 10)),
             })}
           >
             <ul className="divide-y divide-border">
@@ -363,6 +371,7 @@ export function AthleteProgressRoute() {
 
 export function AthleteAssessmentsRoute() {
   const t = useT();
+  const { athleteId } = useParams();
   return (
     <AthleteDrawer mode="assessments">
       {(groups) =>
@@ -391,6 +400,17 @@ export function AthleteAssessmentsRoute() {
             .map(({ a, prev }) => (
               <DrawerSection
                 key={a.id}
+                action={
+                  <Link
+                    aria-label={t("console.development.assessment.openLabel", {
+                      date: formatDate(a.assessedAt.slice(0, 10)),
+                    })}
+                    className="inline-flex min-h-11 items-center px-1 type-small font-semibold underline-offset-4 hover:underline sm:min-h-9"
+                    to={`/development/assessments/${athleteId ?? ""}/${a.id}`}
+                  >
+                    {t("console.development.assessment.open")}
+                  </Link>
+                }
                 title={`${formatDate(a.assessedAt.slice(0, 10))} · ${sportLabel(t, key)}`}
               >
                 <p className="type-small text-muted">

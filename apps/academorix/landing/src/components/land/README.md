@@ -332,7 +332,8 @@ LandCoachStudioShowcase). Other areas use those section types and do not build t
    it. Prices are still read from the price book: if the code says otherwise, show what the code gives and report
    it under openDecisions (the price book is changed by its own owners, not typed over here).
 5. Never claim "zero retention" for the AI provider; say "not used to train models".
-6. The Showcase add-on shows "price shown at checkout" until it is priced.
+6. An add-on the price book does not sell yet (Showcase, Shop, Workforce) shows "Not on sale yet", never a
+   "price shown at checkout" (ACA-2818).
 7. Wearables (Footbar) is built: no "Coming" chip on it.
 8. Arabic copy is written and kept in the dictionaries as before; whether it goes live waits for
    the owner's native Arabic reader (not something a page agent decides).

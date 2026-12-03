@@ -26,7 +26,7 @@ import { QueryPending } from "@/src/components/ui/screen";
 import { SearchableSelect } from "@/src/components/ui/searchable-select";
 import { Face } from "@/src/components/ui/staff-avatar";
 import { SuccessTick } from "@/src/components/ui/success-tick";
-import { ViewSegment } from "@/src/components/ui/view-segment";
+import { SegmentedControl } from "@/src/components/ui/segmented-control";
 import { DataNum, Eyebrow, Title } from "@/src/components/ui/typography";
 import { useIsOnline } from "@/src/functions/connectivity.function";
 import { time } from "@/src/functions/format.function";
@@ -113,26 +113,26 @@ export default function VerifyPickupScreen() {
       background
       contentClassName="gap-5 px-5 pb-10 pt-4"
     >
-      <ViewSegment<Mode>
-        value={mode}
-        onChange={(v) => {
+      <SegmentedControl<Mode>
+        selectedKey={mode}
+        onSelectionChange={(v) => {
           setMode(v);
           setCodeStatus("idle");
           setCodeError(undefined);
         }}
-        options={[
+        items={[
           {
-            value: "code",
+            id: "code",
             label: t("mobile.safety.verify.modeCode"),
             testID: "verifyPickup.mode.code",
           },
           {
-            value: "list",
+            id: "list",
             label: t("mobile.safety.verify.modeList"),
             testID: "verifyPickup.mode.list",
           },
           {
-            value: "unknown",
+            id: "unknown",
             label: t("mobile.safety.verify.modeUnknown"),
             testID: "verifyPickup.mode.unknown",
           },

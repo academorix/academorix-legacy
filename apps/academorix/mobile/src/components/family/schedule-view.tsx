@@ -1,7 +1,7 @@
 import type { EventQuery } from "@academorix/api";
 import { useEvents } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
-import { ViewSegment } from "@/src/components/ui/view-segment";
+import { SegmentedControl } from "@/src/components/ui/segmented-control";
 import { useMemo, useState } from "react";
 import { ScrollView, View } from "react-native";
 
@@ -96,26 +96,26 @@ export function ScheduleView({
     <Screen onRefresh={q.refetch}>
       <ToneGlow testID="schedule.glow" />
       <OfflineBanner />
-      <ViewSegment<When>
-        value={when}
+      <SegmentedControl<When>
+        selectedKey={when}
         testID="schedule.segment"
-        onChange={(v) => {
+        onSelectionChange={(v) => {
           setWhen(v);
           setDay(null);
         }}
-        options={[
+        items={[
           {
-            value: "upcoming",
+            id: "upcoming",
             label: t("mobile.family.schedule.upcoming"),
             testID: "schedule.segment.upcoming",
           },
           {
-            value: "month",
+            id: "month",
             label: t("mobile.family.schedule.month"),
             testID: "schedule.segment.month",
           },
           {
-            value: "past",
+            id: "past",
             label: t("mobile.family.schedule.past"),
             testID: "schedule.segment.past",
           },

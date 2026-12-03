@@ -9,7 +9,7 @@ import { RefreshControl, ScrollView, Text, View } from "react-native";
 import { toastFailure } from "@/src/components/commerce/feedback";
 import { AiPoster } from "@/src/components/ai/ai-poster";
 import { Rise } from "@/src/components/ui/rise";
-import { ViewSegment } from "@/src/components/ui/view-segment";
+import { SegmentedControl } from "@/src/components/ui/segmented-control";
 import { Eyebrow } from "@/src/components/ui/typography";
 import * as Haptics from "@/src/functions/haptics.function";
 import { useI18n } from "@/src/components/i18n/i18n";
@@ -99,11 +99,11 @@ function Body({ view }: { view: AiPermissionsView }) {
     <>
       <Rise index={1} className="gap-2">
         <Text className="font-body-medium text-sm text-foreground">{t(key("preset"))}</Text>
-        <ViewSegment
-          accessibilityLabel={t(key("preset"))}
-          value={view.preset}
-          onChange={(v) => save({ preset: v as AiPermissionPreset })}
-          options={PRESETS.map((p) => ({ value: p, label: t(key(`preset.${p}`)) }))}
+        <SegmentedControl
+          label={t(key("preset"))}
+          selectedKey={view.preset}
+          onSelectionChange={(v) => save({ preset: v as AiPermissionPreset })}
+          items={PRESETS.map((p) => ({ id: p, label: t(key(`preset.${p}`)) }))}
           testID="ai-permissions-preset"
         />
         <Text className="font-body text-xs text-muted">{t(key(`preset.${view.preset}.hint`))}</Text>

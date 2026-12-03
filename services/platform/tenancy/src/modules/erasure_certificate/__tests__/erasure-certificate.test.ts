@@ -1,9 +1,10 @@
 import { newPublicId, withGlobal } from "@academorix/db";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { tenancy } from "~encore/clients";
+import { identity, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { auditRecorded } from "../../../../../audit/src/infra/topics";
+import { completeStepUp } from "../../../../../../id/identity/src/__tests__/step-up/testing";
 import { TenantRow } from "../../../database/entities/entities";
 import { onErasureHandled } from "../../erasure/actions/erasure.action";
 import { issueErasureCertificate } from "../actions/erasure-certificate.action";
@@ -94,18 +95,33 @@ async function erasedAcademy(tag: string) {
     flags: {},
     scopeConfig: { enabled: ["academy", "team"] },
   });
+  // A real member (ACA-3565): closing is the always-asked `closeAcademy` act, which claims the proof
+  // identity's step-up ledger holds, so the owner who closes it is a person who confirms for real.
+  const ownerUser = await identity.createUser({
+    email: `${testSlug(`${tag}-owner`)}@example.test`,
+    name: "Olivia Owner",
+    password: null,
+    givenName: "Olivia",
+    familyName: "Owner",
+  });
   // The owner proved a second factor a minute ago with an authenticator app: closing needs a
   // strong one, a code mailed to their own address does not count (platform/service-kit/step-up.ts).
   const owner = {
-    ...authAs({ tenantID: t.tenantId, grants: [grant("owner", t.rootPath)] }),
+    ...authAs({
+      tenantID: t.tenantId,
+      userID: ownerUser.userId,
+      name: "Test owner",
+      grants: [grant("owner", t.rootPath)],
+    }),
     secondFactor: "totp" as const,
     secondFactorAt: new Date(Date.now() - 60_000).toISOString(),
   };
   // A second owner who did not close the academy: never the certificate's reader.
   const coOwner = authAs({ tenantID: t.tenantId, grants: [grant("owner", t.rootPath)] });
+  // Closed after a real "Confirm it's you" (identity's shared `completeStepUp`).
   await tenancy.closeAcademy(
     { idempotencyKey: idem(), academyName: `${tag} academy` },
-    { authData: owner },
+    { authData: await completeStepUp(owner) },
   );
   await withGlobal(await getOrm(), async (em) => {
     const row = await em.findOneOrFail(TenantRow, { id: t.tenantId as never });

@@ -56,6 +56,7 @@ import {
   tooManyRows,
 } from "../../reports/functions/export-guard-flag.function";
 import { recordAudit } from "../../reports/functions/audit-publish.function";
+import { pathsHolding } from "../../reports/functions/report-reach.function";
 import {
   cursorOffset,
   viewPage,
@@ -161,8 +162,28 @@ function needReport(a: Caller, key: string) {
     );
 }
 
-export async function storeFor(em: Em, a: Pick<AuthData, "grantedPaths">): Promise<Store> {
-  return loadStore(em, (path) => coversPath(a, path));
+/** Whoever a report runs for: their grants (as iam reads them) and the paths they hold. */
+export type ReportReader = Parameters<typeof toIamGrants>[0] & Pick<AuthData, "grantedPaths">;
+
+/**
+ * The paths a report covers for `a` (ACA-4047): only the granted paths where `reports.view` holds
+ * (plus `also`, e.g. `reports.finance` for money figures), never every granted path. A member
+ * with reports.view on one branch and only another role on a second branch gets no rows of the
+ * second branch. From the grants only, never from a client's scope choice.
+ */
+export function reportReach(
+  a: ReportReader,
+  also: readonly AcademorixPermission[] = [],
+): { grantedPaths: string[] } {
+  return {
+    grantedPaths: pathsHolding(toIamGrants(a), a.grantedPaths, ["reports.view", ...also]),
+  };
+}
+
+/** The read models a report run sees: the teams under the caller's `reportReach` only. */
+export async function storeFor(em: Em, a: ReportReader): Promise<Store> {
+  const reach = reportReach(a);
+  return loadStore(em, (path) => coversPath(reach, path));
 }
 
 /** Keep the caller in the staff directory (names for saved reports / schedules). */
@@ -937,13 +958,16 @@ export const removeSavedReport = api(
 /** A recipient's permissions, resolved from iam now (never from a stored copy). */
 export async function recipientAccess(userId: string, tenantId: string) {
   const resolved = await iam.resolve({ userID: userId, tenantID: tenantId });
-  const perms = resolvePermissions(toIamGrants({ userID: userId, grants: resolved.grants }), null);
+  const grants = toIamGrants({ userID: userId, grants: resolved.grants });
+  const perms = resolvePermissions(grants, null);
   return {
     view: perms.has("reports.view"),
     finance: perms.has("reports.finance"),
     export: perms.has("reports.export"),
     role: consoleRoleOf({ grants: resolved.grants }) ?? "staff",
     grantedPaths: resolved.grantedPaths,
+    /** Where the recipient holds `reports.view` (ACA-4047): a digest covers these paths only. */
+    viewPaths: pathsHolding(grants, resolved.grantedPaths, ["reports.view"]),
   };
 }
 
@@ -1009,6 +1033,17 @@ async function scheduleView(em: Em, s: ScheduleRec): Promise<ReportScheduleViewW
   };
 }
 
+/**
+ * Whether the caller may see a schedule at all: they made it, they receive it, or they hold
+ * `reports.export`. `reportSchedules` lists only these, and `previewReportDigest` answers the
+ * same not_found for any other, so the preview is never an oracle for who receives a digest
+ * (ACA-4050).
+ */
+export const scheduleVisible = (a: AuthData, s: ScheduleRec) =>
+  s.createdBy === a.userID ||
+  s.recipientUserIds.includes(a.userID) ||
+  can(a, "reports.export", null);
+
 /** Input checks of `reportSchedules`: the generated wrapper runs them after the permission check. */
 export function prepareReportSchedules(a: ActionContext["a"]) {
   needView(a);
@@ -1023,12 +1058,7 @@ export async function reportSchedulesHandler(
   for (const s of await em.find(ScheduleRow, {})) {
     const rep = await em.findOne(SavedReportRow, { id: s.savedReportId as never });
     if (!rep || !canSeeSaved(a, rep)) continue;
-    if (
-      s.createdBy !== a.userID &&
-      !s.recipientUserIds.includes(a.userID) &&
-      !can(a, "reports.export", null)
-    )
-      continue;
+    if (!scheduleVisible(a, s)) continue;
     out.push(await scheduleView(em, s));
   }
   return { schedules: out };
@@ -1181,8 +1211,8 @@ export async function withIndex(
 }
 
 /**
- * Who previews a digest (ACA-3963): their session grants and whether they may export. A preview
- * never shows more than the viewer could run themself.
+ * Who previews a digest (ACA-3963): the paths where they hold `reports.view` (ACA-4047) and
+ * whether they may export. A preview never shows more than the viewer could run themself.
  */
 export interface DigestViewer {
   grantedPaths: readonly string[];
@@ -1191,7 +1221,8 @@ export interface DigestViewer {
 
 /**
  * The digest one recipient would get, re-checking their permissions and computing the report
- * over THEIR grants (a branch manager's digest only covers their branch). With a `viewer` (a
+ * over THEIR grants that carry `reports.view` (a branch manager's digest only covers their branch;
+ * a node where they hold only another role is left out, ACA-4047). With a `viewer` (a
  * preview, ACA-3963) the report is narrowed to the paths the viewer's grants cover too, and the
  * CSV needs the viewer's export permission as well, so a view-only member previewing a wider
  * recipient's digest sees only their own scope.
@@ -1213,10 +1244,7 @@ export async function buildDigest(
     );
   const store = await loadStore(
     em,
-    digestCovers(
-      { grantedPaths: acc.grantedPaths },
-      viewer && { grantedPaths: viewer.grantedPaths },
-    ),
+    digestCovers({ grantedPaths: acc.viewPaths }, viewer && { grantedPaths: viewer.grantedPaths }),
   );
   const r = run(
     store,
@@ -1281,17 +1309,17 @@ export const previewReportDigest = api(
       return withTenant(orm, a, async (em) => {
         const s = await em.findOne(ScheduleRow, { id: q.scheduleId as never });
         const rep = s ? await em.findOne(SavedReportRow, { id: s.savedReportId as never }) : null;
-        if (!s || !rep || !canSeeSaved(a, rep))
-          throw coded.notFound("reports_schedule_not_found", "schedule not found");
-        const recipient = q.recipientUserId ?? s.recipientUserIds[0]!;
-        if (!s.recipientUserIds.includes(recipient))
-          throw coded.invalidArgument(
-            "reports_not_recipient_of_this_schedule",
-            "Not a recipient of this schedule",
-          );
+        // One answer for "no such schedule", "not yours to see" and "not a recipient": a caller
+        // can't learn whether a user id receives this digest by asking (ACA-4050). The schedule
+        // must be one `reportSchedules` would list for the caller.
+        const missing = () => coded.notFound("reports_schedule_not_found", "schedule not found");
+        if (!s || !rep || !canSeeSaved(a, rep) || !scheduleVisible(a, s)) throw missing();
         // The caller must be able to run this report themself (finance on their node), and the
-        // preview runs over THEIR grants as well as the recipient's (ACA-3963).
+        // preview runs over THEIR grants as well as the recipient's (ACA-3963). Checked before the
+        // recipient, so the refusal never depends on who the recipients are.
         needReport(a, rep.reportKey);
+        const recipient = q.recipientUserId ?? s.recipientUserIds[0];
+        if (!recipient || !s.recipientUserIds.includes(recipient)) throw missing();
         const { recipient: _r, ...digest } = await buildDigest(
           em,
           a.tenantID,
@@ -1300,7 +1328,8 @@ export const previewReportDigest = api(
           recipient,
           new Date(),
           {
-            grantedPaths: a.grantedPaths,
+            // Only where the caller holds reports.view (ACA-4047), never every granted path.
+            grantedPaths: reportReach(a).grantedPaths,
             exports: can(a, "reports.export", reportNode(a, "reports.export")),
           },
         );

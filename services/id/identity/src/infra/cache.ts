@@ -115,6 +115,33 @@ export const passkeyStepUpChallenges = new StructKeyspace<
 });
 
 /**
+ * The session's latest "Confirm it's you" proof (ACA-3565): when the step-up endpoints stamped it
+ * (ms) and with which factor. Only the step-up endpoints write it (step-up.ts `stampSecondFactor`),
+ * so a sign-in never counts as a confirmation for a policy act. Kept as long as the longest window
+ * any act may have (an hour), plus a minute.
+ */
+export const stepUpProofs = new StructKeyspace<{ session: string }, { at: number; factor: string }>(
+  cluster,
+  {
+    keyPattern: "identity/step-up-proof/:session",
+    defaultExpiry: expireInMinutes(61),
+  },
+);
+
+/**
+ * What a step-up proof was used for (ACA-3565, each kind of change its own window): the first kind
+ * of change that used proof `proof` (its stamp in ms, as text) of `session`, and whether that use
+ * spent it ("Every time"). Written once (`setIfNotExists`), never changed; it dies with the proof.
+ */
+export const stepUpClaims = new StructKeyspace<
+  { session: string; proof: string },
+  { act: string; single: boolean }
+>(cluster, {
+  keyPattern: "identity/step-up-claim/:session/:proof",
+  defaultExpiry: expireInMinutes(61),
+});
+
+/**
  * Passkey ceremonies the server started for someone with no session yet (ACA-2765): the SHA-256 of
  * each sign-in challenge it issued (Better Auth's browser options, the app's native options). A
  * signed-out page may report its failed ceremony only with one of these (passkey-client-report.ts),

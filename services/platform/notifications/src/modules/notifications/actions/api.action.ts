@@ -30,6 +30,7 @@ import { can, requirePermission, tenantCaller } from "#lib/authz";
 import type { AuthData } from "#lib/auth-data";
 import { coded, guard } from "#lib/errors";
 import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { requireStepUpFor } from "#lib/step-up-policy";
 import { readOnlyError, suspendedError } from "#lib/read-only";
 import { legacyOpen, movedHint } from "#lib/legacy-window";
 import { recordAudit } from "../functions/audit-publish.function";
@@ -68,6 +69,11 @@ import {
   type NotificationE,
 } from "../../../database/entities/entities";
 import { deliverIntents } from "../services/fanout.service";
+import { stepUpReaders } from "../services/step-up-readers.service";
+import {
+  EVERY_ANNOUNCEMENT_PERSONA,
+  reachesAllFamilies,
+} from "../functions/announcement-reach.function";
 import { getOrm } from "../../../database/orm";
 import { announce, memberChange } from "#lib/realtime/changes";
 import { recordChanged } from "../../../../../live/src/infra/topics";
@@ -1180,7 +1186,7 @@ async function resolveAudience(
   const personas = new Set(
     (audience.personas.length
       ? audience.personas
-      : ["guardian", "athlete", "coach", "staff"]) as AnnouncementPersona[],
+      : [...EVERY_ANNOUNCEMENT_PERSONA]) as AnnouncementPersona[],
   );
   const paths = await Promise.all(
     audience.scopeIds.map(async (id) => (await tenancy.resolveScope({ scopeId: id })).path),
@@ -1336,6 +1342,11 @@ export const sendAnnouncement = api(
       for (const p of req.audience.personas)
         if (!Object.hasOwn(ANNOUNCEMENT_PERSONA_LABELS, p))
           throw coded.invalidArgument("notifications_unknown_persona", `unknown persona ${p}`);
+      // ACA-3565: a message to families beyond named teams (the academy or a branch, guardians or
+      // athletes, or no persona chosen, which is everyone) asks "Confirm it's you" when the academy
+      // chose so; messages to named teams aren't asked.
+      if (reachesAllFamilies(req.audience))
+        await requireStepUpFor(a, "messageAllFamilies", stepUpReaders(a.tenantID));
       return idempotent(
         idempotencyStore,
         {

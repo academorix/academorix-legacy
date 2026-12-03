@@ -217,7 +217,7 @@ export const generateMatchReports = api(
             const { age } = await people.selfAthleteAge({
               authData: authAs({ tenantID: a.tenantID, userID: s2.userId, name: "Assistant" }),
             });
-            if (age !== null && !isMinorAthlete(age))
+            if (age !== null && !isMinorAthlete(age, true))
               jobs.push({ role: "athlete", subject: s2.athleteId, locale });
           }
           const orm = await getOrm();

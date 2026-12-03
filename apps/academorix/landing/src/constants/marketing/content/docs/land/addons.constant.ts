@@ -1519,7 +1519,7 @@ export const WORDS: readonly AddOnWords[] = [
       heading: "",
       plan: {
         title: "A plan",
-        text: "Any plan. Its price is shown at checkout. It needs a guardian's yes for every child in every picture.",
+        text: "Any plan, when it opens: it is not on sale yet. It will need a guardian's yes for every child in every picture.",
       },
       steps: {
         title: "Set up in three steps",
@@ -1579,7 +1579,7 @@ export const WORDS: readonly AddOnWords[] = [
       },
       {
         q: "How do I get it, and what will it cost?",
-        a: "Showcase studio is Live. It needs any plan, and the price is shown at checkout.",
+        a: "Showcase studio is coming and is not on sale yet, so nothing is charged before it opens. It will work on any plan.",
       },
     ],
     related: ["video-analysis", "live-streaming", "e-signatures"],
@@ -1625,7 +1625,7 @@ export const WORDS: readonly AddOnWords[] = [
       heading: "",
       plan: {
         title: "A plan",
-        text: "Any plan. On Business and Enterprise it is included. On Starter and Pro its price is shown at checkout.",
+        text: "Any plan, when it opens: it is not on sale yet, and no plan includes it until then.",
       },
       steps: {
         title: "Set up in three steps",
@@ -1685,7 +1685,7 @@ export const WORDS: readonly AddOnWords[] = [
       },
       {
         q: "How do I get it, and what will it cost?",
-        a: "Shop is Live. It is included on Business and Enterprise, and on Starter and Pro its price is shown at checkout.",
+        a: "Shop is coming and is not on sale yet, so nothing is charged before it opens.",
       },
     ],
     related: ["store-app", "own-domain", "workforce"],
@@ -1702,7 +1702,7 @@ export const WORDS: readonly AddOnWords[] = [
       heading: "",
       plan: {
         title: "A plan",
-        text: "Any plan. On Business and Enterprise it is included. On Starter and Pro its price is shown at checkout.",
+        text: "Any plan, when it opens: it is not on sale yet, and no plan includes it until then.",
       },
       steps: {
         title: "Set up in three steps",
@@ -1762,7 +1762,7 @@ export const WORDS: readonly AddOnWords[] = [
       },
       {
         q: "How do I get it, and what will it cost?",
-        a: "Workforce is Live. It is included on Business and Enterprise, and on Starter and Pro its price is shown at checkout.",
+        a: "Workforce is coming and is not on sale yet, so nothing is charged before it opens.",
       },
     ],
     related: ["background-check", "payroll-wps", "shop"],

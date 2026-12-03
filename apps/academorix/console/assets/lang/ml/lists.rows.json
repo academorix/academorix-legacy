@@ -1,0 +1,12 @@
+{
+  "archived": "ആർക്കൈവ് ചെയ്തു",
+  "more": "കൂടുതൽ",
+  "print": "ഈ ലിസ്റ്റ് പ്രിന്റ് ചെയ്യുക",
+  "moved": "{name} {column}-ലേക്ക് മാറ്റി",
+  "movedBack": "{name} വീണ്ടും {column}-ൽ",
+  "undoMove": "{name} മാറ്റിയത് പഴയപടിയാക്കുക",
+  "undo": "പഴയപടിയാക്കുക",
+  "undoField": "{field} മാറ്റം പഴയപടിയാക്കുക",
+  "scaleStep": "{max}-ൽ {value}",
+  "noChoices": "തിരഞ്ഞെടുക്കാൻ ഒന്നുമില്ല"
+}

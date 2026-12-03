@@ -446,8 +446,8 @@ export const STRINGS: Record<string, string> = {
   "Stop reading the month from five tools": "Хватит собирать месяц из пяти инструментов",
   "The register holds the attendance, an invoice tool holds the fees and a chat holds the leads. Nobody adds them up until the end of term, and then the numbers disagree.":
     "Журнал хранит посещаемость, инструмент для счетов хранит оплаты, а чат хранит лидов. Никто не складывает их до конца сезона, и тогда цифры не сходятся.",
-  "Every figure comes from the live records with the time it was worked out beside it. Money is added up per currency and never converted, and a weekly digest tells each person only what they may see.":
-    "Каждая цифра берётся из живых данных, рядом указано время расчёта. Деньги складываются по валютам и никогда не конвертируются, а еженедельная сводка сообщает каждому только то, что ему можно видеть.",
+  "Every figure comes from the live records with the time it was worked out beside it. Dashboards add money up per currency, and a weekly digest tells each person only what they may see.":
+    "Каждая цифра берётся из живых данных, рядом указано время расчёта. Панели складывают деньги по каждой валюте отдельно, а еженедельная сводка сообщает каждому только то, что ему можно видеть.",
   "A dashboard per role, with defaults you can set":
     "Панель для каждой роли, с настройками по умолчанию, которые задаёте вы",
   "Figures stamped with when they were worked out": "Цифры с отметкой времени расчёта",
@@ -514,12 +514,13 @@ export const STRINGS: Record<string, string> = {
   "Business+": "Business+",
   "Scheduled reports by email": "Отчёты по расписанию на почту",
   "Every export recorded: who, format, rows": "Каждая выгрузка записана: кто, формат, строк",
-  "Money in two currencies with a frozen rate": "Деньги в двух валютах по зафиксированному курсу",
+  "Finance reports in your currency, at each payment's frozen rate":
+    "Финансовые отчёты в вашей валюте, по курсу, зафиксированному для каждого платежа",
   "Read it your way": "Читайте как удобно",
   "A term review for each athlete": "Итоги сезона по каждому спортсмену",
   "An Assistant brief on the owner overview": "Сводка Ассистента в обзоре владельца",
   "English, Arabic and Russian": "Английский, арабский и русский",
-  "Money per currency, never converted": "Деньги по валютам, без конвертации",
+  "Dashboards keep money per currency": "Панели показывают деньги по каждой валюте отдельно",
   "Dashboard Studio": "Студия панелей",
   "Dashboards and budgets": "Панели и бюджеты",
   "Budgets against the ledger": "Бюджеты против книги",
@@ -542,8 +543,8 @@ export const STRINGS: Record<string, string> = {
   "See your own month, live": "Посмотрите на свой месяц вживую",
   "We show you the dashboards on a practice academy set up with your sports, then answer your questions.":
     "Мы покажем панели в учебной академии с вашими видами спорта, а затем ответим на ваши вопросы.",
-  "Apps is the store inside your console: switch on an add-on, choose the service it works with, and it lands on the Academorix invoice you already get, priced once, in AED.":
-    "Apps — это магазин внутри вашей консоли: включите дополнение, выберите сервис, с которым оно работает, и оно попадёт в счёт Academorix, который вы уже получаете, с одной ценой и в дирхамах.",
+  "Apps is the store inside your console: switch on an add-on, choose the service it works with, and it lands on the Academorix invoice you already get, at one price every month, in AED.":
+    "Apps — это магазин внутри вашей консоли: включите дополнение, выберите сервис, с которым оно работает, и оно попадёт в счёт Academorix, который вы уже получаете, с одной ценой каждый месяц и в дирхамах.",
   "Apps and add-ons": "Приложения и дополнения",
   "One store, one bill": "Один магазин, один счёт",
   "Every extra tool is another login and another bill":
@@ -659,6 +660,8 @@ export const STRINGS: Record<string, string> = {
   "Showcase studio": "Студия витрины",
   "Cuts and collages from match video": "Нарезки и коллажи из видео матчей",
   "Price shown at checkout": "Цена показывается при оплате",
+  "Priced per plan": "Цена зависит от тарифа",
+  "See the price on each plan below.": "Цену на каждом тарифе смотрите ниже.",
   "Room and support": "Помещение и поддержка",
   "Premium support": "Расширенная поддержка",
 
@@ -1061,8 +1064,8 @@ export const STRINGS: Record<string, string> = {
   "Export it as a spreadsheet or a CSV and bring it in the same way. The Assistant reads your column names and drafts the fixes for you to confirm. Imported history of past sessions and attendance comes in the same way.":
     "Выгрузите её в таблицу или CSV и загрузите так же. Ассистент читает названия ваших столбцов и составляет исправления, которые вы подтверждаете. История прошлых занятий и посещаемости импортируется так же.",
   "What does set-up cost?": "Сколько стоит настройка?",
-  "The import, the practice academy and the readiness check are on every plan. Guided onboarding, where we import your data with you and run two trainings, is an add-on priced once: {{price:addon.guided_onboarding.starter}} on Starter (light (10 hours)) and {{price:addon.guided_onboarding.pro}} on Pro and Business. Enterprise includes it.":
-    "Импорт, учебная академия и проверка готовности есть на каждом тарифе. Пошаговый онбординг, где мы импортируем ваши данные вместе с вами и проводим два обучения, — дополнение с разовой ценой: {{price:addon.guided_onboarding.starter}} на Starter (лёгкий (10 часов)) и {{price:addon.guided_onboarding.pro}} на Pro и Business. В Enterprise он входит.",
+  "The import, the practice academy and the readiness check are on every plan. Guided onboarding, where we import your data with you and run two trainings, is a one-off add-on: {{price:addon.guided_onboarding.starter}} on Starter (light (10 hours)) and {{price:addon.guided_onboarding.pro}} on Pro and Business. Enterprise includes it.":
+    "Импорт, учебная академия и проверка готовности есть на каждом тарифе. Пошаговый онбординг, где мы импортируем ваши данные вместе с вами и проводим два обучения, — разовое дополнение: {{price:addon.guided_onboarding.starter}} на Starter (лёгкий (10 часов)) и {{price:addon.guided_onboarding.pro}} на Pro и Business. В Enterprise он входит.",
   "Can we leave?": "Можно ли уйти?",
   "Yes. Export any list to CSV, Excel or PDF whenever you like. If you stop paying, the academy turns read-only with all data kept, and closing the academy ends with an erasure certificate.":
     "Да. Выгружайте любой список в CSV, Excel или PDF, когда захотите. Если вы перестали платить, академия переходит в режим только чтения с сохранением всех данных, а закрытие академии заканчивается сертификатом об удалении.",
@@ -1239,10 +1242,10 @@ export const STRINGS: Record<string, string> = {
     "Мы покажем каталог, заказ и выдачу в учебной академии с вашими видами спорта и вашей формой, а затем ответим на ваши вопросы.",
   // ACA-2608: the Apps page as a short overview (board AppsStoreLanding) and the Product menu's store link.
   "Add what you need, on one bill": "Добавляйте нужное в одном счёте",
-  "Apps is the store inside your console. Switch on an add-on, choose the service it works with, and it lands on the Academorix invoice you already get, priced once, in {{currency}}.":
-    "Apps — это магазин внутри вашей консоли. Включите дополнение, выберите сервис, с которым оно работает, и оно попадёт в счёт Academorix, который вы уже получаете, с одной ценой в {{currency}}.",
+  "Apps is the store inside your console. Switch on an add-on, choose the service it works with, and it lands on the Academorix invoice you already get, at one price every month, in {{currency}}.":
+    "Apps — это магазин внутри вашей консоли. Включите дополнение, выберите сервис, с которым оно работает, и оно попадёт в счёт Academorix, который вы уже получаете, с одной ценой каждый месяц в {{currency}}.",
   "Open the Apps store": "Открыть магазин приложений",
-  "Priced once, in {{currency}}": "Одна цена в {{currency}}",
+  "One price every month, in {{currency}}": "Одна цена каждый месяц в {{currency}}",
   "Your add-ons, a month on {plan}": "Ваши дополнения в месяц на тарифе {plan}",
   "{count} apps on the shelf. Switched on: {names}, {total} a month on {plan}.":
     "Приложений на полке: {count}. Включены: {names}, {total} в месяц на тарифе {plan}.",

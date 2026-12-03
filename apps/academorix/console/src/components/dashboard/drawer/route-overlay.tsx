@@ -25,6 +25,7 @@ import { SubPageHeader } from "@/components/platform/sub-page-header";
 import { useT } from "@/components/i18n/i18n";
 import {
   inferLayout,
+  pageHref,
   presentsAsPage,
   VIEW_PARAM,
   wantsPageView,
@@ -66,6 +67,11 @@ interface RouteOverlayState {
   handleSuccess(path?: To): void;
   /** The route this overlay returns to. */
   prev: To;
+  /**
+   * The same record as a page (`?view=page`) while this drawer is a record peek; null for a work
+   * surface, a wizard, a create flow, a page or a phone sheet. The head's "Open as a page" goes here.
+   */
+  pageView: string | null;
 }
 
 const RouteOverlayContext = createContext<RouteOverlayState | null>(null);
@@ -83,22 +89,25 @@ export function useOptionalRouteOverlay(): RouteOverlayState | null {
 function SuccessBridge({
   prev,
   setTarget,
+  pageView = null,
   children,
 }: {
   prev: To;
   setTarget: (to: To, success: boolean) => void;
+  pageView?: string | null;
   children: ReactNode;
 }) {
   const layer = useOverlayLayer();
   const value = useMemo<RouteOverlayState>(
     () => ({
       prev,
+      pageView,
       handleSuccess: (path) => {
         setTarget(path ?? prev, true);
         layer.forceClose();
       },
     }),
-    [prev, setTarget, layer],
+    [prev, setTarget, layer, pageView],
   );
   return <RouteOverlayContext.Provider value={value}>{children}</RouteOverlayContext.Provider>;
 }
@@ -234,19 +243,25 @@ function RouteOverlay({
 }: RouteOverlayProps) {
   const t = useT();
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const [params] = useSearchParams();
   const { prefs } = usePreferences();
   const phone = useOverlayPlacement() === "bottom";
+  const routeLayout = layout ?? inferLayout(pathname);
   const asPage =
     !phone &&
     presentsAsPage(
       prefs.recordsOpenIn,
-      layout ?? inferLayout(pathname),
+      routeLayout,
       size,
       1,
       wantsPageView(params.get(VIEW_PARAM)),
     );
+  // A record peek (a drawer showing one record) can be opened as a page from its head (ACA-3773).
+  const pageView =
+    !phone && !asPage && presentsAsPage("page", routeLayout, size, 1)
+      ? pageHref(`${pathname}${search}`)
+      : null;
   const outlet = usePageOutlet()?.el ?? null;
   const inline = asPage && outlet !== null;
   useHoldPageOutlet(inline);
@@ -290,7 +305,7 @@ function RouteOverlay({
         if (!o) setOpen(false);
       }}
     >
-      <SuccessBridge prev={prev} setTarget={setTarget}>
+      <SuccessBridge pageView={pageView} prev={prev} setTarget={setTarget}>
         {asPage ? (
           <PageBar prev={prev} title={ariaLabel ?? t("console.records.pageTitle")} />
         ) : null}

@@ -30157,8 +30157,6 @@
   "mobile.walletTicket.back.cancelledBody": "منسوخ ٹکٹ پر کوئی کوڈ نہیں دکھایا جاتا۔",
   "mobile.walletTicket.back.cancelledTitle": "یہ ٹکٹ منسوخ ہو گیا",
   "mobile.walletTicket.back.codeLabel": "ٹکٹ کوڈ",
-  "mobile.walletTicket.back.how": "یہ کوڈ {academy} کی ٹیم کو دکھائیں۔ ایک اسکین ٹکٹ پر موجود سب کو داخل کرتا ہے۔",
-  "mobile.walletTicket.back.howTitle": "دروازے پر",
   "mobile.walletTicket.back.noCode": "کوڈ ابھی تیار نہیں۔ ریفریش کے لیے نیچے کھینچیں۔",
   "mobile.walletTicket.back.qrA11y": "{title} کا ٹکٹ کوڈ۔ {admits}",
   "mobile.walletTicket.back.typeCode": "یا دروازے پر یہ کوڈ بتائیں",

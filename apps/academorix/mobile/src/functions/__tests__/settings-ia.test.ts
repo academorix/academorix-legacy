@@ -31,6 +31,9 @@ describe("mobile Settings IA (spec 057 V.22)", () => {
     expect(groupsInSection(userGroups, "privacy", "family")).toEqual(["analytics"]);
     expect(groupsInSection(userGroups, "privacy", "staff")).toEqual(["analytics", "websitePhoto"]);
     expect(groupsInSection(userGroups, "persona", null)).toEqual([]);
+    // The staff photo notice's acknowledgement (ACA-683) is staff-only and never a privacy row.
+    expect(groupsInSection(userGroups, "account", "staff")).toEqual(["website", "staffPhotos"]);
+    expect(groupsInSection(userGroups, "account", "family")).toEqual([]);
   });
 
   it("keeps language and region together", () => {

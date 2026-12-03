@@ -214,6 +214,27 @@ describe("ops slack (row 20.41)", () => {
     }
   });
 
+  it("alerts a Media day reference photo still in the bucket after five tries: ids and counts", () => {
+    const stuck = opsSlackMessage(
+      {
+        ...base,
+        target: { ...base.target, type: "media_day_reference_photo", id: "mdr_stuck", label: null },
+        action: "media_day_reference_photo.removal_failed",
+        changes: [
+          { field: "left", after: 2, class: "internal" },
+          { field: "tries", after: 5, class: "internal" },
+          { field: "fileId", after: "fil_secret", class: "internal" },
+        ],
+      },
+      "prod",
+    );
+    expect(stuck?.channel).toBe("#acx-alerts-prod");
+    expect(stuck?.text).toContain("media_day_reference_photo mdr_stuck");
+    expect(stuck?.text).toContain("left: 2");
+    expect(stuck?.text).toContain("tries: 5");
+    expect(stuck?.text).not.toContain("fil_secret");
+  });
+
   it("routes only catalogued actions", () => {
     const known = new Set(Object.keys(AUDIT_ACTIONS));
     const missing = Object.keys(OPS_SLACK_ROUTES).filter((a) => !known.has(a));

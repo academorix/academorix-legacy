@@ -1288,6 +1288,21 @@ export const SERVICE_ERROR_CODES = [
   "mediaday_job_already_live",
   "mediaday_job_not_cancellable",
   "mediaday_provider_not_allowed",
+  // mediaday sets (ACA-867 slice 2): the academy look, team sets, reference photos
+  "mediaday_look_incomplete",
+  "mediaday_look_changed",
+  "mediaday_min_age_below_floor",
+  "mediaday_set_not_found",
+  "mediaday_set_already_live",
+  "mediaday_set_nobody_ready",
+  "mediaday_set_wrong_state",
+  "mediaday_set_not_reviewed",
+  "mediaday_team_not_found",
+  "mediaday_member_not_found",
+  "mediaday_processing_text_draft",
+  "mediaday_reference_consent_missing",
+  "mediaday_reference_changed",
+  "mediaday_set_start_date_invalid",
   // video analysis: the superseded AWS Batch runner, refused by the Doha blur rule (ADR 0073 phase B)
   "video_batch_runner_refused",
   // marketing (ACA-2584, CTO ruling FIG-88): an opt-in is never recorded by staff

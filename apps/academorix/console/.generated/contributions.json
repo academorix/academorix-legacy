@@ -62,10 +62,38 @@
     },
     {
       "kind": "locale_namespace",
+      "key": "development.assessment",
+      "product": "academorix",
+      "module": "development",
+      "source": "apps/academorix/console/src/modules/development/development.assessment.locale.ts"
+    },
+    {
+      "kind": "locale_namespace",
       "key": "documents",
       "product": "academorix",
       "module": "documents",
       "source": "apps/academorix/console/src/modules/documents/documents.locale.ts"
+    },
+    {
+      "kind": "locale_namespace",
+      "key": "help.shell",
+      "product": "academorix",
+      "module": "help",
+      "source": "apps/academorix/console/src/modules/help/help.shell.locale.ts"
+    },
+    {
+      "kind": "locale_namespace",
+      "key": "lists.rows",
+      "product": "academorix",
+      "module": "lists",
+      "source": "apps/academorix/console/src/modules/lists/lists.rows.locale.ts"
+    },
+    {
+      "kind": "locale_namespace",
+      "key": "mediaday",
+      "product": "academorix",
+      "module": "mediaday",
+      "source": "apps/academorix/console/src/modules/mediaday/mediaday.locale.ts"
     },
     {
       "kind": "locale_namespace",
@@ -97,10 +125,24 @@
     },
     {
       "kind": "locale_namespace",
+      "key": "security.confirm",
+      "product": "academorix",
+      "module": "security",
+      "source": "apps/academorix/console/src/modules/security/security.confirm.locale.ts"
+    },
+    {
+      "kind": "locale_namespace",
       "key": "settings.groups",
       "product": "academorix",
       "module": "settings",
       "source": "apps/academorix/console/src/modules/settings/settings.groups.locale.ts"
+    },
+    {
+      "kind": "locale_namespace",
+      "key": "shell.drawer",
+      "product": "academorix",
+      "module": "shell",
+      "source": "apps/academorix/console/src/modules/shell/shell.drawer.locale.ts"
     },
     {
       "kind": "locale_namespace",

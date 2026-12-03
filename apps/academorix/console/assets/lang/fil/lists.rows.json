@@ -1,0 +1,12 @@
+{
+  "archived": "Naka-archive",
+  "more": "Higit pa",
+  "print": "I-print ang listahang ito",
+  "moved": "Nailipat ang {name} sa {column}",
+  "movedBack": "Nasa {column} na ulit ang {name}",
+  "undoMove": "I-undo ang paglipat ng {name}",
+  "undo": "I-undo",
+  "undoField": "I-undo ang pagbabago sa {field}",
+  "scaleStep": "{value} sa {max}",
+  "noChoices": "Walang mapipili"
+}

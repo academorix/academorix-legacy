@@ -142,8 +142,8 @@ export const STRINGS: Record<string, string> = {
 
   // Add-ons
   "Add only what you need": "Добавляйте только то, что нужно",
-  "Extras are add-ons, each priced once in Apps. Higher plans include more of them, so moving up is the better deal once you need several.":
-    "Всё необязательное — дополнения, у каждого одна цена в разделе «Приложения». Старшие тарифы включают их больше, поэтому, когда нужно несколько, перейти выгоднее.",
+  "Extras are add-ons in Apps, each at one price every month. Higher plans include more of them, so moving up is the better deal once you need several.":
+    "Всё необязательное — дополнения в разделе «Приложения», у каждого одна цена каждый месяц. Старшие тарифы включают их больше, поэтому, когда нужно несколько, перейти выгоднее.",
   "Your console and family sign-up page at an address you own.":
     "Панель управления и страница регистрации семей на вашем собственном адресе.",
   "No Powered by Academorix on your site, widgets, sign-in page and emails. Your own fonts.":

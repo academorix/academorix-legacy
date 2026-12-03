@@ -1,0 +1,33 @@
+{
+  "search": {
+    "label": "مدد میں تلاش کریں",
+    "placeholder": "مدد میں تلاش کریں"
+  },
+  "assistant": {
+    "title": "اسسٹنٹ سے پوچھیں کیسے",
+    "hint": "یہ اس صفحے کو جانتا ہے",
+    "prompt": "میں یہ صفحہ کیسے استعمال کروں؟"
+  },
+  "foot": {
+    "label": "مزید مدد",
+    "shortcuts": "کی بورڈ شارٹ کٹس",
+    "whatsNew": "نیا کیا ہے",
+    "whatsNewCount": "{count, plural, one {# نیا} other {# نئے}}"
+  },
+  "shortcuts": {
+    "group": {
+      "anywhere": "کہیں بھی",
+      "goTo": "یہاں جائیں",
+      "lists": "فہرستیں",
+      "drawers": "سائیڈ پینل"
+    },
+    "browserKeys": "براؤزر کے شارٹ کٹس کو نہیں چھیڑا جاتا: {keys} فل اسکرین ہی رہتا ہے۔"
+  },
+  "whatsNew": {
+    "dated": "ورژن {version} · {date}",
+    "newChip": "نیا",
+    "showMe": "مجھے دکھائیں",
+    "tryIt": "آزمائیں",
+    "allChanges": "تمام تبدیلیاں"
+  }
+}

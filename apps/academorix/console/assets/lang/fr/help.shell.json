@@ -1,0 +1,33 @@
+{
+  "search": {
+    "label": "Rechercher dans l'aide",
+    "placeholder": "Rechercher dans l'aide"
+  },
+  "assistant": {
+    "title": "Demander à l'Assistant comment faire",
+    "hint": "Il connaît cette page",
+    "prompt": "Comment utiliser cette page ?"
+  },
+  "foot": {
+    "label": "Plus d'aide",
+    "shortcuts": "Raccourcis clavier",
+    "whatsNew": "Nouveautés",
+    "whatsNewCount": "{count, plural, one {# nouveauté} other {# nouveautés}}"
+  },
+  "shortcuts": {
+    "group": {
+      "anywhere": "Partout",
+      "goTo": "Aller à",
+      "lists": "Listes",
+      "drawers": "Panneaux latéraux"
+    },
+    "browserKeys": "Les raccourcis du navigateur restent intacts : {keys} reste en plein écran."
+  },
+  "whatsNew": {
+    "dated": "Version {version} · {date}",
+    "newChip": "Nouveau",
+    "showMe": "Me montrer",
+    "tryIt": "Essayer",
+    "allChanges": "Toutes les modifications"
+  }
+}

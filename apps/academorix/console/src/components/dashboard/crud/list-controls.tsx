@@ -2,10 +2,12 @@ import {
   ArrowUpArrowDown,
   Calendar,
   ChevronDown,
+  Ellipsis,
   Layers,
   LayoutCells,
   LayoutColumns3,
   LayoutRows3,
+  Printer,
 } from "@gravity-ui/icons";
 import {
   Button,
@@ -469,6 +471,44 @@ export function GroupMenu<T>({
               <Dropdown.ItemIndicator />
             </Dropdown.Item>
           ))}
+        </Dropdown.Menu>
+      </Dropdown.Popover>
+    </Dropdown>
+  );
+}
+
+/**
+ * The list's More menu (board ListAnatomy): the rarer list-wide acts behind one `•••` at the end of
+ * the toolbar. Today it holds "Print this list", which prints the rows as the list shows them (its
+ * views, filters, sort and columns) through the browser's print window, where it can also be saved
+ * as PDF. A list whose rows never leave the console (`exportable: false`) passes no `onPrint`, and
+ * then there is no menu.
+ */
+export function ListMoreMenu({ onPrint }: { onPrint?: () => void }) {
+  const t = useT();
+  if (!onPrint) return null;
+  const name = t("console.lists.rows.more");
+  return (
+    <Dropdown>
+      <Tooltip delay={300}>
+        <Tooltip.Trigger className="inline-flex">
+          <Button isIconOnly aria-label={name} size="sm" variant="ghost">
+            <Ellipsis aria-hidden className="size-4" />
+          </Button>
+        </Tooltip.Trigger>
+        <Tooltip.Content placement="top">{name}</Tooltip.Content>
+      </Tooltip>
+      <Dropdown.Popover className="min-w-[200px]" placement="bottom end">
+        <Dropdown.Menu
+          aria-label={name}
+          onAction={(key) => {
+            if (key === "print") onPrint();
+          }}
+        >
+          <Dropdown.Item id="print" textValue={t("console.lists.rows.print")}>
+            <Printer aria-hidden className="size-4 shrink-0 text-muted" />
+            <Label>{t("console.lists.rows.print")}</Label>
+          </Dropdown.Item>
         </Dropdown.Menu>
       </Dropdown.Popover>
     </Dropdown>

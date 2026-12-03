@@ -247,6 +247,11 @@ export type AuditTargetType =
   | "workforce_handover"
   | "workforce_status"
   | "portrait"
+  // media day sets (ACA-867): the academy look, a team set, a reference photo, the processing yes
+  | "media_day_look"
+  | "media_day_set"
+  | "media_day_reference_photo"
+  | "media_day_processing"
   // academy community (spec 055, services/community/community)
   | "workforce_task"
   | "workforce_task_template"
@@ -453,6 +458,10 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   workforce_handover: "Shift handover",
   workforce_status: "Staff status",
   portrait: "AI portrait",
+  media_day_look: "Media day look",
+  media_day_set: "Media day team set",
+  media_day_reference_photo: "Media day reference photo",
+  media_day_processing: "Media day processing terms",
   workforce_task: "Duty task",
   workforce_task_template: "Task template",
   workforce_device: "Staff phone",
@@ -4188,12 +4197,70 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "portrait.succeeded": a("AI portrait made", "development", "portrait", "transition"),
   "portrait.failed": a("AI portrait failed", "development", "portrait", "transition"),
   "portrait.cancelled": a("AI portrait cancelled", "development", "portrait", "transition"),
-  // Media day sets (ACA-867): the daily sweep deleting reference photos 30 days after the athlete's
-  // last set ended. A count only: never a file id, an athlete's name or a photo.
+  // Media day sets (ACA-867): the daily sweep deleting reference photos (CTO 2 Dec: 30 days after
+  // upload unless a scheduled or live set holds them, 30 days after the last set ended, at once
+  // when the athlete left). Counts only: never a file id, an athlete's name or a photo.
   "portrait.references_expired": a(
     "Media day reference photos deleted after their retention",
     "development",
     "portrait",
+    "delete",
+  ),
+  // Media day sets (ACA-867, CTO 2 Dec): a reference photo past its retention whose storage object
+  // still failed to delete after five tries; the row stays for the next run. Routed to the ops
+  // alerts channel. The photo id and counts only: never a file id, a name or a photo.
+  "media_day_reference_photo.removal_failed": a(
+    "Media day reference photo could not be deleted yet",
+    "development",
+    "media_day_reference_photo",
+    "delete",
+  ),
+  // Media day sets (ACA-867 slice 2): ids, status words and counts only. Never a file id, a link,
+  // a child's name or a photo.
+  "media_day_look.changed": a("Media day look changed", "development", "media_day_look", "update"),
+  "media_day_processing.accepted": a(
+    "Media day processing terms accepted",
+    "development",
+    "media_day_processing",
+    "create",
+  ),
+  "media_day_set.created": a("Media day set created", "development", "media_day_set", "create"),
+  "media_day_set.member_changed": a(
+    "Media day set member included or left out",
+    "development",
+    "media_day_set",
+    "update",
+  ),
+  "media_day_set.families_asked": a(
+    "Media day families asked about AI portraits",
+    "development",
+    "media_day_set",
+    "update",
+  ),
+  "media_day_set.started": a("Media day set started", "development", "media_day_set", "transition"),
+  "media_day_set.stopped": a("Media day set stopped", "development", "media_day_set", "transition"),
+  "media_day_set.sent": a(
+    "Media day set sent to families",
+    "development",
+    "media_day_set",
+    "transition",
+  ),
+  "media_day_set.downloaded": a(
+    "Media day portraits downloaded",
+    "development",
+    "media_day_set",
+    "export",
+  ),
+  "media_day_reference_photo.added": a(
+    "Media day reference photo added",
+    "development",
+    "media_day_reference_photo",
+    "create",
+  ),
+  "media_day_reference_photo.removed": a(
+    "Media day reference photo removed",
+    "development",
+    "media_day_reference_photo",
     "delete",
   ),
   // Showcase (spec 059): ids, formats, destinations, reason codes and counts only. Never a text

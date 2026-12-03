@@ -328,6 +328,8 @@ export * from "./wearables";
 export * from "./video";
 // --- player highlight reels (video.highlights: coach approval queue, the family's reels) ------
 export * from "./highlights";
+// --- Media day portraits (ACA-867: the jobs; module flag mediaday, off) ----------------------------
+export * from "./mediaday";
 // --- saved clips (FA-12a: the member's own list of reels and team clips) --------------------
 export * from "./saved-clips";
 // --- trial-day assessment from video (video.trialDay: registration reviewers only) ----------

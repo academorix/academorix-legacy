@@ -11,6 +11,7 @@ import { competition, video_analysis } from "~encore/clients";
 
 import { idem } from "#lib/testing";
 import { storeUpload } from "../../../../../../platform/files/src/modules/files/actions/upload.action";
+import { tokenOf } from "../../../../../../platform/files/src/modules/files/__tests__/upload-token";
 import { VideoEventRow, VideoTrackIdentityRow } from "../../../database/entities/entities";
 import { MAX_EVENTS } from "../actions/events-api.action";
 import { runRetention } from "../actions/internal.action";
@@ -66,7 +67,7 @@ beforeAll(async () => {
     as(),
   );
   for (const p of up.parts)
-    await storeUpload(p.url.split("/").pop()!, "video/mp4", Buffer.alloc(p.sizeBytes));
+    await storeUpload(tokenOf(p.url), "video/mp4", Buffer.alloc(p.sizeBytes));
   await video_analysis.matchUploaded({ idempotencyKey: idem(), id: matchId }, as());
 });
 afterAll(async () => {

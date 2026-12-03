@@ -1,0 +1,14 @@
+{
+  "width": {
+    "menu": "Largeur du panneau",
+    "narrow": "Étroit",
+    "standard": "Standard",
+    "wide": "Large",
+    "full": "Plein écran",
+    "px": "{width} px",
+    "fullDetail": "Toute la fenêtre"
+  },
+  "draftSaved": "Brouillon enregistré à {time}",
+  "saveDraft": "Enregistrer comme brouillon",
+  "openAsPage": "Ouvrir en tant que page"
+}

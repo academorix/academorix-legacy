@@ -12,6 +12,7 @@ import type { AuthData } from "#lib/auth-data";
 import { idem } from "#lib/testing";
 import { careFiles } from "../../../../platform/files/src/infra/buckets";
 import { storeUpload } from "../../../../platform/files/src/modules/files/actions/upload.action";
+import { tokenOf } from "../../../../platform/files/src/modules/files/__tests__/upload-token";
 import {
   OUTPUTS_SWEEP_GRACE_MS,
   sweepJobOutputs,
@@ -60,10 +61,9 @@ async function recorded(who: AuthData, athleteId: string): Promise<string> {
     as(who),
   );
   for (const p of up.parts)
-    expect(
-      (await storeUpload(p.url.split("/").pop() ?? "", "video/mp4", Buffer.alloc(p.sizeBytes)))
-        .status,
-    ).toBe(200);
+    expect((await storeUpload(tokenOf(p.url), "video/mp4", Buffer.alloc(p.sizeBytes))).status).toBe(
+      200,
+    );
   return a.id;
 }
 

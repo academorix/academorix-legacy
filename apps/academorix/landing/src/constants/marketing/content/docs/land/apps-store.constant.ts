@@ -26,7 +26,7 @@ const HOME: AppsStoreHomeSection = {
   eyebrow: "Academorix apps",
   title: "Add what your academy needs",
   titleMark: "academy",
-  lede: `Each app is priced once, in ${CURRENCY}, and says what it reads and changes before you add it. Inside it, you choose the service it works with.`,
+  lede: `Each app shows its price in ${CURRENCY} and says what it reads and changes before you add it. Inside it, you choose the service it works with.`,
   bar: {
     label: "Apps store",
     home: "Apps",

@@ -13,6 +13,7 @@ import type { AuthData } from "../../../../platform/service-kit/auth-data";
 import { authAs, idem } from "../../../../platform/service-kit/testing";
 import { file as recorderFile } from "../../../../platform/files/src/modules/files/actions/fmp4-fixture";
 import { storeUpload } from "../../../../platform/files/src/modules/files/actions/upload.action";
+import { tokenOf } from "../../../../platform/files/src/modules/files/__tests__/upload-token";
 import { VideoJobRow, VideoMatchRow } from "../database/entities/entities";
 import { getOrm } from "../database/orm";
 import { setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
@@ -63,7 +64,7 @@ async function storedRecording(bytes: Uint8Array, startedAt: string) {
   );
   let at = 0;
   for (const p of up.parts) {
-    const token = p.url.slice(p.url.lastIndexOf("/") + 1);
+    const token = tokenOf(p.url);
     await storeUpload(token, "video/mp4", Buffer.from(bytes.subarray(at, at + p.sizeBytes)));
     at += p.sizeBytes;
   }

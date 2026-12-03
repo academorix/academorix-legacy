@@ -121,6 +121,8 @@
   "console.desktop.welcome.login.loginItems": "Login Items",
   "console.desktop.welcome.login.startupApps": "Startup apps",
   "console.desktop.menu.showWelcome": "Show welcome again",
+  "console.desktop.menu.venueWall": "Open the venue wall",
+  "console.desktop.menu.venueWallForget": "Sign the venue wall out on this computer",
   "console.desktop.signIn.browser": "Sign in with your browser",
   "console.desktop.signIn.body": "Your browser opens so you can sign in the way you usually do: a passkey, Google, Apple, an emailed link or your password. Then it brings you back here.",
   "console.desktop.signIn.waiting": "Waiting for your browser…",

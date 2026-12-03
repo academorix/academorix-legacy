@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const read = (...p) => readFileSync(join(WEB, ...p), "utf8");
-const { cardStep } = await import("../../src/functions/pay/state.function.ts");
+const { cardStep, payEndArt, payState } = await import("../../src/functions/pay/state.function.ts");
 
 test("the card step: a missing key is not set up, a failed load has a retry, the rest waits or works", () => {
   const on = { configured: true, failed: false, mounted: false };
@@ -82,4 +82,37 @@ test("the card form never sticks: any load throw ends in the retry, a throwing c
   // ACA-1469), and only pending while it confirms.
   assert.match(form, /isDisabled=\{step !== "ready" \|\| unknown\}/);
   assert.match(form, /isPending=\{pending\}/);
+});
+
+test("every end state of the link draws a brand illustration above the strip; the card step draws none (ACA-3885)", () => {
+  // ui.md: paid and a gone link are full-page states, so each carries a drawing from the set.
+  assert.equal(payEndArt(payState("succeeded", false), false), "pennant-win");
+  assert.equal(payEndArt(payState("processing", true), true), "payment");
+  assert.equal(payEndArt(payState("succeeded", true), true), "payment");
+  assert.equal(payEndArt(payState(null, false), false), "error");
+  // An unknown return on a live link may have charged: the neutral drawing, never the failure one.
+  assert.equal(payEndArt(payState("weird", true), true), "payment");
+  // An unknown return on a dead link reads as gone, like its strip.
+  assert.equal(payEndArt(payState("weird", false), false), "error");
+  // The card step is on the page: no drawing.
+  assert.equal(payEndArt(payState(null, true), true), null);
+  assert.equal(payEndArt(payState("failed", true), true), null);
+  // Only drawings already in the brand set (no new art).
+  const set = read(
+    "..",
+    "..",
+    "..",
+    "packages",
+    "academorix",
+    "brand",
+    "src",
+    "core",
+    "illustrations.ts",
+  );
+  for (const name of ["pennant-win", "payment", "error"])
+    assert.match(set, new RegExp(`\\n\\s*"?${name}"?: \\{`), name);
+  // The page draws the chosen one, decorative, above the strip.
+  const open = read("src", "components", "pay", "pay-open.tsx");
+  assert.match(open, /const art = payEndArt\(state, display !== null\)/);
+  assert.match(open, /aria-hidden="true"[\s\S]*<BrandIllustration name=\{art\} \/>/);
 });

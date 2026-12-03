@@ -6,7 +6,11 @@ import {
   freshWindowMs,
   hasFresh,
   STEP_UP_MAX_AGE_MS,
+  stepUpBaselineAnswer,
+  stepUpCallerAnswer,
+  stepUpCallerKind,
   STRONG_SECOND_FACTORS,
+  type StepUpCaller,
 } from "../step-up-rule";
 
 /* ACA-2769: the pure half of requireFresh(kind, window). Runs without Encore. */
@@ -100,5 +104,118 @@ describe("refusals", () => {
     for (const f of ["totp", "backup_code", "passkey", "email_code"] as const)
       for (const kind of ["standard", "strong"] as const)
         expect(hasFresh({ ...proved(f), actingFor }, kind, { now })).toBe(false);
+  });
+});
+
+/* ACA-3962: only a member's own sign-in can confirm a step-up policy act. */
+describe("who stands behind a policy act", () => {
+  const noSession: StepUpCaller = { method: "bearer", sessionRef: null, actingFor: null };
+  const chatWrite: StepUpCaller = {
+    ...noSession,
+    readOnly: false,
+    aiChannelWrite: { channel: "whatsapp", linkId: "acl_x" },
+  };
+  const workflow: StepUpCaller = {
+    ...noSession,
+    purpose: "ai.workflow.coach_brief",
+    readOnly: true,
+  };
+  // identity's OAuth member AuthData (an outside app): no session, no label, no mark.
+  const outsideApp: StepUpCaller = { ...noSession };
+  const key: StepUpCaller = { method: "api_key", sessionRef: null, actingFor: null };
+  const server: StepUpCaller = { ...noSession, actorLabel: "Calendar sync" };
+
+  it("sorts the callers", () => {
+    expect(stepUpCallerKind({ ...noSession, method: "session_cookie", sessionRef: "s" })).toBe(
+      "session",
+    );
+    expect(stepUpCallerKind({ ...noSession, method: "jwt" })).toBe("session");
+    expect(stepUpCallerKind({ ...noSession, sessionRef: "s", actingFor })).toBe("session");
+    expect(stepUpCallerKind(key)).toBe("api_key");
+    expect(stepUpCallerKind(server)).toBe("server");
+    for (const delegated of [chatWrite, workflow, outsideApp])
+      expect(stepUpCallerKind(delegated)).toBe("delegated");
+  });
+
+  it("never takes a label on a delegated member's AuthData as server-built", () => {
+    expect(stepUpCallerKind({ ...chatWrite, actorLabel: "Calendar sync" })).toBe("delegated");
+    expect(stepUpCallerKind({ ...workflow, actorLabel: "Calendar sync" })).toBe("delegated");
+    expect(stepUpCallerKind({ ...noSession, readOnly: true, actorLabel: "x" })).toBe("delegated");
+    expect(stepUpCallerKind({ ...noSession, actorLabel: "  " })).toBe("delegated");
+  });
+
+  it("refuses a delegated member with no session every act that asks, always-asked ones included", () => {
+    expect(stepUpCallerAnswer("delegated", { always: true, asks: true, hadGuard: false })).toBe(
+      "refuse_no_session",
+    );
+    expect(stepUpCallerAnswer("delegated", { always: true, asks: true, hadGuard: true })).toBe(
+      "refuse_no_session",
+    );
+    expect(stepUpCallerAnswer("delegated", { always: false, asks: true, hadGuard: false })).toBe(
+      "refuse_no_session",
+    );
+    // An academy row that is off (or a refund under its amount) does not ask anyone.
+    expect(stepUpCallerAnswer("delegated", { always: false, asks: false, hadGuard: false })).toBe(
+      "pass",
+    );
+  });
+
+  it("refuses an API key the always-asked acts and lets it through the academy's own rows", () => {
+    expect(stepUpCallerAnswer("api_key", { always: true, asks: true, hadGuard: false })).toBe(
+      "refuse_api_key",
+    );
+    expect(stepUpCallerAnswer("api_key", { always: true, asks: true, hadGuard: true })).toBe(
+      "refuse_api_key",
+    );
+    expect(stepUpCallerAnswer("api_key", { always: false, asks: true, hadGuard: false })).toBe(
+      "pass",
+    );
+  });
+
+  it("checks a member's session when the act asks; server-built AuthData meets only an older guard", () => {
+    expect(stepUpCallerAnswer("session", { always: true, asks: true, hadGuard: false })).toBe(
+      "check",
+    );
+    expect(stepUpCallerAnswer("session", { always: false, asks: false, hadGuard: false })).toBe(
+      "pass",
+    );
+    expect(stepUpCallerAnswer("server", { always: true, asks: true, hadGuard: false })).toBe(
+      "pass",
+    );
+    expect(stepUpCallerAnswer("server", { always: true, asks: true, hadGuard: true })).toBe(
+      "check",
+    );
+  });
+});
+
+/* ACA-3978: payout and payroll are a member's own session's, whatever the policy flag says. */
+describe("the session-only baseline", () => {
+  it("refuses an API key and a delegated member with no session a session-only act", () => {
+    expect(stepUpBaselineAnswer("api_key", true)).toBe("refuse_api_key");
+    expect(stepUpBaselineAnswer("delegated", true)).toBe("refuse_no_session");
+  });
+
+  it("lets a member's own session and server-built AuthData go on", () => {
+    expect(stepUpBaselineAnswer("session", true)).toBeNull();
+    expect(stepUpBaselineAnswer("session", true, false)).toBeNull();
+    expect(stepUpBaselineAnswer("server", true)).toBeNull();
+  });
+
+  it("refuses a support session (an operator acting for a member) a session-only act (p2)", () => {
+    // stepUpCallerKind sorts a support session as "session"; actingFor is what tells them apart.
+    expect(stepUpCallerKind({ method: "session_cookie", sessionRef: "sr_1", actingFor })).toBe(
+      "session",
+    );
+    expect(stepUpBaselineAnswer("session", true, true)).toBe("refuse_support_session");
+    // Whatever else the AuthData looks like, support is refused first.
+    for (const kind of ["api_key", "server", "delegated"] as const)
+      expect(stepUpBaselineAnswer(kind, true, true)).toBe("refuse_support_session");
+  });
+
+  it("says nothing about any other act (the policy decides those)", () => {
+    for (const kind of ["session", "api_key", "server", "delegated"] as const) {
+      expect(stepUpBaselineAnswer(kind, false)).toBeNull();
+      expect(stepUpBaselineAnswer(kind, false, true)).toBeNull();
+    }
   });
 });

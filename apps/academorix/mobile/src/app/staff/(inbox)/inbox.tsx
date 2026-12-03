@@ -29,7 +29,7 @@ export default function StaffInbox() {
   const { t } = useI18n();
   const emergency = useMyEmergencyAlerts();
   const [safeguarding, staff, account] = STAFF_ALERT_CATEGORIES;
-  // Bottom toolbar on iOS, Pro Segment on Android (row 4.23): narrow the alerts to one category.
+  // Bottom toolbar on iOS, the SegmentedControl on Android (row 4.23): narrow the alerts to one category.
   const [show, setShow] = useState<"all" | (typeof STAFF_ALERT_CATEGORIES)[number]>("all");
   const options = [
     { value: "all" as const, label: t("mobile.orders.list.all") },

@@ -1,0 +1,14 @@
+{
+  "width": {
+    "menu": "عرض اللوحة",
+    "narrow": "ضيّق",
+    "standard": "عادي",
+    "wide": "واسع",
+    "full": "ملء الشاشة",
+    "px": "{width} بكسل",
+    "fullDetail": "النافذة كاملة"
+  },
+  "draftSaved": "حُفظت المسودة {time}",
+  "saveDraft": "حفظ كمسودة",
+  "openAsPage": "فتح كصفحة"
+}

@@ -62,7 +62,21 @@ export interface ResourceColumn<T> {
  */
 export interface InPlaceEdit<T> {
   cost: FreeCost;
-  /** The text the editor opens with. */
+  /**
+   * How the value is changed (board ListRows): typed (`text`, the default), picked on a short
+   * scale (`scale`: a coach rating, 1 to 5) or picked from named colours (`colour`: a bib). A scale
+   * or colour pick saves at once; Esc puts it back.
+   */
+  kind?: InPlaceKind;
+  /** `scale`: the lowest and highest step, whole numbers (default 1 to 5, at most 10 steps). */
+  scale?: { min: number; max: number };
+  /**
+   * `colour`: the choices. Each has its name, shown beside the swatch and read out, so the colour
+   * is never the only signal. `swatch` is the CSS colour of the thing itself (a bib), not a theme
+   * colour; `id` is what `save` receives.
+   */
+  colours?: readonly InPlaceColour[];
+  /** The text the editor opens with (for `scale` the step as text, for `colour` the colour's id). */
   value: (row: T) => string;
   /** Accessible name of the editor ("Name of Adam Saleh"). */
   label: (row: T) => string;
@@ -73,6 +87,18 @@ export interface InPlaceEdit<T> {
   undo: (row: T, previous: string, saved: unknown) => Promise<unknown>;
   /** Already translated: "Name changed to Adam Saleh" for the toast. */
   done?: (value: string) => string;
+}
+
+/** How an in-place cell is changed: typed, picked on a scale, or picked from named colours. */
+export type InPlaceKind = "text" | "scale" | "colour";
+
+/** One colour an in-place `colour` cell offers (a bib colour). */
+export interface InPlaceColour {
+  id: string;
+  /** Already translated: "Red". */
+  label: string;
+  /** A CSS colour for the swatch. */
+  swatch: string;
 }
 
 /** A board: columns from the values of one field, cards of a title and two facts. */

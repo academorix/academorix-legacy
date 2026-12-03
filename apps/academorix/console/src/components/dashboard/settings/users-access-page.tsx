@@ -14,6 +14,7 @@ import {
   useCustomRoles,
   useGiveAccessGrant,
   useRevokeAccessGrant,
+  useFlag,
   useStaffInvites,
   useStaffPhotoQueue,
 } from "@academorix/api/react";
@@ -70,6 +71,7 @@ import { InvitesCard } from "./invites-card";
 import { permissionOffered } from "./framework/module-gate";
 import { SettingsCard, SettingsPage, SettingsRow, SettingsRows } from "./kit";
 import { StaffPhotosPanel, useStaffPhotoFilter } from "./staff-photos-panel";
+import { StepUpPanel } from "./step-up-page";
 
 /*
  * Settings → Users & access (row 20.33, Azure/Claude style): three tabs — Members (a table of
@@ -189,8 +191,8 @@ function GrantChip({
   );
 }
 
-type AccessTab = "members" | "roles" | "api-keys" | "photos";
-const TABS: readonly AccessTab[] = ["members", "roles", "api-keys", "photos"];
+type AccessTab = "members" | "roles" | "api-keys" | "photos" | "step-up";
+const TABS: readonly AccessTab[] = ["members", "roles", "api-keys", "step-up", "photos"];
 
 interface MemberRow {
   person: AccessPerson;
@@ -223,7 +225,11 @@ export function UsersAccessContent() {
   const [params, setParams] = useSearchParams();
   // Photos only for reviewers (hides the tab; the queue endpoint re-checks the permission).
   const canReviewPhotos = useCan("staff.photos.review", null);
-  const tabs = TABS.filter((x) => x !== "photos" || canReviewPhotos);
+  // ACA-3565: "Confirm it's you" (board SettingsStepUp) while the platform policy flag is on.
+  const stepUpOn = useFlag("security.stepUpPolicy") === true;
+  const tabs = TABS.filter(
+    (x) => (x !== "photos" || canReviewPhotos) && (x !== "step-up" || stepUpOn),
+  );
   const tab: AccessTab = tabs.find((x) => x === params.get("tab")) ?? "members";
   const invites = useStaffInvites();
   // The same read as the Photos panel (same filter, same key), so the count costs nothing extra.
@@ -235,7 +241,9 @@ export function UsersAccessContent() {
       ? waiting
         ? t("console.staffPhoto.queue.tabCount", { count: waiting })
         : t("console.staffPhoto.queue.tab")
-      : t(`console.settings.users.tab.${x}`);
+      : x === "step-up"
+        ? t("console.settings.stepUp.title")
+        : t(`console.settings.users.tab.${x}`);
 
   return (
     <SettingsPage
@@ -284,6 +292,11 @@ export function UsersAccessContent() {
         <Tabs.Panel className="pt-4" id="api-keys">
           <ApiKeysPanel />
         </Tabs.Panel>
+        {stepUpOn ? (
+          <Tabs.Panel className="pt-4" id="step-up">
+            <StepUpPanel />
+          </Tabs.Panel>
+        ) : null}
         {canReviewPhotos ? (
           <Tabs.Panel className="pt-4" id="photos">
             <StaffPhotosPanel />

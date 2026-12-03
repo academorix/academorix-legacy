@@ -28,6 +28,7 @@ import type { AuthData } from "../../../../../../platform/service-kit/auth-data"
 import { authAs, grant, idem, testSlug } from "../../../../../../platform/service-kit/testing";
 import { academyRemovalGate, readAcademyRemovalFlag } from "../actions/academy-removal";
 import { resolveAuth } from "../services/auth.service";
+import { completeStepUp } from "../../../__tests__/step-up/testing";
 import { getAuth } from "../services/better-auth.service";
 import {
   connectionLiveFor,
@@ -90,9 +91,13 @@ async function academy(tag: string) {
     { authData: authAs({ tenantID: null, userID: owner.userId, name: tag }) },
   );
   const root = await tenancy.rootScope({ authData: authAs({ tenantID: made.tenantId }) });
+  // Server-built and named (a fixed label): the step-up rule (step-up-rule.ts stepUpCallerKind)
+  // reads it as the server's own AuthData, so giving admin through it passes as before the
+  // always-asked privilegedRole act (ACA-3565). Unnamed, a member's id reads as delegated.
   const ownerAuth = authAs({
     tenantID: made.tenantId,
     userID: owner.userId,
+    name: "Test owner",
     grants: [grant("owner", root.path)],
   });
   return { tenantId: made.tenantId, root, owner, ownerAuth };
@@ -128,9 +133,11 @@ async function sockets(a: Awaited<ReturnType<typeof academy>>, tag: string) {
     headers: new Headers({ authorization: `Bearer ${s.token}` }),
   });
   const jwtAuth = await resolveAuth({ authorization: `Bearer ${jwt}` });
+  // A real "Confirm it's you" on the member's session (ACA-3565): the ledger then holds the proof
+  // the key's `apiAccess` act claims, which a rotation below reuses inside its ten minutes.
   const made = await identity.createApiKey(
     { idempotencyKey: idem(), name: "Socket", permissions: { athletes: "full" } },
-    { authData: proved(s.auth) },
+    { authData: await completeStepUp(s.auth, { password }) },
   );
   const keyAuth = await resolveAuth({ authorization: `Bearer ${made.secret}` });
   const bare = authAs({ tenantID: a.tenantId, userID: p.userId });

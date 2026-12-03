@@ -82,6 +82,8 @@ export function DesktopBridge() {
       "mute-day": dt("console.desktop.menu.muteDay"),
       "open-at-login": dt("console.desktop.menu.openAtLogin"),
       "show-welcome": dt("console.desktop.menu.showWelcome"),
+      "venue-wall": dt("console.desktop.menu.venueWall"),
+      "venue-wall-forget": dt("console.desktop.menu.venueWallForget"),
       today: dt("console.desktop.menu.today"),
       reception: dt("console.desktop.menu.reception"),
       "sign-out": t("console.shell.signOut"),

@@ -35,6 +35,7 @@ import {
 } from "../../../../../../platform/service-kit/testing";
 import { academyRemovalGate, readAcademyRemovalFlag } from "../actions/academy-removal";
 import { resolveAuth } from "../services/auth.service";
+import { completeStepUp } from "../../../__tests__/step-up/testing";
 import { getAuth } from "../services/better-auth.service";
 import { db } from "../../../database/database";
 import { scimForTests } from "../actions/scim.action";
@@ -47,8 +48,11 @@ const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 /** AuthData that proved a second factor just now (the step-up the console asks for). */
 const fresh = (a: AuthData): AuthData => ({ ...a, secondFactorAt: new Date().toISOString() });
 
-/** AuthData that proved an authenticator app just now (what managing API keys asks for). */
-const proved = (a: AuthData): AuthData => ({ ...fresh(a), secondFactor: "totp" });
+/*
+ * ACA-3565 (CTO option (a), 3 Dec): with `security.stepUpPolicy` on, making an API key is the
+ * always-asked `apiAccess` act, which claims the proof identity's step-up ledger holds, so the key's
+ * maker confirms for real on their own session (`completeStepUp`, identity's shared test helper).
+ */
 
 /*
  * A role given or taken marks the member's sessions for a new token (ACA-2769) when iam's
@@ -90,9 +94,13 @@ async function academy(tag: string) {
     { authData: authAs({ tenantID: null, userID: owner.userId, name: tag }) },
   );
   const root = await tenancy.rootScope({ authData: authAs({ tenantID: made.tenantId }) });
+  // Server-built and named (a fixed label): the step-up rule (step-up-rule.ts stepUpCallerKind)
+  // reads it as the server's own AuthData, so giving admin through it passes as before the
+  // always-asked privilegedRole act (ACA-3565). Unnamed, a member's id reads as delegated.
   const ownerAuth = authAs({
     tenantID: made.tenantId,
     userID: owner.userId,
+    name: "Test owner",
     grants: [grant("owner", root.path)],
   });
   return { tenantId: made.tenantId, root, owner, ownerAuth };
@@ -154,7 +162,7 @@ describe("Remove from academy", () => {
     });
     const key = await identity.createApiKey(
       { idempotencyKey: idem(), name: "Sync", permissions: { athletes: "full" } },
-      { authData: proved(s.auth) },
+      { authData: await completeStepUp(s.auth, { password }) },
     );
     const invite = await iam.createStaffInvite(
       { idempotencyKey: idem(), email: `${testSlug("inv")}@example.test`, role: "front_desk" },
@@ -652,7 +660,9 @@ describe("every way access ends, ends it the same (ACA-2769)", () => {
     A = await academy("eaa");
     B = await academy("eab");
     ownerA = (await sessionIn(A.owner.email, A.tenantId)).auth;
-    orgOwner = authAs({ tenantID: null, userID: A.owner.userId });
+    // Named, as the owner above: adding an organization admin is always asked (ACA-3565), and
+    // server-built AuthData passes it; an unnamed one with a member's id reads as delegated.
+    orgOwner = authAs({ tenantID: null, userID: A.owner.userId, name: "Test organization owner" });
     const org = (await tenancy.myOrganizations({ authData: orgOwner })).organizations[0];
     if (!org) throw new Error("the academy's organization is missing");
     orgId = org.id;
@@ -729,7 +739,7 @@ describe("every way access ends, ends it the same (ACA-2769)", () => {
     });
     const key = await identity.createApiKey(
       { idempotencyKey: idem(), name: "Sync", permissions: { athletes: "full" } },
-      { authData: proved(s.auth) },
+      { authData: await completeStepUp(s.auth, { password }) },
     );
     expect(await actsIn(`Bearer ${key.secret}`)).toBe(A.tenantId);
 
@@ -871,8 +881,8 @@ describe("nothing outlives the removal (ACA-2769 e1v)", () => {
   it("refuses an API key asked for by a request that started before the removal", async () => {
     const m = await member(A, "evk", "admin");
     const s = await sessionIn(m.email, A.tenantId);
-    // The AuthData this request was given before the removal committed.
-    const before = proved(s.auth);
+    // The AuthData this request was given before the removal committed (confirmed for real).
+    const before = await completeStepUp(s.auth, { password });
     await identity.removeFromAcademy(
       { idempotencyKey: idem(), userId: m.userId },
       { authData: fresh(ownerA) },

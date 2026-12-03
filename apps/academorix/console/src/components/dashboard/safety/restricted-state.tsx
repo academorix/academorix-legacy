@@ -15,9 +15,17 @@ import { useShowRaiseConcern } from "./use-raise-concern";
  * this, so a person off the DSL rota reads one wording everywhere. A Restricted chip (lock and word,
  * never colour alone), who can open the case log, and Raise a concern when the server lets the
  * caller raise one (`useShowRaiseConcern`, the caller's own grant). It never says whether a case
- * exists: no count, no empty table, no greyed rows.
+ * exists: no count, no empty table, no greyed rows. `leadNames` (the server's answer on the refused
+ * case log, `restrictedLeadsOf`) adds who to talk to: the leads whose reach meets the caller's own
+ * nodes, names only. The route gate has no such answer and leaves the line out.
  */
-export function SafeguardingRestricted({ testId }: { testId?: string }) {
+export function SafeguardingRestricted({
+  testId,
+  leadNames = [],
+}: {
+  testId?: string;
+  leadNames?: readonly string[];
+}) {
   const t = useT();
   const mayRaise = useShowRaiseConcern();
   const [raising, setRaising] = useState(false);
@@ -32,7 +40,11 @@ export function SafeguardingRestricted({ testId }: { testId?: string }) {
             </Button>
           ) : null
         }
-        body={t("console.care.safetyMap.restricted.body")}
+        body={
+          leadNames.length
+            ? `${t("console.care.safetyMap.restricted.body")} ${t("console.care.safetyMap.restricted.leads", { names: leadNames.join(", ") })}`
+            : t("console.care.safetyMap.restricted.body")
+        }
         illustration="primer-biometric"
         role="status"
         testId={testId ?? "safeguarding-restricted"}

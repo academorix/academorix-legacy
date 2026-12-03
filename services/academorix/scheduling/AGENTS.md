@@ -72,7 +72,9 @@
   They answer a suspended academy only while the platform flag `safety.suspendedRegisterReads` is
   on (off in production until the staging run; off or unreadable refuses `academy_suspended`),
   and `events` then answers only the register window (7 days back to 1 day ahead,
-  `#lib/suspended-register-reads-rule`). Auth, reach and RLS are unchanged.
+  `#lib/suspended-register-reads-rule`). ACA-3967: while suspended both answer only the register's
+  reader (staff reach, the coach view; a family or athlete view is refused `academy_suspended`),
+  and `event` only for a session inside the register window. Auth, reach and RLS are unchanged.
 - Billing day 1 (owner decisions 2026-11-14): `cancelSessionBooking` carries the read-only tag
   `family-release` (D5): a family's own cancel works while the academy is read-only, a manager's
   is refused in the handler. A cancel's `session-booking-changed` carries `billingPaused` at the

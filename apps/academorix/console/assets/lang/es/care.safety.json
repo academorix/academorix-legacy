@@ -1,6 +1,7 @@
 {
   "restricted": {
-    "body": "Solo la persona designada como responsable de protección y quienes ella añada pueden abrir el registro de casos."
+    "body": "Solo la persona designada como responsable de protección y quienes ella añada pueden abrir el registro de casos.",
+    "leads": "Para hablar de una preocupación, contacta con {names}."
   },
   "reveal": {
     "title": "Mostrar valores ocultos",

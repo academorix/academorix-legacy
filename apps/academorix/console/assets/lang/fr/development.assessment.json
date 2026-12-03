@@ -1,0 +1,33 @@
+{
+  "drawer": "Évaluation",
+  "back": "Toutes les évaluations",
+  "open": "Ouvrir",
+  "openLabel": "Ouvrir l'évaluation du {date}",
+  "overview": "Vue d'ensemble",
+  "date": "Date",
+  "sport": "Sport",
+  "team": "Équipe",
+  "season": "Saison",
+  "assessor": "Évaluateur",
+  "position": "Dans l'historique",
+  "positionValue": "{position} sur {total}",
+  "categories": "Catégories : actuel, précédent et objectif",
+  "first": "Première évaluation dans ce sport : rien d'antérieur à comparer.",
+  "scores": "Notes",
+  "noScores": "Cette évaluation ne note aucune compétence.",
+  "recommendations": "Recommandations",
+  "recommendationsWhy": "Établies à partir de cette évaluation, de la précédente et des objectifs de l'athlète. L'entraîneur décide du travail à faire.",
+  "noRecommendations": "Rien ne ressort : aucune baisse, aucun objectif ouvert et chaque catégorie est notée.",
+  "rec": {
+    "reverseDecline": "Travailler {skill} : en baisse de {change} depuis la dernière évaluation (de {previous} à {current}).",
+    "closeGap": "Réduire l'écart sur {skill} : encore {gap} pour atteindre l'objectif de {target} (actuellement {current}).",
+    "rateCategory": "Noter les compétences « {category} » la prochaine fois : cette évaluation n'en a aucune.",
+    "buildOnStrength": "S'appuyer sur {skill} : la meilleure note de cette évaluation ({current})."
+  },
+  "comment": "Commentaire de l'entraîneur",
+  "history": "Historique",
+  "thisOne": "Cette évaluation",
+  "changedCount": "{count, plural, =0 {Aucun changement} one {# compétence modifiée} other {# compétences modifiées}}",
+  "notFound": "Évaluation introuvable",
+  "notFoundWhy": "Elle ne figure pas dans l'historique de cet athlète. Le lien est peut-être ancien ou concerne un autre athlète."
+}

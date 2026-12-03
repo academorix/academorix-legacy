@@ -1,4 +1,10 @@
-import { ArrowDown, ArrowRight, ArrowUp, TriangleExclamation } from "@gravity-ui/icons";
+import {
+  ArrowDown,
+  ArrowRight,
+  ArrowUp,
+  CircleCheckFill,
+  TriangleExclamation,
+} from "@gravity-ui/icons";
 import { KPIContent, KPIFooter, KPIHeader, KPIProgress, KPIRoot } from "@heroui-pro/react/kpi";
 import { KPIGroup } from "@heroui-pro/react/kpi-group";
 import { TrendChip } from "@heroui-pro/react/trend-chip";
@@ -12,6 +18,7 @@ import { useT } from "../i18n";
 import { Figure } from "./figure";
 import {
   KPI_SKELETON_DELAY_MS,
+  kpiFigureText,
   kpiIsInteractive,
   kpiPhase,
   kpiSummary,
@@ -29,6 +36,10 @@ import { SelectedMark } from "./selected-mark";
  * `format.number`); `MetricKpi` is the adapter that formats numbers. A tone colours the words
  * under the figure and their mark, never the figure itself: the figure stays in the foreground on
  * every board (ACA-2646), and a warning or danger is told by the icon and the words.
+ *
+ * The board's template tile (ACA-3789) also has a currency prefix beside the big number
+ * (`prefix`: "AED" small, "41,047" big) and a verified tick beside the label (`verified`: the
+ * tick with its words, never the tick alone).
  */
 
 export type { KpiState };
@@ -52,6 +63,16 @@ export interface KpiProps {
   valueText?: string;
   /** Unit after the figure ("pts", "min"). Money is formatted into `value`. */
   unit?: string;
+  /**
+   * Set small before the figure: the currency code of a money tile ("AED"), so the big number
+   * carries the digits only (`MetricKpi currencyPrefix`). Part of the spoken value.
+   */
+  prefix?: string;
+  /**
+   * The figure is checked (reconciled with the bank, read from the ledger): a tick beside the
+   * label, these words its accessible name and tooltip ("Reconciled"). Words from the caller.
+   */
+  verified?: string;
   state?: KpiState;
   /** `failed`: the retry action. Without it no retry button is drawn. */
   onRetry?: () => void;
@@ -107,6 +128,8 @@ export function Kpi({
   value,
   valueText,
   unit,
+  prefix,
+  verified,
   state,
   onRetry,
   staleNote,
@@ -153,7 +176,8 @@ export function Kpi({
 
   // One sentence for assistive tech: "Attendance: 87%, up 3 pts vs previous 30 days".
   const summary = kpiSummary([
-    `${label}: ${showsFigure ? `${text}${unit ? ` ${unit}` : ""}` : (stateWords ?? "")}`,
+    `${label}: ${showsFigure ? kpiFigureText({ prefix, text, unit }) : (stateWords ?? "")}`,
+    showsFigure && verified ? verified : null,
     showsFigure && trend
       ? t(
           trend.direction === "up"
@@ -234,9 +258,20 @@ export function Kpi({
         {icon ? <span className="text-muted [&>svg]:size-4">{icon}</span> : null}
         {/* KPI.Title / KPI.Value render <dt> / <dd> outside any <dl> (axe dlitem): the same
             slots as term / definition roles. */}
-        <span className="kpi__title block truncate" data-slot="kpi-title" role="term">
+        <span className="kpi__title block min-w-0 truncate" data-slot="kpi-title" role="term">
           {label}
         </span>
+        {/* The verified tick: a shape and its words (tooltip + screen reader), never colour alone. */}
+        {verified ? (
+          <span
+            className="inline-flex shrink-0 text-success"
+            data-slot="kpi-verified"
+            title={verified}
+          >
+            <CircleCheckFill aria-hidden className="size-3.5" />
+            <span className="sr-only">{verified}</span>
+          </span>
+        ) : null}
         {/* The applied filter is never the tint alone (WCAG 1.4.1, 1.4.11): its tick shows too. */}
         <SelectedMark className="ms-auto" shown={!!isActive} />
       </KPIHeader>
@@ -255,6 +290,11 @@ export function Kpi({
               data-slot="kpi-value"
               role="definition"
             >
+              {prefix ? (
+                <span className="type-small text-muted" data-slot="kpi-prefix">
+                  {prefix}
+                </span>
+              ) : null}
               {valueKind === "figure" ? (
                 <Figure className={clsx(figureSize, "whitespace-nowrap")}>{value}</Figure>
               ) : valueKind === "words" ? (

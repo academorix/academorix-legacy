@@ -55,6 +55,10 @@ export const SETTINGS_GROUP_SECTION: Record<string, Placement> = {
   // "Show me on the academy website" (marketing.website.showMe): its editor is Me › Website
   // profile (board CoachConsent), with the surname and bio, so Settings shows no second switch
   website: { section: "account", personas: ["coach", "staff"] },
+  // A staff member's acknowledgement of the staff photo notice (staff.photo.noticeAcknowledged,
+  // ACA-683): its editor is the notice itself (console Users and access; the phone's Official photo),
+  // never a Settings row, so it sits with the website answer in the account section
+  staffPhotos: { section: "account", personas: ["coach", "staff"] },
   // privacy and data
   analytics: { section: "privacy" },
   profile: { section: "privacy", personas: ["athlete"] },

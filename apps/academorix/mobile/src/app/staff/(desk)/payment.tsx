@@ -367,7 +367,17 @@ function TillStrip({ online }: { online: boolean }) {
   const session = state.data?.session ?? null;
   const currency = state.data?.reviewThreshold.currency ?? "";
   if (state.isPending) return <Skeleton className="h-16 rounded-md" />;
-  if (!state.data) return null;
+  // A till that couldn't load says so, with Try again when it can help (board MobileStaffDesk error
+  // frame). It never just vanishes: the cashier would read that as "no till" and open a second one.
+  if (!state.data)
+    return state.isError ? (
+      <LoadFailed
+        query={state}
+        online={online}
+        title={t("mobile.queryState.title.desk")}
+        testID="desk.payment.till.error"
+      />
+    ) : null;
   if (session?.status === "open" && session.mine)
     return (
       <View
@@ -973,9 +983,25 @@ function CardOnFilePicker({
   if (cards.isPending) return <Skeleton className="h-20 rounded-md" />;
   if (cards.isError)
     return (
-      <Text accessibilityRole="alert" className="font-body text-sm text-danger">
-        {t("mobile.desk.payment.cardOnFile.loadFailed")}
-      </Text>
+      <View className="gap-2" testID="desk.payment.cards.error">
+        <Text accessibilityRole="alert" className="font-body text-sm text-danger">
+          {t("mobile.desk.payment.cardOnFile.loadFailed")}
+        </Text>
+        <View className="flex-row">
+          <Button
+            size="sm"
+            variant="secondary"
+            className="min-h-11"
+            testID="desk.payment.cards.retry"
+            accessibilityLabel={t("mobile.queryState.retry")}
+            onPress={() => void cards.refetch()}
+          >
+            <Button.Label className="font-body-semibold">
+              {t("mobile.queryState.retry")}
+            </Button.Label>
+          </Button>
+        </View>
+      </View>
     );
   return (
     <View className="gap-3" testID="desk.payment.cards">

@@ -1,6 +1,7 @@
 {
   "restricted": {
-    "body": "Ang itinalagang Safeguarding Lead lang at ang mga taong idinagdag nila ang makakapagbukas ng case log."
+    "body": "Ang itinalagang Safeguarding Lead lang at ang mga taong idinagdag nila ang makakapagbukas ng case log.",
+    "leads": "Para pag-usapan ang isang alalahanin, makipag-ugnayan sa {names}."
   },
   "reveal": {
     "title": "Ipakita ang mga nakatagong value",

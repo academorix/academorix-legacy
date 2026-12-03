@@ -12,6 +12,7 @@ import { config, video_analysis } from "~encore/clients";
 import type { AuthData } from "#lib/auth-data";
 import { idem } from "#lib/testing";
 import { storeUpload } from "../../../../platform/files/src/modules/files/actions/upload.action";
+import { tokenOf } from "../../../../platform/files/src/modules/files/__tests__/upload-token";
 import {
   setVideoAllowanceForTests,
   type VideoAllowanceHook,
@@ -97,10 +98,9 @@ async function storedMatch(fixtureId: string) {
     as(),
   );
   for (const p of up.parts)
-    expect(
-      (await storeUpload(p.url.split("/").pop() ?? "", "video/mp4", Buffer.alloc(p.sizeBytes)))
-        .status,
-    ).toBe(200);
+    expect((await storeUpload(tokenOf(p.url), "video/mp4", Buffer.alloc(p.sizeBytes))).status).toBe(
+      200,
+    );
   return m.id;
 }
 

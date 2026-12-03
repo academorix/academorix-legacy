@@ -18,7 +18,7 @@ import {
   recordFactorFailure,
   resetFactorFailures,
 } from "../../identity/actions/backup-codes";
-import { idempotencyStore, signupAttempts, stepUpCodes } from "../../../infra/cache";
+import { idempotencyStore, signupAttempts, stepUpCodes, stepUpProofs } from "../../../infra/cache";
 import { db } from "../../../infra/database";
 import { sendAuthEmail } from "../../identity/services/mailer.service";
 import { platformInteger } from "../../identity/functions/platform-settings.function";
@@ -455,7 +455,10 @@ export function emailCodeBarred(a: { realmFactorDue?: boolean; principal?: strin
 /**
  * Stamp the session as having proved a factor now, and which one. The label is always replaced:
  * an emailed code must not keep (and so borrow the strength of) the passkey or authenticator label
- * the sign-in left on the row.
+ * the sign-in left on the row. The proof is also recorded as the prompt's own (ACA-3565,
+ * `stepUpProofs`): only such a proof confirms a "Confirm it's you" policy act, bound to the first
+ * kind of change that uses it (step-up-claim.action.ts). A record that can't be written is logged:
+ * the factor was proved; a policy act then asks again (fail closed).
  */
 export async function stampSecondFactor(
   sessionId: string,
@@ -471,7 +474,13 @@ export async function stampSecondFactor(
       "identity_session_has_ended_sign_in_again",
       "the session has ended; sign in again",
     );
-  return new Date(stamped.at).toISOString();
+  const at = new Date(stamped.at);
+  await stepUpProofs.set({ session: sessionId }, { at: at.getTime(), factor }).catch((e: unknown) =>
+    warn("step-up proof not recorded; policy acts will ask again", {
+      error: e instanceof Error ? e.name : "error",
+    }),
+  );
+  return at.toISOString();
 }
 
 interface SendStepUpCodeRequest {

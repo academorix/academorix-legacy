@@ -1,0 +1,12 @@
+{
+  "archived": "بایگانی‌شده",
+  "more": "بیشتر",
+  "print": "چاپ این فهرست",
+  "moved": "{name} به {column} منتقل شد",
+  "movedBack": "{name} به {column} برگشت",
+  "undoMove": "واگرد انتقال {name}",
+  "undo": "واگرد",
+  "undoField": "واگرد تغییر {field}",
+  "scaleStep": "{value} از {max}",
+  "noChoices": "گزینه‌ای برای انتخاب نیست"
+}

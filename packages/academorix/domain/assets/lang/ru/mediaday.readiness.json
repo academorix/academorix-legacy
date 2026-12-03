@@ -1,0 +1,8 @@
+{
+  "ready": "Готово",
+  "waiting_for_family": "Ждём семью",
+  "no_reference_photo": "Нет эталонного фото",
+  "photo_consent_refused": "Отказано",
+  "too_young": "Младше минимального возраста",
+  "left_out": "Не включён"
+}

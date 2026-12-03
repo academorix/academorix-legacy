@@ -9,13 +9,19 @@ import {
   boardColumns,
   boardIsReadOnly,
   dayOf,
+  DEFAULT_SCALE,
   editOutcome,
+  MAX_SCALE_STEPS,
   offeredLayouts,
   openingDay,
+  pickerStep,
+  pickOutcome,
   placeByDate,
   planBoardMove,
+  planBoardUndo,
   resolveLayout,
   sanitizeLayoutPref,
+  scaleSteps,
   splitName,
 } from "../list-layouts.ts";
 import { readListUrl } from "../list-model.ts";
@@ -226,5 +232,60 @@ describe("the layouts every list gets (autoBoard, autoCalendar)", () => {
     assert.equal(autoCalendar(cols, noDays), null);
     const mixed = [...rows, { ...rows[0]!, joined: "soon" }];
     assert.equal(autoCalendar(cols, mixed), null);
+  });
+});
+
+describe("in-place scale and colour cells (ACA-3863)", () => {
+  it("offers 1 to 5 when the list names no scale", () => {
+    assert.deepEqual(scaleSteps(undefined), [1, 2, 3, 4, 5]);
+    assert.deepEqual(scaleSteps(null), [DEFAULT_SCALE.min, 2, 3, 4, DEFAULT_SCALE.max]);
+  });
+  it("rounds, orders and caps the steps", () => {
+    assert.deepEqual(scaleSteps({ min: 0, max: 3 }), [0, 1, 2, 3]);
+    assert.deepEqual(scaleSteps({ min: 5, max: 1 }), [1, 2, 3, 4, 5]);
+    assert.deepEqual(scaleSteps({ min: 1.4, max: 3.6 }), [1, 2, 3, 4]);
+    assert.equal(scaleSteps({ min: 1, max: 100 }).length, MAX_SCALE_STEPS);
+    assert.deepEqual(scaleSteps({ min: Number.NaN, max: 3 }), [1, 2, 3, 4, 5]);
+  });
+  it("moves along the choices with the arrows, Home and End, wrapping at the ends", () => {
+    assert.equal(pickerStep("ArrowRight", 0, 5), 1);
+    assert.equal(pickerStep("ArrowDown", 4, 5), 0);
+    assert.equal(pickerStep("ArrowLeft", 0, 5), 4);
+    assert.equal(pickerStep("ArrowUp", 2, 5), 1);
+    assert.equal(pickerStep("Home", 3, 5), 0);
+    assert.equal(pickerStep("End", 0, 5), 4);
+    assert.equal(pickerStep("a", 0, 5), null);
+    assert.equal(pickerStep("ArrowRight", 0, 0), null);
+  });
+  it("swaps the side arrows right to left", () => {
+    assert.equal(pickerStep("ArrowLeft", 0, 5, true), 1);
+    assert.equal(pickerStep("ArrowRight", 0, 5, true), 4);
+  });
+  it("saves a different pick and just closes on the same one", () => {
+    assert.deepEqual(pickOutcome("4", "3"), { kind: "save", value: "4" });
+    assert.deepEqual(pickOutcome("red", "red"), { kind: "cancel" });
+  });
+});
+
+describe("board Moved / Undo (ACA-3863)", () => {
+  const move = {
+    cost: "reversible" as const,
+    canMove: (row: { status: string }, to: string) =>
+      row.status === "archived" && to === "suspended" ? "Not from archived" : null,
+  };
+  it("asks the list's own rule for the way back", () => {
+    assert.deepEqual(planBoardUndo(move, { status: "suspended" }, "active", "suspended"), {
+      kind: "move",
+    });
+  });
+  it("says why the way back is blocked", () => {
+    assert.deepEqual(planBoardUndo(move, { status: "archived" }, "suspended", "archived"), {
+      kind: "blocked",
+      reason: "Not from archived",
+    });
+  });
+  it("puts nothing back on a read-only board or from Other", () => {
+    assert.deepEqual(planBoardUndo(undefined, { status: "a" }, "a", "b"), { kind: "none" });
+    assert.deepEqual(planBoardUndo(move, { status: "a" }, BOARD_OTHER, "a"), { kind: "none" });
   });
 });

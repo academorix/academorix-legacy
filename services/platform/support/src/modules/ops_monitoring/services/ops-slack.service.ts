@@ -40,6 +40,9 @@ export const OPS_SLACK_ROUTES: Readonly<Record<string, OpsChannel>> = {
   // ACA-3101 s6: a late-pickup or incident notice fell back to the whole lead rota (iam or tenancy
   // did not answer). The rota count only.
   "safeguarding_notice.sent_to_whole_rota": "#acx-alerts-prod",
+  // ACA-867 (CTO 2 Dec): a child's reference photo past its retention still in the bucket after five
+  // tries; the photo id and counts only.
+  "media_day_reference_photo.removal_failed": "#acx-alerts-prod",
 };
 
 /**
@@ -47,7 +50,7 @@ export const OPS_SLACK_ROUTES: Readonly<Record<string, OpsChannel>> = {
  * checks' counts (ACA-2929: how many were added / removed / taken down; ACA-3088: how many root
  * safeguarding leads a branch's concern went to, and how many open concerns no lead covers;
  * ACA-3101 s6: a failed reminder run's attempt number, and the lead rota's size a notice fell back
- * to).
+ * to; ACA-867: a stuck reference photo removal's tries).
  * Nothing personal.
  */
 const SAFE_FIELDS = new Set([
@@ -63,6 +66,7 @@ const SAFE_FIELDS = new Set([
   "uncovered",
   "attempt",
   "rota",
+  "tries",
 ]);
 
 const scalar = (v: unknown): string | null =>

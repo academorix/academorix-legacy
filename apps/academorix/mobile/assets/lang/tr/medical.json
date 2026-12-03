@@ -1,4 +1,5 @@
 {
+  "age": "yaş {age}",
   "callA11y": "{name} kişisini ara, {relationship}",
   "notKept": "Bu telefonda saklanmaz. Ekrandan çıktığınızda kapanır.",
   "onDutyUntil": "{time} saatine kadar görevde.",

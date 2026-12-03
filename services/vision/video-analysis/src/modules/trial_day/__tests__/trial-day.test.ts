@@ -24,6 +24,7 @@ import { idem } from "#lib/testing";
 import { FileRow } from "../../../../../../platform/files/src/database/entities/entities";
 import { getOrm as filesOrm } from "../../../../../../platform/files/src/database/orm";
 import { storeUpload } from "../../../../../../platform/files/src/modules/files/actions/upload.action";
+import { tokenOf } from "../../../../../../platform/files/src/modules/files/__tests__/upload-token";
 import {
   _setClipRunner,
   LocalFakeClipRunner,
@@ -250,11 +251,7 @@ describe("with video.trialDay on", () => {
       desk(),
     );
     for (const p of up.parts) {
-      const put = await storeUpload(
-        p.url.split("/").pop()!,
-        "video/mp4",
-        Buffer.alloc(p.sizeBytes),
-      );
+      const put = await storeUpload(tokenOf(p.url), "video/mp4", Buffer.alloc(p.sizeBytes));
       if (put.status !== 200) throw new Error(`part upload answered ${put.status}`);
     }
     await video_analysis.trialVideoUploaded({ idempotencyKey: idem(), id: sessionId }, desk());
@@ -586,11 +583,7 @@ describe("a trial day is analysed only for consented trialists (V3)", () => {
       desk(),
     );
     for (const p of up.parts) {
-      const put = await storeUpload(
-        p.url.split("/").pop() ?? "",
-        "video/mp4",
-        Buffer.alloc(p.sizeBytes),
-      );
+      const put = await storeUpload(tokenOf(p.url), "video/mp4", Buffer.alloc(p.sizeBytes));
       if (put.status !== 200) throw new Error(`part upload answered ${put.status}`);
     }
   });

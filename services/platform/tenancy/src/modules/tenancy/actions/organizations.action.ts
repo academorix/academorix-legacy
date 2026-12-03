@@ -24,6 +24,7 @@ import { coded, guard, withCode } from "#lib/errors";
 import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { sendIntents } from "#lib/notify-intents";
 import { hit } from "#lib/rate-limit";
+import { requireStepUpFor } from "#lib/step-up-policy";
 import { recordAudit } from "../functions/audit-publish.function";
 import { idempotencyStore, signupCounters } from "../../../infra/cache";
 import {
@@ -48,6 +49,7 @@ import { orgMemberNotice } from "../../org/functions/org-member-notices.function
 import { readRollup } from "./rollups.action";
 import { foundAcademy, foundAndEnter, RULES, type CreatedAcademyWire } from "./signup.action";
 import { academyWire } from "../services/tree.service";
+import { stepUpReaders } from "../services/step-up-readers.service";
 import { profileOf } from "./realms.action";
 import { assertGuestMayHold, assertMoveMakesNoGuests } from "./org-guests";
 import { ssoFloorNotice } from "./org-sso-floor";
@@ -582,6 +584,23 @@ function parseRole(v: unknown): OrgRole {
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+/**
+ * ACA-3565 (CTO 3 Dec, catalogue change): giving the organization's admin role is the always-asked
+ * `privilegedRole` act, whatever the academy's "Changing a role" row says. An organization admin
+ * becomes an academy admin on the root of every academy in reach (iam.syncOrganizationGrant), so
+ * a borrowed organization-owner session must not add its own address as admin. Behind
+ * `security.stepUpPolicy` like the ownership transfer (org-ownership-transfer.ts): with the flag
+ * off nothing changes. Called after the membership and `memberChangeProblem` checks and before the
+ * idempotent helper, so a replay never skips it. Other roles (viewer) are not asked here.
+ *
+ * @param a - The caller's AuthData (its academy, if any, from the session).
+ * @param role - The role the member will hold after the change.
+ */
+async function requireOrgAdminStepUp(a: AuthData, role: OrgRole): Promise<void> {
+  if (role !== "admin") return;
+  await requireStepUpFor(a, "privilegedRole", stepUpReaders(a.tenantID ?? null));
+}
+
 interface AddMemberRequest extends Idem {
   id: string;
   email: string;
@@ -629,6 +648,8 @@ export const addOrganizationMember = api(
         owners,
       });
       if (problem) throw coded.permissionDenied("tenancy_permission_denied", problem);
+      // ACA-3565 (CTO 3 Dec): giving the organization's admin role is always asked.
+      await requireOrgAdminStepUp(a, role);
       const all = (
         await withGlobal(await getOrm(), (em) =>
           em.find(TenantRow, { accountId: req.id as never }, { fields: ["id"] }),
@@ -736,6 +757,9 @@ export const updateOrganizationMember = api(
         owners: members.filter((m) => m.role === "owner").length,
       });
       if (problem) throw coded.permissionDenied("tenancy_permission_denied", problem);
+      // ACA-3565 (CTO 3 Dec): making someone the organization's admin, or changing an admin's
+      // reach, is always asked.
+      await requireOrgAdminStepUp(a, role);
       // An admin may only narrow or widen a viewer's reach; the role rule above covers it.
       const all = await withGlobal(await getOrm(), async (em) =>
         (await em.find(TenantRow, { accountId: req.id as never }, { fields: ["id"] })).map(

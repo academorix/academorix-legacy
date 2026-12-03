@@ -58,7 +58,8 @@ import type {
 } from "./types";
 import { placeActions, toBulkActions } from "@/components/platform/actions";
 import { rowActionsOf, type ListActions } from "./action-defs";
-import { GroupMenu, LayoutControl, ListToolbar, SortMenu } from "./list-controls";
+import { GroupMenu, LayoutControl, ListMoreMenu, ListToolbar, SortMenu } from "./list-controls";
+import { printOnce } from "../reports/print-lock";
 import { BoardView } from "./board-view";
 import { CalendarView } from "./calendar-view";
 import { EditableCell } from "./editable-cell";
@@ -187,6 +188,12 @@ export interface ResourceTableProps<T extends object> {
    * note carries one short warning ("AED 2,300.00 overdue"). New list anatomy and the views menu.
    */
   presetViews?: readonly PresetView[];
+  /**
+   * Rows that are archived (board ListRows): drawn faded in every layout, with "Archived" read
+   * out beside the row's name, so the fading is never the only signal. The row still opens and
+   * keeps its actions (Restore is one of them).
+   */
+  isArchived?: (row: T) => boolean;
 }
 
 /** A built-in view of a list: filter id → option id; filters it leaves out stay at "all". */
@@ -248,6 +255,7 @@ export function ResourceTable<T extends object>({
   layouts: declaredLayouts,
   autoLayouts = true,
   presetViews,
+  isArchived,
 }: ResourceTableProps<T>) {
   const t = useT();
   // The new list anatomy (R1-12) rides with the new shell (`console.shell.v2`).
@@ -718,12 +726,24 @@ export function ResourceTable<T extends object>({
           cellClassName: c.align === "end" ? "type-data" : undefined,
           cell: (row) => {
             const shown = bidi(c.cell ? c.cell(row) : (c.value?.(row) ?? "—"));
-            const node = c.edit ? (
+            const archived = isArchived?.(row) ?? false;
+            const edited = c.edit ? (
               <EditableCell edit={c.edit} row={row}>
                 {shown}
               </EditableCell>
             ) : (
               shown
+            );
+            // Board ListRows: an archived row is faded, and its name says so to a screen reader.
+            const node = archived ? (
+              <span className="block min-w-0 opacity-60" data-archived="true">
+                {edited}
+                {c === primary ? (
+                  <span className="sr-only">{`, ${t("console.lists.rows.archived")}`}</span>
+                ) : null}
+              </span>
+            ) : (
+              edited
             );
             // The first row's name carries the table's row anchor (guides, AI spotlight).
             return rowGuideId && c === primary && getRowId(row) === firstRowId ? (
@@ -736,7 +756,7 @@ export function ResourceTable<T extends object>({
           },
         }),
       ),
-    [visible, primary, mem.widths, pinned, rowGuideId, firstRowId, getRowId],
+    [visible, primary, mem.widths, pinned, rowGuideId, firstRowId, getRowId, isArchived, t],
   );
   // New anatomy: the menu in the fixed order, with two quick icons beside it on hover.
   const menuActions = v2 ? orderRowActions(rowActions) : rowActions;
@@ -1022,6 +1042,7 @@ export function ResourceTable<T extends object>({
           row={row}
           rowId={id}
           guideId={rowGuideId && id === firstRowId ? rowGuideId : undefined}
+          isArchived={isArchived?.(row) ?? false}
           selectable={selectable}
           tile={v2 && desktop}
           title={titleOf(row)}
@@ -1242,6 +1263,9 @@ export function ResourceTable<T extends object>({
       )}
     </Button>
   ) : null;
+  // Board ListAnatomy "Print this list": the rows as shown, through the browser's print window
+  // (which also saves as PDF). Same rule as the CSV: a list that is not exportable cannot print.
+  const printList = () => printOnce();
   const exportButton = exportable ? (
     <ShortcutButton
       icon={<ArrowDownToLine aria-hidden className="size-4" />}
@@ -1309,7 +1333,7 @@ export function ResourceTable<T extends object>({
       {v2 ? (
         // Two bands of 32 px (board "Three bands above every list"): the view strip, then the one
         // toolbar line. The list's own title, count and main action sit in the page head above.
-        <div className="flex flex-col gap-2 px-4 py-3" role="search">
+        <div className="flex flex-col gap-2 px-4 py-3 print:hidden" role="search">
           <ViewTabs
             activeId={tab}
             canSave={canSaveView || tabChanged}
@@ -1356,6 +1380,7 @@ export function ResourceTable<T extends object>({
                 </Tooltip>
                 {/* One layout offered: no Layout button, so row height keeps its own button. */}
                 {offered.length < 2 ? densityButton : null}
+                <ListMoreMenu onPrint={exportable && view.length > 0 ? printList : undefined} />
               </>
             }
           >
@@ -1602,10 +1627,13 @@ const CardRow = React.memo(function CardRow<T>({
   guideId,
   quick,
   tile,
+  isArchived = false,
 }: {
   row: T;
   rowId: string;
   guideId?: string;
+  /** Board ListRows: drawn faded, "Archived" read out with the title. */
+  isArchived?: boolean;
   /** New anatomy: the two quick icons beside the menu. */
   quick?: boolean;
   /** New anatomy, wide screen: each row is its own card in a grid. */
@@ -1628,7 +1656,12 @@ const CardRow = React.memo(function CardRow<T>({
   const handleSelect = useCallback((on: boolean) => onSelect(rowId, on), [rowId, onSelect]);
   const content = (
     <>
-      <span className="block min-w-0 font-semibold">{render(primary)}</span>
+      <span className="block min-w-0 font-semibold">
+        {render(primary)}
+        {isArchived ? (
+          <span className="sr-only">{`, ${t("console.lists.rows.archived")}`}</span>
+        ) : null}
+      </span>
       {subtitle.map((c) => (
         <span key={c.id} className="type-small mt-0.5 block text-muted">
           {render(c)}
@@ -1655,8 +1688,10 @@ const CardRow = React.memo(function CardRow<T>({
         tile && "rounded-surface border border-separator bg-surface",
         onView && "transition-colors hover:bg-surface-row-hover focus-within:bg-surface-row-hover",
         isSelected && "bg-surface-selected",
+        isArchived && "opacity-60",
         "[content-visibility:auto] [contain-intrinsic-size:auto_76px]",
       )}
+      data-archived={isArchived ? "true" : undefined}
     >
       {selectable ? (
         <Checkbox
@@ -1706,6 +1741,7 @@ const CardRow = React.memo(function CardRow<T>({
   row: T;
   rowId: string;
   guideId?: string;
+  isArchived?: boolean;
   title: string;
   primary: ResourceColumn<T>;
   columns: readonly ResourceColumn<T>[];

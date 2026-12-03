@@ -1,6 +1,7 @@
 {
   "restricted": {
-    "body": "Only the Designated Safeguarding Lead and the people they add can open the case log."
+    "body": "Only the Designated Safeguarding Lead and the people they add can open the case log.",
+    "leads": "To talk about a worry, contact {names}."
   },
   "reveal": {
     "title": "Reveal hidden values",

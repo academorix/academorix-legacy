@@ -42,3 +42,14 @@ export function hardenSession(port: SessionPort, csp: string): void {
   port.onWillDownload((cancel) => cancel());
   port.onDocumentHeaders((headers) => withCsp(headers, csp));
 }
+
+/**
+ * The venue wall's own session (ACA-1236): the same locks (every permission denied, downloads cancelled). Its page is
+ * the console's web host, which sends its own CSP; ours names app://console and the API only, so it is not put on it.
+ */
+export function hardenWallSession(port: Omit<SessionPort, "onDocumentHeaders">): void {
+  port.setPermissionRequestHandler((_permission, done) => done(false));
+  port.setPermissionCheckHandler(() => false);
+  port.setDevicePermissionHandler(() => false);
+  port.onWillDownload((cancel) => cancel());
+}

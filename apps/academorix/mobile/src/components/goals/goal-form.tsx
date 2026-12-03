@@ -20,7 +20,7 @@ import { ScrollView, Text, View } from "react-native";
 import { useToast } from "@/src/functions/toast.function";
 import { BusyButton } from "@/src/components/ui/busy-button";
 import { Icon } from "@/src/components/ui/icon";
-import { ViewSegment } from "@/src/components/ui/view-segment";
+import { SegmentedControl } from "@/src/components/ui/segmented-control";
 import { ListSkeleton } from "@/src/components/ui/screen";
 import { Eyebrow } from "@/src/components/ui/typography";
 import { useI18n } from "@/src/components/i18n/i18n";
@@ -417,11 +417,11 @@ function Steps({
 
         {step === 1 && d.type === "commitment" ? (
           <View className="gap-4">
-            <ViewSegment<CommitmentKind>
-              value={d.commitment}
-              onChange={(v) => set({ commitment: v })}
-              options={options.commitments.map((c) => ({
-                value: c,
+            <SegmentedControl<CommitmentKind>
+              selectedKey={d.commitment}
+              onSelectionChange={(v) => set({ commitment: v })}
+              items={options.commitments.map((c) => ({
+                id: c,
                 label: t(
                   c === "attendance"
                     ? "mobile.goals.form.attendance"

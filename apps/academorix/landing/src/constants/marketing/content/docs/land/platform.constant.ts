@@ -162,7 +162,7 @@ const AREAS: {
       },
       {
         title: "Add-ons and estimator",
-        body: "Own domain, white label and more, priced once and added when you need them.",
+        body: "Own domain, white label and more, at one price every month, added when you need them.",
         href: "/pricing/add-ons",
         icon: "receipt",
       },

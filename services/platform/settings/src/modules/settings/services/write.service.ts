@@ -8,6 +8,11 @@ import {
   resolveKey,
   type SettingDefinition,
 } from "@academorix/settings";
+import {
+  STEP_UP_ALWAYS_WINDOW_MINUTES,
+  STEP_UP_POLICY_FLAG,
+  STEP_UP_POLICY_SETTING_KEY,
+} from "@academorix/domain";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { APIError } from "encore.dev/api";
 import { error as logError } from "encore.dev/log";
@@ -17,6 +22,8 @@ import type { AuthData } from "#lib/auth-data";
 import { requirePermission } from "#lib/authz";
 import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { reasonRule, requireOperatorStepUp, validOperatorReason } from "#lib/operator-authority";
+import { requireFresh } from "#lib/step-up";
+import { stepUpPolicyOn } from "#lib/step-up-policy";
 import { publishChanged, recordAudit } from "../functions/audit-publish.function";
 import { idempotencyStore } from "../../../infra/cache";
 import { buildChain, parseSelector, type Chain } from "./chain.service";
@@ -116,7 +123,16 @@ async function authorise(a: AuthData, def: SettingDefinition, chain: Chain) {
   if (!perm)
     throw coded.permissionDenied("settings_has_no_editor", `${def.key} has no editor at ${scope}`);
   requirePermission(a, perm as never, chain.scopePath);
+  // ACA-3565: the academy's "Confirm it's you" rows are themselves changed only after a fresh
+  // passkey or app code (again after 10 min), so a borrowed session can't switch them off first.
+  if (def.key === STEP_UP_POLICY_SETTING_KEY && (await stepUpPolicyOn(policyFlag)))
+    await requireFresh(a, "strong", { windowMinutes: STEP_UP_ALWAYS_WINDOW_MINUTES });
 }
+
+/** The platform flag `security.stepUpPolicy` (an unreadable flag applies the policy). */
+const policyFlag = {
+  flag: () => config.platformCapabilityFlag({ key: STEP_UP_POLICY_FLAG }),
+};
 
 function validateValue(def: SettingDefinition, input: WriteInput, parent: unknown): unknown {
   if (input.enforced && !def.lockable)

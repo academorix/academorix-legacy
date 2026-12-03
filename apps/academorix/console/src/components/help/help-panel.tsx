@@ -12,26 +12,33 @@ import {
   CircleQuestion,
   Comment,
   FileText,
+  Keyboard,
   ListUl,
   Magnifier,
   Pulse,
   ShieldKeyhole,
   Smartphone,
+  Sparkles,
+  Star,
   Xmark,
 } from "@gravity-ui/icons";
 import { Sheet } from "@heroui-pro/react/sheet";
-import { Button } from "@heroui/react";
+import { Button, Chip, Label, SearchField } from "@heroui/react";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router";
 
+import { useOptionalAssistant } from "@/components/dashboard/assistant";
 import { AppLinks } from "@/components/dashboard/apps/get-apps";
 import { OverlaySheet, useOverlayLayer } from "@/components/dashboard/drawer";
 import { ErrorNote, RowsSkeleton } from "@/components/dashboard/ui";
+import { ShortcutsSheet } from "@/components/platform/command-center/shortcuts-sheet";
 import { OPEN_HELP_EVENT } from "@/components/platform/events";
 import { hasPageHelp, usePageHelp } from "@/components/platform/page-info";
 import { useStories } from "@/components/platform/story-host";
+import { WhatsNewOnDemand, useConsoleWhatsNew } from "@/components/platform/whats-new";
 import { useOpenPageHelp } from "@/components/dashboard/help/page-help";
 import { useI18n, useTn } from "@/components/i18n/i18n";
+import { helpSearchHref } from "@/functions/help-shell.function";
 
 import { ContactSupportForm } from "./contact-form";
 import { MyRequests, RequestThread } from "./my-requests";
@@ -44,6 +51,11 @@ import { PremiumRouting } from "./premium-routing";
  * status page), Contact support, My requests (the
  * member's tickets and their threads, row 2.50), Grant support access, the Support access page
  * and Get the apps (also the account menu's entry). Opening it records `help_opened`.
+ *
+ * Board "Panels" (ACA-3739): a "Search help" field at the top (the Help Centre's search, when one is
+ * set), an "Ask the Assistant how" row (it opens the Assistant, which already knows the page), and a
+ * foot with "Keyboard shortcuts" and "What's new" with its count. Both open from here (the
+ * shortcuts sheet and `WhatsNewOnDemand`), so they work in either shell.
  */
 
 type View = "home" | "contact" | "requests" | "ticket" | "apps";
@@ -62,6 +74,10 @@ export function HelpButton({ wide }: { wide: boolean }) {
   const [contact, setContact] = useState<SupportTicketCategory | null>(null);
   // The account menu's "Get the apps" opens straight on that view.
   const [first, setFirst] = useState<View>("home");
+  // The panel foot's "What's new": the newest release, after the panel closes.
+  const [whatsNew, setWhatsNew] = useState(false);
+  // The panel foot's "Keyboard shortcuts".
+  const [shortcuts, setShortcuts] = useState(false);
   const show = useCallback(
     (category: "panel" | "story", to: SupportTicketCategory | null = null, view: View = "home") => {
       setOpening((n) => n + 1);
@@ -107,7 +123,11 @@ export function HelpButton({ wide }: { wide: boolean }) {
         first={first}
         isOpen={open}
         onOpenChange={setOpen}
+        onShortcuts={() => setShortcuts(true)}
+        onWhatsNew={() => setWhatsNew(true)}
       />
+      <WhatsNewOnDemand isOpen={whatsNew} onClose={() => setWhatsNew(false)} />
+      {shortcuts ? <ShortcutsSheet isOpen onOpenChange={setShortcuts} /> : null}
     </>
   );
 }
@@ -117,11 +137,15 @@ function HelpPanel({
   onOpenChange,
   contact,
   first,
+  onShortcuts,
+  onWhatsNew,
 }: {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   contact: SupportTicketCategory | null;
   first: View;
+  onShortcuts: () => void;
+  onWhatsNew: () => void;
 }) {
   const { t } = useI18n();
   const [view, setView] = useState<View>(contact ? "contact" : first);
@@ -147,7 +171,9 @@ function HelpPanel({
           setTicketId(id);
           setView("ticket");
         }}
+        onShortcuts={onShortcuts}
         onView={setView}
+        onWhatsNew={onWhatsNew}
       />
     </OverlaySheet>
   );
@@ -162,6 +188,8 @@ function HelpPanelContent({
   contact,
   ticketId,
   onOpenTicket,
+  onShortcuts,
+  onWhatsNew,
 }: {
   view: View;
   onView: (v: View) => void;
@@ -170,6 +198,8 @@ function HelpPanelContent({
   contact: SupportTicketCategory | null;
   ticketId: string | null;
   onOpenTicket: (id: string) => void;
+  onShortcuts: () => void;
+  onWhatsNew: () => void;
 }) {
   const { t } = useI18n();
   const layer = useOverlayLayer();
@@ -226,6 +256,18 @@ function HelpPanelContent({
           <HelpHome enabled={enabled} onClose={done} onView={onView} />
         )}
       </Sheet.Body>
+      {view === "home" ? (
+        <HelpFoot
+          onShortcuts={() => {
+            done();
+            onShortcuts();
+          }}
+          onWhatsNew={() => {
+            done();
+            onWhatsNew();
+          }}
+        />
+      ) : null}
     </>
   );
 }
@@ -390,9 +432,24 @@ function HelpHome({
   const data = help.data;
   // No Help Centre address set (the default, ACA-2124): no articles, search or Help Centre link.
   const noCentre = data !== undefined && !data.helpCentreUrl;
+  const assistant = useOptionalAssistant();
 
   return (
     <div className="space-y-8">
+      {data?.searchUrl ? <SearchHelp searchUrl={data.searchUrl} /> : null}
+      {assistant ? (
+        <ActionCard
+          description={t("console.helpShell.assistant.hint")}
+          icon={<Sparkles aria-hidden className="size-5" />}
+          testId="help-ask-assistant"
+          tint="accent"
+          title={t("console.helpShell.assistant.title")}
+          onPress={() => {
+            onClose();
+            assistant.open({ prompt: t("console.helpShell.assistant.prompt"), send: false });
+          }}
+        />
+      ) : null}
       <ThisPage onClose={onClose} />
       {noCentre ? null : (
         <section aria-labelledby="help-articles" className="space-y-2">
@@ -521,5 +578,80 @@ function HelpHome({
         {tn("support.chat.privacy.zohoDesk")}
       </p>
     </div>
+  );
+}
+
+/**
+ * "Search help" at the top of the panel: the Help Centre's own search in a new tab, for the words
+ * typed. Drawn only when a Help Centre is set (its search address is served).
+ */
+function SearchHelp({ searchUrl }: { searchUrl: string }) {
+  const { t } = useI18n();
+  const [query, setQuery] = useState("");
+  const search = (value: string) => {
+    const href = helpSearchHref(searchUrl, value);
+    if (href) window.open(href, "_blank", "noopener,noreferrer");
+  };
+  return (
+    <SearchField
+      className="w-full"
+      data-testid="help-search"
+      name="help-search"
+      value={query}
+      onChange={setQuery}
+      onSubmit={search}
+    >
+      <Label className="sr-only">{t("console.helpShell.search.label")}</Label>
+      <SearchField.Group>
+        <SearchField.SearchIcon />
+        <SearchField.Input placeholder={t("console.helpShell.search.placeholder")} />
+        <SearchField.ClearButton />
+      </SearchField.Group>
+    </SearchField>
+  );
+}
+
+/**
+ * The panel's foot: "Keyboard shortcuts" and "What's new" with the count of the release's highlights
+ * this person has not seen yet (in words beside it, not a dot alone). Each closes the panel first.
+ */
+function HelpFoot({
+  onShortcuts,
+  onWhatsNew,
+}: {
+  onShortcuts: () => void;
+  onWhatsNew: () => void;
+}) {
+  const { t } = useI18n();
+  const { latest, count } = useConsoleWhatsNew();
+  const cls =
+    "type-small inline-flex min-h-11 items-center gap-2 rounded-control px-2 font-semibold hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus sm:min-h-9";
+  return (
+    <nav
+      aria-label={t("console.helpShell.foot.label")}
+      className="flex flex-wrap items-center justify-between gap-2 border-t border-separator px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+      data-testid="help-foot"
+    >
+      <button className={cls} data-testid="help-foot-shortcuts" type="button" onClick={onShortcuts}>
+        <Keyboard aria-hidden className="size-4" />
+        {t("console.helpShell.foot.shortcuts")}
+      </button>
+      {latest ? (
+        <button
+          className={cls}
+          data-testid="help-foot-whats-new"
+          type="button"
+          onClick={onWhatsNew}
+        >
+          <Star aria-hidden className="size-4" />
+          {t("console.helpShell.foot.whatsNew")}
+          {count > 0 ? (
+            <Chip color="accent" size="sm" variant="soft">
+              <Chip.Label>{t("console.helpShell.foot.whatsNewCount", { count })}</Chip.Label>
+            </Chip>
+          ) : null}
+        </button>
+      ) : null}
+    </nav>
   );
 }

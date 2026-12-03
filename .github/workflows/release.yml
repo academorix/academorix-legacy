@@ -5,7 +5,9 @@
 #   2. workflow_dispatch ("Run workflow" on main) → the owner's /approve on the approval issue
 #      (approve-production.yml), then the API-compatibility gate against production (ACA-2928 w2), then
 #      EAS Build production (iOS + Android) in the `mobile-production` environment, then EAS Submit (TestFlight / Play internal track, draft). Only when the `mobile`
-#      input is ticked.
+#      input is ticked. NO RE-RUN (ACA-3968, as selfhost-release.yml): approve-production (first-attempt-only) and
+#      the first step of mobile-build refuse any github.run_attempt but 1, so a re-run never reuses the owner's
+#      approval; repeat a failed store build by starting a NEW run (mobile ticked), which asks for a fresh /approve.
 #   Console + landing: frontends.yml (staging on main, production by hand). Backend: backend.yml.
 #   EAS never runs on push or pull_request.
 #
@@ -71,6 +73,7 @@ jobs:
       issues: write
     with:
       what: mobile → EAS Build + Submit production (TestFlight / Play internal)
+      first-attempt-only: true # ACA-3968: a re-run never reuses or re-asks an approval
 
   # CI trim t5 (owner 1 Dec, FIG-88; runbooks/ci.md §0): the store build ships only a commit the box gate passed.
   box-gate:
@@ -96,7 +99,16 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v7
+      # ACA-3968: first, refuse any attempt but the first (before EXPO_TOKEN is used).
+      - name: First attempt only (a production re-run never reuses an approval)
+        id: first-attempt
+        shell: bash
+        env:
+          ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          [ "${ATTEMPT:-}" = 1 ] \
+            || { echo "::error::this is attempt ${ATTEMPT:-unknown} of a production run: a re-run never reuses the owner's approval; start a new release run (mobile ticked) for a fresh /approve"; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - id: guard
         run: |
           if [ -n "${EXPO_TOKEN:-}" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"
@@ -116,7 +128,7 @@ jobs:
         name: API compatibility gate (production)
         run: node packages/academorix/cli/src/core/scripts/check/api-compat-gate.mjs live --env production --release "$GITHUB_SHA" --git-dir .
       - if: steps.guard.outputs.ok == 'true'
-        uses: expo/expo-github-action@v9
+        uses: expo/expo-github-action@5273c2136bd09c2a341fe3340d3e767ce5a13015 # 9.0.2
         with:
           eas-version: latest
           token: ${{ env.EXPO_TOKEN }} # exported by the vault step

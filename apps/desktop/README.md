@@ -81,6 +81,9 @@ Each item has a test under `src/**/__tests__`.
 - **IPC:** see "The bridge".
 - **Single instance**, and the user agent ends in `AcademorixDesktop/<version>` (identity labels the
   sign-in with no server change).
+- **The venue wall** is the one window that shows a page from the web: the console's own web host, in its own
+  session, with every renderer lock above, no preload and no bridge, every permission denied, downloads cancelled
+  and its own navigation guard; the host's own CSP applies there (see "The venue wall").
 
 ## The bridge
 
@@ -271,6 +274,27 @@ shell is unchanged.
   the reception's "Schedule window" opens it in this window (main denies every new window).
 - **Sign-out:** main clears the launcher, sets the window menu back to signed out, drops the modules' commands and
   clears the badge, so a reload while signed out shows no academy.
+
+## The venue wall (ACA-1236, V16)
+
+The wall shows the venue alone on a big screen in a lobby or an office (the runbook:
+`apps/academorix/docs/src/internal/runbooks/venue-wall.md`). Venue is its own build on `/venue/*` of the console's web
+host (ADR 0079), not part of the console build this app serves, so the wall is the web wall page in a window of its
+own:
+
+- **Opening it:** Window → "Open the venue wall", or a link to `/venue/wall` (a deep link, a console link, or the
+  console's own `/venue/wall`, which the console build would otherwise answer with "not found"). `?venue=<id>` pins one
+  venue; a pin that is not a venue id is dropped. It fills the first screen that is not the main one (the big screen
+  beside the desk), else the main screen, kiosk and full screen, and the display stays awake while it is open.
+- **Its own account:** the window's session is the persistent partition `persist:venue-wall`, apart from the console's.
+  The wall's limited account (`facilities.view` only, runbook) signs in there once, on the console's own sign-in page;
+  the desk's console session, the keychain token, the preload and every bridge are never in it.
+  Window → "Sign the venue wall out on this computer" closes the wall and clears that session's cookies and storage.
+- **Its guard** (`boot/guard-wall.function.ts`, `functions/venue-wall.function.ts`): only the console's web host for
+  this channel loads (`VITE_CONSOLE_APEX`, else `console.academorix.com` in production and
+  `staging.console.academorix.com` otherwise); every other link is dropped, never opened in the system browser; no new
+  window, no `<webview>`; a page that is not the wall or a sign-in step sends it back to the wall.
+- **Leaving it:** ⌘⇧W on a Mac, Ctrl+Shift+W elsewhere. Escape does nothing, as on the web wall.
 
 ## Desk hardware (ACA-2792, plan R2)
 

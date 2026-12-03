@@ -12,6 +12,7 @@ import { idem } from "#lib/testing";
 import { MetricReadingRow } from "../../../../../../academorix/development/src/database/entities/entities";
 import { getOrm as devOrm } from "../../../../../../academorix/development/src/database/orm";
 import { storeUpload } from "../../../../../../platform/files/src/modules/files/actions/upload.action";
+import { tokenOf } from "../../../../../../platform/files/src/modules/files/__tests__/upload-token";
 import { FileRow } from "../../../../../../platform/files/src/database/entities/entities";
 import { getOrm as filesOrm } from "../../../../../../platform/files/src/database/orm";
 import { ConsentRow } from "../../../../../../care/safety/src/database/entities/entities";
@@ -83,7 +84,7 @@ async function record(who: AuthData, athleteId: string, sizeBytes = 4096) {
     as(who),
   );
   for (const p of up.parts) {
-    const token = p.url.split("/").pop()!;
+    const token = tokenOf(p.url);
     expect((await storeUpload(token, "video/mp4", Buffer.alloc(p.sizeBytes))).status).toBe(200);
   }
   return { attempt: a, upload: up };

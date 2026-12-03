@@ -65,9 +65,13 @@ async function staff(A: Academy, roles: string[], giver: AuthData = A.owner): Pr
   await recordSafeguardingTraining(A.owner, userId);
   return {
     userId,
+    // Server-built and named (a fixed label): the step-up rule reads it as the server's own
+    // AuthData, so an owner here gives admin or owner as before the "Confirm it's you" acts
+    // (ACA-3565 privilegedRole, ownershipTransfer). Unnamed, a member's id reads as delegated.
     auth: authAs({
       tenantID: A.tenantId,
       userID: userId,
+      name: "Test staff",
       grants: roles.map((r) => grant(r, A.rootPath)),
     }),
   };

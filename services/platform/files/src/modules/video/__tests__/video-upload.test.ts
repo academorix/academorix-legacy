@@ -10,6 +10,7 @@ import { careFiles } from "../../../infra/buckets";
 import { FileRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import { storeUpload } from "../../files/actions/upload.action";
+import { tokenOf } from "../../files/__tests__/upload-token";
 import {
   FAKE_PART_BYTES,
   MATCH_VIDEO_PURPOSE,
@@ -59,7 +60,7 @@ describe("match video slot", () => {
       "failed_precondition",
     );
     for (const p of up.parts) {
-      const token = new URL(p.url).searchParams.get("t")!;
+      const token = tokenOf(p.url);
       expect((await storeUpload(token, "video/mp4", Buffer.alloc(p.sizeBytes))).status).toBe(200);
       expect((await storeUpload(token, "video/mp4", Buffer.alloc(p.sizeBytes))).status).toBe(404);
     }
@@ -100,17 +101,16 @@ describe("match video slot", () => {
       (await files.resignVideoUpload({ ownerId, fileId: up.file.id }, { authData: w.owner }))
         .pending,
     ).toBe(false);
-    const tok = (u: string) => u.split("/").pop()!;
-    expect((await storeUpload(tok(up.parts[0]!.url), "video/mp4", Buffer.alloc(10))).status).toBe(
-      200,
-    );
+    expect(
+      (await storeUpload(tokenOf(up.parts[0]!.url), "video/mp4", Buffer.alloc(10))).status,
+    ).toBe(200);
     await files.completeVideoUpload({ ownerId, fileId: up.file.id }, as);
     expect((await files.resignVideoUpload({ ownerId, fileId: up.file.id }, as)).parts).toEqual([]);
     const row = await withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
       em.findOneOrFail(FileRow, { id: up.file.id as never }),
     );
     const before = await careFiles.download(`${row.objectKey}/p/1`);
-    const late = tok(again.parts[0]!.url);
+    const late = tokenOf(again.parts[0]!.url);
     expect((await storeUpload(late, "video/mp4", Buffer.alloc(10, 9))).status).toBe(404);
     expect((await careFiles.download(`${row.objectKey}/p/1`)).equals(before)).toBe(true);
   });
@@ -121,7 +121,7 @@ describe("match video slot", () => {
       { ownerId, name: "m.mp4", mime: "video/mp4", sizeBytes: 10 },
       { authData: w.headCoach },
     );
-    const token = up.parts[0]!.url.split("/").pop()!;
+    const token = tokenOf(up.parts[0]!.url);
     expect((await storeUpload(token, "video/mp4", Buffer.alloc(10))).status).toBe(200);
     await files.completeVideoUpload({ ownerId, fileId: up.file.id }, { authData: w.headCoach });
     expect((await files.purgeMatchVideo({ tenantId: B.tenantId, ownerId })).removed).toBe(0);
@@ -136,7 +136,7 @@ describe("match video slot", () => {
       { ownerId, name: "m.mp4", mime: "video/mp4", sizeBytes: 10 },
       as,
     );
-    const token = first.parts[0]!.url.split("/").pop()!;
+    const token = tokenOf(first.parts[0]!.url);
     expect((await storeUpload(token, "video/mp4", Buffer.alloc(10))).status).toBe(200);
     const firstKey = await withTenant(
       await getOrm(),
@@ -171,10 +171,10 @@ describe("match video slot", () => {
     expect(rows[0]!.status).toBe("pending");
     const kept = ups.find((u) => u.file.id === (rows[0]!.id as string))!;
     for (const u of ups.filter((x) => x !== kept)) {
-      const token = u.parts[0]!.url.split("/").pop()!;
+      const token = tokenOf(u.parts[0]!.url);
       expect((await storeUpload(token, "video/mp4", Buffer.alloc(10))).status).toBe(404);
     }
-    const token = kept.parts[0]!.url.split("/").pop()!;
+    const token = tokenOf(kept.parts[0]!.url);
     expect((await storeUpload(token, "video/mp4", Buffer.alloc(10))).status).toBe(200);
     await files.purgeMatchVideo({ tenantId: w.tenantId, ownerId });
   });
@@ -202,7 +202,7 @@ describe("match video slot", () => {
       { ownerId, name: "k.mp4", mime: "video/mp4", sizeBytes: 10 },
       as,
     );
-    const token = first.parts[0]!.url.split("/").pop()!;
+    const token = tokenOf(first.parts[0]!.url);
     expect((await storeUpload(token, "video/mp4", Buffer.alloc(10))).status).toBe(200);
     const firstKey = await withTenant(
       await getOrm(),
@@ -225,7 +225,7 @@ describe("match video slot", () => {
       { ownerId, name: "m.mp4", mime: "video/mp4", sizeBytes: 10 },
       as,
     );
-    const token = up.parts[0]!.url.split("/").pop()!;
+    const token = tokenOf(up.parts[0]!.url);
     expect((await storeUpload(token, "video/mp4", Buffer.alloc(10))).status).toBe(200);
     const key = await withTenant(
       await getOrm(),
@@ -249,7 +249,7 @@ describe("match video slot", () => {
       { ownerId: owner2, name: "m.mp4", mime: "video/mp4", sizeBytes: 10 },
       as,
     );
-    const t2 = up2.parts[0]!.url.split("/").pop()!;
+    const t2 = tokenOf(up2.parts[0]!.url);
     expect((await storeUpload(t2, "video/mp4", Buffer.alloc(10))).status).toBe(200);
     await files.completeVideoUpload({ ownerId: owner2, fileId: up2.file.id }, as);
     expect(

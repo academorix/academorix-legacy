@@ -1,0 +1,12 @@
+{
+  "archived": "В архиве",
+  "more": "Ещё",
+  "print": "Распечатать этот список",
+  "moved": "{name}: перемещено в «{column}»",
+  "movedBack": "{name}: возвращено в «{column}»",
+  "undoMove": "Отменить перемещение: {name}",
+  "undo": "Отменить",
+  "undoField": "Отменить изменение: {field}",
+  "scaleStep": "{value} из {max}",
+  "noChoices": "Выбирать не из чего"
+}

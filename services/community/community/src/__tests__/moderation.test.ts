@@ -195,7 +195,7 @@ describe("reviews stay open until the right person closes them", () => {
     const closed = await row(p.id);
     expect(
       Math.round((closed.mediaPurgeAt!.getTime() - closed.removedAt!.getTime()) / 86_400_000),
-    ).toBe(30);
+    ).toBe(29); // inside the signed 30 (ACA-3163, c4f85e55d1)
   });
 
   it("an escalated item a moderator removed stays open until the lead closes it", async () => {
@@ -318,7 +318,7 @@ describe("N5: an escalated post's media waits for the lead", () => {
     );
     expect(
       Math.round((closed.mediaPurgeAt!.getTime() - closed.removedAt!.getTime()) / 86_400_000),
-    ).toBe(30);
+    ).toBe(29); // inside the signed 30 (ACA-3163, c4f85e55d1)
   });
 });
 

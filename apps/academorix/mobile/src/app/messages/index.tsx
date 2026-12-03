@@ -15,7 +15,7 @@ import { GlassFab } from "@/src/components/ui/glass-fab";
 import { Icon } from "@/src/components/ui/icon";
 import { Rise } from "@/src/components/ui/rise";
 import { ListScreen, QueryState } from "@/src/components/ui/screen";
-import { ViewSegment } from "@/src/components/ui/view-segment";
+import { SegmentedControl } from "@/src/components/ui/segmented-control";
 import { useI18n } from "@/src/components/i18n/i18n";
 import { threadMatches } from "@/src/functions/thread-search.function";
 
@@ -136,12 +136,12 @@ export default function MessagesInbox() {
             <>
               {showSummary ? <InboxSummary unread={inbox.data?.unread ?? 0} /> : null}
               {bottomToolbar ? null : (
-                <ViewSegment
+                <SegmentedControl
                   testID="messages.folder"
-                  accessibilityLabel={tr("mobile.messages.folder")}
-                  options={folders}
-                  value={folder}
-                  onChange={setFolder}
+                  label={tr("mobile.messages.folder")}
+                  items={folders.map((f) => ({ id: f.value, label: f.label }))}
+                  selectedKey={folder}
+                  onSelectionChange={setFolder}
                 />
               )}
             </>

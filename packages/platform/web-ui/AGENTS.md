@@ -48,6 +48,16 @@ Plan: `apps/academorix/docs/src/internal/standards/aca-2653-shared-parts.md` §1
 | `useLatest` | `src/core/use-latest.ts` | `apps/academorix/console/src/hooks/use-latest.ts` |
 | `PartStrings`, `createPartLoader`: the loader of a catalogue part (`assets/lang/<lang>/<part>.json`), shared by the console's Website editor and Venue views and the Venue app | `src/core/parts/` | `apps/academorix/console/src/components/website/website-strings.tsx` |
 
+## Parts moved in for the Website editor app (ACA-2673 W1)
+
+The same rule as Venue's: the console keeps a one-line re-export at each old path. Plan:
+`apps/academorix/docs/src/internal/standards/aca-2673-shared-parts.md` §1.
+
+| Part | Here (entry) | Was |
+| --- | --- | --- |
+| `ArrowLink` (route), `ArrowButton`, `ExternalLink`, `ExternalMark`, and the link-props `ArrowLink` of the console barrel | `src/core/links/` (`@academorix/web-ui/links`; the link-props `ArrowLink` on `@academorix/web-ui/external-link`) | `apps/academorix/console/src/components/platform/arrow-link.tsx`, `external-link.tsx` |
+| `FillMeter`, `SummaryTable` | `src/core/controls/` (`@academorix/web-ui/controls`) | `apps/academorix/console/src/components/platform/fill-meter.tsx`, `summary-table.tsx` |
+
 ## PII
 
 None. The parts draw what the caller passes; nothing is stored or sent.

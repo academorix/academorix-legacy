@@ -15,7 +15,7 @@ import {
   type AcademyAddOnWire,
   type AddOnSource,
 } from "../../add/actions/add-ons.action";
-import { storeStatusHere } from "./add-on-install";
+import { requireAppStartStepUp, storeStatusHere } from "./add-on-install";
 import { selfServeStartRefusal, startRefusalMessage } from "./add-on-sale-rule";
 import {
   addOnSettlements,
@@ -286,6 +286,8 @@ export const buyAddOn = api(
       const a = tenantCaller();
       requirePermission(a, "settings.billing.manage", null);
       const addOn = knownAddOn(req.addOn);
+      // ACA-3565: buying starts the app as installing it does, so it is asked the same way.
+      await requireAppStartStepUp(a, addOn);
       const p = provider();
       return idempotent(
         idempotencyStore,

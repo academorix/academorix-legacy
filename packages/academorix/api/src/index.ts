@@ -54,6 +54,7 @@ export * from "./core/money/commerce";
 export * from "./core/platform/shop";
 export * from "./core/academy/session-units";
 export * from "./core/coaching/wearables";
+export * from "./core/coaching/mediaday";
 export * from "./core/vision/video";
 export * from "./core/coaching/highlights";
 export * from "./core/platform/showcase";

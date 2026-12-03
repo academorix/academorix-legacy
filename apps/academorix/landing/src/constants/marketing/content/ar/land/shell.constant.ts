@@ -316,8 +316,8 @@ export const STRINGS: Record<string, string> = {
     "المستويات والمهارات المعتمدة، جهازاً بجهاز.",
   "A universal card and board for the sport you teach.": "بطاقة ولوحة شاملتان للرياضة التي تدرّبها.",
   "Every plan, with its limits and what it includes.": "كل خطة، مع حدودها وما تتضمنه.",
-  "Everything extra, priced once and the same everywhere.":
-    "كل ما هو إضافي، بسعر واحد وموحّد في كل مكان.",
+  "Everything extra, at one price every month, the same everywhere.":
+    "كل ما هو إضافي، بسعر واحد كل شهر، وموحّد في كل مكان.",
   "{months} months free on {plan} for the first {places} academies, no card needed.":
     "{months} شهرا مجانا على {plan} لأول {places} أكاديميات، دون بطاقة.",
   "Everything we publish, in one place.": "كل ما ننشره، في مكان واحد.",

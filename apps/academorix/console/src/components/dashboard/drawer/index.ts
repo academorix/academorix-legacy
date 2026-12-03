@@ -6,7 +6,8 @@
  *   StackedDrawer     over the current overlay, by id: sub-records, "Add guardian"
  *   StackedFocusSheet full-screen over the current overlay
  *   OverlaySheet      the primitive (controlled) — for page-local drawers
- *   ResourceDrawer    header / scrolling body / sticky permission-aware footer
+ *   ResourceDrawer    header / scrolling body / sticky permission-aware footer; the head's width
+ *                     menu, "Draft saved", "Open as a page"; the foot's "Save as draft"; ⌘↵ / ⌘[
  *   RouteOverlayForm / OverlayForm   unsaved-changes guard (+ useBlocker on routes)
  *   useLeaveGuard     the same "Discard unsaved changes?" prompt for a full-page editor
  *                     outside any overlay
@@ -28,7 +29,9 @@ export {
   ResourceDrawer,
   type DrawerAccess,
   type DrawerAction,
+  type DrawerSaveDraft,
 } from "./resource-drawer";
+export { DraftSavedNote, DrawerWidthMenu, OpenAsPageButton } from "./drawer-head";
 export {
   RouteDrawer,
   RouteFocusSheet,
@@ -53,5 +56,10 @@ export {
   type RecordPagerState,
 } from "./record-pager";
 export { useDrawerStep } from "./use-drawer-step";
-export { pageHref, type RecordsOpenIn, type RouteLayout } from "./drawer-model";
+export {
+  pageHref,
+  type DrawerWidthChoice,
+  type RecordsOpenIn,
+  type RouteLayout,
+} from "./drawer-model";
 export { PHONE_QUERY } from "./drawer-model";

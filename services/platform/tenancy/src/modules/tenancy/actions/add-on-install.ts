@@ -37,6 +37,7 @@ import {
 import { envConfig } from "../../../../../service-kit/env-config";
 import { coded, guard } from "../../../../../service-kit/errors";
 import { idempotent, idempotencyActor } from "../../../../../service-kit/idempotency";
+import { requireStepUpFor } from "../../../../../service-kit/step-up-policy";
 import { assertFakesAllowed } from "../../../../../service-kit/provider-mode";
 import { isProductionEnv } from "../../../../../service-kit/stripe-mode";
 import {
@@ -48,6 +49,7 @@ import { idempotencyStore } from "../../../infra/cache";
 import { getOrm } from "../../../database/orm";
 import { planOf } from "./plans.action";
 import { callerName } from "./caller-name";
+import { stepUpReaders } from "../services/step-up-readers.service";
 
 /*
  * Installing an app of the Apps store from the console (ACA-2606, board AppsStore F4). The store's
@@ -300,6 +302,17 @@ async function pilotSwitchOn(id: AddOnId): Promise<boolean> {
  * @throws ApiError `failed_precondition` `tenancy_add_on_status_unavailable` when the Ops record or
  *   the pilot switch can't be read (never a start on a guess).
  */
+/**
+ * ACA-3565: starting an app that can change records is always asked (a passkey or app code, again
+ * after 10 min while the "Confirm it's you" policy is on); one that only reads is not. One rule for
+ * every way an academy starts an add-on itself: installing it here, trying it
+ * (add-on-trials.action.ts) and buying it (add-on-purchase.ts). Call it after the permission check.
+ */
+export async function requireAppStartStepUp(a: AuthData, id: AddOnId): Promise<void> {
+  if ((addOnDataAccess(id)?.changes.length ?? 0) > 0)
+    await requireStepUpFor(a, "appInstall", stepUpReaders(a.tenantID));
+}
+
 export async function storeStatusHere(id: AddOnId): Promise<AddOnStoreStatus | null> {
   if (storeCategoryOfAddOn(id) === null) return null;
   return addOnStoreStatus(id, await statusChip(id), await pilotSwitchOn(id), envConfig());
@@ -448,6 +461,7 @@ export const installAddOn = api(
       const a = tenantCaller();
       requirePermission(a, "settings.billing.manage", academyRoot(a));
       const id = catalogueAddOn(req.addOn);
+      await requireAppStartStepUp(a, id);
       return idempotent(
         idempotencyStore,
         {

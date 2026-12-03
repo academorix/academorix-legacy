@@ -1,0 +1,33 @@
+{
+  "search": {
+    "label": "ابحث في المساعدة",
+    "placeholder": "ابحث في المساعدة"
+  },
+  "assistant": {
+    "title": "اسأل المساعد كيف",
+    "hint": "يعرف هذه الصفحة",
+    "prompt": "كيف أستخدم هذه الصفحة؟"
+  },
+  "foot": {
+    "label": "مزيد من المساعدة",
+    "shortcuts": "اختصارات لوحة المفاتيح",
+    "whatsNew": "ما الجديد",
+    "whatsNewCount": "{count, plural, zero {لا جديد} one {جديد واحد} two {جديدان} few {# جديدة} many {# جديدًا} other {# جديد}}"
+  },
+  "shortcuts": {
+    "group": {
+      "anywhere": "في أي مكان",
+      "goTo": "انتقل إلى",
+      "lists": "القوائم",
+      "drawers": "اللوحات الجانبية"
+    },
+    "browserKeys": "نترك اختصارات المتصفح كما هي: {keys} يبقى للشاشة الكاملة."
+  },
+  "whatsNew": {
+    "dated": "الإصدار {version} · {date}",
+    "newChip": "جديد",
+    "showMe": "أرني",
+    "tryIt": "جرّبه",
+    "allChanges": "كل التغييرات"
+  }
+}

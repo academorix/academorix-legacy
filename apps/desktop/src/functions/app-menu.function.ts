@@ -195,6 +195,8 @@ export function appMenu(m: MenuModel): TopMenu[] {
   view.push(role(m, "togglefullscreen"));
 
   const windowRows: MenuRow[] = [role(m, "minimize"), role(m, "zoom")];
+  // The venue wall (ACA-1236) has its own session (the wall's account), so it is offered signed in or not.
+  windowRows.push(SEP, item(m, "venue-wall"), item(m, "venue-wall-forget"));
   if (mac(m)) windowRows.push(SEP, role(m, "front"));
 
   // Help always works: help, the legal pages and contact open without a session.
@@ -264,6 +266,10 @@ export function menuCommand(id: string, m: MenuModel): MenuCommand {
       return { kind: "open", url: landing("/legal/terms") };
     case "show-welcome":
       return m.testing ? { kind: "show-welcome" } : { kind: "none" };
+    case "venue-wall":
+      return { kind: "wall" };
+    case "venue-wall-forget":
+      return { kind: "wall-forget" };
     // Signed in, the console's own contact form; signed out, the landing's.
     case "contact":
       return signedIn ? { kind: "page", id } : { kind: "open", url: landing("/contact") };

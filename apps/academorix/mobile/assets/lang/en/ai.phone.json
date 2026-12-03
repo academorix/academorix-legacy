@@ -1,0 +1,9 @@
+{
+  "threads": {
+    "swipeOpen": "Show delete action",
+    "swipeClose": "Hide actions"
+  },
+  "connectors": {
+    "recorded": "Every connection and revoke is recorded with who and when."
+  }
+}

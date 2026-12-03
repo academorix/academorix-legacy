@@ -1,4 +1,5 @@
 import type { SafeguardingCaseDetail, SafeguardingCaseRow } from "@academorix/api";
+import { restrictedLeadsOf } from "@academorix/api";
 import {
   useSafeguardingCase,
   useSafeguardingCases,
@@ -306,7 +307,7 @@ export function SafeguardingView() {
     return (
       <div className="space-y-6">
         {header}
-        <SafeguardingRestricted />
+        <SafeguardingRestricted leadNames={restrictedLeadsOf(q.error)} />
       </div>
     );
 

@@ -461,6 +461,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     reason:
       "ACA-2769 sync sockets re-check their credential before each write batch (at most every 60 s) and close with signed_out once it ends, a kept kill switch: on in development and staging; OFF in production until the test track's adversarial verify of ACA-2769 passes, then ON",
   },
+  "security.stepUpPolicy": {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason:
+      "ACA-3565 Confirm it's you policy (always-asked acts and the academy's own rows), an access gate (CTO 3 Dec, ACA-4005): guarded by default in every environment, production included; a missing row or an unreadable store is guarded, a stored off row is the only kill switch; the flag is removed once the policy has run in production",
+    removal: "ACA-3565",
+  },
   "iam.ownerRank": {
     owner: "platform",
     expires: "2027-03-31",

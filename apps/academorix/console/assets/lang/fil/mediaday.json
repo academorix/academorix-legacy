@@ -1,0 +1,53 @@
+{
+  "portraits": {
+    "title": "Mga portrait sa media day",
+    "intro": "Mga AI studio portrait ng inyong mga atleta, gawa mula sa isang reference na larawan at mga larawan ng totoong kit.",
+    "request": "Humiling ng portrait",
+    "notice": {
+      "title": "Hindi pa ipinapakita ang mga portrait",
+      "body": "Sinusubaybayan ng pahinang ito ang bawat gawaing portrait. Nananatiling nakatago ang tapos na portrait hanggang mayroon nang pahintulot ng atleta at pag-apruba ng pamilya."
+    },
+    "col": {
+      "athlete": "Atleta",
+      "status": "Katayuan",
+      "kit": "Mga larawan ng kit",
+      "requested": "Hiniling",
+      "actions": "Mga aksyon"
+    },
+    "status": {
+      "queued": "Naghihintay",
+      "running": "Ginagawa",
+      "succeeded": "Tapos na",
+      "failed": "Nabigo",
+      "cancelled": "Kinansela"
+    },
+    "failure": {
+      "files": "May nawawalang larawan o hindi magamit.",
+      "provider": "Hindi nagawa ang portrait.",
+      "credits": "Naka-off ang AI o naubos ang credit para sa akademyang ito."
+    },
+    "cancel": {
+      "action": "Kanselahin",
+      "named": "Kanselahin ang portrait ni {athlete}",
+      "title": "Kanselahin ang portrait na ito?",
+      "body": "Aalisin sa pila ang portrait ni {athlete} at palalayain ang mga larawan nito. Maaari kayong humiling ng bago.",
+      "confirm": "Kanselahin ang portrait",
+      "done": "Nakansela ang portrait"
+    },
+    "empty": {
+      "title": "Wala pang portrait",
+      "body": "Humiling ng portrait para magsimula. Mga aktibong atleta lang ang puwedeng magkaroon."
+    },
+    "more": "Mag-load ng higit pang portrait",
+    "unknownAthlete": "Wala sa listahan ninyo ang atleta",
+    "sheet": {
+      "reference": "Reference na larawan",
+      "referenceHint": "Isang malinaw na larawan ng mukha ng atleta.",
+      "kitHint": "Isa hanggang anim na larawan ng totoong kit.",
+      "submit": "Humiling ng portrait",
+      "note": "Pinananatili ang mukha. Kit, ilaw at background lang ang nagbabago. Walang tina-type na nagbabago sa paraan.",
+      "done": "Hiniling na ang portrait",
+      "checking": "Hintayin hanggang masuri ang lahat ng larawan."
+    }
+  }
+}

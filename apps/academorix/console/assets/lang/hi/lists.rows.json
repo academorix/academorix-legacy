@@ -1,0 +1,12 @@
+{
+  "archived": "संग्रहीत",
+  "more": "और",
+  "print": "यह सूची प्रिंट करें",
+  "moved": "{name} को {column} में ले जाया गया",
+  "movedBack": "{name} फिर से {column} में है",
+  "undoMove": "{name} को ले जाना पूर्ववत करें",
+  "undo": "पूर्ववत करें",
+  "undoField": "{field} का बदलाव पूर्ववत करें",
+  "scaleStep": "{max} में से {value}",
+  "noChoices": "चुनने के लिए कुछ नहीं है"
+}

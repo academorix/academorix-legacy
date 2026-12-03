@@ -111,8 +111,6 @@ const NAME = (p: AcademyPlanId) => ACADEMY_PLANS[p].name;
 const andList = (names: string[]): string =>
   names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 
-const AT_CHECKOUT = "Price shown at checkout";
-
 /**
  * What a Coming add-on shows where a price would be: no amount, no way to buy (CTO 28 Nov). The same
  * words the price resolver prints for any price token of it (`prices/book.ts`).
@@ -169,6 +167,24 @@ function needsLine(id: AddOnId | null, fallback: string): string {
   if (!min || min === "starter") return "Needs any plan";
   return `Needs ${NAME(min)} or higher`;
 }
+
+/**
+ * The first plan that sells the add-on for less than the plan before it, or null. A higher plan
+ * may cost less only as a volume price, said in one line (owner landing claims 29 Nov, ACA-2818),
+ * never as a cheaper cell with no reason.
+ */
+function volumePlan(id: AddOnId, sold: readonly AcademyPlanId[]): AcademyPlanId | null {
+  for (let i = 1; i < sold.length; i++) {
+    const before = amountOn(id, sold[i - 1]!);
+    const now = amountOn(id, sold[i]!);
+    if (before !== null && now !== null && now < before) return sold[i]!;
+  }
+  return null;
+}
+
+/** The one line that says why a higher plan pays less. */
+const volumeLine = (p: AcademyPlanId): string =>
+  `Lower on ${NAME(p)} and up: a volume price for larger academies`;
 
 /**
  * Add-ons the site shows Live without an Ops record: every page whose price-book entry is on sale
@@ -315,7 +331,7 @@ export function capsuleOf(slug: AddOnSlug): AoCapsule {
   }
   if (!id) {
     // A page with no price-book entry (none today): no amount and no plan it is included in.
-    return { lead: AT_CHECKOUT, leadNote: "", lines: ["Needs any plan"] };
+    return { lead: NOT_ON_SALE, leadNote: "", lines: ["Needs any plan"] };
   }
 
   const sold = plansWhere(id, "price");
@@ -365,7 +381,12 @@ export function capsuleOf(slug: AddOnSlug): AoCapsule {
     lines.push(`Then ${tok(id, perUnitPlan, "unit")} an ${unit.one} a month`);
   const setup = setupPlan(id);
   if (setup) lines.push(`Set-up ${tok(id, setup, "setup")} once`);
-  lines.push(needsLine(id, "Needs any plan"));
+  const volume = volumePlan(id, sold);
+  if (volume) lines.push(volumeLine(volume));
+  // "Needs any plan" beside "Included on Business and Enterprise" reads as a contradiction
+  // (ACA-2818): it is said only when no plan includes the add-on.
+  const needs = needsLine(id, "Needs any plan");
+  if (!(included.length && needs === "Needs any plan")) lines.push(needs);
   return { lead, leadNote, lines };
 }
 
@@ -467,11 +488,11 @@ export function tableOf(slug: AddOnSlug): AoPriceTable {
       label: "Price, a check",
       cells: same(tok("background_checks", "starter", "unit"), "price"),
     });
-    rows.push({ label: "Monthly fee", cells: same("None", "yes") });
+    rows.push({ label: "Monthly fee", cells: same("None") });
     rows.push({ label: "Needs", cells: same("Any plan") });
   } else if (!id) {
     // A page with no price-book entry (none today): no amount and no plan it is included in.
-    rows.push({ label: ROW_PRICE, cells: same(AT_CHECKOUT) });
+    rows.push({ label: ROW_PRICE, cells: same(NOT_ON_SALE, "no") });
     rows.push({ label: "Needs", cells: same("Any plan") });
   } else {
     const def = ADD_ONS[id];
@@ -513,7 +534,7 @@ export function tableOf(slug: AddOnSlug): AoPriceTable {
           return on.kind === "price" && on.setup
             ? { text: tok(id, p, "setup"), kind: "price" as const }
             : on.kind === "included"
-              ? { text: "None", kind: "yes" as const }
+              ? { text: "Included", kind: "yes" as const }
               : { text: "Not sold", kind: "no" as const };
         }),
       });
@@ -535,7 +556,15 @@ export function tableOf(slug: AddOnSlug): AoPriceTable {
       }),
     });
   }
-  return { caption, corner: `Prices in ${CURRENCY}`, columns, rows, note };
+  // The table's one line on a lower price on a higher plan, the same words as the capsule's.
+  const volume = id && !coming ? volumePlan(id, plansWhere(id, "price")) : null;
+  return {
+    caption,
+    corner: `Prices in ${CURRENCY}`,
+    columns,
+    rows,
+    note: volume ? `${note} ${volumeLine(volume)}.` : note,
+  };
 }
 
 const TITLES: Partial<Record<AddOnSlug, string>> = {

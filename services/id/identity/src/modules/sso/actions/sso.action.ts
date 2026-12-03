@@ -8,18 +8,20 @@ import {
   isAuthorityRole,
   lapsedDomainAllows,
   parseAuthorityReach,
+  STEP_UP_POLICY_FLAG,
   type AuthorityRole,
   type OrgReach,
 } from "@academorix/domain";
-import { toPublicId, tryFromPublicId, uuidv7 } from "@academorix/db";
+import { fromPublicId, toPublicId, tryFromPublicId, uuidv7 } from "@academorix/db";
 import { normalizeEmail } from "@academorix/identity";
 import type * as NodeSaml from "@node-saml/node-saml";
 import type { CacheProvider, Profile, SAML } from "@node-saml/node-saml";
 import { appMeta } from "encore.dev";
 import { api, type Header } from "encore.dev/api";
+import type { Transaction } from "encore.dev/storage/sqldb";
 import { error as logError, warn } from "encore.dev/log";
 import { createRemoteJWKSet, jwtVerify } from "jose";
-import { identity, tenancy } from "~encore/clients";
+import { config, identity, tenancy } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { authorityCaller, requirePermission, tenantCaller } from "#lib/authz";
@@ -29,13 +31,30 @@ import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { lazyRequire } from "#lib/lazy-require";
 import { hitIp, type RateLimitRule } from "#lib/rate-limit";
 import { readAppSecret } from "#lib/secrets";
+import { requireStepUpFor, type StepUpPolicyReaders } from "#lib/step-up-policy";
 import { assertPublicHost, systemResolverTxt } from "../functions/sso-dns.function";
+import {
+  ssoAdminGroups,
+  ssoDirectoryConfirmed,
+  ssoFirstAdminDirectory,
+  ssoPrivilegedSave,
+  ssoTrustChanges,
+  ssoUnconfirmedMemberships,
+  type SsoDirectoryConfirmation,
+  type SsoGroupMapping,
+  type SsoTrust,
+} from "../functions/sso-privileged-mapping.function";
 import { idempotencyStore, signupAttempts } from "../../../infra/cache";
 import { db } from "../../../infra/database";
 import { isOperatorCached } from "../../identity/actions/impersonation.action";
+import { accountHasFactor } from "../../identity/actions/member-factor-guard";
+import { claimStepUpProofFor } from "../../step_up/actions/step-up-claim.action";
 import { activeMembershipsOf } from "../../identity/services/membership-store.service";
 import { requireOrgPermission } from "../../org/functions/org-guard.function";
-import { recordSecurityEvent } from "../../security/services/security-events-store.service";
+import {
+  recordSecurityEvent,
+  recordSecurityEventIn,
+} from "../../security/services/security-events-store.service";
 import { revokeTokensBefore } from "../../identity/actions/token-revocation";
 import { academySignInPolicy } from "../../sign_in/services/sign-in-policy.service";
 import {
@@ -86,7 +105,22 @@ import { ssoSecretKeyring as ssoKeyring } from "../../../infra/secrets";
  *     never sign someone in on an address its realm does not own;
  *   - a directory group gives a role only through the realm's mapping; no group, no role (an
  *     existing official or member keeps their own rows, never widened);
- *   - single sign-on never gives an organization `owner` nor an authority administrator.
+ *   - single sign-on never gives an organization `owner` nor an authority administrator;
+ *   - setting or changing a group mapping that gives organization admin, or changing what decides
+ *     who is in an admin group (provider, secret, certificate, groups claim, jit on), asks the
+ *     member saving it to confirm it's them (the always-asked `privilegedRole` act, CTO 3 Dec,
+ *     ACA-3565) and is counted in the save's security event; applying a saved mapping at sign-in
+ *     asks nothing;
+ *   - on a connection whose saved mapping gives organization admin (admin-mapped), minting or
+ *     rotating the SCIM token (scim.action.ts) and adding or verifying a domain are the same
+ *     always-asked act, counted in their security events (ACA-4019, CTO 3 Dec); switching SCIM off
+ *     and removing a domain ask nothing. Adding or verifying a domain decides under the realm's
+ *     lock, as a save does, and holds it until the domain is written (ACA-4025);
+ *   - the save that FIRST makes a connection admin-mapped revokes its live SCIM token (a new one
+ *     only through the mint, which then asks) and names every verified domain and that token in
+ *     its `confirmDirectory`, the save the member's "Confirm it's you" covers; otherwise it is
+ *     refused with the list (`identity_sso_confirm_directory`, the list in its details). Audited
+ *     as counts (ACA-4025, CTO 3 Dec).
  * Secrets: the OIDC client secret is sealed under `SsoSecretKeyring`, never returned or logged;
  * the SAML certificate is public material, shown by fingerprint ending.
  */
@@ -493,12 +527,149 @@ interface SaveConnectionInput {
   attributeMap?: Partial<AttributeMap>;
   jit: boolean;
   groupToRole: GroupRoleWire[];
+  /**
+   * The save that first makes the connection admin-mapped names what it inherits: every verified
+   * domain and whether the live SCIM token is revoked, as `identity_sso_confirm_directory` listed
+   * them (ACA-4025). Ignored by any other save.
+   */
+  confirmDirectory?: SsoDirectoryConfirmation;
 }
+
+/**
+ * The "Confirm it's you" readers for an identity act (as api-keys.action.ts reads them): the
+ * platform flag, whether the member has a factor, and identity's own step-up ledger, in process.
+ */
+const stepUpReadersFor = (a: AuthData): StepUpPolicyReaders => ({
+  flag: () => config.platformCapabilityFlag({ key: STEP_UP_POLICY_FLAG }),
+  enrolled: async () => ({ enrolled: await accountHasFactor(fromPublicId("user", a.userID)) }),
+  claim: (r) => claimStepUpProofFor(a, r),
+});
+
+/** A connection's saved group mapping (none before its first save), read inside the save's `tx`. */
+async function savedGroupRoles(
+  tx: Transaction,
+  connectionId: string | null,
+): Promise<SsoGroupMapping[]> {
+  if (!connectionId) return [];
+  const rows = await tx.queryAll<{ group_name: string; role: string; reach: unknown }>`
+    SELECT group_name, role, reach FROM sso_group_roles WHERE connection_id = ${connectionId}`;
+  return rows.map((r) => ({ group: r.group_name, role: r.role, reach: r.reach }));
+}
+
+/** The advisory-lock key of a realm's single sign-on (one per realm). */
+const ssoRealmLockKey = (realm: Pick<SsoRealm, "kind" | "id">) =>
+  `sso-connection:${realm.kind}:${realm.id}`;
+
+/**
+ * The realm's single sign-on lock, held to the end of `tx`: a save (`saveConnection`), a SCIM
+ * token mint, a domain add or verify and every SCIM write (scim.action.ts, shared) of one realm
+ * never interleave, so each decides on what is committed.
+ */
+export async function lockSsoRealm(tx: Transaction, realm: SsoRealm): Promise<void> {
+  await tx.exec`
+    SELECT pg_advisory_xact_lock(hashtextextended(${ssoRealmLockKey(realm)}, 0))`;
+}
+
+/**
+ * The same lock, shared (ACA-4029): SCIM writes of one realm still run side by side, but each waits
+ * for a save, mint or domain act holding it (and they for the writes), so a directory write lands
+ * either wholly before a first admin mapping (and is listed by it) or wholly after (and then finds
+ * its token revoked).
+ */
+export async function lockSsoRealmShared(
+  tx: Transaction,
+  realm: Pick<SsoRealm, "kind" | "id">,
+): Promise<void> {
+  await tx.exec`
+    SELECT pg_advisory_xact_lock_shared(hashtextextended(${ssoRealmLockKey(realm)}, 0))`;
+}
+
+/**
+ * What a connection has live, read inside the save's `tx` under the realm's lock (ACA-4025): its
+ * verified domains (a protected lapse is still verified), whether a SCIM token works now and the
+ * directory memberships stored in `adminGroups`, the groups the save maps to admin (ACA-4029).
+ */
+async function liveDirectoryOf(
+  tx: Transaction,
+  connectionId: string,
+  adminGroups: readonly string[],
+): Promise<{
+  verifiedDomains: string[];
+  scimTokenLive: boolean;
+  memberships: { group: string; userId: string }[];
+}> {
+  const domains = await tx.queryAll<{ domain: string }>`
+    SELECT domain FROM sso_domains WHERE connection_id = ${connectionId} AND status = 'verified'`;
+  const scim = await tx.queryRow<{ live: boolean }>`
+    SELECT (scim_enabled AND scim_token_hash IS NOT NULL) AS live FROM sso_connections
+    WHERE id = ${connectionId}`;
+  const members = adminGroups.length
+    ? await tx.queryAll<{ group_name: string; user_id: string }>`
+        SELECT group_name, user_id FROM scim_group_members
+        WHERE connection_id = ${connectionId} AND group_name = ANY(${[...adminGroups]}::text[])`
+    : [];
+  return {
+    verifiedDomains: domains.map((d) => d.domain),
+    scimTokenLive: scim?.live === true,
+    memberships: members.map((m) => ({ group: m.group_name, userId: m.user_id })),
+  };
+}
+
+/**
+ * The refusal of a first admin mapping that did not name what it inherits (ACA-4025): the list to
+ * confirm rides in the details (`confirmDirectory`), to be sent back with the save.
+ */
+function confirmDirectoryRefusal(need: SsoDirectoryConfirmation) {
+  const e = coded.failedPrecondition(
+    "identity_sso_confirm_directory",
+    "this admin mapping revokes the directory token and trusts the verified domains and directory members listed; confirm them and save again",
+  );
+  return e.withDetails({ ...e.details, confirmDirectory: need });
+}
+
+/**
+ * ACA-4019 (CTO 3 Dec): on an admin-mapped organization connection (a saved group gives admin),
+ * minting or rotating its SCIM token and adding or verifying one of its domains decide who can land
+ * in that admin group, so each is the always-asked `privilegedRole` act for the member doing it:
+ * "Confirm it's you", or refused before anything is written. Call it after the permission check.
+ * Answers how many admin groups the connection has (0: nothing was asked), for the act's security
+ * event (a count, never a group name). An authority's groups give official roles only (its
+ * administrator is never mappable) and an academy's connection maps none, so neither asks. `q` is
+ * the caller's transaction when it holds the realm's lock (`lockSsoRealm`), else the database.
+ */
+export async function requireStepUpOnAdminMapping(
+  q: Pick<Transaction, "queryAll">,
+  realm: SsoRealm,
+  a: AuthData,
+): Promise<number> {
+  if (realm.kind !== "organization") return 0;
+  const rows = await q.queryAll<{ group_name: string; role: string; reach: unknown }>`
+    SELECT g.group_name, g.role, g.reach
+    FROM sso_group_roles g JOIN sso_connections c ON c.id = g.connection_id
+    WHERE c.realm_kind = ${realm.kind} AND c.realm_id = ${realm.id}`;
+  const admins = ssoAdminGroups(
+    rows.map((r) => ({ group: r.group_name, role: r.role, reach: r.reach })),
+  );
+  if (admins.length) await requireStepUpFor(a, "privilegedRole", stepUpReadersFor(a));
+  return admins.length;
+}
+
+/** What a saved connection trusts (no secret: only whether a new one is sent counts). */
+const savedTrustOf = (c: ConnectionRow): SsoTrust => ({
+  protocol: c.protocol,
+  issuer: c.issuer,
+  clientId: c.client_id,
+  entityId: c.idp_entity_id,
+  signInUrl: c.idp_sso_url,
+  certificateFingerprint: c.idp_cert_fingerprint,
+  attributeMap: { ...c.attribute_map },
+  jit: c.jit,
+});
 
 async function saveConnection(
   realm: SsoRealm,
   input: SaveConnectionInput,
-  by: string,
+  a: AuthData,
   saver: OrgSaver | null,
 ): Promise<SsoConnectionWire> {
   if (input.protocol !== "saml" && input.protocol !== "oidc")
@@ -508,7 +679,39 @@ async function saveConnection(
     throw coded.invalidArgument("identity_sso_invalid", "label: up to 60 characters");
   if (!Number.isInteger(input.revision) || input.revision < 0)
     throw coded.invalidArgument("identity_sso_invalid", "revision: a whole number");
-  const existing = await connectionOf(realm);
+  // Fix round 2, B2 (ACA-3565): the always-asked decision and both writes (the connection, then its
+  // group mapping) happen in ONE transaction that holds the realm's lock. Two saves sent at once
+  // (each with the current revision, each asking nothing on its own) used to interleave as
+  // "connection A, connection B, groups B, groups A" and leave B's provider behind A's admin
+  // mapping without anyone confirming it. Now the second save waits, sees the new revision and is
+  // refused with identity_sso_changed; what one save decided is exactly what it writes.
+  const tx = await db.begin();
+  try {
+    await lockSsoRealm(tx, realm);
+    await saveConnectionIn(tx, realm, input, label, a, saver);
+    await tx.commit();
+  } catch (e) {
+    await tx.rollback();
+    throw e;
+  }
+  return connectionWire((await connectionOf(realm))!);
+}
+
+/** `saveConnection`'s decision and writes, inside its transaction and under the realm's lock. */
+async function saveConnectionIn(
+  tx: Transaction,
+  realm: SsoRealm,
+  input: SaveConnectionInput,
+  label: string,
+  a: AuthData,
+  saver: OrgSaver | null,
+): Promise<void> {
+  const by = a.userID;
+  const existing = fixConn(
+    await tx.queryRow<ConnectionRow>`
+      SELECT * FROM sso_connections WHERE realm_kind = ${realm.kind} AND realm_id = ${realm.id}
+      FOR UPDATE`,
+  );
   if ((existing?.revision ?? 0) !== input.revision)
     throw coded.aborted("identity_sso_changed", "someone changed this; reload and try again");
   const defaults = DEFAULT_ATTRIBUTES[input.protocol];
@@ -577,13 +780,66 @@ async function saveConnection(
       throw coded.invalidArgument("identity_sso_invalid", "clientSecret is required");
   }
 
-  const id = existing?.id ?? uuidv7();
-  await db.exec`
+  // CTO 3 Dec (ACA-3565): SETTING or CHANGING a mapping that gives organization admin is the
+  // always-asked `privilegedRole` act: "Confirm it's you" for the member saving it, before anything
+  // is written, and the save's security event counts those mappings. Keeping an admin mapping
+  // while changing what decides who is in its group (the provider, its secret or certificate, the
+  // groups claim, jit off to on) is the same act (fix round 1, B1). Applying a saved mapping at
+  // sign-in (settleClaims) or through SCIM asks nothing: no person is saving anything there.
+  const savedGroups =
+    realm.kind === "organization" ? await savedGroupRoles(tx, existing?.id ?? null) : [];
+  const privileged =
+    realm.kind === "organization"
+      ? ssoPrivilegedSave(
+          savedGroups,
+          groups,
+          ssoTrustChanges(
+            existing ? savedTrustOf(existing) : null,
+            {
+              protocol: input.protocol,
+              issuer: oidc?.issuer ?? null,
+              clientId: oidc?.clientId ?? null,
+              entityId: saml?.entityId ?? null,
+              signInUrl: saml?.ssoUrl ?? null,
+              certificateFingerprint: saml
+                ? (saml.cert?.fingerprint ??
+                  (existing?.protocol === "saml" ? existing.idp_cert_fingerprint : null))
+                : null,
+              attributeMap: { ...attributeMap },
+              jit,
+            },
+            !!oidc?.sealed,
+          ),
+        )
+      : [];
+  // ACA-4025 (CTO 3 Dec): the save that FIRST makes the connection admin-mapped inherits what was
+  // set up while nothing asked (a SCIM token, verified domains). Read here, under the realm's lock
+  // that the SCIM mint, the domain acts and every SCIM write also take, so nothing lands between
+  // this list and the write. The member names that list in this same save (the one their "Confirm
+  // it's you" below covers), or it is refused with the list; the live token is revoked with the
+  // save. ACA-4029: the list also names every directory membership stored in the groups the save
+  // makes admin; the ones the member does not name are dropped with the save.
+  const directory =
+    realm.kind === "organization" && existing && !ssoAdminGroups(savedGroups).length
+      ? ssoFirstAdminDirectory(
+          savedGroups,
+          groups,
+          await liveDirectoryOf(tx, existing.id, ssoAdminGroups(groups)),
+        )
+      : null;
+  if (directory && !ssoDirectoryConfirmed(directory, input.confirmDirectory))
+    throw confirmDirectoryRefusal(directory);
+  const dropped = directory ? ssoUnconfirmedMemberships(directory, input.confirmDirectory) : [];
+  if (privileged.length) await requireStepUpFor(a, "privilegedRole", stepUpReadersFor(a));
+
+  // The revision is checked again by the write itself: an update only lands on the revision this
+  // save read (and locked), and no row back means someone else's save got there first.
+  const saved = await tx.queryRow<{ id: string }>`
     INSERT INTO sso_connections (id, realm_kind, realm_id, protocol, label, status,
       idp_entity_id, idp_sso_url, idp_cert_pem, idp_cert_fingerprint, idp_cert_not_after,
       issuer, client_id, client_secret_sealed, client_secret_key_id,
       attribute_map, jit, revision, created_by, updated_by)
-    VALUES (${id}, ${realm.kind}, ${realm.id}, ${input.protocol}, ${label}, 'draft',
+    VALUES (${existing?.id ?? uuidv7()}, ${realm.kind}, ${realm.id}, ${input.protocol}, ${label}, 'draft',
       ${saml?.entityId ?? null}, ${saml?.ssoUrl ?? null}, ${saml?.cert?.pem ?? null},
       ${saml?.cert?.fingerprint ?? null}, ${saml?.cert?.notAfter ?? null},
       ${oidc?.issuer ?? null}, ${oidc?.clientId ?? null}, ${oidc?.sealed?.blob ?? null},
@@ -607,38 +863,70 @@ async function saveConnection(
       -- A changed connection must pass its test again before anyone signs in with it.
       status = CASE WHEN sso_connections.status = 'disabled' THEN 'disabled' ELSE 'draft' END,
       last_test_passed = NULL, revision = sso_connections.revision + 1,
-      updated_by = EXCLUDED.updated_by, updated_at = now()`;
-  await recordSecurityEvent({
+      updated_by = EXCLUDED.updated_by, updated_at = now()
+    WHERE sso_connections.revision = ${input.revision}
+    RETURNING id`;
+  if (!saved)
+    throw coded.aborted("identity_sso_changed", "someone changed this; reload and try again");
+  const id = saved.id;
+  // Written with the save: a save that is rolled back leaves no event, and one that commits always has it.
+  await recordSecurityEventIn(tx, {
     action: "sso.connection.saved",
     actorId: by,
     realm,
     details: {
       protocol: input.protocol,
       groups: groups.length,
+      privilegedGroups: privileged.length,
       jit,
       certificateChanged: !!saml?.cert,
       secretChanged: !!oidc?.sealed,
+      verifiedDomainsConfirmed: directory?.verifiedDomains.length ?? 0,
+      scimTokenRevoked: directory?.revokeScimToken === true,
+      directoryMembershipsConfirmed: (directory?.memberships?.length ?? 0) - dropped.length,
+      directoryMembershipsDropped: dropped.length,
     },
   });
-  // One transaction: a SCIM recompute never sees the mapping half replaced.
-  const tx = await db.begin();
-  try {
-    await tx.exec`DELETE FROM sso_group_roles WHERE connection_id = ${id}`;
-    for (const [i, g] of groups.entries())
-      await tx.exec`
-        INSERT INTO sso_group_roles (connection_id, group_name, role, reach, position)
-        VALUES (${id}, ${g.group}, ${g.role}, ${JSON.stringify(g.reach)}::text::jsonb, ${i})`;
-    await tx.commit();
-  } catch (e) {
-    await tx.rollback();
-    throw e;
+  // ACA-4025: invalidated, not rotated. Directory sync is off until an owner mints a new token
+  // (scim.action.ts), which on this now admin-mapped connection asks them to confirm it's them.
+  if (directory?.revokeScimToken) {
+    await tx.exec`
+      UPDATE sso_connections SET scim_enabled = false, scim_token_hash = NULL, updated_at = now()
+      WHERE id = ${id}`;
+    await recordSecurityEventIn(tx, {
+      action: "sso.scim.disabled",
+      actorId: by,
+      realm,
+      details: { revokedByAdminMapping: true },
+    });
   }
-  return connectionWire((await connectionOf(realm))!);
+  // ACA-4029: the stored memberships of the new admin groups the member did not name are dropped
+  // with the save (same transaction, same proof). Nobody's role changes now: a dropped membership
+  // never gave admin (no group did before this save); the directory re-adds the real ones through
+  // a token minted from now on, which asks.
+  if (dropped.length)
+    await tx.exec`
+      DELETE FROM scim_group_members
+      WHERE connection_id = ${id}
+        AND (group_name, user_id) IN (
+          SELECT * FROM unnest(${dropped.map((m) => m.group)}::text[], ${dropped.map((m) => m.userId)}::text[]))`;
+  // Same transaction: a SCIM recompute never sees the mapping half replaced, and no other save's
+  // mapping can land between this connection and its groups.
+  await tx.exec`DELETE FROM sso_group_roles WHERE connection_id = ${id}`;
+  for (const [i, g] of groups.entries())
+    await tx.exec`
+      INSERT INTO sso_group_roles (connection_id, group_name, role, reach, position)
+      VALUES (${id}, ${g.group}, ${g.role}, ${JSON.stringify(g.reach)}::text::jsonb, ${i})`;
 }
 
 /* -------------------------------------------------------------------------------- domains */
 
-async function addDomain(realm: SsoRealm, raw: string, by: string): Promise<SsoConnectionWire> {
+async function addDomain(
+  realm: SsoRealm,
+  raw: string,
+  by: string,
+  privilegedGroups = 0,
+): Promise<SsoConnectionWire> {
   const conn = await connectionOf(realm);
   if (!conn)
     throw coded.failedPrecondition("identity_sso_connect_first", "save the connection first");
@@ -662,7 +950,7 @@ async function addDomain(realm: SsoRealm, raw: string, by: string): Promise<SsoC
     action: "sso.domain.added",
     actorId: by,
     realm,
-    details: { domain },
+    details: { domain, privilegedGroups },
   });
   return connectionWire(conn);
 }
@@ -728,6 +1016,8 @@ async function verifiedDomainsOf(conn: ConnectionRow): Promise<string[]> {
  * Verify a domain by its TXT record. In an organization that requires single sign-on, refused
  * while it would turn an owner or admin into a guest (the first verified domain makes everyone off
  * it one; org-sso-lockout.ts). `actorUserId` decides whether that refusal names them.
+ * `privilegedGroups` is the admin-mapped count the caller's step-up answered (ACA-4019), for the
+ * event.
  */
 export async function verifyDomain(
   realm: SsoRealm,
@@ -735,6 +1025,7 @@ export async function verifyDomain(
   by: string,
   txt: TxtResolver = systemResolverTxt,
   actorUserId: string | null = null,
+  privilegedGroups = 0,
 ): Promise<SsoConnectionWire> {
   const conn = await connectionOf(realm);
   const domain = (raw ?? "").trim().toLowerCase();
@@ -768,12 +1059,6 @@ export async function verifyDomain(
     await db.exec`
       UPDATE sso_domains SET failed_checks = 0, last_checked_at = now(), lapse_protected_at = NULL
       WHERE id = ${row.id}`;
-    await recordSecurityEvent({
-      action: "sso.domain.verified",
-      actorId: by,
-      realm,
-      details: { domain },
-    });
   } catch (e) {
     if ((e as { code?: string }).code === "23505" || /unique|duplicate/i.test(String(e)))
       throw coded.alreadyExists(
@@ -797,7 +1082,13 @@ export async function verifyDomain(
       },
       domain,
     );
-  await recordSecurityEvent({ action: "sso.domain.verified", realm, details: { domain } });
+  // One event, once the verify stands (ACA-4025 folded the second, actor-less one it used to add).
+  await recordSecurityEvent({
+    action: "sso.domain.verified",
+    actorId: by,
+    realm,
+    details: { domain, privilegedGroups },
+  });
   return connectionWire(conn);
 }
 
@@ -845,6 +1136,42 @@ async function removeDomain(
     details: { domain: domain.slice(0, 64) },
   });
   return connectionWire(conn);
+}
+
+/**
+ * An organization member's domain act, after `organizationSsoDomain`'s guard (manage_sso). Adding
+ * or verifying a domain on an admin-mapped connection asks the member to confirm it's them first
+ * (ACA-4019, `requireStepUpOnAdminMapping`); removing one narrows whose addresses the connection
+ * trusts and asks nothing. `txt` is injectable for tests.
+ *
+ * ACA-4025: add and verify take the realm's lock (`lockSsoRealm`, as a save and the SCIM mint do),
+ * read the mapping under it and hold it until the domain is written. A mapping save waits for them
+ * (and then lists the new verified domain to confirm), or they wait for the save (and then ask).
+ */
+export async function organizationDomainAct(
+  realm: SsoRealm,
+  a: AuthData,
+  action: "add" | "verify" | "remove",
+  raw: string,
+  txt: TxtResolver = systemResolverTxt,
+): Promise<SsoConnectionWire> {
+  if (action !== "add" && action !== "verify") return removeDomain(realm, raw, a.userID, a.userID);
+  // The lock is held by `tx` while the domain writes (their own statements) commit; nothing in
+  // addDomain / verifyDomain takes it again.
+  const tx = await db.begin();
+  try {
+    await lockSsoRealm(tx, realm);
+    const privileged = await requireStepUpOnAdminMapping(tx, realm, a);
+    const out =
+      action === "add"
+        ? await addDomain(realm, raw, a.userID, privileged)
+        : await verifyDomain(realm, raw, a.userID, txt, a.userID, privileged);
+    await tx.commit();
+    return out;
+  } catch (e) {
+    await tx.rollback();
+    throw e;
+  }
 }
 
 /* ------------------------------------------------------------------------ the endpoints */
@@ -896,7 +1223,7 @@ export const saveOrganizationSso = api(
         () => org,
         "saveSso",
         req.idempotencyKey,
-        (realm, a) => saveConnection(realm, req, a.userID, org),
+        (realm, a) => saveConnection(realm, req, a, org),
       );
     }),
 );
@@ -920,12 +1247,7 @@ export const organizationSsoDomain = api(
         () => org,
         "",
         undefined,
-        (realm, a) =>
-          req.action === "add"
-            ? addDomain(realm, req.domain, a.userID)
-            : req.action === "verify"
-              ? verifyDomain(realm, req.domain, a.userID, systemResolverTxt, a.userID)
-              : removeDomain(realm, req.domain, a.userID, a.userID),
+        (realm, a) => organizationDomainAct(realm, a, req.action, req.domain),
       );
     }),
 );
@@ -955,7 +1277,7 @@ export const saveAuthoritySso = api(
   async (req: SaveConnectionInput & Idem): Promise<SsoConnectionWire> =>
     guard(() =>
       manage(authorityAdmin, "saveSso", req.idempotencyKey, (realm, a) =>
-        saveConnection(realm, req, a.userID, null),
+        saveConnection(realm, req, a, null),
       ),
     ),
 );
@@ -1036,7 +1358,7 @@ export const saveAcademySso = api(
         () => academyAdmin(),
         "saveSso",
         req.idempotencyKey,
-        (realm, a) => saveConnection(realm, req, a.userID, null),
+        (realm, a) => saveConnection(realm, req, a, null),
       ),
     ),
 );

@@ -11,8 +11,8 @@ export const STRINGS: Record<string, string> = {
   "Your price": "سعرك",
   "You switch on Shop in Apps.": "تفعّل المتجر من التطبيقات.",
   "How do I get it, and what will it cost?": "كيف أحصل عليه، وكم سيكلّف؟",
-  "Shop is Live. It is included on Business and Enterprise, and on Starter and Pro its price is shown at checkout.":
-    "المتجر متاح الآن. وهو مشمول في Business وEnterprise، وفي Starter وPro يظهر سعره عند الدفع.",
+  "Shop is coming and is not on sale yet, so nothing is charged before it opens.":
+    "المتجر قادم ولم يُطرح للبيع بعد، فلا يُحتسب أي مبلغ قبل إطلاقه.",
   "Your own domain: Your academy, at your own address": "نطاقك الخاص: أكاديميتك على عنوانك الخاص",
   "Add-on · built by Academorix": "إضافة · من تطوير أكاديموريكس",
   "All add-ons": "كل الإضافات",
@@ -20,6 +20,12 @@ export const STRINGS: Record<string, string> = {
   "a month on Starter": "شهرياً على خطة Starter",
   "Included on Pro, Business and Enterprise": "مشمولة في خطط Pro وBusiness وEnterprise",
   "Needs any plan": "تناسب أي خطة",
+  "Lower on Pro and up: a volume price for larger academies":
+    "أقل في Pro وما فوقها: سعر حجم للأكاديميات الأكبر",
+  "Lower on Business and up: a volume price for larger academies":
+    "أقل في Business وما فوقها: سعر حجم للأكاديميات الأكبر",
+  "Lower on Enterprise and up: a volume price for larger academies":
+    "أقل في Enterprise وما فوقها: سعر حجم للأكاديميات الأكبر",
   "Tell me when it is ready": "أخبرني حين تصبح جاهزة",
   "Leave your email and we write to you once, the day Your own domain opens. We charge nothing before then.":
     "اترك بريدك الإلكتروني وسنراسلك مرة واحدة، يوم تُفتح إضافة نطاقك الخاص. لا نحاسبك على شيء قبل ذلك.",
@@ -1743,8 +1749,8 @@ export const STRINGS: Record<string, string> = {
     "مقاسات قميص التدريب: 6-7 متوفر، 8-9 متوفر، 10-11 منخفض، 12-13 نفد.",
   "Collection desks and what each has: Downtown Sports Park desk, 6 in size 10-11; Al Ain branch desk, 2 in size 10-11; and at the child's training for families of the academy. A desk without the size is flagged before anyone pays.":
     "مكاتب الاستلام وما عند كل منها: مكتب Downtown Sports Park، 6 في المقاس 10-11؛ ومكتب فرع Al Ain، 2 في المقاس 10-11؛ وفي تدريب الطفل لعائلات الأكاديمية. ويُنبَّه إلى المكتب الذي لا يتوفر فيه المقاس قبل أن يدفع أحد.",
-  "Any plan. On Business and Enterprise it is included. On Starter and Pro its price is shown at checkout.":
-    "أي خطة. ومشمول في Business وEnterprise. وفي Starter وPro يظهر سعره عند الدفع.",
+  "Any plan, when it opens: it is not on sale yet, and no plan includes it until then.":
+    "أي خطة، عند إطلاقها: لم تُطرح للبيع بعد، ولا تشملها أي خطة حتى ذلك الحين.",
   "When it is ready, you switch on Shop in Apps.": "حين يصبح جاهزاً، تفعّل المتجر من التطبيقات.",
   "Add your products": "أضف منتجاتك",
   "A name, a group, sizes, a price, a member price and how many are at each desk.":
@@ -1914,11 +1920,11 @@ export const STRINGS: Record<string, string> = {
     "خطة Pro أو أعلى. {{price:addon.ads_connector.pro}} شهرياً على Pro، و{{amount:addon.ads_connector.business}} على Business، ومشمولة في Enterprise. يضيفها المالك من التطبيقات.",
   "Ads connector is Live. Book a demo and we show you the set-up on a practice academy.":
     "موصّل الإعلانات متاح الآن. احجز عرضاً توضيحياً ونريك الإعداد على أكاديمية تجريبية.",
-  "Any plan. Its price is shown at checkout. It needs a guardian's yes for every child in every picture.":
-    "أي خطة. يظهر سعره عند الدفع. ويحتاج إلى موافقة ولي أمر كل طفل في كل صورة.",
+  "Any plan, when it opens: it is not on sale yet. It will need a guardian's yes for every child in every picture.":
+    "أي خطة، عند إطلاقه: لم يُطرح للبيع بعد. وسيحتاج إلى موافقة ولي الأمر عن كل طفل في كل صورة.",
   "You switch on Showcase studio in Apps.": "تفعّل استوديو العرض من التطبيقات.",
-  "Showcase studio is Live. It needs any plan, and the price is shown at checkout.":
-    "استوديو العرض متاح الآن. ويحتاج إلى أي خطة، ويظهر السعر عند الدفع.",
+  "Showcase studio is coming and is not on sale yet, so nothing is charged before it opens. It will work on any plan.":
+    "استوديو العرض قادم ولم يُطرح للبيع بعد، فلا يُحتسب أي مبلغ قبل إطلاقه. وسيعمل مع أي خطة.",
   "Book a demo to see Showcase studio on the practice academy today.":
     "احجز عرضاً توضيحياً لترى استوديو العرض على الأكاديمية التجريبية اليوم.",
   "Workforce: The week, staffed": "فريق العمل: الأسبوع، مكتمل الطاقم",
@@ -1935,8 +1941,8 @@ export const STRINGS: Record<string, string> = {
     "سعر فريق العمل حسب الخطة، بـ {{currency}} شهرياً",
   "The task will show Failed check and an issue will be opened.":
     "ستظهر على المهمة عبارة «فحص فاشل» وستُفتح مشكلة.",
-  "Workforce is Live. It is included on Business and Enterprise, and on Starter and Pro its price is shown at checkout.":
-    "فريق العمل متاح الآن. وهو مشمول في Business وEnterprise، وفي Starter وPro يظهر سعره عند الدفع.",
+  "Workforce is coming and is not on sale yet, so nothing is charged before it opens.":
+    "الكادر قادم ولم يُطرح للبيع بعد، فلا يُحتسب أي مبلغ قبل إطلاقه.",
   Records: "السجلات",
   "Ads connector: Your account, your spend": "موصّل الإعلانات: حسابك، وإنفاقك أنت",
   "Your account, your spend": "حسابك، وإنفاقك أنت",

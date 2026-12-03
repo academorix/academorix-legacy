@@ -10,6 +10,7 @@ import { careFiles } from "../../../../platform/files/src/infra/buckets";
 import { FileRow } from "../../../../platform/files/src/database/entities/entities";
 import { getOrm as filesOrm } from "../../../../platform/files/src/database/orm";
 import { storeUpload } from "../../../../platform/files/src/modules/files/actions/upload.action";
+import { tokenOf } from "../../../../platform/files/src/modules/files/__tests__/upload-token";
 import {
   VideoEventRow,
   VideoJobRow,
@@ -84,7 +85,7 @@ async function upload(id: string, sizeBytes = 2048) {
     as(),
   );
   for (const p of up.parts) {
-    const token = p.url.split("/").pop()!;
+    const token = tokenOf(p.url);
     expect((await storeUpload(token, "video/mp4", Buffer.alloc(p.sizeBytes))).status).toBe(200);
   }
   return up;
@@ -645,7 +646,7 @@ describe("the runner seam", () => {
     expect(second.parts[0]!.url).not.toBe(first.parts[0]!.url);
     for (const p of second.parts)
       expect(
-        (await storeUpload(p.url.split("/").pop()!, "video/mp4", Buffer.alloc(p.sizeBytes))).status,
+        (await storeUpload(tokenOf(p.url), "video/mp4", Buffer.alloc(p.sizeBytes))).status,
       ).toBe(200);
     await video_analysis.matchUploaded({ idempotencyKey: idem(), id: m.id }, as());
     const key = await withTenant(
@@ -657,9 +658,7 @@ describe("the runner seam", () => {
     // A replay after the video is stored hands out no link; the link signed before is refused.
     expect(await code(video_analysis.requestMatchUpload(req, as()))).toBe("failed_precondition");
     const evil = Buffer.alloc(first.parts[0]!.sizeBytes, 7);
-    expect(
-      (await storeUpload(first.parts[0]!.url.split("/").pop()!, "video/mp4", evil)).status,
-    ).toBe(404);
+    expect((await storeUpload(tokenOf(first.parts[0]!.url), "video/mp4", evil)).status).toBe(404);
     expect((await careFiles.download(`${key}/p/1`)).equals(stored)).toBe(true);
     await video_analysis.deleteVideoMatch({ idempotencyKey: idem(), id: m.id }, as());
   });

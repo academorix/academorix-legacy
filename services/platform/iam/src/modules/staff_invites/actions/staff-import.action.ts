@@ -12,6 +12,7 @@ import { iam, tenancy } from "~encore/clients";
 import { requirePermission, tenantCaller } from "#lib/authz";
 import { coded, guard, rowFailureReason } from "#lib/errors";
 import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { requireStepUpFor } from "#lib/step-up-policy";
 import { readStoredAuthData } from "#lib/stored-auth-data";
 import {
   contentKey,
@@ -30,6 +31,8 @@ import { jobs } from "../functions/job-ports.function";
 import { idempotencyStore } from "../../../infra/cache";
 import { jobInputs } from "./job-inputs.action";
 import { iamJobRequested } from "../../grants/events/events.event";
+import { stepUpReaders } from "../../grants/services/step-up-readers.service";
+import { staffImportAct } from "../../grants/functions/step-up-role-act.function";
 import { assertInviteRoom, escalationsOf, inviteStaffAs } from "./invites.action";
 import { getOrm } from "../../../database/orm";
 
@@ -243,6 +246,16 @@ export const importStaffInvites = api(
         );
         return { ...wire, dryRun: false, ...value, jobId, queued: false };
       };
+      if (!req.dryRun) {
+        // ACA-3565 (f3 review): every row's invite gives a role, so a commit is a role change.
+        // Asked once, here in the importer's own session, after the permission check and before
+        // the helper (C-37); the queued rows then run as the importer without asking again.
+        // A file with an admin row, or a row whose role can do an always-asked act, is always
+        // asked (CTO 3 Dec: `privilegedRole`); the file's own role cells decide, before the
+        // academy's narrower list (a role it may not give is never invited anyway).
+        requirePermission(a, "iam.grants.manage", (await tenancy.rootScope()).path);
+        await requireStepUpFor(a, staffImportAct(req.csv), stepUpReaders(a.tenantID));
+      }
       return req.dryRun
         ? run()
         : idempotent(

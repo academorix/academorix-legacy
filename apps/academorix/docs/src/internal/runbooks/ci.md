@@ -69,7 +69,7 @@ status (404 on the repository, Lukas 1 Dec), so the box never calls GitHub:
    relay). A box account with status-write access instead is the owner's choice and is not needed.
 
 A push to `main` usually reaches GitHub before the box has judged the merge commit, so the first deploy run stops at
-the box gate; it is re-run once the status is posted. A rollback target needs `box-gate/green` too: for a commit from
+the box gate; a staging run is re-run once the status is posted (production: a new run, never a re-run). A rollback target needs `box-gate/green` too: for a commit from
 before t5, the box writes the verdict after checking its box-green record, and the relay posts it.
 
 | Workflow | When it runs (after t5) | Where its tests run | Why it is on GitHub |
@@ -1192,7 +1192,14 @@ job on `ubuntu-latest` of at most 60 minutes (ACA-2115, CTO ruling 23 Nov: wheth
 billed isn't documented, so a request costs at most about 60 hosted minutes). It never runs on a self-hosted
 box, and no variable moves it. Missed the hour? Start the deploy again: it opens a new request.
 
-A re-run of only the failed deploy job reuses the approval of that run; "Re-run all jobs" asks again.
+**No re-run in production (ACA-3968).** A re-run keeps the earlier jobs' results, the owner's approval among them.
+So every production deploy job (backend `deploy` and frontends `deploy` / `edge` on env prod, desktop-release
+`build` / `publish` on the production channel, infra-platform `deploy-production`, release `mobile-build`) starts
+with a step that refuses any `github.run_attempt` but 1, and each caller passes
+`first-attempt-only: true` to `approve-production.yml`, whose jobs refuse a re-run too. "Re-run failed jobs" and
+"Re-run all jobs" both stop at that step. To repeat a production deploy, start a new run: it opens a new request
+and waits for a fresh `/approve`. Staging and dev runs may still be re-run.
+`packages/academorix/cli/__tests__/ci/production-first-attempt.test.mjs` pins this per workflow.
 
 ### Who may approve, and adding an approver
 

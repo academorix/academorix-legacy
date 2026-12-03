@@ -945,7 +945,7 @@ const REPORTS: PageDoc = {
       },
       provides: {
         label: "What Academorix provides",
-        text: "Every figure comes from the live records with the time it was worked out beside it. Money is added up per currency and never converted, and a weekly digest tells each person only what they may see.",
+        text: "Every figure comes from the live records with the time it was worked out beside it. Dashboards add money up per currency, and a weekly digest tells each person only what they may see.",
       },
       checks: [
         "A dashboard per role, with defaults you can set",
@@ -1066,7 +1066,7 @@ const REPORTS: PageDoc = {
             { text: "Export to CSV, Excel or PDF", plan: PLUS("business") },
             { text: "Scheduled reports by email" },
             { text: "Every export recorded: who, format, rows" },
-            { text: "Money in two currencies with a frozen rate" },
+            { text: "Finance reports in your currency, at each payment's frozen rate" },
           ],
         },
         {
@@ -1078,7 +1078,7 @@ const REPORTS: PageDoc = {
             { text: "Figures stamped with when they were worked out" },
             { text: "An Assistant brief on the owner overview" },
             { text: "English, Arabic and Russian" },
-            { text: "Money per currency, never converted" },
+            { text: "Dashboards keep money per currency" },
           ],
         },
         {
@@ -1147,7 +1147,7 @@ const APPS: PageDoc = {
   seo: {
     title: "Apps and integrations",
     description:
-      "Apps is the store inside your console: switch on an add-on, choose the service it works with, and it lands on the Academorix invoice you already get, priced once, in AED.",
+      "Apps is the store inside your console: switch on an add-on, choose the service it works with, and it lands on the Academorix invoice you already get, at one price every month, in AED.",
   },
   sections: [
     {
@@ -1157,10 +1157,13 @@ const APPS: PageDoc = {
         eyebrow: "Apps and integrations",
         title: "Add what you need, on one bill",
         titleMark: "one bill",
-        lede: `Apps is the store inside your console. Switch on an add-on, choose the service it works with, and it lands on the Academorix invoice you already get, priced once, in ${CURRENCY}.`,
+        lede: `Apps is the store inside your console. Switch on an add-on, choose the service it works with, and it lands on the Academorix invoice you already get, at one price every month, in ${CURRENCY}.`,
         demo: { label: "Book a demo", href: DEMO_HREF },
         store: "Open the Apps store",
-        notes: { price: `Priced once, in ${CURRENCY}`, ask: "Staff ask, an owner decides" },
+        notes: {
+          price: `One price every month, in ${CURRENCY}`,
+          ask: "Staff ask, an owner decides",
+        },
       },
       shelf: {
         plan: "pro",
@@ -1665,7 +1668,7 @@ const SETUP: PageDoc = {
         },
         {
           q: "What does set-up cost?",
-          a: `The import, the practice academy and the readiness check are on every plan. Guided onboarding, where we import your data with you and run two trainings, is an add-on priced once: ${ONBOARDING("starter")} on ${starter.name} (${ADD_ONS.guided_onboarding.variants?.starter ?? "light"}) and ${ONBOARDING("pro")} on ${pro.name} and ${business.name}. ${enterprise.name} includes it.`,
+          a: `The import, the practice academy and the readiness check are on every plan. Guided onboarding, where we import your data with you and run two trainings, is a one-off add-on: ${ONBOARDING("starter")} on ${starter.name} (${ADD_ONS.guided_onboarding.variants?.starter ?? "light"}) and ${ONBOARDING("pro")} on ${pro.name} and ${business.name}. ${enterprise.name} includes it.`,
         },
         {
           q: "Can we leave?",
@@ -1717,7 +1720,7 @@ const SETUP: PageDoc = {
  * it is ready". The day the price book puts it on sale, the plans row reads the price book.
  */
 const SHOP_COMING = isAddOnComing("shop");
-const SHOP_PRICE = "Price shown at checkout";
+const SHOP_PRICE = "Priced per plan";
 /** The add-on page, where "Tell me when it is ready" opens the notify dialog. */
 const SHOP_NOTIFY: Cta = {
   label: "Tell me when it is ready",
@@ -1760,7 +1763,7 @@ const SHOP: PageDoc = {
         : [DEMO, { label: "See the price", href: "#pricing" }],
       noteIcon: "tag",
       noteLead: "An add-on.",
-      note: SHOP_COMING ? "Not on sale yet" : `${SHOP_PRICE}. See the price on each plan below.`,
+      note: SHOP_COMING ? "Not on sale yet" : "See the price on each plan below.",
       chips: [
         { label: "Catalogue", href: "#catalogue", icon: "layers" },
         { label: "Stock", href: "#stock", icon: "database" },

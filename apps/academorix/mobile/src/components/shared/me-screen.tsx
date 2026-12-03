@@ -1,6 +1,8 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { avatarRoleForAny } from "@academorix/domain";
+import { aiNotForRole } from "@academorix/api";
 import {
+  useAssistantAvailability,
   useFlag,
   useMyStaffPhoto,
   useMyWebsiteProfile,
@@ -31,6 +33,7 @@ import { CareLinks } from "@/src/components/care/care-links";
 import { AcademySetupCard, SampleDataBanner } from "@/src/components/onboarding/onboarding-cards";
 import { CampaignsCard } from "@/src/components/marketing/campaigns-card";
 
+import { AiNotForRole } from "@/src/components/ui/ai-not-for-role";
 import { Avatar } from "@/src/components/ui/avatar";
 import { Icon } from "@/src/components/ui/icon";
 import { NavRow } from "@/src/components/ui/nav-row";
@@ -98,6 +101,9 @@ export function MeScreen({
   // Website profile (board CoachConsent): only for a staff member of this academy (the server
   // answers not_found for anyone else, and the row stays hidden).
   const website = useMyWebsiteProfile(staff).data;
+  // Board AssistantPhoneStates (ACA-3880): an athlete under 18 (and medical or safeguarding staff) reads
+  // "Academorix AI is not available for this role" on Me, from the server's availability answer only.
+  const noAiForRole = aiNotForRole(useAssistantAvailability().data);
 
   const doSignOut = () => {
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -332,6 +338,12 @@ export function MeScreen({
           href={{ pathname: "/help", params: { from: pathname, entry: "profile" } }}
         />
       </ListGroup>
+
+      {noAiForRole ? (
+        <View className="items-center">
+          <AiNotForRole />
+        </View>
+      ) : null}
 
       <ListGroup className="rounded-md">
         <ListGroup.Item

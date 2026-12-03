@@ -8,11 +8,13 @@
 # commit the caller ships and fails unless its newest one is `success`. It re-tests nothing: about ten seconds on a
 # hosted runner, no checkout beyond the one script, no secret (the run's GITHUB_TOKEN with `statuses: read`).
 #
-# A refusal names the reason. Once the box has posted the status, re-run the run's failed jobs
-# (`gh run rerun <run id> --failed`): the guard and the deploy it holds run again; nothing else does.
-# BOX_GATE_POSTERS (repository variable, optional): the logins allowed to post the status; set it to the relay's
-# login so nobody else's status counts. No workflow here holds `statuses: write`, so no run can post its own pass
-# (packages/academorix/cli/__tests__/ci/github-deploy-only.test.mjs pins both).
+# A refusal names the reason. Once the box has posted the status, start a NEW run of the deploy: never a re-run
+# (a re-run keeps the earlier jobs' results, an approval among them; selfhost-release.yml refuses any re-run).
+# BOX_GATE_POSTERS (repository variable): the logins allowed to post the status; set it to the relay's login so
+# nobody else's status counts. The caller's `target` says where it ships: for `production` an empty list REFUSES
+# (fail closed, k1-release r4, 3 Dec); `staging` and `dev` let any poster count, with a notice; any other target
+# refuses with an empty list too (the guard cannot tell). No workflow here holds `statuses: write`, so no run can
+# post its own pass (packages/academorix/cli/__tests__/ci/github-deploy-only.test.mjs pins all of this).
 #
 # THE DEPLOY RUNNER (CI trim t5c, CTO security ruling + land order option 3, 1 Dec 2026; runbooks/ci.md §0 "The deploy
 # runner"). Every deploy job takes `runs-on: ${{ needs.box-gate.outputs.deploy-runner }}`, so the runner of every
@@ -27,6 +29,10 @@ on:
     inputs:
       sha:
         description: The full commit SHA the caller deploys (a rollback's target, or github.sha)
+        type: string
+        required: true
+      target:
+        description: Where the caller ships, `production`, `staging` or `dev` (production needs BOX_GATE_POSTERS set; any other value is treated as production)
         type: string
         required: true
     outputs:
@@ -48,12 +54,12 @@ jobs:
     outputs:
       deploy-runner: ubuntu-latest # t5c: THE deploy runner line; acx-deploy only via the switch pull request
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           sparse-checkout: packages/academorix/cli/src/core/scripts/ci/box-gate-status.script.mjs
           sparse-checkout-cone-mode: false
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
       - name: The box's verdict on this commit
@@ -61,4 +67,5 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           SHA: ${{ inputs.sha }}
           BOX_GATE_POSTERS: ${{ vars.BOX_GATE_POSTERS }}
+          BOX_GATE_TARGET: ${{ inputs.target }}
         run: node packages/academorix/cli/src/core/scripts/ci/box-gate-status.script.mjs "$SHA"

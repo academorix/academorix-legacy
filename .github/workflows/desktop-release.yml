@@ -86,6 +86,7 @@ jobs:
       statuses: read
     with:
       sha: ${{ github.sha }}
+      target: ${{ (inputs.channel || 'production') == 'production' && 'production' || 'staging' }}
 
   build:
     needs: [box-gate, approve-production]

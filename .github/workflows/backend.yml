@@ -625,6 +625,8 @@ jobs:
       statuses: read
     with:
       sha: ${{ inputs.sha || github.sha }}
+      # Where this run ships: the deploy job's Environment, in box-gate's words (production needs BOX_GATE_POSTERS).
+      target: ${{ inputs.env == 'prod' && 'production' || (inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging')) == 'dev' && 'dev' || 'staging' }}
 
   deploy:
     name: deploy ${{ inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging') }} (Encore, skip_tests)

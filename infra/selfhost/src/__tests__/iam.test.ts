@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: synth-time IAM assertions for production-selfhost (ACA-3137, CTO IAM rulings 2 Dec): no wildcard Allow outside the documented must-stay list, every created role and user carries academorix-selfhost-boundary, the boundary keeps its region lock and denies, and the host reads SSM only under its stage with kms:Decrypt via SSM only, and every KMS grant carries kms:ViaService (messaging key via SNS and SQS only); the host's exact parameter read list; the one-click release role (RUNBOOK-PROD.md §4b): trust = the account's GitHub OIDC provider with the exact immutable subject repo:academorix@298895523/academorix-legacy@1394036842:environment:production:job_workflow_ref:academorix/academorix-legacy/.github/workflows/selfhost-release.yml@refs/heads/main (selfhost-release.yml from main, Environment production) and audience sts.amazonaws.com, every statement's actions and resources pinned (no * except ecr:GetAuthorizationToken and ssm:GetCommandInvocation), the boundary attached and allowing them; and academorix-up reading the optional sentry-dsn by NAME (unset = Sentry off). Every synth assertion runs per region (me-central-1 default, me-south-1 for production, owner FIG-88 3 Dec; the interim EU regions eu-south-1 (Milan, preferred) and eu-west-3 (Paris, fallback) with -c interimEu=true, owner FIG-88 3 Dec): ARNs, kms:ViaService and SSM paths name the stack's own region. The bootstrap documents come in two pairs (CTO, 3 Dec): the DEFAULT pair allows exactly the two GCC regions and names no eu-* region, the EU-interim pair allows exactly those plus the two EU ones and differs from the default pair only in those region lists; bootstrap.sh refuses any other region, an EU region without --interim-eu, and --interim-eu with a GCC region, applies the default pair without the flag and the EU-interim pair only with it (checked on the exact documents a run hands to a fake aws). The EU guard (CTO, 3 Dec): a GCC run is refused while the selfhost toolkit (qualifier acashp) or any AcademorixSelfhost* stack is in eu-south-1 or eu-west-3, and when that read-only describe-stacks check cannot run (fail closed); --move-back skips only the toolkit part and is refused while an EU app stack is left; --interim-eu runs no guard. --prepare-move-back (CTO, 3 Dec): a GCC region only, allowed while EU stacks exist, runs no guard and applies the EU-interim pair (never the default pair) while bootstrapping the Gulf toolkit; refused with an EU region, --interim-eu or --move-back.
+// Purpose: synth-time IAM assertions for production-selfhost (ACA-3137, CTO IAM rulings 2 Dec): no wildcard Allow outside the documented must-stay list, every created role and user carries academorix-selfhost-boundary, the boundary keeps its region lock and denies, and the host reads SSM only under its stage with kms:Decrypt via SSM only, and every KMS grant carries kms:ViaService (messaging key via SNS and SQS only); the host's exact parameter read list; the one-click release role (RUNBOOK-PROD.md §4b): trust = the account's GitHub OIDC provider with the exact immutable subject repo:academorix@298895523/academorix-legacy@1394036842:environment:production:job_workflow_ref:academorix/academorix-legacy/.github/workflows/selfhost-release.yml@refs/heads/main (selfhost-release.yml from main, Environment production) and audience sts.amazonaws.com, every statement's actions and resources pinned (no * except ecr:GetAuthorizationToken and ssm:GetCommandInvocation), the boundary attached and allowing them (its ssm:SendCommand only on the allowed regions' instances and academorix-shp-* documents, never "*"; k1-release r4, 3 Dec); and academorix-up reading the optional sentry-dsn by NAME (unset = Sentry off). Every synth assertion runs per region (me-central-1 default, me-south-1 for production, owner FIG-88 3 Dec; the interim EU regions eu-south-1 (Milan, preferred) and eu-west-3 (Paris, fallback) with -c interimEu=true, owner FIG-88 3 Dec): ARNs, kms:ViaService and SSM paths name the stack's own region. The bootstrap documents come in two pairs (CTO, 3 Dec): the DEFAULT pair allows exactly the two GCC regions and names no eu-* region, the EU-interim pair allows exactly those plus the two EU ones and differs from the default pair only in those region lists; bootstrap.sh refuses any other region, an EU region without --interim-eu, and --interim-eu with a GCC region, applies the default pair without the flag and the EU-interim pair only with it (checked on the exact documents a run hands to a fake aws). The EU guard (CTO, 3 Dec): a GCC run is refused while the selfhost toolkit (qualifier acashp) or any AcademorixSelfhost* stack is in eu-south-1 or eu-west-3, and when that read-only describe-stacks check cannot run (fail closed); --move-back skips only the toolkit part and is refused while an EU app stack is left; --interim-eu runs no guard. --prepare-move-back (CTO, 3 Dec): a GCC region only, allowed while EU stacks exist, runs no guard and applies the EU-interim pair (never the default pair) while bootstrapping the Gulf toolkit; refused with an EU region, --interim-eu or --move-back.
 // Boundary: synth only, dummy account 000000000000, no AWS call; reads the committed bootstrap documents.
 // Runtime: node --test (type stripping), from infra/selfhost: `pnpm test`
 // Governing contract: infra/selfhost/RUNBOOK-PROD.md
@@ -569,11 +569,29 @@ for (const [name, extra, REGION] of configs) {
 
     it("the boundary allows every release action in the stack's region", () => {
       const b = boundaryFor(REGION);
+      const regions = [...(isInterimRegion(REGION) ? SELFHOST_REGIONS : GCC_REGIONS)];
+      // k1-release r4 (3 Dec): ssm:SendCommand only on the account's instances and our academorix-shp-* documents,
+      // per allowed region (no "*"); ssm:GetCommandInvocation has no resource-level permission in AWS: "*".
       const release = b.Statement.find((s) => s.Sid === "WhatTheReleaseRoleCalls");
-      assert.deepEqual(actions(release!), ["ssm:SendCommand", "ssm:GetCommandInvocation"]);
-      assert.deepEqual(release!.Condition?.StringEquals?.["aws:RequestedRegion"], [
-        ...(isInterimRegion(REGION) ? SELFHOST_REGIONS : GCC_REGIONS),
+      assert.deepEqual(actions(release!), ["ssm:SendCommand"]);
+      assert.deepEqual(resources(release!), [
+        ...regions.map((r) => `arn:aws:ec2:${r}:ACCOUNT_ID:instance/*`),
+        ...regions.map((r) => `arn:aws:ssm:${r}:ACCOUNT_ID:document/academorix-shp-*`),
       ]);
+      assert.ok(regions.includes(REGION));
+      assert.deepEqual(release!.Condition?.StringEquals?.["aws:RequestedRegion"], regions);
+      const reads = b.Statement.find((s) => s.Sid === "WhatTheReleaseRoleReads");
+      assert.deepEqual(actions(reads!), ["ssm:GetCommandInvocation"]);
+      assert.deepEqual(resources(reads!), ["*"]);
+      assert.deepEqual(reads!.Condition?.StringEquals?.["aws:RequestedRegion"], regions);
+      // No other boundary statement allows ssm:SendCommand (so nothing widens it back to "*").
+      for (const st of b.Statement.filter(
+        (x) => x.Effect === "Allow" && x.Sid !== "WhatTheReleaseRoleCalls",
+      ))
+        assert.ok(
+          !actions(st).some((a) => a === "ssm:SendCommand" || a === "ssm:*" || a === "*"),
+          `${st.Sid} must not allow ssm:SendCommand`,
+        );
     });
   });
 }
@@ -600,6 +618,12 @@ describe("bootstrap document pairs: default GCC only, EU-interim with the flag (
       JSON.stringify(
         regions.map((r) => `arn:aws:secretsmanager:${r}:ACCOUNT_ID:secret:academorix/*`),
       );
+    // r4: the release role's ssm:SendCommand resources, per region (instances, then our documents).
+    const sendCommandArns = (regions: readonly string[]) =>
+      JSON.stringify([
+        ...regions.map((r) => `arn:aws:ec2:${r}:ACCOUNT_ID:instance/*`),
+        ...regions.map((r) => `arn:aws:ssm:${r}:ACCOUNT_ID:document/academorix-shp-*`),
+      ]);
     for (const [eu, base] of [
       [boundaryEu, boundary],
       [execPolicyEu, execPolicy],
@@ -608,7 +632,9 @@ describe("bootstrap document pairs: default GCC only, EU-interim with the flag (
         .split(all)
         .join(gcc)
         .split(secretArns(SELFHOST_REGIONS))
-        .join(secretArns(GCC_REGIONS));
+        .join(secretArns(GCC_REGIONS))
+        .split(sendCommandArns(SELFHOST_REGIONS))
+        .join(sendCommandArns(GCC_REGIONS));
       assert.equal(back, JSON.stringify(base));
       assert.notEqual(JSON.stringify(eu), JSON.stringify(base));
     }

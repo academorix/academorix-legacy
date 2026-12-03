@@ -1,6 +1,6 @@
 // Academorix file contract:
-// Purpose: pins .github/workflows/selfhost-release.yml, the one-click production release of the Plan B self-hosted backend (ACA-3137; owner yes FIG-88, 3 Dec; CTO fix round r2, 3 Dec; infra/selfhost/RUNBOOK-PROD.md §4b): dispatch only, from main only (first step); Environment production; id-token write on the release job and nothing else; a separate build job without id-token builds the three images and hands them over as an artifact checked by SHA-256, and the release job needs it and runs no install or build; the release role's exact immutable subject (selfhost-release.yml@refs/heads/main, Environment production) and audience; the region choice and the interim EU guard; the box gate and the approval; the order load → credentials → snapshot → migrate → tag → restart → smoke, and the automatic rollback when anything fails, or the run is cancelled or times out, once the tag put started (r3: even mid-put), on a fresh role session with its own time limit and exactly pinned with-keys (unset-current-credentials, no role chaining); the run-and-attempt artifact name; the cancel note (about 5 minutes of cleanup, never cancel twice); no secret read or printed.
-// Boundary: reads the workflow, infra/selfhost/src/config.ts and infra/selfhost/smoke.sh as text; runs the guard step and the release helper in bash with fake aws / sleep / smoke on PATH. No network, no AWS, no GitHub.
+// Purpose: pins .github/workflows/selfhost-release.yml, the one-click production release of the Plan B self-hosted backend (ACA-3137; owner yes FIG-88, 3 Dec; CTO fix round r2, 3 Dec; infra/selfhost/RUNBOOK-PROD.md §4b): dispatch only, from main only (first step); Environment production; id-token write on the release job and nothing else; a separate build job without id-token builds the three images and hands them over as an artifact checked by SHA-256, and the release job needs it and runs no install or build; the release role's exact immutable subject (selfhost-release.yml@refs/heads/main, Environment production) and audience; the region choice and the interim EU guard; the box gate and the approval; the order load → credentials → snapshot → migrate → tag → restart → smoke, and the automatic rollback when anything fails, or the run is cancelled or times out, once the tag put started (r3: even mid-put), on a fresh role session with its own time limit and exactly pinned with-keys (unset-current-credentials, no role chaining); the run-and-attempt artifact name; the cancel note (about 5 minutes of cleanup, never cancel twice); no secret read or printed; r4 (3 Dec): no re-run (the first step of guard, of both approval jobs and of release refuses any run attempt but 1), never backwards by accident (the sha must contain the running image-tag's sha unless rollback_to is the sha), smoke.sh from the workflow's own commit on main under env -i, a tag already in ECR must hold this very image (digest), the box gate as a production gate.
+// Boundary: reads the workflow, approve-production.yml, infra/selfhost/src/config.ts and infra/selfhost/smoke.sh as text; runs the guard steps, the release helper and the previous / push / smoke-copy steps in bash with fake aws / docker / sleep / smoke on PATH and throwaway git repositories built with plumbing (no hook). No network, no AWS, no GitHub.
 // Runtime: node --test
 // Governing contract: infra/selfhost/RUNBOOK-PROD.md §4b
 import assert from "node:assert/strict";
@@ -51,7 +51,11 @@ test("dispatch only: nothing on a push, a pull request, a schedule or another wo
 
 test("inputs: a required sha, the region choice, interim_eu off by default", () => {
   const i = wf.on.workflow_dispatch.inputs;
-  assert.deepEqual(Object.keys(i).sort(), ["interim_eu", "region", "sha"]);
+  assert.deepEqual(Object.keys(i).sort(), ["interim_eu", "region", "rollback_to", "sha"]);
+  // r4: rollback_to is optional and empty by default (a forward release).
+  assert.equal(i.rollback_to.type, "string");
+  assert.equal(i.rollback_to.default, "");
+  assert.equal(i.rollback_to.required, undefined);
   assert.equal(i.sha.required, true);
   assert.equal(i.sha.type, "string");
   assert.equal(i.region.type, "choice");
@@ -151,11 +155,12 @@ test("no secret is read or printed", () => {
   assert.doesNotMatch(text, /ACTIONS_ID_TOKEN_REQUEST|getIDToken/);
   assert.doesNotMatch(text, /get-secret-value|--with-decryption/);
   assert.doesNotMatch(text, /secrets: inherit/);
-  // The smoke runs with no AWS credential in its environment, GET only.
+  // The smoke runs main's copy under env -i (PATH and an empty HOME only), GET only (r4).
   assert.match(
     text,
-    /env -u AWS_ACCESS_KEY_ID -u AWS_SECRET_ACCESS_KEY -u AWS_SESSION_TOKEN \\\n\s+bash infra\/selfhost\/smoke\.sh "\$1"/,
+    /env -i PATH="\$PATH" HOME="\$RUNNER_TEMP\/smoke-home" \\\n\s+bash "\$RUNNER_TEMP\/smoke\/smoke\.sh" "\$1"/,
   );
+  assert.doesNotMatch(text, /bash infra\/selfhost\/smoke\.sh/, "never the released sha's smoke.sh");
   const smoke = readFileSync(join(repo, "infra", "selfhost", "smoke.sh"), "utf8");
   assert.doesNotMatch(
     smoke,
@@ -167,8 +172,8 @@ test("no secret is read or printed", () => {
 // --- main only -----------------------------------------------------------------------------------------------
 
 test("the first step refuses a dispatch on any ref but main; the release job checks it again", () => {
-  const first = jobs.guard.steps[0];
-  assert.equal(first.id, "ref");
+  const first = jobs.guard.steps.find((s) => s.id === "ref");
+  assert.equal(jobs.guard.steps.indexOf(first), 1, "right after the first-attempt check");
   assert.equal(first.env.REF, "${{ github.ref }}");
   const run = (REF) =>
     spawnSync(bash, ["-c", first.run], { encoding: "utf8", env: { PATH: process.env.PATH, REF } });
@@ -188,8 +193,8 @@ test("the first step refuses a dispatch on any ref but main; the release job che
   // Every other job waits for the guard: build and approve-production directly, release through both.
   assert.ok(build.needs.includes("guard"));
   assert.ok(release.needs.includes("guard"));
-  assert.match(steps[0].run, /\[ "\$\{REF:-\}" = refs\/heads\/main \]/);
-  assert.equal(steps[0].env.REF, "${{ github.ref }}");
+  assert.match(steps[1].run, /\[ "\$\{REF:-\}" = refs\/heads\/main \]/);
+  assert.equal(steps[1].env.REF, "${{ github.ref }}");
 });
 
 // --- the guard ------------------------------------------------------------------------------------------------
@@ -412,12 +417,17 @@ test("the snapshot: the one instance, available first, pre-<sha12>-<run>-<attemp
 
 test("the push: the three tags of the sha into the one repository, immutable tags never overwritten", () => {
   const s = stepById("push").run;
-  for (const t of ['"$SHA"', '"scheduler-$SHA"', '"migrate-$SHA"']) assert.ok(s.includes(t), t);
-  assert.match(s, /docker tag "academorix-scheduler:\$SHA" "\$REPO:scheduler-\$SHA"/);
   assert.match(
     s,
     /describe-images --repository-name "\$ECR_REPOSITORY" --image-ids "imageTag=\$t"/,
   );
+  for (const pair of [
+    '"academorix-backend:$SHA $SHA"',
+    '"academorix-scheduler:$SHA scheduler-$SHA"',
+    '"academorix-migrate:$SHA migrate-$SHA"',
+  ])
+    assert.ok(s.includes(pair), pair);
+  assert.match(s, /docker tag "\$IMAGE" "\$REPO:\$t"/);
 });
 
 test("the tag moves only after the migration, and the restart and smoke follow it", () => {
@@ -585,19 +595,29 @@ test("the summary: sha, region, tags, snapshot id, smoke result, rollback yes/no
 const helperStep = steps.find((s) => String(s.name).startsWith("Release helper"));
 const helper = /<<'HELPER'\n([\s\S]*?)\nHELPER/.exec(helperStep.run)?.[1] ?? "";
 
-/** Runs `script` after sourcing the helper, with fake aws / sleep / smoke.sh; `aws` answers by its own script. */
+/**
+ * Runs `script` after sourcing the helper, with fake aws / sleep and two smoke.sh: main's copy in
+ * $RUNNER_TEMP/smoke (the one the helper must run) and a decoy at the sha's infra/selfhost/smoke.sh (never run).
+ * `aws` answers by its own script.
+ */
 function withFakes(awsBody, script, { smokeExit = 0 } = {}) {
   const dir = mkdtempSync(join(tmp, "fakes-"));
   const bin = join(dir, "bin");
   mkdirSync(bin);
   mkdirSync(join(dir, "infra", "selfhost"), { recursive: true });
+  mkdirSync(join(dir, "rt", "smoke"), { recursive: true });
+  mkdirSync(join(dir, "rt", "smoke-home"), { recursive: true });
   const calls = join(dir, "calls");
   writeFileSync(calls, "");
   writeFileSync(join(bin, "aws"), `#!/usr/bin/env bash\necho "aws $*" >> "${calls}"\n${awsBody}\n`);
   writeFileSync(join(bin, "sleep"), "#!/usr/bin/env bash\nexit 0\n");
   writeFileSync(
+    join(dir, "rt", "smoke", "smoke.sh"),
+    `echo "smoke $1 key=\${AWS_SECRET_ACCESS_KEY:-none} oidc=\${ACTIONS_ID_TOKEN_REQUEST_TOKEN:-none}/\${ACTIONS_ID_TOKEN_REQUEST_URL:-none} docker=\${DOCKER_CONFIG:-none} home=\${HOME:-none} vars=$(env | grep -cv '^\\(PATH\\|HOME\\|PWD\\|SHLVL\\|_\\|OLDPWD\\)=')" >> "${calls}"\nexit ${smokeExit}\n`,
+  );
+  writeFileSync(
     join(dir, "infra", "selfhost", "smoke.sh"),
-    `echo "smoke $1 key=\${AWS_SECRET_ACCESS_KEY:-none}" >> "${calls}"\nexit ${smokeExit}\n`,
+    `echo "THE SHA'S SMOKE RAN" >> "${calls}"\nexit 0\n`,
   );
   for (const f of ["aws", "sleep"]) chmodSync(join(bin, f), 0o755);
   writeFileSync(join(dir, "helper.sh"), helper);
@@ -609,6 +629,11 @@ function withFakes(awsBody, script, { smokeExit = 0 } = {}) {
       INSTANCE_ID: "i-0123456789abcdef0",
       RELEASE_DOCUMENT: "academorix-shp-release",
       GITHUB_RUN_ID: "42",
+      RUNNER_TEMP: join(dir, "rt"),
+      HOME: dir,
+      DOCKER_CONFIG: join(dir, ".docker"),
+      ACTIONS_ID_TOKEN_REQUEST_TOKEN: "fake-oidc-request-token",
+      ACTIONS_ID_TOKEN_REQUEST_URL: "https://token.example.test",
       AWS_ACCESS_KEY_ID: "AKIAFAKE",
       AWS_SECRET_ACCESS_KEY: "fake-secret",
       AWS_SESSION_TOKEN: "fake-token",
@@ -649,11 +674,19 @@ test("helper run_step: sends this document to this host with the closed paramete
   assert.ok(unread.calls.split("\n").filter((l) => l.includes("--query Status")).length <= 20);
 });
 
-test("helper smoke: no AWS credential reaches smoke.sh; up to six tries", () => {
+test("helper smoke: main's copy under env -i, so no AWS key, no OIDC token request, no docker config; up to six tries", () => {
   const pass = withFakes("exit 0", 'smoke "https://api.example.test"');
-  assert.equal(pass.status, 0);
-  assert.match(pass.calls, /^smoke https:\/\/api\.example\.test key=none$/m);
-  assert.doesNotMatch(pass.calls, /fake-secret/);
+  assert.equal(pass.status, 0, pass.stdout + pass.stderr);
+  const home = /home=(\S+)/.exec(pass.calls)?.[1] ?? "";
+  assert.match(
+    pass.calls,
+    /^smoke https:\/\/api\.example\.test key=none oidc=none\/none docker=none home=\S+\/rt\/smoke-home vars=0$/m,
+  );
+  assert.ok(home.endsWith("/rt/smoke-home"), home);
+  assert.doesNotMatch(
+    pass.calls,
+    /fake-secret|fake-oidc-request-token|token\.example\.test|THE SHA'S SMOKE RAN/,
+  );
   const fail = withFakes("exit 0", 'smoke "https://api.example.test"', { smokeExit: 1 });
   assert.equal(fail.status, 1);
   assert.equal(fail.calls.split("\n").filter((l) => l.startsWith("smoke ")).length, 6);
@@ -689,4 +722,304 @@ test("the runbook documents the one-click release: dispatch, approval, rollback,
   assert.match(text, /download-artifact v4\.3\.0 are different generations/);
   assert.match(s, /\*\*no\*\* `id-token: write`/);
   assert.match(s, /refuses a dispatch on any other ref/);
+});
+
+// --- r4 (security reviewer should-fix, 3 Dec): no re-run, never backwards by accident, main's smoke, digests -----
+
+const APPROVE = parse(
+  readFileSync(join(repo, ".github", "workflows", "approve-production.yml"), "utf8"),
+);
+const runStep = (run, env, cwd) =>
+  spawnSync(bash, ["-c", run], { cwd, encoding: "utf8", env: { PATH: process.env.PATH, ...env } });
+
+test("a re-run never reuses an approval: the first step of guard, of both approval jobs and of release refuses any attempt but 1", () => {
+  const firsts = [
+    ["guard", jobs.guard.steps[0]],
+    ["release", steps[0]],
+    ["approve-production request", APPROVE.jobs.request.steps[0]],
+    ["approve-production wait-1", APPROVE.jobs["wait-1"].steps[0]],
+  ];
+  for (const [where, step] of firsts) {
+    assert.equal(step.env?.ATTEMPT, "${{ github.run_attempt }}", where);
+    assert.equal(runStep(step.run, { ATTEMPT: "1" }).status, 0, where);
+    for (const bad of ["2", "3", "", "1 ", "01", "x"]) {
+      const r = runStep(step.run, { ATTEMPT: bad });
+      assert.equal(r.status, 1, `${where}: attempt '${bad}'`);
+      assert.match(r.stdout, /::error::this is attempt .* of the run: a re-run never/, where);
+    }
+  }
+  assert.equal(jobs.guard.steps[0].id, "attempt");
+  assert.equal(steps[0].id, "attempt");
+  // approve-production.yml: opt-in input, default off (every other caller unchanged); selfhost-release opts in.
+  const input = APPROVE.on.workflow_call.inputs["first-attempt-only"];
+  assert.equal(input.type, "boolean");
+  assert.equal(input.default, false);
+  for (const id of ["request", "wait-1"])
+    assert.equal(APPROVE.jobs[id].steps[0].if, "inputs.first-attempt-only", id);
+  assert.equal(jobs["approve-production"].with["first-attempt-only"], true);
+  // No always() or continue-on-error lets anything past the refusal.
+  for (const job of Object.values(jobs)) assert.ok(!/always\(\)/.test(String(job.if ?? "")));
+  for (const s of [jobs.guard.steps[0], steps[0]]) assert.equal(s["continue-on-error"], undefined);
+});
+
+test("rollback_to: empty, or exactly the sha again; the approval issue says ROLLBACK", () => {
+  const base = { SHA, REGION: "me-south-1", INTERIM_EU: "false" };
+  assert.equal(runGuard({ ...base, ROLLBACK_TO: "" }).status, 0);
+  const back = runGuard({ ...base, ROLLBACK_TO: SHA });
+  assert.equal(back.status, 0);
+  assert.match(back.stdout, /::warning::ROLLBACK RELEASE/);
+  for (const bad of ["f".repeat(40), SHA.slice(0, 12), `${SHA} `, "yes", "true"]) {
+    const r = runGuard({ ...base, ROLLBACK_TO: bad });
+    assert.equal(r.status, 1, bad);
+    assert.match(r.stdout, /::error::rollback_to must be empty, or exactly the sha again/);
+  }
+  assert.equal(guard.env.ROLLBACK_TO, "${{ inputs.rollback_to }}");
+  assert.equal(release.env.ROLLBACK_TO, "${{ inputs.rollback_to }}");
+  assert.match(
+    jobs["approve-production"].with.what,
+    /inputs\.rollback_to != '' && ' \(ROLLBACK to an older sha\)'/,
+  );
+});
+
+/** A throwaway git repository built with plumbing only (no hook, no user config): returns run(args) and a commit maker. */
+function plumbingRepo() {
+  const dir = mkdtempSync(join(tmp, "git-"));
+  const env = {
+    PATH: process.env.PATH,
+    HOME: dir,
+    GIT_CONFIG_NOSYSTEM: "1",
+    GIT_CONFIG_GLOBAL: "/dev/null",
+    GIT_AUTHOR_NAME: "t",
+    GIT_AUTHOR_EMAIL: "t@example.test",
+    GIT_COMMITTER_NAME: "t",
+    GIT_COMMITTER_EMAIL: "t@example.test",
+  };
+  const git = (args, input) => {
+    const r = spawnSync("git", args, { cwd: dir, encoding: "utf8", env, input });
+    assert.equal(r.status, 0, `git ${args.join(" ")}: ${r.stderr}`);
+    return r.stdout.trim();
+  };
+  git(["init", "-q"]);
+  const tree = (entries) => git(["mktree"], entries.map((e) => `${e}\n`).join(""));
+  const empty = tree([]);
+  /** A commit of `rootTree` (default empty) on `parents`, with a distinct message. */
+  const commit = (msg, parents = [], rootTree = empty) =>
+    git(["commit-tree", rootTree, ...parents.flatMap((p) => ["-p", p]), "-m", msg]);
+  return { dir, env, git, tree, commit };
+}
+
+test("never backwards by accident: the sha must contain the running image-tag's sha, unless rollback_to is the sha", () => {
+  const { dir, env, commit } = plumbingRepo();
+  const a = commit("a");
+  const b = commit("b", [a]);
+  const c = commit("c", [b]);
+  const side = commit("side", [a]);
+  const prevStep = stepById("previous");
+  const bin = join(dir, "bin");
+  mkdirSync(bin);
+  const run = ({ prev, sha, rollbackTo = "" }) => {
+    writeFileSync(join(bin, "aws"), `#!/usr/bin/env bash\necho ${prev}\n`);
+    chmodSync(join(bin, "aws"), 0o755);
+    const out = join(dir, `out-${Math.random()}`);
+    writeFileSync(out, "");
+    const r = runStep(
+      prevStep.run,
+      {
+        ...env,
+        PATH: `${bin}:${process.env.PATH}`,
+        SHA: sha,
+        ROLLBACK_TO: rollbackTo,
+        IMAGE_TAG_PARAMETER: "/academorix/selfhost/production/image-tag",
+        GITHUB_OUTPUT: out,
+      },
+      dir,
+    );
+    return { ...r, output: readFileSync(out, "utf8") };
+  };
+  // Forward: the sha contains the running one.
+  const fwd = run({ prev: b, sha: c });
+  assert.equal(fwd.status, 0, fwd.stdout + fwd.stderr);
+  assert.equal(fwd.output, `tag=${b}\n`);
+  assert.equal(run({ prev: a, sha: c }).status, 0);
+  // Older, or on another line: refused, nothing handed on.
+  for (const [prev, sha] of [
+    [c, b],
+    [c, a],
+    [b, side],
+  ]) {
+    const r = run({ prev, sha });
+    assert.equal(r.status, 1, `${prev.slice(0, 7)} -> ${sha.slice(0, 7)}`);
+    assert.match(r.stdout, /does not contain the running .* a release never goes back by accident/);
+    assert.match(r.stdout, new RegExp(`rollback_to=${sha}`));
+    assert.equal(r.output, "");
+  }
+  // A running sha this repository does not know cannot be shown to be older: refused (fail closed).
+  const unknown = run({ prev: "e".repeat(40), sha: c });
+  assert.equal(unknown.status, 1);
+  assert.match(unknown.stdout, /is not a commit of this repository/);
+  // On purpose: rollback_to = the sha.
+  const back = run({ prev: c, sha: b, rollbackTo: b });
+  assert.equal(back.status, 0, back.stdout + back.stderr);
+  assert.match(back.stdout, /::warning::ROLLBACK RELEASE \(rollback_to\)/);
+  assert.equal(back.output, `tag=${c}\n`);
+  assert.equal(
+    run({ prev: c, sha: b, rollbackTo: c }).status,
+    1,
+    "rollback_to must be the sha itself",
+  );
+  // The earlier refusals still hold: no tag, or the sha already running.
+  assert.equal(run({ prev: "None", sha: c }).status, 1);
+  assert.match(run({ prev: c, sha: c }).stdout, /is already the running tag/);
+});
+
+test("smoke.sh comes from the workflow's own commit on main, never from the sha under release", () => {
+  const i = steps.findIndex((s) => String(s.name).startsWith("smoke.sh from main"));
+  assert.ok(i > 0);
+  const step = steps[i];
+  assert.equal(step.env.WORKFLOW_SHA, "${{ github.workflow_sha }}");
+  assert.ok(i < stepIndex("previous"), "before the credentials' first use");
+  assert.ok(i < usesIndex("aws-actions/configure-aws-credentials@"), "before the credentials");
+  const { dir, env, git, tree, commit } = plumbingRepo();
+  const withSmoke = (body) => {
+    const blob = git(["hash-object", "-w", "--stdin"], body);
+    const selfhost = tree([`100644 blob ${blob}\tsmoke.sh`]);
+    const infra = tree([`040000 tree ${selfhost}\tselfhost`]);
+    return tree([`040000 tree ${infra}\tinfra`]);
+  };
+  const mainCommit = commit("main", [], withSmoke("echo MAIN COPY\n"));
+  const released = commit("release", [mainCommit], withSmoke("echo THE SHA'S COPY\n"));
+  git(["update-ref", "refs/remotes/origin/main", mainCommit]);
+  const rt = join(dir, "rt");
+  mkdirSync(rt);
+  const ok = runStep(step.run, { ...env, WORKFLOW_SHA: mainCommit, RUNNER_TEMP: rt }, dir);
+  assert.equal(ok.status, 0, ok.stdout + ok.stderr);
+  assert.equal(readFileSync(join(rt, "smoke", "smoke.sh"), "utf8"), "echo MAIN COPY\n");
+  // A workflow commit that is not on main is refused (the release role trusts main only anyway).
+  const bad = runStep(
+    step.run,
+    { ...env, WORKFLOW_SHA: released, RUNNER_TEMP: join(dir, "rt2") },
+    dir,
+  );
+  assert.equal(bad.status, 1);
+  assert.match(bad.stdout, /is not on main/);
+  assert.equal(runStep(step.run, { ...env, WORKFLOW_SHA: "", RUNNER_TEMP: rt }, dir).status, 1);
+});
+
+/** The push step with fake aws / docker: `remote` maps a tag to [imageDigest, configDigest] (absent = not in ECR). */
+function runPush(remote) {
+  const dir = mkdtempSync(join(tmp, "push-"));
+  const bin = join(dir, "bin");
+  mkdirSync(bin);
+  const calls = join(dir, "calls");
+  writeFileSync(calls, "");
+  const local = {
+    [`academorix-backend:${SHA}`]: `sha256:${"a".repeat(64)}`,
+    [`academorix-scheduler:${SHA}`]: `sha256:${"b".repeat(64)}`,
+    [`academorix-migrate:${SHA}`]: `sha256:${"c".repeat(64)}`,
+  };
+  const describe = Object.entries(remote)
+    .map(([t, [digest]]) => `*"imageTag=${t} "*) echo ${digest} ;;`)
+    .join("\n    ");
+  const manifests = Object.entries(remote)
+    .map(
+      ([t, [, configDigest]]) =>
+        `*"imageTag=${t} "*) printf '{\\n  "schemaVersion": 2,\\n  "config": {\\n    "mediaType": "application/vnd.docker.container.image.v1+json",\\n    "size": 7,\\n    "digest": "${configDigest}"\\n  },\\n  "layers": [ { "digest": "sha256:${"9".repeat(64)}" } ]\\n}\\n' ;;`,
+    )
+    .join("\n    ");
+  writeFileSync(
+    join(bin, "aws"),
+    `#!/usr/bin/env bash
+echo "aws $*" >> "${calls}"
+case "$1 $2" in
+  "sts get-caller-identity") echo 123456789012 ;;
+  "ecr get-login-password") echo not-a-real-password ;;
+  "ecr describe-images") case "$* " in
+    ${describe}
+    *) exit 254 ;; esac ;;
+  "ecr batch-get-image") case "$* " in
+    ${manifests}
+    *) exit 254 ;; esac ;;
+esac
+`,
+  );
+  writeFileSync(
+    join(bin, "docker"),
+    `#!/usr/bin/env bash
+echo "docker $*" >> "${calls}"
+case "$1" in
+  login) cat >/dev/null ;;
+  image) case "$5" in # docker image inspect --format '{{.Id}}' <image>
+${Object.entries(local)
+  .map(([img, id]) => `    "${img}") echo ${id} ;;`)
+  .join("\n")}
+    *) exit 1 ;; esac ;;
+esac
+`,
+  );
+  for (const f of ["aws", "docker"]) chmodSync(join(bin, f), 0o755);
+  const out = join(dir, "out");
+  writeFileSync(out, "");
+  const r = runStep(stepById("push").run, {
+    PATH: `${bin}:${process.env.PATH}`,
+    SHA,
+    REGION: "me-south-1",
+    ECR_REPOSITORY: "academorix/backend-selfhost",
+    GITHUB_OUTPUT: out,
+  });
+  return { ...r, calls: readFileSync(calls, "utf8"), local };
+}
+
+test("the push: a tag already in ECR must hold this very image (digest compared), else the release is refused", () => {
+  const repoUrl = "123456789012.dkr.ecr.me-south-1.amazonaws.com/academorix/backend-selfhost";
+  // Nothing there yet: the three are pushed; the registry login ends with the step.
+  const fresh = runPush({});
+  assert.equal(fresh.status, 0, fresh.stdout + fresh.stderr);
+  for (const t of [SHA, `scheduler-${SHA}`, `migrate-${SHA}`])
+    assert.match(fresh.calls, new RegExp(`docker push -q ${repoUrl}:${t}\\n`));
+  assert.match(fresh.calls, /docker logout 123456789012\.dkr\.ecr\.me-south-1\.amazonaws\.com\n$/);
+  // Already there with this image (the config digest = the local image id, or the manifest digest = the id).
+  const L = fresh.local;
+  const same = runPush({
+    [SHA]: [`sha256:${"1".repeat(64)}`, L[`academorix-backend:${SHA}`]],
+    [`scheduler-${SHA}`]: [L[`academorix-scheduler:${SHA}`], `sha256:${"2".repeat(64)}`],
+    [`migrate-${SHA}`]: [`sha256:${"3".repeat(64)}`, L[`academorix-migrate:${SHA}`]],
+  });
+  assert.equal(same.status, 0, same.stdout + same.stderr);
+  assert.doesNotMatch(same.calls, /docker push/);
+  assert.equal(same.stdout.match(/already in the repository, the same image/g)?.length, 3);
+  // Already there with ANOTHER image: refused, nothing pushed, the login still ends.
+  const other = runPush({
+    [SHA]: [`sha256:${"1".repeat(64)}`, L[`academorix-backend:${SHA}`]],
+    [`scheduler-${SHA}`]: [`sha256:${"4".repeat(64)}`, `sha256:${"5".repeat(64)}`],
+  });
+  assert.equal(other.status, 1);
+  assert.match(
+    other.stdout,
+    new RegExp(`::error::scheduler-${SHA} is already in the repository with ANOTHER image`),
+  );
+  assert.doesNotMatch(other.calls, /docker push/);
+  assert.match(other.calls, /docker logout /);
+  assert.doesNotMatch(other.stdout + other.stderr, /not-a-real-password/);
+});
+
+test("the box gate of the release is a production gate (refused while BOX_GATE_POSTERS is empty)", () => {
+  assert.equal(jobs["box-gate"].with.target, "production");
+});
+
+test("the runbook documents r4: no re-run, rollback_to, main's smoke, the digest check, BOX_GATE_POSTERS", () => {
+  const md = readFileSync(join(repo, "infra", "selfhost", "RUNBOOK-PROD.md"), "utf8");
+  const start = md.indexOf("## 4b. One-click release");
+  const rest = md.slice(start + 5);
+  const s = rest.slice(0, rest.search(/\n## /));
+  for (const n of [
+    "rollback_to",
+    "run_attempt",
+    "new dispatch",
+    "BOX_GATE_POSTERS",
+    "env -i",
+    "workflow's own commit",
+    "ANOTHER image",
+    "WhatTheReleaseRoleReads",
+  ])
+    assert.ok(s.includes(n), n);
 });

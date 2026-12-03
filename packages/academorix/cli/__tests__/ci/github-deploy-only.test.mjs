@@ -7,7 +7,10 @@
 //   - no workflow can post its own pass (no `statuses: write`, no `write-all`);
 //   - nothing heavy on a pull request: only deploy-plan (change detection) and previews' `closed` clean-up listen;
 //   - the box side: box-gate-verdict refuses a success without both halves of the box gate, and writes one line per
-//     verdict for the relay (no credential in it); the guard script decides from the newest status only.
+//     verdict for the relay (no credential in it); the guard script decides from the newest status only;
+//   - k1-release r4 (3 Dec): every caller tells box-gate.yml its `target`; for production (and any target the guard
+//     cannot tell) an empty BOX_GATE_POSTERS refuses (fail closed), staging and dev are unchanged; box-gate.yml's
+//     actions are pinned to commit SHAs; a refusal is fixed by a new run, never a re-run.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -18,8 +21,10 @@ import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
 import {
   BOX_GATE_CONTEXT,
+  OPEN_POSTER_TARGETS,
   boxGateVerdict,
   parsePosters,
+  postersRule,
 } from "../../src/core/scripts/ci/box-gate-status.script.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -224,6 +229,13 @@ test("every deploy and release job needs the box gate on the commit it ships", (
     assert.match(ifOf(wf["previews.yml"].jobs[id]), /github\.event\.action != 'closed'/, id);
 });
 
+/** backend.yml: production only for env=prod (its deploy job's Environment rule). */
+const BACKEND_TARGET =
+  "${{ inputs.env == 'prod' && 'production' || (inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging')) == 'dev' && 'dev' || 'staging' }}";
+/** frontends.yml: production only for env=prod, else the deploy job's own environment name. */
+const FRONTENDS_TARGET =
+  "${{ inputs.env == 'prod' && 'production' || (inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging')) }}";
+
 test("each box-gate caller reads the commit it ships, with statuses: read and nothing more", () => {
   const callers = [];
   for (const f of files)
@@ -244,6 +256,22 @@ test("each box-gate caller reads the commit it ships, with statuses: read and no
           `${f}: sha ${sha}`,
         );
       }
+  // r4: every caller says where it ships; the expression is the deploy job's own Environment rule, in box-gate's
+  // words (production | staging | dev). A run that can reach production says production.
+  const prodIfEnvProd = (f) => (f === "backend.yml" ? BACKEND_TARGET : FRONTENDS_TARGET);
+  const targets = {
+    "backend.yml": prodIfEnvProd("backend.yml"),
+    "desktop-release.yml":
+      "${{ (inputs.channel || 'production') == 'production' && 'production' || 'staging' }}",
+    "frontends.yml": prodIfEnvProd("frontends.yml"),
+    "infra-platform.yml": "production",
+    "release.yml": "production",
+    "selfhost-release.yml": "production",
+  };
+  for (const f of Object.keys(targets))
+    assert.equal(wf[f].jobs["box-gate"].with.target, targets[f], `${f}: box-gate target`);
+  // backend's target is exactly its deploy job's Environment expression.
+  assert.equal(wf["backend.yml"].jobs.deploy.environment, BACKEND_TARGET);
   assert.deepEqual(callers.sort(), [
     "backend.yml box-gate",
     "desktop-release.yml box-gate",
@@ -256,11 +284,38 @@ test("each box-gate caller reads the commit it ships, with statuses: read and no
   const g = wf["box-gate.yml"];
   assert.deepEqual(events("box-gate.yml"), ["workflow_call"]);
   assert.equal(g.on.workflow_call.inputs.sha.required, true);
+  assert.equal(g.on.workflow_call.inputs.target.required, true, "a caller must say where it ships");
   const job = g.jobs["box-gate"];
   assert.deepEqual(job.permissions, { contents: "read", statuses: "read" });
   assert.doesNotMatch(text("box-gate.yml"), /secrets\./);
   assert.match(runsOf(job), /box-gate-status\.script\.mjs "\$SHA"/);
   assert.equal(job.steps.find((s) => s.run).env.SHA, "${{ inputs.sha }}");
+  assert.equal(job.steps.find((s) => s.run).env.BOX_GATE_TARGET, "${{ inputs.target }}");
+  assert.equal(job.steps.find((s) => s.run).env.BOX_GATE_POSTERS, "${{ vars.BOX_GATE_POSTERS }}");
+});
+
+test("box-gate.yml pins its actions to commit SHAs (r4) and tells a refused run to start a new one, never a re-run", () => {
+  const g = wf["box-gate.yml"];
+  const uses = g.jobs["box-gate"].steps.filter((s) => s.uses).map((s) => s.uses);
+  assert.deepEqual(uses, [
+    "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+    "actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce",
+  ]);
+  for (const u of uses) {
+    assert.match(u, /@[0-9a-f]{40}$/, u);
+    assert.match(
+      text("box-gate.yml"),
+      new RegExp(`uses: ${u.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")} # v\\d+\\.\\d+\\.\\d+\\n`),
+      u,
+    );
+  }
+  assert.doesNotMatch(text("box-gate.yml"), /gh run rerun|re-run the run's failed jobs/);
+  assert.match(text("box-gate.yml"), /start a NEW run of the deploy: never a re-run/);
+  // frontends: target follows the same env=prod rule as its production Environment.
+  assert.match(
+    String(wf["frontends.yml"].jobs.deploy.environment),
+    /^\$\{\{ inputs\.env == 'prod' && 'production' \|\|/,
+  );
 });
 
 test("no workflow can post a commit status (so no run can fake box-gate/green)", () => {
@@ -355,6 +410,64 @@ test("the guard decides from the newest box-gate/green only", () => {
   assert.equal(boxGateVerdict(/** @type {any} */ ({ message: "Not Found" })).ok, false);
   assert.deepEqual(parsePosters(" a, b  c,"), ["a", "b", "c"]);
   assert.deepEqual(parsePosters(undefined), []);
+});
+
+test("r4: production (and a target the guard cannot tell) refuses an empty BOX_GATE_POSTERS; staging and dev unchanged", () => {
+  assert.deepEqual([...OPEN_POSTER_TARGETS], ["staging", "dev"]);
+  for (const t of [
+    "production",
+    "",
+    undefined,
+    "prod",
+    "Production",
+    "staging ",
+    "desktop-production",
+    "x",
+  ]) {
+    const r = postersRule([], t);
+    assert.equal(r.ok, false, String(t));
+  }
+  assert.match(
+    postersRule([], "production").reason,
+    /BOX_GATE_POSTERS is not set: production needs/,
+  );
+  assert.match(postersRule([], "").reason, /cannot tell, so it refuses as for production/);
+  for (const t of ["staging", "dev"]) {
+    const r = postersRule([], t);
+    assert.equal(r.ok, true, t);
+    assert.match(r.reason, /from any poster counts/);
+  }
+  for (const t of ["production", "staging", "dev", "", "x"])
+    assert.equal(postersRule(["relay"], t).ok, true);
+});
+
+test("r4: the guard script refuses production with no BOX_GATE_POSTERS before any call", () => {
+  const script = join(
+    repo,
+    "packages/academorix/cli/src/core/scripts/ci/box-gate-status.script.mjs",
+  );
+  // GITHUB_API_URL points nowhere: a call would fail differently (and these refuse before one).
+  const env = {
+    GITHUB_TOKEN: "not-a-token",
+    GITHUB_REPOSITORY: "o/r",
+    GITHUB_API_URL: "http://127.0.0.1:9",
+  };
+  for (const [target, rx] of [
+    [
+      "production",
+      /::error::box gate refused a{40}: BOX_GATE_POSTERS is not set: production needs/,
+    ],
+    ["", /::error::box gate refused a{40}: the target 'unset' .* cannot tell/],
+    ["preview", /::error::box gate refused a{40}: the target 'preview' .* cannot tell/],
+  ]) {
+    const r = spawnSync(process.execPath, [script, "a".repeat(40)], {
+      encoding: "utf8",
+      env: { ...env, BOX_GATE_TARGET: target, BOX_GATE_POSTERS: " , " },
+    });
+    assert.equal(r.status, 1, target);
+    assert.match(r.stdout, rx, target);
+    assert.doesNotMatch(r.stdout + r.stderr, /HTTP|fetch failed|ECONNREFUSED/, "no call was made");
+  }
 });
 
 test("the guard script refuses a short sha and a missing token before any call", () => {

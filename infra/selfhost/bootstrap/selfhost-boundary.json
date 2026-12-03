@@ -61,7 +61,23 @@
     {
       "Sid": "WhatTheReleaseRoleCalls",
       "Effect": "Allow",
-      "Action": ["ssm:SendCommand", "ssm:GetCommandInvocation"],
+      "Action": ["ssm:SendCommand"],
+      "Resource": [
+        "arn:aws:ec2:me-central-1:ACCOUNT_ID:instance/*",
+        "arn:aws:ec2:me-south-1:ACCOUNT_ID:instance/*",
+        "arn:aws:ssm:me-central-1:ACCOUNT_ID:document/academorix-shp-*",
+        "arn:aws:ssm:me-south-1:ACCOUNT_ID:document/academorix-shp-*"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": ["me-central-1", "me-south-1"]
+        }
+      }
+    },
+    {
+      "Sid": "WhatTheReleaseRoleReads",
+      "Effect": "Allow",
+      "Action": ["ssm:GetCommandInvocation"],
       "Resource": "*",
       "Condition": {
         "StringEquals": {

@@ -45,14 +45,27 @@ export const LEGACY_PREFIXES: readonly (readonly [legacy: string, canonical: str
   ["/notifications/log", "/communication/notifications/log"],
 ];
 
-/** Competition's own pages (task 3.5); any other "/competition/…" was a competitions URL. */
-const COMPETITION_PAGES = new Set(["competitions", "fixtures", "standings", "history", "ladders"]);
+/**
+ * Competition's own pages (task 3.5, Match Day, match video); any other "/competition/…" was a
+ * competitions URL. A page missing here would read as legacy, and the route gate waves legacy
+ * URLs through ungated (`scripts/__tests__/legacy-routes.test.mjs` checks every router page against it).
+ */
+const COMPETITION_PAGES = new Set([
+  "competitions",
+  "fixtures",
+  "standings",
+  "history",
+  "ladders",
+  "match-live",
+  "match-reports",
+  "video",
+]);
 
 /** React Router paths (relative to the console root) that only redirect. */
 export const LEGACY_ROUTE_PATHS: readonly string[] = [
   "schedule",
   "finance",
-  // Ranks below competition/{competitions,fixtures,standings,history,ladders}: only old URLs land here.
+  // Ranks below every competition/<page> route: only old URLs land here.
   "competition/*",
   ...LEGACY_PREFIXES.map(([legacy]) => `${legacy.slice(1)}/*`),
 ];

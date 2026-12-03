@@ -62,6 +62,13 @@
     },
     {
       "kind": "locale_namespace",
+      "key": "development.assessment",
+      "product": "academorix",
+      "module": "development",
+      "source": "apps/academorix/console/src/modules/development/development.assessment.locale.ts"
+    },
+    {
+      "kind": "locale_namespace",
       "key": "documents",
       "product": "academorix",
       "module": "documents",

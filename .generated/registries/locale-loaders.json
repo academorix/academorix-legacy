@@ -152,6 +152,26 @@
           }
         },
         {
+          "id": "academorix.development.assessment",
+          "files": {
+            "ar": "apps/academorix/console/assets/lang/ar/development.assessment.json",
+            "bn": "apps/academorix/console/assets/lang/bn/development.assessment.json",
+            "de": "apps/academorix/console/assets/lang/de/development.assessment.json",
+            "en": "apps/academorix/console/assets/lang/en/development.assessment.json",
+            "es": "apps/academorix/console/assets/lang/es/development.assessment.json",
+            "fa": "apps/academorix/console/assets/lang/fa/development.assessment.json",
+            "fil": "apps/academorix/console/assets/lang/fil/development.assessment.json",
+            "fr": "apps/academorix/console/assets/lang/fr/development.assessment.json",
+            "hi": "apps/academorix/console/assets/lang/hi/development.assessment.json",
+            "ml": "apps/academorix/console/assets/lang/ml/development.assessment.json",
+            "pt-BR": "apps/academorix/console/assets/lang/pt-BR/development.assessment.json",
+            "ru": "apps/academorix/console/assets/lang/ru/development.assessment.json",
+            "tr": "apps/academorix/console/assets/lang/tr/development.assessment.json",
+            "ur": "apps/academorix/console/assets/lang/ur/development.assessment.json",
+            "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/development.assessment.json"
+          }
+        },
+        {
           "id": "academorix.documents",
           "files": {
             "ar": "apps/academorix/console/assets/lang/ar/documents.json",
@@ -911,6 +931,26 @@
           "files": {
             "ar": "apps/academorix/console/assets/lang/ar/community.json",
             "en": "apps/academorix/console/assets/lang/en/community.json"
+          }
+        },
+        {
+          "id": "academorix.development.assessment",
+          "files": {
+            "ar": "apps/academorix/console/assets/lang/ar/development.assessment.json",
+            "bn": "apps/academorix/console/assets/lang/bn/development.assessment.json",
+            "de": "apps/academorix/console/assets/lang/de/development.assessment.json",
+            "en": "apps/academorix/console/assets/lang/en/development.assessment.json",
+            "es": "apps/academorix/console/assets/lang/es/development.assessment.json",
+            "fa": "apps/academorix/console/assets/lang/fa/development.assessment.json",
+            "fil": "apps/academorix/console/assets/lang/fil/development.assessment.json",
+            "fr": "apps/academorix/console/assets/lang/fr/development.assessment.json",
+            "hi": "apps/academorix/console/assets/lang/hi/development.assessment.json",
+            "ml": "apps/academorix/console/assets/lang/ml/development.assessment.json",
+            "pt-BR": "apps/academorix/console/assets/lang/pt-BR/development.assessment.json",
+            "ru": "apps/academorix/console/assets/lang/ru/development.assessment.json",
+            "tr": "apps/academorix/console/assets/lang/tr/development.assessment.json",
+            "ur": "apps/academorix/console/assets/lang/ur/development.assessment.json",
+            "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/development.assessment.json"
           }
         },
         {

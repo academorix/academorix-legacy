@@ -620,6 +620,151 @@
     },
     {
       "kind": "locale",
+      "from": "console.development.assessment.assessor",
+      "to": "academorix.development.assessment::assessor"
+    },
+    {
+      "kind": "locale",
+      "from": "console.development.assessment.back",
+      "to": "academorix.development.assessment::back"
+    },
+    {
+      "kind": "locale",
+      "from": "console.development.assessment.categories",
+      "to": "academorix.development.assessment::categories"
+    },
+    {
+      "kind": "locale",
+      "from": "console.development.assessment.changedCount",
+      "to": "academorix.development.assessment::changedCount"
+    },
+    {
+      "kind": "locale",
+      "from": "console.development.assessment.comment",
+      "to": "academorix.development.assessment::comment"
+    },
+    {
+      "kind": "locale",
+      "from": "console.development.assessment.date",
+      "to": "academorix.development.assessment::date"
+    },
+    {
+      "kind": "locale",
+      "from": "console.development.assessment.drawer",
+      "to": "academorix.development.assessment::drawer"
+    },
+    {
+      "kind": "locale",
+      "from": "console.development.assessment.first",
+      "to": "academorix.development.assessment::first"
+    },
+    {
+      "kind": "locale",
+      "from": "console.development.assessment.history",
+      "to": "academorix.development.assessment::history"
+    },
+    {
+      "kind": "locale",
+      "from": "console.development.assessment.noRecommendations",
+      "to": "academorix.development.assessment::noRecommendations"
+    },
+    {
+      "kind": "locale",
+      "from": "console.development.assessment.noScores",
+      "to": "academorix.development.assessment::noScores"
+    },
+    {
+      "kind": "locale",
+      "from": "console.development.assessment.notFound",
+      "to": "academorix.development.assessment::notFound"
+    },
+    {
+      "kind": "locale",
+      "from": "console.development.assessment.notFoundWhy",
+      "to": "academorix.development.assessment::notFoundWhy"
+    },
+    {
+      "kind": "locale",
+      "from": "console.development.assessment.open",
+      "to": "academorix.development.assessment::open"
+    },
+    {
+      "kind": "locale",
+      "from": "console.development.assessment.openLabel",
+      "to": "academorix.development.assessment::openLabel"
+    },
+    {
+      "kind": "locale",
+      "from": "console.development.assessment.overview",
+      "to": "academorix.development.assessment::overview"
+    },
+    {
+      "kind": "locale",
+      "from": "console.development.assessment.position",
+      "to": "academorix.development.assessment::position"
+    },
+    {
+      "kind": "locale",
+      "from": "console.development.assessment.positionValue",
+      "to": "academorix.development.assessment::positionValue"
+    },
+    {
+      "kind": "locale",
+      "from": "console.development.assessment.rec.buildOnStrength",
+      "to": "academorix.development.assessment::rec.buildOnStrength"
+    },
+    {
+      "kind": "locale",
+      "from": "console.development.assessment.rec.closeGap",
+      "to": "academorix.development.assessment::rec.closeGap"
+    },
+    {
+      "kind": "locale",
+      "from": "console.development.assessment.rec.rateCategory",
+      "to": "academorix.development.assessment::rec.rateCategory"
+    },
+    {
+      "kind": "locale",
+      "from": "console.development.assessment.rec.reverseDecline",
+      "to": "academorix.development.assessment::rec.reverseDecline"
+    },
+    {
+      "kind": "locale",
+      "from": "console.development.assessment.recommendations",
+      "to": "academorix.development.assessment::recommendations"
+    },
+    {
+      "kind": "locale",
+      "from": "console.development.assessment.recommendationsWhy",
+      "to": "academorix.development.assessment::recommendationsWhy"
+    },
+    {
+      "kind": "locale",
+      "from": "console.development.assessment.scores",
+      "to": "academorix.development.assessment::scores"
+    },
+    {
+      "kind": "locale",
+      "from": "console.development.assessment.season",
+      "to": "academorix.development.assessment::season"
+    },
+    {
+      "kind": "locale",
+      "from": "console.development.assessment.sport",
+      "to": "academorix.development.assessment::sport"
+    },
+    {
+      "kind": "locale",
+      "from": "console.development.assessment.team",
+      "to": "academorix.development.assessment::team"
+    },
+    {
+      "kind": "locale",
+      "from": "console.development.assessment.thisOne",
+      "to": "academorix.development.assessment::thisOne"
+    },
+    {
+      "kind": "locale",
       "from": "console.documents.open.cancel",
       "to": "academorix.documents::open.cancel"
     },

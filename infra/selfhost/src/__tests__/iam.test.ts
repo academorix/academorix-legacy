@@ -17,6 +17,9 @@ import { buildSelfhostApp } from "../app.ts";
 import {
   HOST_ENV,
   hostBootstrap,
+  IMDS_HOP_LIMIT,
+  VIDEO_LIST_ACTIONS,
+  VIDEO_OBJECT_ACTIONS,
   SENTRY_ENVIRONMENT,
   sentryUp,
   TUNNEL_TOKEN_FILE,
@@ -35,6 +38,7 @@ import {
   ssmRoot,
   STAGE,
   TUNNEL_TOKEN_NAME,
+  videoBucketName,
 } from "../config.ts";
 import { loadEncoreResources } from "../resources.ts";
 
@@ -159,6 +163,10 @@ const mustStay = (
       resources: [arn("sqs", "academorix-shp-*--*")],
     },
     Objects: { why: "object ARN form of the three exact buckets", resources: [/^<ref>\/\*$/] },
+    VideoObjects: {
+      why: "object ARN form of the one video bucket (keyless, x7)",
+      resources: [`arn:aws:s3:::${videoBucketName(ACCOUNT)}/*`],
+    },
     ReadObjects: { why: "object ARN form of the one public bucket", resources: [/^<ref>\/\*$/] },
     OsMetricsLogGroup: {
       why: "log-group ARN form of RDSOSMetrics",
@@ -525,6 +533,78 @@ for (const [label, doc, , REGIONS] of PAIRS)
 
     it("fits a managed policy (6,144 characters without whitespace)", () => {
       assert.ok(JSON.stringify(doc).length <= 6144);
+    });
+  });
+
+for (const [name, extra, REGION] of configs.filter(([, x]) => !x.betterStackLogs))
+  describe(`host role: keyless OCR and video (x7, no IAM user keys; ${name})`, () => {
+    const { grants } = synth(extra);
+    const host = grants.filter(
+      (g) => g.statement.Effect === "Allow" && g.principals.some((p) => p.startsWith("HostRole")),
+    );
+    const sid = (s: string) => host.find((g) => g.statement.Sid === s)?.statement;
+    const VIDEO_ARN = `arn:aws:s3:::${videoBucketName(ACCOUNT)}`;
+    const ownAccount = { StringEquals: { "s3:ResourceAccount": ACCOUNT } };
+
+    it("opens the video bucket's objects with exactly the video store's calls, in this account only", () => {
+      const s = sid("VideoObjects");
+      assert.ok(s, "no VideoObjects grant");
+      assert.deepEqual([...actions(s)].sort(), [...VIDEO_OBJECT_ACTIONS].sort());
+      assert.deepEqual(resources(s), [`${VIDEO_ARN}/*`]);
+      assert.deepEqual(s.Condition, ownAccount);
+    });
+
+    it("lists only the video bucket (prefixes and in-flight uploads), in this account only", () => {
+      const s = sid("VideoList");
+      assert.ok(s, "no VideoList grant");
+      assert.deepEqual([...actions(s)].sort(), [...VIDEO_LIST_ACTIONS].sort());
+      assert.deepEqual(resources(s), [VIDEO_ARN]);
+      assert.deepEqual(s.Condition, ownAccount);
+    });
+
+    it("decrypts and encrypts its objects with the data key only via S3 in the stack's region", () => {
+      const s = sid("ObjectsKey");
+      const eq = s?.Condition?.StringEquals ?? {};
+      assert.equal(eq["kms:ViaService"], `s3.${REGION}.amazonaws.com`);
+      const context = list(eq["kms:EncryptionContext:aws:s3:arn"] as string[]).map(flat);
+      assert.ok(context.includes(VIDEO_ARN), context.join(" "));
+    });
+
+    it("gives no Textract action: OCR stays off on the self-host in every region", () => {
+      for (const g of host)
+        for (const a of actions(g.statement)) assert.ok(!a.startsWith("textract:"), a);
+    });
+
+    it("requires IMDSv2 with a hop limit of 2, so the app container takes the role keyless", () => {
+      const cdkJson = JSON.parse(read("cdk.json")) as { context: Json };
+      const app = new App({
+        context: { ...cdkJson.context, account: ACCOUNT, ...extra },
+        outdir: mkdtempSync(join(tmpdir(), "selfhost-imds-")),
+      });
+      buildSelfhostApp(
+        app,
+        (k) => app.node.tryGetContext(k) as unknown,
+        () => {},
+      );
+      const options = app
+        .synth()
+        .stacks.flatMap((st) =>
+          Object.values(
+            (st.template as { Resources?: Record<string, { Type: string; Properties?: Json }> })
+              .Resources ?? {},
+          ),
+        )
+        .flatMap((r) => {
+          if (r.Type === "AWS::EC2::LaunchTemplate")
+            return [(r.Properties?.LaunchTemplateData as Json | undefined)?.MetadataOptions];
+          if (r.Type === "AWS::EC2::Instance") return [r.Properties?.MetadataOptions];
+          return [];
+        })
+        .filter(isObj);
+      assert.equal(options.length, 1, JSON.stringify(options));
+      assert.equal(options[0]?.HttpTokens, "required");
+      assert.equal(options[0]?.HttpPutResponseHopLimit, IMDS_HOP_LIMIT);
+      assert.equal(IMDS_HOP_LIMIT, 2);
     });
   });
 

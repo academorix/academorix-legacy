@@ -481,3 +481,14 @@ export const dlqName = (topic: string, sub: string) =>
   physicalName([`${topic}--${sub}`], 76) + "-dlq";
 /** S3 bucket name of an Encore bucket (account-scoped so it is globally unique). */
 export const bucketName = (bucket: string, account: string) => physicalName([bucket, account], 63);
+
+/**
+ * The match video bucket of production-selfhost (ADR 0088 P4: S3, in the configured self-host
+ * region; the files service's `VIDEO_BUCKET_BY_ENV_NAME["production-selfhost"]`), account-scoped like the Encore
+ * buckets. These stacks do NOT create it: production's video store stays `fake` and the privacy flag
+ * off until the new consent version and its notice are out (ADR 0088 R1). When infrastructure creates
+ * it, it is private, SSE-KMS under the data key WITH a bucket key (the host's `ObjectsKey` grant
+ * names the bucket ARN as the encryption context). The host role reaches it keyless (x7, no IAM user
+ * keys): `VideoObjects` and `VideoList`, only in this account (`s3:ResourceAccount`).
+ */
+export const videoBucketName = (account: string) => physicalName(["video", account], 63);

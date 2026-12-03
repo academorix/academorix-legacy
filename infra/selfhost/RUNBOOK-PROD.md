@@ -349,6 +349,29 @@ a separate owner decision and gets its own runbook. Until then nothing is copied
      IAM's policy size quotas; synth checks every generated name against them, and the alarm
      topic and every `-dlq` queue are denied explicitly. The host has no AWS managed policy
      (AmazonSSMManagedInstanceCore would allow every SSM parameter of the account).
+   - **No IAM user keys at runtime (ACA-3137 x7, CTO 3 Dec).** The boundary forbids users and access
+     keys, so the two key-pair secrets of the old IAM users stay **absent** in SSM (= `""` = off):
+     - **Video bucket** (`VideoBucketAwsAccessKeyId` / `VideoBucketAwsSecretAccessKey`): on a
+       self-host the files service never uses a key pair. It takes this host role's credentials from
+       the instance metadata (IMDSv2; the instance pins `HttpPutResponseHopLimit` 2 so the app
+       container on the Docker bridge reaches it) and signs with the session token, in the configured
+       self-host region (`academorix-up` writes it into the app's env as `AWS_REGION`). The role's
+       `VideoObjects` (GetObject, PutObject, DeleteObject, AbortMultipartUpload,
+       ListMultipartUploadParts on `arn:aws:s3:::academorix-shp-video-<account>/*`) and `VideoList`
+       (ListBucket, ListBucketMultipartUploads on the bucket) carry `s3:ResourceAccount` = this
+       account; `ObjectsKey` names the bucket ARN as the data key's encryption context. These stacks
+       do **not** create the bucket (production's video store stays `fake`, ADR 0088 R1); whoever
+       creates it makes it private, SSE-KMS with `alias/academorix-shp-data` and a bucket key, in the
+       configured self-host region, and maps it in `VIDEO_BUCKET_BY_ENV_NAME["production-selfhost"]`.
+     - **Document scanning** (`OcrAwsAccessKeyId` / `OcrAwsSecretAccessKey`): **off on a self-host**
+       with a clear status in every region, unless the configured self-host region offers Amazon
+       Textract AND the flag `documents.ocr.textract` is on. Of the self-host regions only eu-west-3
+       offers Textract (its endpoint list, checked 3 Dec 2026: not me-central-1, me-south-1 or
+       eu-south-1); there the engine would call Textract in that region, never another. Today it stays
+       off there too: the boundary forbids the key pair the engine signs with, and the host role has
+       no `textract:` action (a keyless engine and that grant are a separate CTO decision). While off,
+       `submitJob` answers `ocr_not_available` and a queued job ends `failed` / `not_configured` with
+       the log line "document scanning is off on this self-host: …" naming the reason.
 3. **Quotas and offerings.** The EC2 on-demand standard quota in me-central-1 is 5 vCPU, and
    m7i.xlarge uses 4. In me-south-1 check the same quota, and that the region offers m7i.xlarge,
    db.t4g.large, cache.t4g.small, RDS PostgreSQL 18 and Valkey 7.2; when one is missing, the CTO

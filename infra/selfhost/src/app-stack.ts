@@ -12,6 +12,7 @@ import type { Construct } from "constructs";
 
 import {
   ALARM_TOPIC,
+  bucketName,
   CARE_FILES_GUARD,
   CRON_GATEWAY,
   dlqName,
@@ -23,6 +24,7 @@ import {
   ssmPaths,
   TUNNEL_TOKEN_NAME,
   topicName,
+  videoBucketName,
   type SelfhostConfig,
   type SelfhostRegion,
 } from "./config.ts";
@@ -74,6 +76,12 @@ export const APP_LOG_GROUP = LOG_GROUPS.app;
 export const HOST_ENV = {
   /** JSON object name → value of every Encore secret (infra-config `"secrets": {"$env": "SECRET_JSON"}`). */
   secretJson: "SECRET_JSON",
+  /**
+   * The configured self-host region (the stack's `-c region`), for the services that sign their own
+   * AWS calls (service-kit `selfHostRegion`: the keyless video store, the inbound mail store, the
+   * document-scanning gate). A name, never a secret.
+   */
+  awsRegion: "AWS_REGION",
   dbPassword: "ACADEMORIX_DB_PASSWORD",
   cacheAuth: (cache: string) =>
     `ACADEMORIX_CACHE_AUTH_${cache.toUpperCase().replace(/[^A-Z0-9]+/g, "_")}`,
@@ -207,10 +215,16 @@ export class SelfhostAppStack extends Stack {
     allow("DecryptImageLayers", ["kms:Decrypt"], [data.dataKey.keyArn], {
       StringEquals: viaService("ecr"),
     });
+    // The match video bucket (x7; not created here, config.ts `videoBucketName`): the files service
+    // opens it keyless with this role, so it is encrypted with the same data key (bucket key on).
+    const videoBucketArn = `arn:aws:s3:::${assertVideoBucket(resources, c.account)}`;
     allow("ObjectsKey", ["kms:Decrypt", "kms:GenerateDataKey"], [data.dataKey.keyArn], {
       StringEquals: {
         ...viaService("s3"),
-        "kms:EncryptionContext:aws:s3:arn": data.buckets.map((b) => b.bucketArn),
+        "kms:EncryptionContext:aws:s3:arn": [
+          ...data.buckets.map((b) => b.bucketArn),
+          videoBucketArn,
+        ],
       },
     });
     // ecr:GetAuthorizationToken has no resource-level permission: AWS requires `*`.
@@ -262,6 +276,14 @@ export class SelfhostAppStack extends Stack {
       ["s3:ListBucket"],
       data.buckets.map((b) => b.bucketArn),
     );
+    // The match video bucket, keyless (x7, CTO 3 Dec: no IAM user keys on a self-host): the calls of
+    // the files service's S3 video store (multipart upload, head / read, delete, tenant erasure by
+    // prefix, presigned part and read links signed with this role's session). Video only, so list is
+    // on the bucket (the prefixes are `<tenant uuid>/video|skills/` and `derived/`, one per academy).
+    // `s3:ResourceAccount` keeps the grant on this account's bucket even if the name were taken.
+    const ownAccount = { StringEquals: { "s3:ResourceAccount": c.account } };
+    allow("VideoObjects", VIDEO_OBJECT_ACTIONS, [`${videoBucketArn}/*`], ownAccount);
+    allow("VideoList", VIDEO_LIST_ACTIONS, [videoBucketArn], ownAccount);
     // The one log group, in the ARN form CloudFormation returns for it (`…:log-group:<name>:*`).
     allow(
       "Logs",
@@ -283,7 +305,11 @@ export class SelfhostAppStack extends Stack {
       machineImage,
       securityGroup: data.hostSg,
       role: this.role,
-      requireImdsv2: true,
+      // IMDSv2 only, and a PUT hop limit of 2: the app container (Docker bridge, one hop more) takes
+      // this role's credentials from the instance metadata (the Encore runtime's AWS calls, and the
+      // keyless video store of x7), pinned here so a custom AMI cannot fall back to a limit of 1.
+      httpTokens: ec2.HttpTokens.REQUIRED,
+      httpPutResponseHopLimit: IMDS_HOP_LIMIT,
       associatePublicIpAddress: false,
       detailedMonitoring: true,
       userData,
@@ -314,6 +340,33 @@ export class SelfhostAppStack extends Stack {
       ],
     });
   }
+}
+
+/** IMDSv2 PUT hop limit of the host: 2 so the containers on the Docker bridge reach it. */
+export const IMDS_HOP_LIMIT = 2;
+
+/** The S3 calls of the files service's video store on the video bucket's objects (x7). */
+export const VIDEO_OBJECT_ACTIONS = [
+  "s3:GetObject",
+  "s3:PutObject",
+  "s3:DeleteObject",
+  "s3:AbortMultipartUpload",
+  "s3:ListMultipartUploadParts",
+];
+
+/** The S3 calls of the video store on the video bucket itself (prefix listing, in-flight uploads). */
+export const VIDEO_LIST_ACTIONS = ["s3:ListBucket", "s3:ListBucketMultipartUploads"];
+
+/**
+ * The video bucket's name, checked against the Encore buckets so the two can never be the same
+ * bucket (an Encore bucket named `video` would take it).
+ * @throws when an Encore bucket would get the video bucket's name.
+ */
+export function assertVideoBucket(resources: EncoreResources, account: string): string {
+  const name = videoBucketName(account);
+  if (resources.buckets.some((b) => bucketName(b.name, account) === name))
+    throw new Error(`an Encore bucket takes the video bucket's name ${name}`);
+  return name;
 }
 
 /** The host role's Pub/Sub name patterns (see {@link assertPubsubNames}). */
@@ -535,6 +588,7 @@ export function hostBootstrap(
     "{",
     `  printf '%s=%s\\n' ${HOST_ENV.secretJson} "$SJ"`,
     `  printf '%s=%s\\n' ${HOST_ENV.dbPassword} "$DBP"`,
+    `  printf '%s=%s\\n' ${HOST_ENV.awsRegion} "$REGION"`,
     ...cacheVars.map((v) => `  ${v.print}`),
     ...sentry.print,
     '} > "$ENV.new"',

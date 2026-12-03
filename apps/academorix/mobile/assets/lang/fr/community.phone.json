@@ -4,13 +4,22 @@
     "consentTitle": "Accord photo",
     "inItBlocked": "{name} ne peut pas figurer sur les photos : sa famille n'a pas donné son accord. Choisissez une autre photo ou retirez {name} de l'image.",
     "inItBlockedVideo": "{name} ne peut pas figurer dans les vidéos : sa famille n'a pas donné son accord pour la vidéo. Choisissez un autre clip ou retirez {name}.",
-    "inItNote": "Indiquez tous ceux qui sont sur l'image. Si une famille n'a pas donné son accord, le partage est bloqué."
+    "inItNote": "Indiquez tous ceux qui sont sur l'image. Si une famille n'a pas donné son accord, le partage est bloqué.",
+    "library": {
+      "academy": "Médiathèque de l'académie",
+      "item": "Photo du {date}",
+      "more": "Afficher plus",
+      "photoYesNote": "Ces images ne montrent que des enfants dont la famille a donné son accord photo.",
+      "photoYesTitle": "Avec accord photo uniquement",
+      "recent": "Récentes"
+    }
   },
   "reason": {
     "no_photo_consent": "Un enfant sans accord photo",
     "no_photo_consent.help": "Demandez au secrétariat de la retirer."
   },
   "report": {
-    "doneConsent": "Merci. Elle a été retirée pendant que l'académie vérifie l'accord photo."
+    "doneConsent": "Merci. Elle a été retirée pendant que l'académie vérifie l'accord photo.",
+    "doneConsentChecking": "Merci. L'académie va vérifier l'accord photo."
   }
 }

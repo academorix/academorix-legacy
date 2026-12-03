@@ -246,7 +246,12 @@ function StoryViewerBody() {
               onPress={() =>
                 router.push({
                   pathname: "/community/report",
-                  params: { targetType: "post", targetId: story.id, kind: "story" },
+                  params: {
+                    targetType: "post",
+                    targetId: story.id,
+                    kind: "story",
+                    picture: story.media.length > 0 ? "1" : "0",
+                  },
                 })
               }
             />

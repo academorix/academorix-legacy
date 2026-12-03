@@ -7,6 +7,7 @@ import {
   useUpdatePost,
 } from "@academorix/api/react";
 import type { FileDraft, Id } from "@academorix/domain";
+import { useCan } from "@academorix/tenancy";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
 import {
@@ -24,6 +25,7 @@ import { pickFile } from "@/src/components/care/pick-file";
 import { pickClip } from "@/src/components/community/pick-clip";
 import { FilterChip } from "@/src/components/coach/filter-chip";
 import { AudiencePicker } from "@/src/components/community/audience-picker";
+import { LibraryPicker } from "@/src/components/community/library-picker";
 import { useReachableAudiences, useRulesGate } from "@/src/components/community/hooks";
 import { useCommunityOn } from "@/src/components/community/on";
 import { errorText } from "@/src/functions/error-text.function";
@@ -87,6 +89,9 @@ function ToggleRow({
  * clip; the server's `photoConsent` / `videoConsent`) shows "can't be in photos" under the list and
  * stops the post until another picture is chosen or the child is taken out; nothing is sent. The
  * server still refuses a tag without consent and re-checks consent at every read.
+ *
+ * Pick a picture (MobileCommsStories frame 9): "Recent" is the phone's own photos; "Academy library"
+ * ("Photo yes only", `LibraryPicker`) shows only to members who manage the library, as the server says.
  */
 export default function Compose() {
   const { t } = useI18n();
@@ -105,6 +110,10 @@ export default function Compose() {
   const [path, setPath] = useState<string | null>(null);
   const [body, setBody] = useState("");
   const [photos, setPhotos] = useState<FileDraft[]>([]);
+  // Library items copied into this post, by library id → the copy's preview URL (to tick them).
+  const [fromLibrary, setFromLibrary] = useState<ReadonlyMap<string, string>>(new Map());
+  const canLibrary = useCan("media.manage", null);
+  const [source, setSource] = useState<"recent" | "library">("recent");
   const [clip, setClip] = useState<FileDraft | null>(null);
   const [tagged, setTagged] = useState<ReadonlySet<string>>(new Set());
   const [noAthletes, setNoAthletes] = useState(false);
@@ -162,6 +171,13 @@ export default function Compose() {
       toastFailure(toast, t("mobile.feedback.wentWrong"), e);
     }
   };
+
+  const addLibraryPhoto = (f: FileDraft, libraryId: string) => {
+    setClip(null);
+    setPhotos((xs) => (kind === "story" ? [f] : [...xs, f].slice(0, maxPhotos)));
+    setFromLibrary((m) => new Map(m).set(libraryId, f.url ?? ""));
+  };
+  const removePhoto = (i: number) => setPhotos((xs) => xs.filter((_, j) => j !== i));
 
   const addClip = async () => {
     try {
@@ -315,6 +331,22 @@ export default function Compose() {
               {!editId ? (
                 <View className="gap-2">
                   <Eyebrow className="px-1">{t("mobile.community.compose.photos")}</Eyebrow>
+                  {canLibrary && !clip ? (
+                    <View className="flex-row gap-2" accessibilityRole="tablist">
+                      <FilterChip
+                        testID="community.compose.source.recent"
+                        label={t("mobile.community.compose.library.recent")}
+                        selected={source === "recent"}
+                        onPress={() => setSource("recent")}
+                      />
+                      <FilterChip
+                        testID="community.compose.source.library"
+                        label={t("mobile.community.compose.library.academy")}
+                        selected={source === "library"}
+                        onPress={() => setSource("library")}
+                      />
+                    </View>
+                  ) : null}
                   <View className="flex-row flex-wrap gap-2">
                     {photos.map((f, i) => (
                       <View key={`${f.url}-${i}`} className="size-24 overflow-hidden rounded-md">
@@ -335,7 +367,7 @@ export default function Compose() {
                             n: i + 1,
                           })}
                           hitSlop={6}
-                          onPress={() => setPhotos((xs) => xs.filter((_, j) => j !== i))}
+                          onPress={() => removePhoto(i)}
                           className="absolute end-1 top-1 size-8 min-h-8 min-w-8 rounded-full"
                           background={<Button.Background className="rounded-full bg-black/60" />}
                         >
@@ -366,7 +398,7 @@ export default function Compose() {
                         </Button>
                       </View>
                     ) : null}
-                    {h.video && !clip ? (
+                    {h.video && !clip && !(canLibrary && source === "library") ? (
                       <PressableScale
                         testID="community.compose.addClip"
                         accessibilityRole="button"
@@ -382,7 +414,7 @@ export default function Compose() {
                         </Text>
                       </PressableScale>
                     ) : null}
-                    {photos.length < maxPhotos && !clip ? (
+                    {photos.length < maxPhotos && !clip && !(canLibrary && source === "library") ? (
                       <PressableScale
                         testID="community.compose.addPhoto"
                         accessibilityRole="button"
@@ -397,6 +429,19 @@ export default function Compose() {
                       </PressableScale>
                     ) : null}
                   </View>
+                  {canLibrary && !clip && source === "library" ? (
+                    <LibraryPicker
+                      chosenIds={
+                        new Set(
+                          [...fromLibrary]
+                            .filter(([, url]) => photos.some((f) => f.url === url))
+                            .map(([id]) => id),
+                        )
+                      }
+                      disabled={busy || (kind === "post" && photos.length >= maxPhotos)}
+                      onPick={addLibraryPhoto}
+                    />
+                  ) : null}
                 </View>
               ) : null}
 

@@ -568,6 +568,32 @@ export function validateCommunityReport(input: { reason: string; note: string })
   return null;
 }
 
+/** The kinds of item a member reports (`reportContent`'s `targetType`). */
+export type CommunityReportTargetType = "post" | "comment" | "live";
+
+/**
+ * Whether a report reason fits the item (ACA-3280). "A child without a photo yes" is about a
+ * picture, so it fits only a post or story with a photo or clip of its own, or a share of one;
+ * never a comment, a text-only post or a live stream (a child at risk on a stream is a child-safety
+ * report, which pauses it). The server refuses a reason that doesn't fit; the report sheets offer
+ * only the reasons that do.
+ */
+export function communityReportReasonFits(
+  reason: CommunityReportReason,
+  target: { targetType: CommunityReportTargetType; hasPicture: boolean },
+): boolean {
+  if (reason !== "no_photo_consent") return true;
+  return target.targetType === "post" && target.hasPicture;
+}
+
+/** The report reasons a sheet offers for an item, in the sheet's order (see `communityReportReasonFits`). */
+export function communityReportReasonsFor(target: {
+  targetType: CommunityReportTargetType;
+  hasPicture: boolean;
+}): readonly CommunityReportReason[] {
+  return COMMUNITY_REPORT_REASONS.filter((r) => communityReportReasonFits(r, target));
+}
+
 /**
  * What a new report does to the item. Any child-safety report holds it at once and goes to the
  * safeguarding lead; a "child without a photo yes" report holds it at once for the moderators (a

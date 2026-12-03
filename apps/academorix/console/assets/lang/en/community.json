@@ -2,5 +2,9 @@
   "reason": {
     "no_photo_consent": "A child without a photo yes",
     "no_photo_consent.help": "A child is in it whose family hasn't said yes to photos."
+  },
+  "report": {
+    "doneConsent": "Thank you. It has been taken down while the academy checks the photo consent.",
+    "doneConsentChecking": "Thank you. The academy will check the photo consent."
   }
 }

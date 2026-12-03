@@ -4,13 +4,22 @@
     "consentTitle": "Photo consent",
     "inItBlocked": "{name} can't be in photos: their family hasn't said yes. Pick another photo or take {name} out of it.",
     "inItBlockedVideo": "{name} can't be in videos: their family hasn't said yes to video. Pick another clip or take {name} out of it.",
-    "inItNote": "Mark everyone in the picture. Anyone whose family hasn't said yes stops it being shared."
+    "inItNote": "Mark everyone in the picture. Anyone whose family hasn't said yes stops it being shared.",
+    "library": {
+      "academy": "Academy library",
+      "item": "Photo from {date}",
+      "more": "Show more",
+      "photoYesNote": "These pictures show only children whose family said yes to photos.",
+      "photoYesTitle": "Photo yes only",
+      "recent": "Recent"
+    }
   },
   "reason": {
     "no_photo_consent": "A child without a photo yes",
     "no_photo_consent.help": "Tell the office to take it down."
   },
   "report": {
-    "doneConsent": "Thank you. It has been taken down while the academy checks the photo consent."
+    "doneConsent": "Thank you. It has been taken down while the academy checks the photo consent.",
+    "doneConsentChecking": "Thank you. The academy will check the photo consent."
   }
 }

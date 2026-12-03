@@ -14,6 +14,7 @@ import {
 } from "../modules/data_lifecycle/actions/lifecycle.action";
 import { getOrm } from "../database/orm";
 import {
+  communityPhoto,
   communityWorld,
   feedIds,
   post,
@@ -464,6 +465,65 @@ describe("report, block, moderate", () => {
     expect(await feedIds(W.otherGuardian)).not.toContain(p.id);
     const item = (await community.moderationQueue(as(W.owner))).items[0]!;
     expect(item).toMatchObject({ targetId: p.id, escalated: true, holdReason: "child_safety" });
+  });
+
+  it("a child-without-a-photo-yes report holds a picture at once for the moderators (ACA-3280)", async () => {
+    const p = await post(W.coach, W.u10.path, {
+      body: "Training photo",
+      fileIds: [await communityPhoto(W.coach)],
+      noAthletesConfirmed: true,
+    });
+    const report = (who: CommunityWorld["owner"]) =>
+      community.reportContent(
+        { idempotencyKey: idem(), targetType: "post", targetId: p.id, reason: "no_photo_consent" },
+        as(who),
+      );
+    const first = await report(W.guardian);
+    expect(first).toMatchObject({
+      held: true,
+      message: "Thank you. It has been taken down while the academy checks the photo consent.",
+    });
+    expect(await feedIds(W.otherGuardian)).not.toContain(p.id);
+    const item = (await community.moderationQueue(as(W.owner))).items.find(
+      (i) => i.targetId === p.id,
+    );
+    // The office's queue, not a safeguarding case.
+    expect(item).toMatchObject({ state: "held", holdReason: "reports", escalated: false });
+    // Already down: a second report says only what happens next, never "taken down" again.
+    expect(await report(W.otherGuardian)).toMatchObject({
+      held: false,
+      message: "Thank you. The academy will check the photo consent.",
+    });
+  });
+
+  it("a child-without-a-photo-yes report is refused where there is no picture (ACA-3280)", async () => {
+    const text = await post(W.coach, W.u10.path, { body: "Words only" });
+    const onText = community.reportContent(
+      { idempotencyKey: idem(), targetType: "post", targetId: text.id, reason: "no_photo_consent" },
+      as(W.guardian),
+    );
+    expect(await code(onText)).toBe("invalid_argument");
+    const pic = await post(W.coach, W.u10.path, {
+      body: "With a photo",
+      fileIds: [await communityPhoto(W.coach)],
+      noAthletesConfirmed: true,
+    });
+    const c = await community.addComment(
+      { idempotencyKey: idem(), targetType: "post", targetId: pic.id, body: "Great day" },
+      as(W.otherGuardian),
+    );
+    const onComment = community.reportContent(
+      { idempotencyKey: idem(), targetType: "comment", targetId: c.id, reason: "no_photo_consent" },
+      as(W.guardian),
+    );
+    expect(await code(onComment)).toBe("invalid_argument");
+    // Nothing was hidden: both stay up for everyone else.
+    expect(await feedIds(W.teen)).toContain(text.id);
+    const comments = await community.communityComments(
+      { targetType: "post", targetId: pic.id },
+      as(W.teen),
+    );
+    expect(comments.comments.map((x) => x.id)).toContain(c.id);
   });
 
   it("blocking hides a member's posts and stops their comments on yours", async () => {

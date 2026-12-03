@@ -5,6 +5,7 @@ import {
   communityModerationChoices,
   communityRetention,
   communityReportOutcome,
+  communityReportReasonFits,
   validateCommunityReport,
   validateModeration,
   type CommunityModerationAction,
@@ -139,7 +140,7 @@ export const reportContent = api(
     /** `post` (a post or story), `comment` or `live`. */
     targetType: string;
     targetId: string;
-    /** inappropriate | child_safety | no_photo_consent | bullying | spam | other */
+    /** inappropriate | child_safety | no_photo_consent (pictures only) | bullying | spam | other */
     reason: string;
     note?: string;
   }): Promise<{ reported: true; held: boolean; message: string }> =>
@@ -161,6 +162,15 @@ export const reportContent = api(
             const t = await memberTarget(em, c, req.targetType, req.targetId);
             if (t.authorUserId === a.userID)
               throw APIError.failedPrecondition("You can't report your own item");
+            // "A child without a photo yes" is about a picture (ACA-3280): a post or story with a
+            // photo or clip, or a share of one. A comment, a text-only post or a live stream is
+            // refused, so nothing is hidden on a reason that can't apply to it.
+            const hasPicture =
+              t.type === "post" && !!t.post && (t.post.media.length > 0 || !!t.post.sharedPostId);
+            if (!communityReportReasonFits(reason, { targetType: t.type, hasPicture }))
+              throw APIError.invalidArgument(
+                "This reason is for a photo or video. Choose another reason.",
+              );
             const existing = await em.findOne(ReportRow, {
               targetType: t.type,
               targetId: t.uuid,
@@ -293,7 +303,10 @@ export const reportContent = api(
                 reason === "child_safety"
                   ? "Thank you. It has been taken down while the academy's safeguarding lead looks at it."
                   : reason === "no_photo_consent"
-                    ? "Thank you. It has been taken down while the academy checks the photo consent."
+                    ? // Worded from what happened: "taken down" only when this report held it.
+                      held
+                      ? "Thank you. It has been taken down while the academy checks the photo consent."
+                      : "Thank you. The academy will check the photo consent."
                     : "Thank you. You won't see it again, and a moderator will look at it.",
             };
           });

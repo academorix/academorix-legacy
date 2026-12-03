@@ -19,6 +19,8 @@ import {
   communityPublishState,
   communityReplayUntil,
   communityReportOutcome,
+  communityReportReasonFits,
+  communityReportReasonsFor,
   communityRetention,
   communitySettings,
   communityStoryExpiresAt,
@@ -496,6 +498,28 @@ describe("reports and moderation", () => {
       communityReportOutcome({ reason: "no_photo_consent", openReports: 1, threshold: 3 }),
     ).toEqual({ hold: true, holdReason: "reports", escalate: false });
     expect(validateCommunityReport({ reason: "no_photo_consent", note: "" })).toBeNull();
+  });
+
+  it("offers a child-without-a-photo-yes report only on an item with a picture (ACA-3280)", () => {
+    const fits = (targetType: "post" | "comment" | "live", hasPicture: boolean) =>
+      communityReportReasonFits("no_photo_consent", { targetType, hasPicture });
+    expect(fits("post", true)).toBe(true);
+    expect(fits("post", false)).toBe(false);
+    expect(fits("comment", true)).toBe(false);
+    expect(fits("live", true)).toBe(false);
+    expect(
+      communityReportReasonFits("child_safety", { targetType: "live", hasPicture: false }),
+    ).toBe(true);
+    expect(communityReportReasonsFor({ targetType: "comment", hasPicture: false })).toEqual([
+      "inappropriate",
+      "child_safety",
+      "bullying",
+      "spam",
+      "other",
+    ]);
+    expect(communityReportReasonsFor({ targetType: "post", hasPicture: true })).toContain(
+      "no_photo_consent",
+    );
   });
 
   it("other reasons hold at the academy's threshold", () => {

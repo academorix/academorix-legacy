@@ -4,13 +4,22 @@
     "consentTitle": "Consentimento de foto",
     "inItBlocked": "{name} não pode aparecer em fotos: a família ainda não disse sim. Escolha outra foto ou tire {name} dela.",
     "inItBlockedVideo": "{name} não pode aparecer em vídeos: a família não disse sim para vídeo. Escolha outro clipe ou tire {name} dele.",
-    "inItNote": "Marque todos que aparecem na imagem. Se faltar o sim de alguma família, não será possível compartilhar."
+    "inItNote": "Marque todos que aparecem na imagem. Se faltar o sim de alguma família, não será possível compartilhar.",
+    "library": {
+      "academy": "Biblioteca da academia",
+      "item": "Foto de {date}",
+      "more": "Mostrar mais",
+      "photoYesNote": "Estas imagens mostram apenas crianças cuja família disse sim para fotos.",
+      "photoYesTitle": "Só com o sim para fotos",
+      "recent": "Recentes"
+    }
   },
   "reason": {
     "no_photo_consent": "Uma criança sem o sim para fotos",
     "no_photo_consent.help": "Peça à secretaria para retirar."
   },
   "report": {
-    "doneConsent": "Obrigado. Foi retirado do ar enquanto a academia verifica o consentimento de foto."
+    "doneConsent": "Obrigado. Foi retirado do ar enquanto a academia verifica o consentimento de foto.",
+    "doneConsentChecking": "Obrigado. A academia vai verificar o consentimento de foto."
   }
 }

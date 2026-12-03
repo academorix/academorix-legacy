@@ -2,5 +2,9 @@
   "reason": {
     "no_photo_consent": "Fotoğraf onayı olmayan bir çocuk",
     "no_photo_consent.help": "Ailesi fotoğrafa onay vermemiş bir çocuk var."
+  },
+  "report": {
+    "doneConsent": "Teşekkürler. Akademi fotoğraf onayını kontrol edene kadar yayından kaldırıldı.",
+    "doneConsentChecking": "Teşekkürler. Akademi fotoğraf onayını kontrol edecek."
   }
 }

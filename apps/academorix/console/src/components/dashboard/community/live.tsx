@@ -335,7 +335,12 @@ function SessionBody({ id }: { id: Id<"communityLive"> }) {
                 label: t("console.community.menu.report"),
                 variant: "tertiary" as const,
                 onPress: () =>
-                  setReporting({ targetType: "live", targetId: s.id, analyticsTarget: "live" }),
+                  setReporting({
+                    targetType: "live",
+                    targetId: s.id,
+                    analyticsTarget: "live",
+                    hasPicture: false,
+                  }),
               },
             ]
           : undefined

@@ -4,13 +4,22 @@
     "consentTitle": "Fotoeinwilligung",
     "inItBlocked": "{name} darf nicht auf Fotos sein: Die Familie hat noch nicht zugestimmt. Wähle ein anderes Foto oder nimm {name} heraus.",
     "inItBlockedVideo": "{name} darf nicht in Videos sein: Die Familie hat Videos nicht zugestimmt. Wähle einen anderen Clip oder nimm {name} heraus.",
-    "inItNote": "Markiere alle, die auf dem Bild sind. Fehlt bei jemandem das Ja der Familie, kann es nicht geteilt werden."
+    "inItNote": "Markiere alle, die auf dem Bild sind. Fehlt bei jemandem das Ja der Familie, kann es nicht geteilt werden.",
+    "library": {
+      "academy": "Akademie-Mediathek",
+      "item": "Foto vom {date}",
+      "more": "Mehr anzeigen",
+      "photoYesNote": "Diese Bilder zeigen nur Kinder, deren Familie Fotos zugestimmt hat.",
+      "photoYesTitle": "Nur mit Foto-Ja",
+      "recent": "Zuletzt"
+    }
   },
   "reason": {
     "no_photo_consent": "Ein Kind ohne Foto-Ja",
     "no_photo_consent.help": "Bitte das Büro, es herunterzunehmen."
   },
   "report": {
-    "doneConsent": "Danke. Der Beitrag wurde entfernt, während die Akademie die Fotoeinwilligung prüft."
+    "doneConsent": "Danke. Der Beitrag wurde entfernt, während die Akademie die Fotoeinwilligung prüft.",
+    "doneConsentChecking": "Danke. Die Akademie prüft die Fotoeinwilligung."
   }
 }

@@ -115,6 +115,7 @@ export function PostList({
         targetType: "post",
         targetId: post.id,
         analyticsTarget: post.kind === "story" ? "story" : "post",
+        hasPicture: post.media.length > 0 || !!post.sharedPost,
       });
     else if (id === "moderate")
       setModerating({ targetType: "post", targetId: post.id, item: null });

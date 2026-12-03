@@ -26760,7 +26760,7 @@
     "default": false
    },
    "input": {
-    "type": "{ idempotencyKey: Header<\"Idempotency-Key\">; /** `post` (a post or story), `comment` or `live`. */ targetType: string; targetId: string; /** inappropriate | child_safety | bullying | spam | other */ reason: string; note?: string; }",
+    "type": "{ idempotencyKey: Header<\"Idempotency-Key\">; /** `post` (a post or story), `comment` or `live`. */ targetType: string; targetId: string; /** inappropriate | child_safety | no_photo_consent (pictures only) | bullying | spam | other */ reason: string; note?: string; }",
     "fields": 5,
     "hash": "d40ac62767e1"
    },

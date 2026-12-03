@@ -1,7 +1,8 @@
 import { careWorld, type CareWorld } from "../../../../care/safety/src/__tests__/test-world";
 import { seedDslRota } from "../../../../care/safety/src/__tests__/dsl-rota-seed";
 import { idem } from "#lib/testing";
-import { community, settings } from "~encore/clients";
+import { withTenant } from "@academorix/db";
+import { community, files, settings } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import {
@@ -11,6 +12,8 @@ import {
 } from "../modules/data_lifecycle/actions/lifecycle.action";
 import { resetReadinessCache } from "../modules/access/actions/readiness.action";
 import { forgetSettings } from "../modules/access/listeners/settings-read.listener";
+import { FileRow } from "../../../../platform/files/src/database/entities/entities";
+import { getOrm as filesOrm } from "../../../../platform/files/src/database/orm";
 
 /*
  * Test world for community: the care world (an academy, a branch, U10 + U12 with rosters, a head
@@ -150,6 +153,30 @@ export const post = (authData: AuthData, scopePath: string, over: PostOver = {})
     { idempotencyKey: idem(), scopePath, body: "Well done today", ...over },
     { authData },
   );
+
+/**
+ * A community photo uploaded by `authData`, scanned clean with its derived sizes, as the files
+ * pipeline leaves it: what a photo post's `fileIds` takes.
+ */
+export async function communityPhoto(authData: AuthData): Promise<string> {
+  const r = await files.requestUpload(
+    {
+      idempotencyKey: idem(),
+      purpose: "community_media",
+      name: "team.png",
+      mime: "image/png",
+      sizeBytes: 4,
+    },
+    { authData },
+  );
+  const fileId: string = r.file.id;
+  await withTenant(await filesOrm(), authData, async (em) => {
+    const row = await em.findOneOrFail(FileRow, { id: fileId });
+    row.status = "clean";
+    row.variants = ["256", "1024"];
+  });
+  return fileId;
+}
 
 export const feedIds = async (authData: AuthData) =>
   (await community.communityFeed({}, { authData })).items.map((p) => p.id);

@@ -1,6 +1,6 @@
 import { useTrack } from "@academorix/analytics/native";
 import { useReportContent } from "@academorix/api/react";
-import { COMMUNITY_REPORT_REASONS, type CommunityReportReason } from "@academorix/domain";
+import { communityReportReasonsFor, type CommunityReportReason } from "@academorix/domain";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button, Radio, RadioGroup } from "heroui-native";
 import { useState } from "react";
@@ -23,17 +23,22 @@ import { FormField } from "@/src/components/ui/form-field";
  * Report a post, story, comment or live session. The reporter is never named to anyone, the item
  * is hidden from them at once, and a child-safety report hides it for everyone and reaches the
  * safeguarding lead. "A child without a photo yes" (ACA-3280) hides it for everyone while the
- * academy checks the consent: the server decides both, this sheet only says so.
+ * academy checks the consent: the server decides both, this sheet only says so. That reason is
+ * offered only for a post or story with a picture (`picture=1` from the opener), as the server
+ * accepts it, and the thank-you line follows the server's `held`.
  */
 export default function ReportSheet() {
   const { t } = useI18n();
   const { toast } = useToast();
   const track = useTrack();
-  const { targetType, targetId, kind } = useLocalSearchParams<{
+  const { targetType, targetId, kind, picture } = useLocalSearchParams<{
     targetType: "post" | "comment" | "live";
     targetId: string;
     kind?: "post" | "story" | "comment" | "live";
+    /** "1" when the item has a photo or clip of its own, or shares one. */
+    picture?: string;
   }>();
+  const reasons = communityReportReasonsFor({ targetType, hasPicture: picture === "1" });
   const report = useReportContent();
   const online = useIsOnline();
   const [reason, setReason] = useState<CommunityReportReason | null>(null);
@@ -51,7 +56,7 @@ export default function ReportSheet() {
         reason,
         ...(note.trim() ? { note: note.trim() } : {}),
       })
-      .then(() => {
+      .then((r) => {
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
         track("community_reported", { target: kind ?? targetType, reason });
         // The server's sentence is English only: say the same thing in the member's language.
@@ -60,7 +65,9 @@ export default function ReportSheet() {
             reason === "child_safety"
               ? "mobile.community.report.doneSafety"
               : reason === "no_photo_consent"
-                ? "mobile.community.report.doneConsent"
+                ? r.held
+                  ? "mobile.community.report.doneConsent"
+                  : "mobile.community.report.doneConsentChecking"
                 : "mobile.community.report.doneOther",
           ),
         );
@@ -102,13 +109,13 @@ export default function ReportSheet() {
             className="gap-0 overflow-hidden rounded-lg border border-border bg-surface"
             value={reason ?? undefined}
             onValueChange={(v) => {
-              const next = COMMUNITY_REPORT_REASONS.find((r) => r === v);
+              const next = reasons.find((r) => r === v);
               if (!next) return;
               void Haptics.selectionAsync();
               setReason(next);
             }}
           >
-            {COMMUNITY_REPORT_REASONS.map((r, i) => (
+            {reasons.map((r, i) => (
               <RadioGroup.Item
                 key={r}
                 testID={`community.report.reason.${r}`}

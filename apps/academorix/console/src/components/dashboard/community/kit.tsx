@@ -37,6 +37,11 @@ export interface ReportTarget {
   targetId: string;
   /** What the analytics event names: a story is its own target there. */
   analyticsTarget: "post" | "story" | "comment" | "live";
+  /**
+   * A post or story with a photo or clip of its own, or a share of one: only then is "a child
+   * without a photo yes" offered, as the server accepts it only there (ACA-3280).
+   */
+  hasPicture: boolean;
 }
 
 export interface ModerateTarget {

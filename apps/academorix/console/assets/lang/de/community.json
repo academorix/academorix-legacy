@@ -2,5 +2,9 @@
   "reason": {
     "no_photo_consent": "Ein Kind ohne Foto-Ja",
     "no_photo_consent.help": "Darauf ist ein Kind zu sehen, dessen Familie Fotos nicht zugestimmt hat."
+  },
+  "report": {
+    "doneConsent": "Danke. Der Beitrag wurde entfernt, während die Akademie die Fotoeinwilligung prüft.",
+    "doneConsentChecking": "Danke. Die Akademie prüft die Fotoeinwilligung."
   }
 }

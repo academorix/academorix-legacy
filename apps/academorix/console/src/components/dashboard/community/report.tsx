@@ -1,6 +1,6 @@
 import { useReportContent } from "@academorix/api/react";
 import { useTrack } from "@academorix/analytics/react";
-import { COMMUNITY_REPORT_REASONS, type CommunityReportReason } from "@academorix/domain";
+import { communityReportReasonsFor, type CommunityReportReason } from "@academorix/domain";
 import { Description, Label, Radio, RadioGroup, TextArea } from "@heroui/react";
 import { useState } from "react";
 
@@ -13,6 +13,8 @@ import type { ReportTarget } from "./kit";
 /*
  * Report a post, comment or live session. The reporter is never named to moderators or the author.
  * A child-safety report hides the item for everyone at once and goes to the safeguarding lead.
+ * "A child without a photo yes" (ACA-3280) is offered only for an item with a picture, as the server
+ * accepts it only there; the thank-you line follows the server's `held`.
  */
 export function ReportSheet({
   target,
@@ -38,6 +40,7 @@ function ReportBody({ target, onClose }: { target: ReportTarget; onClose: () => 
   const t = useT();
   const track = useTrack();
   const report = useReportContent();
+  const reasons = communityReportReasonsFor(target);
   const [reason, setReason] = useState<CommunityReportReason | null>(null);
   const [note, setNote] = useState("");
   const [shown, setShown] = useState(false);
@@ -66,7 +69,7 @@ function ReportBody({ target, onClose }: { target: ReportTarget; onClose: () => 
           if (missing || !reason) return;
           setError(null);
           try {
-            await report.mutateAsync({
+            const r = await report.mutateAsync({
               targetType: target.targetType,
               targetId: target.targetId,
               reason,
@@ -78,7 +81,11 @@ function ReportBody({ target, onClose }: { target: ReportTarget; onClose: () => 
               t(
                 reason === "child_safety"
                   ? "console.community.report.doneSafety"
-                  : "console.community.report.doneOther",
+                  : reason === "no_photo_consent"
+                    ? r.held
+                      ? "console.community.report.doneConsent"
+                      : "console.community.report.doneConsentChecking"
+                    : "console.community.report.doneOther",
               ),
             );
             setReason(null);
@@ -95,10 +102,10 @@ function ReportBody({ target, onClose }: { target: ReportTarget; onClose: () => 
           <RadioGroup
             isInvalid={shown && !reason}
             value={reason ?? ""}
-            onChange={(v) => setReason(v as CommunityReportReason)}
+            onChange={(v) => setReason(reasons.find((x) => x === v) ?? null)}
           >
             <Label>{t("console.community.report.reasonLabel")}</Label>
-            {COMMUNITY_REPORT_REASONS.map((r) => (
+            {reasons.map((r) => (
               <Radio key={r} value={r}>
                 <Radio.Content>
                   <Radio.Control>

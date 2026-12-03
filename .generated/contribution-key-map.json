@@ -80,6 +80,16 @@
     },
     {
       "kind": "locale",
+      "from": "console.community.report.doneConsent",
+      "to": "academorix.community::report.doneConsent"
+    },
+    {
+      "kind": "locale",
+      "from": "console.community.report.doneConsentChecking",
+      "to": "academorix.community::report.doneConsentChecking"
+    },
+    {
+      "kind": "locale",
       "from": "mobile.community.compose.consentNote",
       "to": "academorix.community.phone::compose.consentNote"
     },
@@ -105,6 +115,36 @@
     },
     {
       "kind": "locale",
+      "from": "mobile.community.compose.library.academy",
+      "to": "academorix.community.phone::compose.library.academy"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.community.compose.library.item",
+      "to": "academorix.community.phone::compose.library.item"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.community.compose.library.more",
+      "to": "academorix.community.phone::compose.library.more"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.community.compose.library.photoYesNote",
+      "to": "academorix.community.phone::compose.library.photoYesNote"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.community.compose.library.photoYesTitle",
+      "to": "academorix.community.phone::compose.library.photoYesTitle"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.community.compose.library.recent",
+      "to": "academorix.community.phone::compose.library.recent"
+    },
+    {
+      "kind": "locale",
       "from": "mobile.community.reason.no_photo_consent",
       "to": "academorix.community.phone::reason.no_photo_consent"
     },
@@ -117,6 +157,11 @@
       "kind": "locale",
       "from": "mobile.community.report.doneConsent",
       "to": "academorix.community.phone::report.doneConsent"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.community.report.doneConsentChecking",
+      "to": "academorix.community.phone::report.doneConsentChecking"
     },
     {
       "kind": "locale",

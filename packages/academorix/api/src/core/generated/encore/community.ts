@@ -685,7 +685,7 @@ export namespace community {
 
     targetId: string
     /**
-     * inappropriate | child_safety | bullying | spam | other
+     * inappropriate | child_safety | no_photo_consent (pictures only) | bullying | spam | other
      */
     reason: string
 

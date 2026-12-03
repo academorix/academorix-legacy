@@ -4,13 +4,22 @@
     "consentTitle": "照片同意",
     "inItBlocked": "{name} 不能出现在照片中：家人尚未同意。请换一张照片，或把 {name} 移出画面。",
     "inItBlockedVideo": "{name} 不能出现在视频中：家人尚未同意视频。请换一个片段，或把 {name} 移出画面。",
-    "inItNote": "标出图片中的每一个人。只要有一个家庭没有同意，就无法分享。"
+    "inItNote": "标出图片中的每一个人。只要有一个家庭没有同意，就无法分享。",
+    "library": {
+      "academy": "学院图库",
+      "item": "{date} 的照片",
+      "more": "显示更多",
+      "photoYesNote": "这些图片只显示家人已同意拍照的孩子。",
+      "photoYesTitle": "仅限已同意拍照",
+      "recent": "最近"
+    }
   },
   "reason": {
     "no_photo_consent": "未获照片同意的孩子",
     "no_photo_consent.help": "请办公室将其下架。"
   },
   "report": {
-    "doneConsent": "谢谢您。在学院核实照片同意期间，它已被下架。"
+    "doneConsent": "谢谢您。在学院核实照片同意期间，它已被下架。",
+    "doneConsentChecking": "谢谢您。学院会核实照片同意。"
   }
 }

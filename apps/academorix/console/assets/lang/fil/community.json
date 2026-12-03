@@ -2,5 +2,9 @@
   "reason": {
     "no_photo_consent": "Batang walang oo sa larawan",
     "no_photo_consent.help": "May batang kasama rito na hindi pa pinapayagan ng pamilya sa mga larawan."
+  },
+  "report": {
+    "doneConsent": "Salamat. Inalis ito habang tinitingnan ng akademya ang pahintulot sa larawan.",
+    "doneConsentChecking": "Salamat. Titingnan ng akademya ang pahintulot sa larawan."
   }
 }

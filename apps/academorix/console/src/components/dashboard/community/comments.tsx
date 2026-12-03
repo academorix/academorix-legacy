@@ -110,7 +110,12 @@ export function CommentsPanel({
   const onAction = (c: Item, top: CommunityCommentView, id: string) => {
     if (id === "reply") setReplyTo({ id: top.id, name: c.author.name });
     else if (id === "report")
-      setReporting({ targetType: "comment", targetId: c.id, analyticsTarget: "comment" });
+      setReporting({
+        targetType: "comment",
+        targetId: c.id,
+        analyticsTarget: "comment",
+        hasPicture: false,
+      });
     else if (id === "moderate")
       setModerating({
         targetType: "comment",

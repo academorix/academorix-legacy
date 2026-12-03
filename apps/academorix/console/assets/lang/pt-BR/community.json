@@ -2,5 +2,9 @@
   "reason": {
     "no_photo_consent": "Uma criança sem o sim para fotos",
     "no_photo_consent.help": "Aparece uma criança cuja família não disse sim para fotos."
+  },
+  "report": {
+    "doneConsent": "Obrigado. Foi retirado do ar enquanto a academia verifica o consentimento de foto.",
+    "doneConsentChecking": "Obrigado. A academia vai verificar o consentimento de foto."
   }
 }

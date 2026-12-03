@@ -123,7 +123,13 @@ export function usePostMenu() {
               run: () =>
                 router.push({
                   pathname: "/community/report",
-                  params: { targetType: "post", targetId: id, kind: post.kind },
+                  params: {
+                    targetType: "post",
+                    targetId: id,
+                    kind: post.kind,
+                    // Its own photo or clip, or a share of one (the server says the same).
+                    picture: post.media.length > 0 || post.sharedPost ? "1" : "0",
+                  },
                 }),
             },
           ]

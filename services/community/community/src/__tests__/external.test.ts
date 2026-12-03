@@ -27,6 +27,7 @@ import { enforceRateLimitsInTests } from "../modules/feed/services/rate.service"
 import { resetReadinessCache } from "../modules/access/actions/readiness.action";
 import { EXTERNAL_TOKEN_KEY } from "../modules/community/functions/settings-definitions.function";
 import {
+  communityPhoto,
   communityWorld,
   makeReady,
   post,
@@ -937,6 +938,36 @@ describe("a shared post removed or under child-safety review inside the academy"
     // The lead sees it in the list of what was shared.
     const list = await community.communityExternalPublications(as(W.owner));
     expect(list.items.find((i) => i.postId === p.id)!.state).toBe("take_down");
+  });
+
+  it("a child-without-a-photo-yes report marks a shared photo post for taking down (ACA-3280)", async () => {
+    await allYes();
+    const p = await post(W.headCoach, W.u10.path, {
+      body: "Photo that went out",
+      fileIds: [await communityPhoto(W.headCoach)],
+      taggedAthleteIds: [W.adam],
+    });
+    await share(W.owner, p.id, [INSTAGRAM]);
+    holders();
+    const sent = vi.spyOn(notify, "sendNotices");
+    const audit = vi.spyOn(auditRecorded, "publish");
+    const r = await community.reportContent(
+      { idempotencyKey: idem(), targetType: "post", targetId: p.id, reason: "no_photo_consent" },
+      as(W.otherGuardian),
+    );
+    expect(r.held).toBe(true);
+    expect(await states(p.id)).toEqual([["take_down", "review"]]);
+    expect(takeDowns(sent, p.id)).toHaveLength(1);
+    const logged = audit.mock.calls
+      .map(([m]) => m)
+      .find((m) => m.action === "community_content.reported")!;
+    expect(logged.changes).toContainEqual(
+      expect.objectContaining({ field: "externalTakeDown", after: 1 }),
+    );
+    // Not a safeguarding case: the office's queue only.
+    expect(logged.changes).toContainEqual(
+      expect.objectContaining({ field: "concernRef", after: null }),
+    );
   });
 
   it("an ordinary report leaves it; an escalation marks it", async () => {

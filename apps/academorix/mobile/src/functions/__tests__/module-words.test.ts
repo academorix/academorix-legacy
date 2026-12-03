@@ -22,6 +22,14 @@ interface IndexedNamespace {
   readonly locales: Readonly<Record<string, { readonly path: string }>>;
 }
 
+/** One word of a language's catalogue, read without a cast: the string there, or undefined. */
+function catalogWord(code: string, key: string): string | undefined {
+  const catalog: unknown = Reflect.get(MOBILE_CATALOGS, code);
+  if (!catalog || typeof catalog !== "object") return undefined;
+  const word: unknown = Reflect.get(catalog, key);
+  return typeof word === "string" ? word : undefined;
+}
+
 const index = (
   readJson(".generated/registries/locale-namespaces.json") as {
     namespaces: readonly IndexedNamespace[];
@@ -40,21 +48,21 @@ describe("the phone's own locale namespaces", () => {
   });
 
   it("word every key in every language, into that language's catalogue", () => {
-    const catalogs = MOBILE_CATALOGS as unknown as Record<string, Record<string, string>>;
     const english = Object.keys(phoneModuleWords("en")).sort();
     expect(english).toContain("mobile.community.reason.no_photo_consent");
     expect(english).toContain("mobile.community.compose.inItBlocked");
-    for (const code of Object.keys(catalogs)) {
+    expect(english).toContain("mobile.community.compose.library.photoYesTitle");
+    for (const code of Object.keys(MOBILE_CATALOGS)) {
       const words = phoneModuleWords(code);
       expect(Object.keys(words).sort(), code).toEqual(english);
-      const flat = readJson(`packages/figentra/i18n/assets/lang/${code}.json`) as Record<
-        string,
-        string
-      >;
+      const flat = readJson(`packages/figentra/i18n/assets/lang/${code}.json`);
       for (const [key, word] of Object.entries(words)) {
         expect(word.trim(), `${code} ${key}`).not.toBe("");
-        expect(key in flat, `${code} ${key} is also in the flat catalogue`).toBe(false);
-        expect(catalogs[code]?.[key], `${code} ${key}`).toBe(word);
+        expect(
+          !!flat && typeof flat === "object" && Object.hasOwn(flat, key),
+          `${code} ${key} is also in the flat catalogue`,
+        ).toBe(false);
+        expect(catalogWord(code, key), `${code} ${key}`).toBe(word);
       }
     }
   });
@@ -67,6 +75,7 @@ describe("the phone's own locale namespaces", () => {
         "mobile.community.compose.inItBlockedVideo",
       ])
         expect(words[key], `${code} ${key}`).toContain("{name}");
+      expect(words["mobile.community.compose.library.item"], code).toContain("{date}");
     }
   });
 });

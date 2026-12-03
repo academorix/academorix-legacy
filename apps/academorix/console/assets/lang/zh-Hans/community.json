@@ -2,5 +2,9 @@
   "reason": {
     "no_photo_consent": "未获照片同意的孩子",
     "no_photo_consent.help": "其中有一个孩子的家人未同意拍照。"
+  },
+  "report": {
+    "doneConsent": "谢谢您。在学院核实照片同意期间，它已被下架。",
+    "doneConsentChecking": "谢谢您。学院会核实照片同意。"
   }
 }

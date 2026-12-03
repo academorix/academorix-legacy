@@ -35,7 +35,7 @@ export const STRINGS: Record<string, string> = {
     "لا نستخدم أي ملفات تعريف ارتباط إعلانية. يمكنك تغيير اختيارك في أي وقت عبر رابط “خيارات الخصوصية” في تذييل الصفحة.",
   "1. What this policy covers": "1. نطاق هذه السياسة",
   "This policy covers academorix.com and the Academorix console, the web app academies sign in to. Academorix is a brand of Figentra Technologies FZ-LLC, a limited liability company in the United Arab Emirates.":
-    "تسري هذه السياسة على academorix.com وعلى لوحة التحكم في Academorix، وهي تطبيق الويب الذي تسجّل الأكاديميات الدخول إليه. Academorix علامة تجارية لشركة Figentra Technologies FZ-LLC، وهي شركة ذات مسؤولية محدودة في الإمارات العربية المتحدة.",
+    "تسري هذه السياسة على academorix.com وعلى لوحة التحكم في أكاديموريكس، وهي تطبيق الويب الذي تسجّل الأكاديميات الدخول إليه. أكاديموريكس علامة تجارية لشركة Figentra Technologies FZ-LLC، وهي شركة ذات مسؤولية محدودة في الإمارات العربية المتحدة.",
   "Cookies are small files a website stores in your browser. Local storage and session storage are similar browser features that keep data on your device; session storage is cleared when you close the tab. This policy calls all of them “cookies”.":
     "ملفات تعريف الارتباط ملفات صغيرة يخزّنها الموقع الإلكتروني في متصفحك. أما التخزين المحلي وتخزين الجلسة فهما ميزتان مماثلتان في المتصفح تحتفظان بالبيانات على جهازك، ويُمسح تخزين الجلسة عند إغلاق علامة التبويب. وتُطلق هذه السياسة على جميع ما سبق تسمية “ملفات تعريف الارتباط”.",
   "2. Categories and your choices": "2. الفئات واختياراتك",
@@ -108,7 +108,7 @@ export const STRINGS: Record<string, string> = {
   // delete-account
   "Delete your account": "حذف حسابك",
   "How to delete your Academorix account, in the app or by email, what we delete and what is kept.":
-    "كيف تحذف حسابك في Academorix، من التطبيق أو عبر البريد الإلكتروني، وما الذي نحذفه وما الذي يُحتفظ به.",
+    "كيف تحذف حسابك في أكاديموريكس، من التطبيق أو عبر البريد الإلكتروني، وما الذي نحذفه وما الذي يُحتفظ به.",
   "In the app: Me → Settings → Delete account.": "من التطبيق: حسابي ← الإعدادات ← حذف الحساب.",
   "Without the app: write to legal@academorix.com from the email address on your account.":
     "دون التطبيق: راسلنا على legal@academorix.com من عنوان البريد الإلكتروني المسجّل في حسابك.",
@@ -117,7 +117,7 @@ export const STRINGS: Record<string, string> = {
   "Records an academy keeps, such as invoices, attendance and safeguarding records, stay with the academy.":
     "تبقى السجلات التي تحتفظ بها الأكاديمية، مثل الفواتير والحضور وسجلات حماية الأطفال، لدى الأكاديمية.",
   "1. Delete your account in the app": "1. حذف حسابك من التطبيق",
-  "Sign in to the Academorix app, then:": "سجّل الدخول إلى تطبيق Academorix، ثم:",
+  "Sign in to the Academorix app, then:": "سجّل الدخول إلى تطبيق أكاديموريكس، ثم:",
   "open Me, then Settings;": "افتح حسابي، ثم الإعدادات؛",
   "tap Delete account;": "اضغط على حذف الحساب؛",
   "type DELETE to confirm, then tap Delete account.":
@@ -154,7 +154,7 @@ export const STRINGS: Record<string, string> = {
   "On the web": "عبر الموقع",
   "Delete your account without the app": "احذف حسابك دون التطبيق",
   "Enter the email address of your Academorix account. We email a link to that address; open it and confirm to delete the account.":
-    "أدخل عنوان البريد الإلكتروني لحسابك في Academorix. نرسل رابطاً إلى هذا العنوان؛ افتحه وأكّد الحذف لحذف الحساب.",
+    "أدخل عنوان البريد الإلكتروني لحسابك في أكاديموريكس. نرسل رابطاً إلى هذا العنوان؛ افتحه وأكّد الحذف لحذف الحساب.",
   "Email address": "البريد الإلكتروني",
   "name@example.com": "name@example.com",
   "Email me the link": "أرسل لي الرابط",
@@ -162,7 +162,7 @@ export const STRINGS: Record<string, string> = {
     "يعمل الرابط مدة 60 دقيقة ولمرة واحدة فقط. لا يُحذف شيء حتى تؤكّد.",
   "Check your email": "تحقّق من بريدك الإلكتروني",
   "If an Academorix account uses {email}, we have sent it a link to confirm the deletion. It works for 60 minutes. If nothing arrives, check your spam folder or write to legal@academorix.com.":
-    "إذا كان حساب في Academorix يستخدم {email}، فقد أرسلنا إليه رابطاً لتأكيد الحذف. يعمل الرابط مدة 60 دقيقة. وإن لم يصلك شيء، فتحقّق من مجلد الرسائل غير المرغوب فيها أو راسلنا على legal@academorix.com.",
+    "إذا كان حساب في أكاديموريكس يستخدم {email}، فقد أرسلنا إليه رابطاً لتأكيد الحذف. يعمل الرابط مدة 60 دقيقة. وإن لم يصلك شيء، فتحقّق من مجلد الرسائل غير المرغوب فيها أو راسلنا على legal@academorix.com.",
   "Use another address": "استخدم عنواناً آخر",
   "Enter a valid email address": "أدخل عنوان بريد إلكتروني صالحاً",
   "Too many requests. Try again in {seconds} seconds.":
@@ -172,9 +172,9 @@ export const STRINGS: Record<string, string> = {
   // child-safety (ACA-971, a draft of 2026-11-26)
   "Child safety standards": "معايير سلامة الأطفال",
   "Our standards against child sexual abuse and exploitation (CSAE) in the Academorix apps, console and website: what we prohibit, how to report a concern, what we do about it and who to contact.":
-    "معاييرنا لمكافحة الاعتداء الجنسي على الأطفال واستغلالهم (CSAE) في تطبيقات Academorix ولوحة التحكم والموقع الإلكتروني: ما نحظره، وكيف تبلّغ عن مخاوفك، وما الذي نفعله حيالها، ومن تتواصل معه.",
+    "معاييرنا لمكافحة الاعتداء الجنسي على الأطفال واستغلالهم (CSAE) في تطبيقات أكاديموريكس ولوحة التحكم والموقع الإلكتروني: ما نحظره، وكيف تبلّغ عن مخاوفك، وما الذي نفعله حيالها، ومن تتواصل معه.",
   "We do not tolerate child sexual abuse and exploitation (CSAE) or child sexual abuse material (CSAM) anywhere in Academorix.":
-    "لا نتسامح مطلقاً مع الاعتداء الجنسي على الأطفال واستغلالهم (CSAE) ولا مع مواد الاعتداء الجنسي على الأطفال (CSAM) في أي جزء من Academorix.",
+    "لا نتسامح مطلقاً مع الاعتداء الجنسي على الأطفال واستغلالهم (CSAE) ولا مع مواد الاعتداء الجنسي على الأطفال (CSAM) في أي جزء من أكاديموريكس.",
   "In the app, press and hold a message and choose “Report to the safeguarding lead”.":
     "في التطبيق، اضغط مطولاً على الرسالة واختر “الإبلاغ إلى مسؤول الحماية”.",
   "Without the app, or if your concern is about an academy or its staff, write to legal@academorix.com.":
@@ -185,12 +185,12 @@ export const STRINGS: Record<string, string> = {
     "إذا كان طفل في خطر داهم، فاتصل بالشرطة أولاً: 999 في الإمارات العربية المتحدة.",
   "1. What these standards cover": "1. نطاق هذه المعايير",
   "These standards apply to the Academorix apps for coaches, families and athletes on Google Play and the App Store, to the Academorix console and to academorix.com. Academorix is a brand of Figentra Technologies FZ-LLC, a limited liability company in the United Arab Emirates.":
-    "تسري هذه المعايير على تطبيقات Academorix للمدربين والعائلات والرياضيين على Google Play وApp Store، وعلى لوحة التحكم في Academorix، وعلى academorix.com. Academorix علامة تجارية لشركة Figentra Technologies FZ-LLC، وهي شركة ذات مسؤولية محدودة في الإمارات العربية المتحدة.",
+    "تسري هذه المعايير على تطبيقات Academorix للمدربين والعائلات والرياضيين على Google Play وApp Store، وعلى لوحة التحكم في أكاديموريكس، وعلى academorix.com. أكاديموريكس علامة تجارية لشركة Figentra Technologies FZ-LLC، وهي شركة ذات مسؤولية محدودة في الإمارات العربية المتحدة.",
   "Sports academies use Academorix to run their programmes, so many of the people it serves are children and their guardians. Keeping those children safe comes before every other feature.":
-    "تستخدم الأكاديميات الرياضية Academorix لإدارة برامجها، ولذلك فإن كثيراً ممن يخدمهم أطفال وأولياء أمورهم. وتأتي سلامة هؤلاء الأطفال قبل أي ميزة أخرى.",
+    "تستخدم الأكاديميات الرياضية أكاديموريكس لإدارة برامجها، ولذلك فإن كثيراً ممن يخدمهم أطفال وأولياء أمورهم. وتأتي سلامة هؤلاء الأطفال قبل أي ميزة أخرى.",
   "2. What we prohibit": "2. ما نحظره",
   "Child sexual abuse and exploitation is prohibited on Academorix in every form. Nobody may use Academorix to:":
-    "يُحظر الاعتداء الجنسي على الأطفال واستغلالهم على Academorix بجميع أشكاله. ولا يجوز لأحد استخدام Academorix من أجل:",
+    "يُحظر الاعتداء الجنسي على الأطفال واستغلالهم على أكاديموريكس بجميع أشكاله. ولا يجوز لأحد استخدام أكاديموريكس من أجل:",
   "create, upload, store, share or ask for child sexual abuse material (CSAM), including drawn, edited or AI-generated images;":
     "إنشاء مواد الاعتداء الجنسي على الأطفال (CSAM) أو رفعها أو تخزينها أو مشاركتها أو طلبها، بما في ذلك الصور المرسومة أو المعدّلة أو المولّدة بالذكاء الاصطناعي؛",
   "groom a child: build a child's or a family's trust in order to abuse or exploit the child;":
@@ -198,16 +198,16 @@ export const STRINGS: Record<string, string> = {
   "sexualise a child in words, pictures or video, including comments on a child's photos or clips;":
     "إضفاء طابع جنسي على طفل بالكلام أو الصور أو الفيديو، بما في ذلك التعليقات على صور الطفل أو مقاطعه؛",
   "ask a child for private photos or contact details, or to keep a conversation secret or move it off Academorix;":
-    "طلب صور خاصة أو بيانات اتصال من طفل، أو مطالبته بإخفاء محادثة أو نقلها إلى خارج Academorix؛",
+    "طلب صور خاصة أو بيانات اتصال من طفل، أو مطالبته بإخفاء محادثة أو نقلها إلى خارج أكاديموريكس؛",
   "threaten or pressure a child with images or information about them (sextortion);":
     "تهديد طفل أو الضغط عليه بصور أو معلومات تخصه (الابتزاز الجنسي)؛",
   "offer, advertise or arrange a child for sexual purposes, or traffic a child.":
     "عرض طفل أو الإعلان عنه أو ترتيب لقاء معه لأغراض جنسية، أو الاتجار بطفل.",
   "These rules apply to everyone: academy staff and coaches, guardians, athletes and our own team.":
     "تسري هذه القواعد على الجميع: العاملين في الأكاديمية ومدربيها، وأولياء الأمور، والرياضيين، وفريقنا نحن.",
-  "3. How Academorix protects children": "3. كيف يحمي Academorix الأطفال",
+  "3. How Academorix protects children": "3. كيف يحمي أكاديموريكس الأطفال",
   "Academorix is built so that unsafe contact with a child is hard and is seen:":
-    "صُمّم Academorix بحيث يكون أي تواصل غير آمن مع طفل صعباً ومكشوفاً:",
+    "صُمّم أكاديموريكس بحيث يكون أي تواصل غير آمن مع طفل صعباً ومكشوفاً:",
   "families message the academy's staff, never each other, and never see other children's details;":
     "تراسل العائلات العاملين في الأكاديمية، ولا تراسل بعضها بعضاً أبداً، ولا ترى بيانات الأطفال الآخرين أبداً؛",
   "when a staff member and an athlete under 18 talk, a guardian is copied on the conversation and cannot be removed from it;":
@@ -224,12 +224,12 @@ export const STRINGS: Record<string, string> = {
   "In the app, press and hold the message and choose “Report to the safeguarding lead”. In the academy community, use Report on the post or comment. The report reaches the academy's safeguarding lead as a safeguarding concern, and you get a receipt.":
     "في التطبيق، اضغط مطولاً على الرسالة واختر “الإبلاغ إلى مسؤول الحماية”. وفي مجتمع الأكاديمية، استخدم خيار الإبلاغ على المنشور أو التعليق. يصل البلاغ إلى مسؤول حماية الأطفال في الأكاديمية بوصفه مصدر قلق يتعلق بالحماية، وتتلقى إشعاراً باستلامه.",
   "Without the app, or if your concern is about an academy, its staff or Academorix itself, write to legal@academorix.com. Tell us what happened, when, and who was involved. Never send us an image of a child that may be abuse material: describe it instead.":
-    "دون التطبيق، أو إذا كانت مخاوفك تتعلق بأكاديمية أو بالعاملين فيها أو بـ Academorix نفسه، راسلنا على legal@academorix.com. أخبرنا بما حدث ومتى ومن كان معنياً. ولا ترسل إلينا أبداً صورة لطفل قد تكون من مواد الاعتداء: صِفها بدلاً من ذلك.",
+    "دون التطبيق، أو إذا كانت مخاوفك تتعلق بأكاديمية أو بالعاملين فيها أو بأكاديموريكس نفسه، راسلنا على legal@academorix.com. أخبرنا بما حدث ومتى ومن كان معنياً. ولا ترسل إلينا أبداً صورة لطفل قد تكون من مواد الاعتداء: صِفها بدلاً من ذلك.",
   "If a child is in immediate danger, call the police first: 999 in the United Arab Emirates, or the local emergency number where you are.":
     "إذا كان طفل في خطر داهم، فاتصل بالشرطة أولاً: 999 في الإمارات العربية المتحدة، أو رقم الطوارئ المحلي حيث تكون.",
   "5. What we do when we learn of abuse": "5. ما نفعله عندما نعلم بحدوث اعتداء",
   "When we learn of CSAE or CSAM on Academorix, from a report or in any other way, we:":
-    "عندما نعلم بوجود اعتداء جنسي على الأطفال أو استغلال لهم أو بوجود مواد اعتداء جنسي على الأطفال على Academorix، عبر بلاغ أو بأي طريقة أخرى، فإننا:",
+    "عندما نعلم بوجود اعتداء جنسي على الأطفال أو استغلال لهم أو بوجود مواد اعتداء جنسي على الأطفال على أكاديموريكس، عبر بلاغ أو بأي طريقة أخرى، فإننا:",
   "remove the material, or block access to it, at once;": "نزيل المواد أو نحجب الوصول إليها فوراً؛",
   "suspend the accounts involved while we look into it, and close them when the concern is confirmed;":
     "نعلّق الحسابات المعنية خلال التحقق، ونغلقها عند تأكيد المخاوف؛",
@@ -244,9 +244,9 @@ export const STRINGS: Record<string, string> = {
   "We never warn the person reported.": "لا نحذّر الشخص المُبلَّغ عنه أبداً.",
   "6. What we expect of academies": "6. ما نتوقعه من الأكاديميات",
   "Each academy is responsible for safeguarding in its own programmes. Our terms require it to use Academorix lawfully and safely, and we expect it to:":
-    "كل أكاديمية مسؤولة عن حماية الأطفال في برامجها. وتُلزمها شروطنا باستخدام Academorix على نحو قانوني وآمن، ونتوقع منها أن:",
+    "كل أكاديمية مسؤولة عن حماية الأطفال في برامجها. وتُلزمها شروطنا باستخدام أكاديموريكس على نحو قانوني وآمن، ونتوقع منها أن:",
   "name at least one safeguarding lead in Academorix and keep the list up to date;":
-    "تعيّن مسؤولاً واحداً على الأقل عن حماية الأطفال في Academorix وتُبقي القائمة محدّثة؛",
+    "تعيّن مسؤولاً واحداً على الأقل عن حماية الأطفال في أكاديموريكس وتُبقي القائمة محدّثة؛",
   "check its staff before they work with children, and keep those checks current;":
     "تتحقق من العاملين لديها قبل أن يعملوا مع الأطفال، وتُبقي هذا التحقق سارياً؛",
   "act on every concern raised with it, and report to the authorities as local law requires.":
@@ -255,7 +255,7 @@ export const STRINGS: Record<string, string> = {
     "يجوز لنا تعليق حساب أكاديمية لا تتصرف حيال مخاوف مؤكدة.",
   "7. The law we follow": "7. القوانين التي نلتزم بها",
   "We comply with the child-protection laws that apply to us, including UAE Federal Law No. 3 of 2016 on Child Rights (Wadeema's Law) and Federal Decree-Law No. 34 of 2021 on Combating Rumours and Cybercrimes, and with the law of each country where an academy uses Academorix.":
-    "نلتزم بقوانين حماية الطفل التي تسري علينا، ومنها القانون الاتحادي رقم 3 لسنة 2016 بشأن قانون حقوق الطفل (قانون وديمة) والمرسوم بقانون اتحادي رقم 34 لسنة 2021 في شأن مكافحة الشائعات والجرائم الإلكترونية في الإمارات العربية المتحدة، وبقانون كل دولة تستخدم فيها أكاديميةٌ Academorix.",
+    "نلتزم بقوانين حماية الطفل التي تسري علينا، ومنها القانون الاتحادي رقم 3 لسنة 2016 بشأن قانون حقوق الطفل (قانون وديمة) والمرسوم بقانون اتحادي رقم 34 لسنة 2021 في شأن مكافحة الشائعات والجرائم الإلكترونية في الإمارات العربية المتحدة، وبقانون كل دولة تستخدم فيها أكاديميةٌ أكاديموريكس.",
   "We publish these standards as Google Play's Child Safety Standards policy requires.":
     "ننشر هذه المعايير وفق ما تتطلبه سياسة معايير سلامة الأطفال في Google Play.",
   "8. Child-safety contact": "8. جهة التواصل بشأن سلامة الأطفال",

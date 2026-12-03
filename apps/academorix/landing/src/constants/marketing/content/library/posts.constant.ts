@@ -5,7 +5,7 @@
 import type { PostDoc } from "../schema";
 import { entry } from "./rich.constant";
 
-const TEAM = { en: "The Academorix team", ar: "فريق Academorix", ru: "Команда Academorix" };
+const TEAM = { en: "The Academorix team", ar: "فريق أكاديموريكس", ru: "Команда Academorix" };
 
 const blog = (slug: string, publishedAt: string, readingMinutes: number) => ({
   slug,
@@ -132,7 +132,7 @@ Start from our [safeguarding policy template](/resources/templates/safeguarding-
 ## 5. موافقات يمكنك إثباتها
 احتفظ بسجل لما وافقت عليه كل عائلة: الصور، والمعلومات الطبية، والسفر إلى المباريات الخارجية. وعندما يغيّر وليّ الأمر رأيه، يجب أن يتغيّر السجل في اليوم نفسه.
 > الحماية ليست وثيقة، بل ما يفعله طاقمك عند البوابة في يوم ثلاثاء ممطر.
-ابدأ من [قالب سياسة الحماية](/resources/templates/safeguarding-policy)، واطّلع على [كيف يعمل الاستلام الآمن والموافقات في Academorix](/safety).
+ابدأ من [قالب سياسة الحماية](/resources/templates/safeguarding-policy)، واطّلع على [كيف يعمل الاستلام الآمن والموافقات في أكاديموريكس](/safety).
 `,
     },
     {
@@ -379,7 +379,7 @@ See how [Academorix handles safe pickup, consent and access logs](/safety).
 2. دوّن ما قيل بكلمات صاحبه، مع التاريخ والوقت.
 3. أبلغ مسؤول الحماية في اليوم نفسه.
 4. يقرر المسؤول الخطوات التالية، بما فيها التواصل مع الجهات المختصة عند الحاجة.
-اطّلع على [كيف يتعامل Academorix مع الاستلام الآمن والموافقات وسجلات الوصول](/safety).
+اطّلع على [كيف يتعامل أكاديموريكس مع الاستلام الآمن والموافقات وسجلات الوصول](/safety).
 `,
     },
     {
@@ -468,7 +468,7 @@ In Academorix, families see the timetable, changes and invoices in one app, so t
 - يراسل الطاقم العائلات عبر قنوات الأكاديمية، ولا يراسل طفلاً على انفراد أبداً.
 - لا رسائل في وقت متأخر من الليل إلا إذا كانت عاجلة وتخص السلامة.
 - رسالة واحدة لكل لحظة. وإن احتجت إلى تصحيحها، فقل ذلك بوضوح.
-في Academorix، ترى العائلات الجدول والتغييرات والفواتير في تطبيق واحد، فيجيب الملخّص الأسبوعي عن الأسئلة قبل طرحها.
+في أكاديموريكس، ترى العائلات الجدول والتغييرات والفواتير في تطبيق واحد، فيجيب الملخّص الأسبوعي عن الأسئلة قبل طرحها.
 `,
     },
     {

@@ -43,7 +43,7 @@ msgid "Branch key, optional"
 msgstr "مفتاح الفرع (اختياري)"
 
 msgid "Connect your academy under Settings, Academorix to show this widget."
-msgstr "اربط أكاديميتك من الإعدادات ثم Academorix لعرض هذه الأداة."
+msgstr "اربط أكاديميتك من الإعدادات ثم أكاديموريكس لعرض هذه الأداة."
 
 msgid "This site isn't on the key's allowed sites. Visitors see a link to your website instead."
 msgstr "هذا الموقع ليس ضمن المواقع المسموح بها للمفتاح. يرى الزوار رابطًا إلى موقعك بدلًا من الأداة."
@@ -54,22 +54,22 @@ msgid "The key was revoked on %s. Connect again to show widgets."
 msgstr "أُلغي المفتاح في %s. اربط من جديد لعرض الأدوات."
 
 msgid "Fix in Academorix"
-msgstr "أصلِحه في Academorix"
+msgstr "أصلِحه في أكاديموريكس"
 
 msgid "Connect"
 msgstr "ربط"
 
 msgid "Add Academorix widget"
-msgstr "إضافة أداة Academorix"
+msgstr "إضافة أداة أكاديموريكس"
 
 msgid "Insert"
 msgstr "إدراج"
 
 msgid "Academorix widgets"
-msgstr "أدوات Academorix"
+msgstr "أدوات أكاديموريكس"
 
 msgid "Enter your Academorix site address, starting with https://."
-msgstr "أدخل عنوان موقعك في Academorix، بادئًا بـ https://."
+msgstr "أدخل عنوان موقعك في أكاديموريكس، بادئًا بـ https://."
 
 msgid "That is not a publishable key. It starts with pk_live_ or pk_test_."
 msgstr "هذا ليس مفتاحًا قابلًا للنشر. يبدأ المفتاح بـ pk_live_ أو pk_test_."
@@ -81,7 +81,7 @@ msgid "Connected. This site can now show your widgets."
 msgstr "تم الربط. يستطيع هذا الموقع الآن عرض أدواتك."
 
 msgid "Disconnected here. Remove this site from the key in Academorix to close it completely."
-msgstr "تم فصل الربط هنا. أزِل هذا الموقع من المفتاح في Academorix لإغلاقه تمامًا."
+msgstr "تم فصل الربط هنا. أزِل هذا الموقع من المفتاح في أكاديموريكس لإغلاقه تمامًا."
 
 msgid "This connection request expired or was already used. Start again."
 msgstr "انتهت صلاحية طلب الربط هذا أو سبق استخدامه. ابدأ من جديد."
@@ -111,7 +111,7 @@ msgid "Check connection"
 msgstr "فحص الاتصال"
 
 msgid "Manage widgets in Academorix"
-msgstr "إدارة الأدوات في Academorix"
+msgstr "إدارة الأدوات في أكاديموريكس"
 
 msgid "Disconnect"
 msgstr "فصل الربط"
@@ -120,13 +120,13 @@ msgid "Connect your academy"
 msgstr "اربط أكاديميتك"
 
 msgid "Connect in Academorix"
-msgstr "الربط عبر Academorix"
+msgstr "الربط عبر أكاديموريكس"
 
 msgid "Academy site address"
 msgstr "عنوان موقع الأكاديمية"
 
 msgid "The address of your Academorix site, starting with https://"
-msgstr "عنوان موقعك في Academorix، بادئًا بـ https://"
+msgstr "عنوان موقعك في أكاديموريكس، بادئًا بـ https://"
 
 msgid "Publishable key"
 msgstr "المفتاح القابل للنشر"
@@ -178,7 +178,7 @@ msgid "Open %s on our website"
 msgstr "افتح «%s» على موقعنا"
 
 msgid "Waiting for an admin in Academorix"
-msgstr "في انتظار موافقة مسؤول في Academorix"
+msgstr "في انتظار موافقة مسؤول في أكاديموريكس"
 
 msgid "Cancel"
 msgstr "إلغاء"
@@ -187,4 +187,4 @@ msgid "That took too long. Connect again."
 msgstr "استغرق الأمر وقتًا طويلًا. اربط من جديد."
 
 msgid "Academorix could not be reached. Try again."
-msgstr "تعذّر الوصول إلى Academorix. حاول مرة أخرى."
+msgstr "تعذّر الوصول إلى أكاديموريكس. حاول مرة أخرى."

@@ -81,7 +81,7 @@ test("invalid ICU is reported", () => {
   assert.match(r.errors.join("\n"), /a\.hello is not valid ICU/);
 });
 
-test("the Arabic glossary: an athlete is رياضي, never لاعب, and Academorix stays Latin", () => {
+test("the Arabic glossary: an athlete is رياضي, never لاعب, and Academorix is أكاديموريكس", () => {
   // A player word for an athlete, with and without a prefix.
   for (const bad of [
     "اللاعبون",
@@ -92,8 +92,9 @@ test("the Arabic glossary: an athlete is رياضي, never لاعب, and Academo
     "ولاعبو الأكاديمية",
   ])
     assert.equal(arabicGlossaryProblems(bad).length, 1, bad);
-  // The product name in Arabic script, with and without a vowel mark.
-  for (const bad of ["وليس أكاديموركس.", "داخل أكاديمورِكس"])
+  // The product name misspelled, with and without a vowel mark, or in Latin script in Arabic text
+  // (owner, 30 Nov 2026, ACA-2947).
+  for (const bad of ["وليس أكاديموركس.", "داخل أكاديمورِكس", "داخل Academorix", "وAcademorix"])
     assert.equal(arabicGlossaryProblems(bad).length, 1, bad);
   // Words that only share the letters are other words: a pitch, a venue, manipulation.
   for (const fine of [
@@ -102,7 +103,10 @@ test("the Arabic glossary: an athlete is رياضي, never لاعب, and Academo
     "ثلاثة ملاعب",
     "قواعد ضد التلاعب",
     "الرياضيون",
-    "داخل Academorix",
+    "داخل أكاديموريكس",
+    "ولأكاديموريكس",
+    "بدعم من Academorix Oversight",
+    "تفضّل بزيارة academorix.com",
   ])
     assert.deepEqual(arabicGlossaryProblems(fine), [], fine);
 });

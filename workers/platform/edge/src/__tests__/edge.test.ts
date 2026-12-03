@@ -20,7 +20,11 @@ import {
   resolveHost,
   ROUTES,
   TABLES,
+  PLATFORM_SUFFIXES,
 } from "../functions/table.function.ts";
+// The one source of truth (ACA-3137 FLAG 9); this Worker imports no workspace package, so the test
+// reads the source file itself.
+import { PLATFORM_SUFFIXES as SOURCE_SUFFIXES } from "../../../../../packages/academorix/domain/src/core/platform/platform-hosts.ts";
 
 /** The repository root: this file is workers/platform/edge/src/__tests__/. */
 const repoRoot = join(import.meta.dirname, "..", "..", "..", "..", "..");
@@ -376,6 +380,23 @@ test("spoofing: hosts dressed up as ours are refused (404), never an academy dom
   // Real academy domains, IDNs included, are untouched.
   for (const host of ["portal.example-academy.com", "xn--mnchen-3ya.de", "academy.ae"])
     assert.equal(resolveHost(host, TABLES.production).kind, "custom", host);
+});
+
+test("the edge's PLATFORM_SUFFIXES is a copy of @academorix/domain's (ACA-3137 FLAG 9)", () => {
+  assert.deepEqual([...PLATFORM_SUFFIXES], [...SOURCE_SUFFIXES]);
+});
+
+test("a platform host under any suffix is never an academy's custom domain (ACA-3137 FLAG 9)", () => {
+  for (const env of EDGE_ENVS)
+    for (const suffix of PLATFORM_SUFFIXES) {
+      if (suffix === "academorix.com") continue; // the edge's own zone: its own rows decide
+      for (const host of [suffix, `falcons.${suffix}`, `a.b.${suffix}`])
+        assert.notEqual(resolveHost(host, TABLES[env]).kind, "custom", `${env} ${host}`);
+    }
+  // The academy websites' domain (.site: its own family row) and staging-aws's (.online) are ours.
+  assert.equal(resolveHost("falcons.academorix.site", TABLES.production).kind, "app");
+  for (const host of ["falcons.sites.academorix.online", "console.academorix.online"])
+    assert.equal(resolveHost(host, TABLES.production).kind, "unknown", host);
 });
 
 // --- custom domains (Cloudflare for SaaS) --------------------------------------------------------

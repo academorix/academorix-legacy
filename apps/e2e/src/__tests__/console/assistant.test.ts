@@ -146,7 +146,7 @@ test.describe("Academorix Assistant in Arabic", () => {
     await page.goto("/");
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     await page.getByTestId("assistant-button").click();
-    const panel = page.getByRole("dialog", { name: "مساعد Academorix" });
+    const panel = page.getByRole("dialog", { name: "مساعد أكاديموريكس" });
     await expect(panel).toBeVisible();
     await expect(panel.getByRole("heading", { name: "مسودات سريعة" })).toBeVisible();
     mkdirSync(SHOTS, { recursive: true });

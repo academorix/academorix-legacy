@@ -51,7 +51,7 @@ export function pauseOperatorNotice(
 ): { subject: string; body: string } {
   return locale === "ar"
     ? {
-        subject: "أُوقف فحص إنهاء الجلسات مؤقتًا في Academorix Ops",
+        subject: "أُوقف فحص إنهاء الجلسات مؤقتًا في أكاديموريكس Ops",
         body: `أوقف أحد المشغّلين مؤقتًا الفحص الذي يُنهي الجلسة المُسجَّل خروجها فورًا، لمعالجة حادث. يعود الفحص للعمل تلقائيًا في ${resumesAt} (بعد 60 دقيقة على الأكثر). السبب في سجل المشغّلين في Ops.`,
       }
     : {

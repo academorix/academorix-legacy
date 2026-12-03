@@ -37,15 +37,18 @@ export function localizeHref(href: string, locale: SiteLocale, fallback: SiteLoc
 export const dirFor = (locale: SiteLocale): "rtl" | "ltr" => (isRtl(locale) ? "rtl" : "ltr");
 
 /**
- * Our own domains. An academy's logo, favicon or share image is a URL the visitor's browser
+ * Our own domains: a COPY of `PLATFORM_DOMAINS` in @academorix/domain (platform-hosts.ts, ACA-3137
+ * FLAG 9), the one source of truth; this file keeps type-only imports so its test loads it directly,
+ * and scripts/__tests__/site-url.test.mjs fails when the copy differs. An academy's logo, favicon or share image is a URL the visitor's browser
  * fetches by itself, and while the sites live under academorix.com that fetch carries the
  * visitor's session cookie to any host under it (ADR-0021 §4, review S4). So an image may never
  * point at one of our hosts — the API, the console, sign-in — only at `OWN_IMAGE_HOSTS`.
  */
-const OWN_DOMAINS: readonly string[] = [
+export const OWN_DOMAINS: readonly string[] = [
   "academorix.com",
   "academorix.app",
   "academorix.dev",
+  "academorix.online",
   "academorix.site",
 ];
 

@@ -95,7 +95,7 @@ export const frameCopy = bilingual({
     sentFor: (academy: string) => `أُرسلت نيابةً عن ${academy} عبر`,
     // Arabic name spelling is the brand kit's working draft (ARABIC-REVIEW.md).
     mark: "أكاديموريكس",
-    platformLine: "Academorix — نظام تشغيل الأكاديميات الرياضية.",
+    platformLine: "أكاديموريكس — نظام تشغيل الأكاديميات الرياضية.",
     privacy: "الخصوصية",
     privacyUrl: "https://academorix.com/ar/legal/privacy",
     name: "أكاديموريكس",

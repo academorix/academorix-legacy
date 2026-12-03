@@ -27,6 +27,7 @@ export namespace documents {
             this.documentTemplateVersions = this.documentTemplateVersions.bind(this)
             this.documentTemplates = this.documentTemplates.bind(this)
             this.myDocuments = this.myDocuments.bind(this)
+            this.openDocument = this.openDocument.bind(this)
             this.rejectDocument = this.rejectDocument.bind(this)
             this.runExpiryReminders = this.runExpiryReminders.bind(this)
             this.saveDocumentTemplate = this.saveDocumentTemplate.bind(this)
@@ -160,6 +161,49 @@ export namespace documents {
     signatures: SignatureRequestWire[]
     actionCount: number
 }
+        }
+
+        /**
+         * * Opening a child's document (ACA-3225; boards DocumentCheck section 2, RegistrationMapP1 "How
+         * * sensitive values are shown"): the reason first, then the file. Written by hand: it reads the row,
+         * * then three other services (safety's care context, the files service's signed link, safety's
+         * * access log) in an order that decides whether a link is returned at all.
+         * *
+         * * The order is fail-closed:
+         * *   1. the caller may see the document (its child's guardian or the child, or `documents.manage`
+         * *      at the document's node; anyone else gets not_found, as if it did not exist), the reason is
+         * *      one of the closed list (and "other" carries a few words), the document has a file;
+         * *   2. the link is signed (`ownedFileUrl`: this document's own clean file, five minutes), which
+         * *      has no side effect;
+         * *   3. the family's access log gets its line (safety `recordDocumentAccess`; none when the reader
+         * *      is the child's guardian or the child), then the audit chain its `record.viewed`. If either
+         * *      write fails, the call fails and the signed link is dropped: a file never shows unlogged.
+         * *
+         * * A GET, like the medical card's reasoned read: it is a read, so a read-only academy may still
+         * * open a document (a suspended one may not), and it is never cached by the client (`gcTime: 0`).
+         * * With the platform flag `documents.openWithReason` ON, the generic signed download refuses a
+         * * `document` file to staff, so this is the one way staff open it.
+         */
+        public async openDocument(documentId: string, params: {
+    /**
+     * "checking_upload" | "family_asked" | "other" (`DOCUMENT_OPEN_REASONS`).
+     */
+    reason: string
+
+    /**
+     * A few words; needed with "other", dropped with the other two.
+     */
+    note?: string
+}): Promise<OpenedDocumentWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                note:   params.note,
+                reason: params.reason,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/documents/${encodeURIComponent(documentId)}/open`, undefined, {query})
+            return await resp.json() as OpenedDocumentWire
         }
 
         public async rejectDocument(documentId: string, params: {
@@ -339,6 +383,28 @@ export namespace documents {
             expired: number
         }
         canReview: boolean
+    }
+
+    /**
+     * A child's document opened from its record, reason first (ACA-3225, `openDocument`): a private
+     * link that lasts five minutes. Never cached by a client, never shown as a link to copy.
+     */
+    export interface OpenedDocumentWire {
+        documentId: string
+        /**
+         * The signed link to the file (private bucket).
+         */
+        url: string
+
+        /**
+         * When the link stops working (five minutes after the open).
+         */
+        expiresAt: string
+
+        /**
+         * Whether the family's access log got a line (not when the reader is the child's guardian or the child).
+         */
+        loggedForFamily: boolean
     }
 
     export interface QueueDocumentWire {

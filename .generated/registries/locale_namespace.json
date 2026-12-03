@@ -77,6 +77,24 @@
       }
     },
     {
+      "key": "documents",
+      "kind": "locale_namespace",
+      "product": "academorix",
+      "unit": "apps/academorix/console",
+      "ownerModule": "documents",
+      "source": "apps/academorix/console/src/modules/documents/documents.locale.ts",
+      "declaration": {
+        "id": "documents",
+        "surfaces": [
+          "console",
+          "desktop"
+        ],
+        "visibility": "module",
+        "legal": [],
+        "movedFrom": "console.documents"
+      }
+    },
+    {
       "key": "errors",
       "kind": "locale_namespace",
       "product": "academorix",

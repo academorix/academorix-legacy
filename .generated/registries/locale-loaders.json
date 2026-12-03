@@ -65,6 +65,26 @@
           }
         },
         {
+          "id": "academorix.documents",
+          "files": {
+            "ar": "apps/academorix/console/assets/lang/ar/documents.json",
+            "bn": "apps/academorix/console/assets/lang/bn/documents.json",
+            "de": "apps/academorix/console/assets/lang/de/documents.json",
+            "en": "apps/academorix/console/assets/lang/en/documents.json",
+            "es": "apps/academorix/console/assets/lang/es/documents.json",
+            "fa": "apps/academorix/console/assets/lang/fa/documents.json",
+            "fil": "apps/academorix/console/assets/lang/fil/documents.json",
+            "fr": "apps/academorix/console/assets/lang/fr/documents.json",
+            "hi": "apps/academorix/console/assets/lang/hi/documents.json",
+            "ml": "apps/academorix/console/assets/lang/ml/documents.json",
+            "pt-BR": "apps/academorix/console/assets/lang/pt-BR/documents.json",
+            "ru": "apps/academorix/console/assets/lang/ru/documents.json",
+            "tr": "apps/academorix/console/assets/lang/tr/documents.json",
+            "ur": "apps/academorix/console/assets/lang/ur/documents.json",
+            "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/documents.json"
+          }
+        },
+        {
           "id": "academorix.errors",
           "files": {
             "ar": "packages/academorix/domain/assets/lang/ar/errors.json",
@@ -443,6 +463,26 @@
             "tr": "apps/academorix/console/assets/lang/tr/billing.json",
             "ur": "apps/academorix/console/assets/lang/ur/billing.json",
             "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/billing.json"
+          }
+        },
+        {
+          "id": "academorix.documents",
+          "files": {
+            "ar": "apps/academorix/console/assets/lang/ar/documents.json",
+            "bn": "apps/academorix/console/assets/lang/bn/documents.json",
+            "de": "apps/academorix/console/assets/lang/de/documents.json",
+            "en": "apps/academorix/console/assets/lang/en/documents.json",
+            "es": "apps/academorix/console/assets/lang/es/documents.json",
+            "fa": "apps/academorix/console/assets/lang/fa/documents.json",
+            "fil": "apps/academorix/console/assets/lang/fil/documents.json",
+            "fr": "apps/academorix/console/assets/lang/fr/documents.json",
+            "hi": "apps/academorix/console/assets/lang/hi/documents.json",
+            "ml": "apps/academorix/console/assets/lang/ml/documents.json",
+            "pt-BR": "apps/academorix/console/assets/lang/pt-BR/documents.json",
+            "ru": "apps/academorix/console/assets/lang/ru/documents.json",
+            "tr": "apps/academorix/console/assets/lang/tr/documents.json",
+            "ur": "apps/academorix/console/assets/lang/ur/documents.json",
+            "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/documents.json"
           }
         },
         {

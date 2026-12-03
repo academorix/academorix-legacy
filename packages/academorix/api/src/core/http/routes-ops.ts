@@ -603,6 +603,18 @@ export const OPS_ROUTES: HttpRoutes = {
         }),
       ),
   },
+  // ACA-3225: the reason first; the family's access log and the audit chain, then the link.
+  openDocument: {
+    service: "documents",
+    endpoint: "GET /documents/:documentId/open",
+    impl: (c) => (documentId, q) =>
+      wire(
+        c.enc.documents.openDocument(documentId, {
+          reason: q.reason,
+          ...(q.note ? { note: q.note } : {}),
+        }),
+      ),
+  },
   attachDocumentFile: {
     service: "documents",
     endpoint:

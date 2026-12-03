@@ -1,0 +1,24 @@
+{
+  "open": {
+    "title": "Ouvrir {document} de {name}",
+    "subtitle": "Le fichier s'affiche une fois le motif indiqué",
+    "why": "Pourquoi ouvrez-vous ce document ?",
+    "reason": {
+      "checkingUpload": "Vérifier l'envoi",
+      "familyAsked": "La famille a posé une question",
+      "other": "Autre motif"
+    },
+    "hint": "Obligatoire. Il est inscrit dans le journal d'accès de {name} avec votre nom et l'heure.",
+    "noteLabel": "Indiquez le motif en quelques mots",
+    "noteRequired": "Indiquez en quelques mots pourquoi vous l'ouvrez",
+    "reasonRequired": "Choisissez pourquoi vous l'ouvrez",
+    "confirm": "Ouvrir le fichier",
+    "cancel": "Annuler"
+  },
+  "viewer": {
+    "title": "{document} · {name}",
+    "loggedTitle": "Cette consultation est enregistrée",
+    "logged": "Elle figure dans le journal d'accès de {name}, que la famille peut lire, avec votre motif « {reason} ». Le fichier s'ouvre ici uniquement ; aucun lien à copier.",
+    "loggedAudit": "Elle figure dans le journal d'audit de l'académie. Le fichier s'ouvre ici uniquement ; aucun lien à copier."
+  }
+}

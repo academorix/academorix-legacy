@@ -14,6 +14,9 @@ import {
   skillsChallengesGranted,
   videoAnalysisGranted,
   filmingGranted,
+  checkDocumentOpen,
+  documentOpenLine,
+  DOCUMENT_OPEN_RESOURCE,
   type CredentialKind,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId, tryFromPublicId, withTenant } from "@academorix/db";
@@ -855,6 +858,58 @@ export const recordVideoAccess = api(
         }
         await em.flush();
         return { written };
+      });
+    }),
+);
+
+/**
+ * The family access-log line for a staff member opening a child's document (ACA-3225, documents'
+ * `openDocument`): one line for every open, since each open asked why, with the line the domain
+ * builds from the closed list of reasons (`documentOpenLine`), never the note alone. Shown to the
+ * child's guardians and console staff. None (`written: 0`) when the member is the child's guardian
+ * or the child. A child this academy does not hold is not_found, so documents refuses the open
+ * instead of showing an unlogged file. The member is the caller (their session), never a request
+ * field.
+ */
+export const recordDocumentAccess = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/safety/document-access" },
+  async (req: {
+    athleteId: string;
+    /** The document's type (`passport`, `medical_form` ...); its words lead the line. */
+    documentType: string;
+    reason: "checking_upload" | "family_asked" | "other";
+    /** Kept only with "other": cleaned, capped and quoted after a fixed label. */
+    note?: string | null;
+  }): Promise<{ written: number }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("athlete", req.athleteId);
+      const refusal = checkDocumentOpen(req.reason, req.note);
+      if (refusal) throw coded.invalidArgument("safety_unknown_reason", refusal);
+      const line = documentOpenLine(req.reason, req.note, req.documentType);
+      return withTenant(await getOrm(), a, async (em) => {
+        const x = (await athletesById(em, [req.athleteId])).get(req.athleteId);
+        if (!x) throw coded.notFound("safety_athlete_not_found", "athlete not found");
+        const own = {
+          childIds: await childIdsOf(em, a.userID),
+          selfAthleteId: await selfAthleteOf(em, a.userID),
+        };
+        if (aiAccessTargets([x.id], own).length === 0) return { written: 0 };
+        em.create(AccessRow, {
+          id: newPublicId("accessLogEntry") as never,
+          tenantId: a.tenantID as never,
+          athleteId: x.id as never,
+          actorUserId: a.userID as never,
+          actorName: await callerName(a),
+          actorRole: primaryRole(a),
+          resource: DOCUMENT_OPEN_RESOURCE,
+          action: "view",
+          at: new Date(),
+          reason: line,
+          eventId: null as never,
+        });
+        await em.flush();
+        return { written: 1 };
       });
     }),
 );

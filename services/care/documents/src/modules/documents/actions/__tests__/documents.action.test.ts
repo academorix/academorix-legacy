@@ -514,3 +514,115 @@ describe("documents isolation", () => {
     await expect((await getOrm()).em.fork().find(DocRow, {})).rejects.toThrow(/filter 'tenant'/);
   });
 });
+
+/*
+ * ACA-3225: staff open a child's document reason first. The open signs a five-minute link only
+ * after the family's access log has its line; another family's document is not_found; the
+ * child's guardian opens without a family line; with `documents.openWithReason` on (development
+ * and staging default) the generic signed download refuses the document to staff and still
+ * answers the guardian who uploaded it.
+ */
+
+describe("documents.openDocument (ACA-3225)", () => {
+  let fileId: string;
+  beforeAll(async () => {
+    const up = await files.requestUpload(
+      {
+        idempotencyKey: idem(),
+        purpose: "document",
+        name: "passport.jpg",
+        mime: "image/jpeg",
+        sizeBytes: 5,
+      },
+      { authData: w.guardian },
+    );
+    fileId = up.file.id;
+    const key = `${fromPublicId("tenant", w.W.tenantId)}/${fromPublicId("file", up.file.id)}`;
+    await careFiles.upload(key, Buffer.from("12345"), { contentType: "image/jpeg" });
+    await files.completeUpload({ idempotencyKey: idem(), fileId }, { authData: w.guardian });
+    await onFileUploaded({
+      version: 1,
+      dedupeKey: "open-doc",
+      tenantId: w.W.tenantId,
+      fileId,
+      purpose: "document",
+      ownerId: null,
+      mime: "image/jpeg",
+      sizeBytes: 5,
+      occurredAt: new Date().toISOString(),
+    });
+    await documents.attachDocumentFile(
+      { idempotencyKey: idem(), documentId: w.documentId, fileId },
+      { authData: w.guardian },
+    );
+  });
+
+  const familyLines = async () =>
+    (await safety.accessLog({ athleteId: w.athleteId }, { authData: w.guardian })).entries.filter(
+      (e) => e.resource === "documents",
+    );
+
+  describe("open a document", () => {
+    it("refuses an open with no reason, an unknown one, or Other without words", async () => {
+      const desk = { authData: w.W.frontDesk };
+      expect(
+        await code(documents.openDocument({ documentId: w.documentId, reason: "" }, desk)),
+      ).toBe("invalid_argument");
+      expect(
+        await code(documents.openDocument({ documentId: w.documentId, reason: "browsing" }, desk)),
+      ).toBe("invalid_argument");
+      expect(
+        await code(
+          documents.openDocument({ documentId: w.documentId, reason: "other", note: " " }, desk),
+        ),
+      ).toBe("invalid_argument");
+      expect(await familyLines()).toHaveLength(0);
+    });
+
+    it("staff get a five-minute link, and the family's log gets the reason", async () => {
+      const before = Date.now();
+      const r = await documents.openDocument(
+        { documentId: w.documentId, reason: "checking_upload" },
+        { authData: w.W.frontDesk },
+      );
+      expect(r.url).toBeTruthy();
+      expect(r.loggedForFamily).toBe(true);
+      const ttl = Date.parse(r.expiresAt) - before;
+      expect(ttl).toBeGreaterThan(0);
+      expect(ttl).toBeLessThanOrEqual(5 * 60_000 + 5_000);
+      const lines = await familyLines();
+      expect(lines).toHaveLength(1);
+      expect(lines[0]!.actorUserId).toBe(w.W.frontDesk.userID);
+      expect(lines[0]!.reason).toBe("Passport: Checking the upload");
+    });
+
+    it("another family's guardian gets not_found, as if it did not exist", async () => {
+      expect(
+        await code(
+          documents.openDocument(
+            { documentId: w.documentId, reason: "family_asked" },
+            { authData: w.other },
+          ),
+        ),
+      ).toBe("not_found");
+    });
+
+    it("the child's guardian opens without a family line", async () => {
+      const r = await documents.openDocument(
+        { documentId: w.documentId, reason: "family_asked" },
+        { authData: w.guardian },
+      );
+      expect(r.loggedForFamily).toBe(false);
+      expect(await familyLines()).toHaveLength(1);
+    });
+
+    it("the generic download refuses staff a child's document, not its uploader", async () => {
+      const e = await files.downloadUrl({ fileId }, { authData: w.W.frontDesk }).catch((x) => x);
+      expect(e).toMatchObject({ code: "failed_precondition" });
+      expect(
+        (e as { details?: { fields?: { field: string; message: string }[] } }).details?.fields,
+      ).toContainEqual({ field: "code", message: "files_document_opens_from_its_record" });
+      expect(await code(files.downloadUrl({ fileId }, { authData: w.guardian }))).toBe("ok");
+    });
+  });
+});

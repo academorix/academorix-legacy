@@ -70,6 +70,86 @@
     },
     {
       "kind": "locale",
+      "from": "console.documents.open.cancel",
+      "to": "academorix.documents::open.cancel"
+    },
+    {
+      "kind": "locale",
+      "from": "console.documents.open.confirm",
+      "to": "academorix.documents::open.confirm"
+    },
+    {
+      "kind": "locale",
+      "from": "console.documents.open.hint",
+      "to": "academorix.documents::open.hint"
+    },
+    {
+      "kind": "locale",
+      "from": "console.documents.open.noteLabel",
+      "to": "academorix.documents::open.noteLabel"
+    },
+    {
+      "kind": "locale",
+      "from": "console.documents.open.noteRequired",
+      "to": "academorix.documents::open.noteRequired"
+    },
+    {
+      "kind": "locale",
+      "from": "console.documents.open.reason.checkingUpload",
+      "to": "academorix.documents::open.reason.checkingUpload"
+    },
+    {
+      "kind": "locale",
+      "from": "console.documents.open.reason.familyAsked",
+      "to": "academorix.documents::open.reason.familyAsked"
+    },
+    {
+      "kind": "locale",
+      "from": "console.documents.open.reason.other",
+      "to": "academorix.documents::open.reason.other"
+    },
+    {
+      "kind": "locale",
+      "from": "console.documents.open.reasonRequired",
+      "to": "academorix.documents::open.reasonRequired"
+    },
+    {
+      "kind": "locale",
+      "from": "console.documents.open.subtitle",
+      "to": "academorix.documents::open.subtitle"
+    },
+    {
+      "kind": "locale",
+      "from": "console.documents.open.title",
+      "to": "academorix.documents::open.title"
+    },
+    {
+      "kind": "locale",
+      "from": "console.documents.open.why",
+      "to": "academorix.documents::open.why"
+    },
+    {
+      "kind": "locale",
+      "from": "console.documents.viewer.logged",
+      "to": "academorix.documents::viewer.logged"
+    },
+    {
+      "kind": "locale",
+      "from": "console.documents.viewer.loggedAudit",
+      "to": "academorix.documents::viewer.loggedAudit"
+    },
+    {
+      "kind": "locale",
+      "from": "console.documents.viewer.loggedTitle",
+      "to": "academorix.documents::viewer.loggedTitle"
+    },
+    {
+      "kind": "locale",
+      "from": "console.documents.viewer.title",
+      "to": "academorix.documents::viewer.title"
+    },
+    {
+      "kind": "locale",
       "from": "error.code.ai_athlete_data_needs_bedrock",
       "to": "academorix.errors::ai_athlete_data_needs_bedrock"
     },

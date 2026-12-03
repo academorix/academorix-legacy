@@ -66,6 +66,13 @@ import {
 import { issueUploadUrl } from "./upload.action";
 import { DOWNLOAD_TTL_S, downloadTtlSeconds } from "./voice-link";
 import {
+  documentNeedsItsRecord,
+  DOCUMENTS_OPEN_WITH_REASON_FLAG,
+  readsWithoutPermission,
+  DOCUMENT_PURPOSE,
+  type DocumentOpenFlagRead,
+} from "../functions/document-open-gate.function";
+import {
   hasPdfMagic,
   needsPdfMagic,
   NOT_A_PDF_CODE,
@@ -917,6 +924,16 @@ function mayRead(a: AuthData, f: FileEntity): boolean {
   return allowed && !sealed;
 }
 
+/** `documents.openWithReason` as files read it; a read that fails is `{ ok: false }` (refuses). */
+async function readDocumentOpenFlag(): Promise<DocumentOpenFlagRead> {
+  try {
+    const r = await config.platformCapabilityFlag({ key: DOCUMENTS_OPEN_WITH_REASON_FLAG });
+    return { ok: true, on: r.on, source: r.source };
+  } catch {
+    return { ok: false };
+  }
+}
+
 export const downloadUrl = api(
   { expose: true, auth: true, method: "GET", path: "/files/:fileId/download", sensitive: true },
   async ({
@@ -942,6 +959,18 @@ export const downloadUrl = api(
       );
       if (!f || !mayRead(a, f) || f.status === REMOVING_STATUS)
         throw coded.notFound("files_file_not_found", "file not found");
+      // ACA-3225: staff open a child's document from its record (documents' `openDocument`),
+      // reason first; this route answers only its uploader and its granted readers. The flag is
+      // read only for a reader the gate could refuse.
+      if (
+        f.purpose === DOCUMENT_PURPOSE &&
+        !readsWithoutPermission(f, a.userID) &&
+        documentNeedsItsRecord(f, a.userID, await readDocumentOpenFlag())
+      )
+        throw coded.failedPrecondition(
+          "files_document_opens_from_its_record",
+          "Open this document from the athlete's record; it asks why first",
+        );
       if (f.status !== "clean")
         throw coded.failedPrecondition(
           "files_failed_precondition",

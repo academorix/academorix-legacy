@@ -39,6 +39,10 @@ to it; other services get status words and an alert flag through events / `statu
   profile, logged with that reason like a profile read. An unlisted code is refused before the write.
 - **Roster** (CTO ruling R1, 3 Dec): `medicalRoster` rows are status words and counts only
   (`rosterRow`); no allergy, immunisation or diagnosis for anyone, so the roster is no record read.
+  Each read of the roster or of `teamMedicalStatus` leaves ONE internal audit entry
+  (`medical_status_list.viewed`, `listReadAudit`, ACA-3500 f6): the reader, the team or the
+  roster's reach, the athlete count and the time; no name, no id list, no search text, and no line
+  in a family's access log.
 - **Emergency numbers** (ACA-3195, CTO ruling R2): the on-duty coach gets each contact's full
   number (for the call button) plus `phoneMasked` for the screen, inside the session window only;
   outside it, another coach and staff who are not on duty get no card at all (`cardPartFor`).

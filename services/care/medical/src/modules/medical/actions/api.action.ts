@@ -34,7 +34,7 @@ import { expireInSeconds } from "encore.dev/storage/cache";
 import { files, notifications, safety, scheduling } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
-import { can, holdsAsStaff, tenantCaller } from "#lib/authz";
+import { academyRootOf, can, holdsAsStaff, tenantCaller } from "#lib/authz";
 import { coded, guard } from "#lib/errors";
 import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { sendIntents } from "#lib/notify-intents";
@@ -90,6 +90,7 @@ import type {
 import { gate } from "../functions/gate.function";
 import { cardPartFor } from "../functions/card-answer.function";
 import { listStatus, rosterRow, teamStatusRow } from "../functions/roster.function";
+import { listReadAudit } from "../functions/list-read-audit.function";
 import {
   diagnosisPartsFor,
   entriesWithMedia,
@@ -1394,6 +1395,28 @@ export const medicalRoster = api(
           })
           .sort((x, y) => x.name.localeCompare(y.name));
       });
+      // ACA-3500 f6: ONE internal audit entry per list read (who, the team or the roster's reach,
+      // how many athletes, when). No name, no id list, no search text, no family line (R1).
+      const filtered = q.teamId
+        ? athletes.flatMap((x) => x.teams).find((t) => t.teamId === q.teamId)
+        : undefined;
+      await recordAudit(
+        a,
+        a.tenantID,
+        listReadAudit({
+          list: "roster",
+          team: q.teamId
+            ? {
+                teamId: q.teamId,
+                teamName: filtered?.teamName ?? null,
+                teamPath: filtered?.teamPath ?? null,
+              }
+            : null,
+          reach: console_ ? "all" : "coached",
+          academyRoot: academyRootOf(a),
+          athleteCount: rows.length,
+        }),
+      );
       return {
         rows,
         counts: {
@@ -1443,7 +1466,19 @@ export const teamMedicalStatus = api(
       // exactly like `medicalRoster`. An injury's label is a diagnosis, so the team's status words
       // never name it (`teamStatusRow`); a medic opens one athlete at a time through the read
       // reason step. Status words are not a read of a child's record: no `record.viewed` per
-      // athlete and no family line, as with the roster.
+      // athlete and no family line, as with the roster. ACA-3500 f6: the read itself leaves ONE
+      // internal audit entry (who, the team, how many athletes, when), never a name or an id list.
+      await recordAudit(
+        a,
+        a.tenantID,
+        listReadAudit({
+          list: "team_status",
+          team: { teamId, teamName: team.teamName, teamPath: team.teamPath },
+          reach: "all",
+          academyRoot: academyRootOf(a),
+          athleteCount: ctx.athletes.length,
+        }),
+      );
       return {
         athletes: ctx.athletes
           .map((x) => {

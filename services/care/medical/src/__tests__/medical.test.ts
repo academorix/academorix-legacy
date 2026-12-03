@@ -797,4 +797,53 @@ describe("profile, clinical notes and clearances", () => {
       accessed.mockRestore();
     }
   });
+
+  it("ACA-3500 f6: each list read leaves ONE internal audit entry, with the count and no athlete", async () => {
+    const audits = vi.spyOn(auditRecorded, "publish");
+    const accessed = vi.spyOn(medicalAccessed, "publish");
+    const listReads = () =>
+      audits.mock.calls.map(([m]) => m).filter((m) => m.action === "medical_status_list.viewed");
+    const count = (m: { changes: { field: string; after?: unknown }[] }) =>
+      m.changes.find((c) => c.field === "athletes")?.after;
+    try {
+      const r = await medical.medicalRoster({}, { authData: w.medic });
+      expect(listReads()).toHaveLength(1);
+      const [roster] = listReads();
+      expect(roster!.actor.userId).toBe(w.medic.userID);
+      expect(count(roster!)).toBe(r.rows.length);
+      expect(roster!.target.athleteId).toBeNull();
+      expect(roster!.changes.find((c) => c.field === "reach")?.after).toBe("all");
+      // No name, no id list: none of the rows' athletes appears anywhere in the entry.
+      const wire = JSON.stringify(roster);
+      for (const row of r.rows) {
+        expect(wire).not.toContain(row.athleteId);
+        expect(wire).not.toContain(row.name);
+      }
+      // A status-words list is no record read: no record.viewed, no family line.
+      expect(audits.mock.calls.some(([m]) => m.action === "record.viewed")).toBe(false);
+      expect(accessed).not.toHaveBeenCalled();
+
+      audits.mockClear();
+      const team = await medical.teamMedicalStatus({ teamId: w.u10.id }, { authData: w.headCoach });
+      expect(listReads()).toHaveLength(1);
+      const [teamRead] = listReads();
+      expect(teamRead!.actor.userId).toBe(w.headCoach.userID);
+      expect(teamRead!.target).toMatchObject({ type: "team", id: w.u10.id, athleteId: null });
+      expect(count(teamRead!)).toBe(team.athletes.length);
+      for (const x of team.athletes) {
+        expect(JSON.stringify(teamRead)).not.toContain(x.athleteId);
+        expect(JSON.stringify(teamRead)).not.toContain(x.name);
+      }
+      expect(audits.mock.calls.some(([m]) => m.action === "record.viewed")).toBe(false);
+      expect(accessed).not.toHaveBeenCalled();
+
+      // A second read is a second entry (one per read, not one per opening).
+      audits.mockClear();
+      await medical.teamMedicalStatus({ teamId: w.u10.id }, { authData: w.headCoach });
+      expect(listReads()).toHaveLength(1);
+    } finally {
+      audits.mockRestore();
+      accessed.mockRestore();
+    }
+  });
 });

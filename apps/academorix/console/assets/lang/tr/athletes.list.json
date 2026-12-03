@@ -1,0 +1,7 @@
+{
+  "nextSession": "Sonraki seans",
+  "nextSessionNone": "Planlanmış seans yok",
+  "nextSessionOn": "Sonraki seans {when}",
+  "daysLate": "{count, plural, one {# gün gecikti} other {# gün gecikti}}",
+  "amountOverdue": "{amount} gecikmiş"
+}

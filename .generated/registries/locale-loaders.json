@@ -45,6 +45,26 @@
           }
         },
         {
+          "id": "academorix.athletes.list",
+          "files": {
+            "ar": "apps/academorix/console/assets/lang/ar/athletes.list.json",
+            "bn": "apps/academorix/console/assets/lang/bn/athletes.list.json",
+            "de": "apps/academorix/console/assets/lang/de/athletes.list.json",
+            "en": "apps/academorix/console/assets/lang/en/athletes.list.json",
+            "es": "apps/academorix/console/assets/lang/es/athletes.list.json",
+            "fa": "apps/academorix/console/assets/lang/fa/athletes.list.json",
+            "fil": "apps/academorix/console/assets/lang/fil/athletes.list.json",
+            "fr": "apps/academorix/console/assets/lang/fr/athletes.list.json",
+            "hi": "apps/academorix/console/assets/lang/hi/athletes.list.json",
+            "ml": "apps/academorix/console/assets/lang/ml/athletes.list.json",
+            "pt-BR": "apps/academorix/console/assets/lang/pt-BR/athletes.list.json",
+            "ru": "apps/academorix/console/assets/lang/ru/athletes.list.json",
+            "tr": "apps/academorix/console/assets/lang/tr/athletes.list.json",
+            "ur": "apps/academorix/console/assets/lang/ur/athletes.list.json",
+            "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/athletes.list.json"
+          }
+        },
+        {
           "id": "academorix.billing",
           "files": {
             "ar": "apps/academorix/console/assets/lang/ar/billing.json",
@@ -62,6 +82,26 @@
             "tr": "apps/academorix/console/assets/lang/tr/billing.json",
             "ur": "apps/academorix/console/assets/lang/ur/billing.json",
             "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/billing.json"
+          }
+        },
+        {
+          "id": "academorix.care.safety",
+          "files": {
+            "ar": "apps/academorix/console/assets/lang/ar/care.safety.json",
+            "bn": "apps/academorix/console/assets/lang/bn/care.safety.json",
+            "de": "apps/academorix/console/assets/lang/de/care.safety.json",
+            "en": "apps/academorix/console/assets/lang/en/care.safety.json",
+            "es": "apps/academorix/console/assets/lang/es/care.safety.json",
+            "fa": "apps/academorix/console/assets/lang/fa/care.safety.json",
+            "fil": "apps/academorix/console/assets/lang/fil/care.safety.json",
+            "fr": "apps/academorix/console/assets/lang/fr/care.safety.json",
+            "hi": "apps/academorix/console/assets/lang/hi/care.safety.json",
+            "ml": "apps/academorix/console/assets/lang/ml/care.safety.json",
+            "pt-BR": "apps/academorix/console/assets/lang/pt-BR/care.safety.json",
+            "ru": "apps/academorix/console/assets/lang/ru/care.safety.json",
+            "tr": "apps/academorix/console/assets/lang/tr/care.safety.json",
+            "ur": "apps/academorix/console/assets/lang/ur/care.safety.json",
+            "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/care.safety.json"
           }
         },
         {
@@ -189,6 +229,26 @@
             "tr": "apps/academorix/console/assets/lang/tr/security.confirm.json",
             "ur": "apps/academorix/console/assets/lang/ur/security.confirm.json",
             "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/security.confirm.json"
+          }
+        },
+        {
+          "id": "academorix.settings.groups",
+          "files": {
+            "ar": "apps/academorix/console/assets/lang/ar/settings.groups.json",
+            "bn": "apps/academorix/console/assets/lang/bn/settings.groups.json",
+            "de": "apps/academorix/console/assets/lang/de/settings.groups.json",
+            "en": "apps/academorix/console/assets/lang/en/settings.groups.json",
+            "es": "apps/academorix/console/assets/lang/es/settings.groups.json",
+            "fa": "apps/academorix/console/assets/lang/fa/settings.groups.json",
+            "fil": "apps/academorix/console/assets/lang/fil/settings.groups.json",
+            "fr": "apps/academorix/console/assets/lang/fr/settings.groups.json",
+            "hi": "apps/academorix/console/assets/lang/hi/settings.groups.json",
+            "ml": "apps/academorix/console/assets/lang/ml/settings.groups.json",
+            "pt-BR": "apps/academorix/console/assets/lang/pt-BR/settings.groups.json",
+            "ru": "apps/academorix/console/assets/lang/ru/settings.groups.json",
+            "tr": "apps/academorix/console/assets/lang/tr/settings.groups.json",
+            "ur": "apps/academorix/console/assets/lang/ur/settings.groups.json",
+            "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/settings.groups.json"
           }
         },
         {
@@ -507,6 +567,26 @@
           }
         },
         {
+          "id": "academorix.athletes.list",
+          "files": {
+            "ar": "apps/academorix/console/assets/lang/ar/athletes.list.json",
+            "bn": "apps/academorix/console/assets/lang/bn/athletes.list.json",
+            "de": "apps/academorix/console/assets/lang/de/athletes.list.json",
+            "en": "apps/academorix/console/assets/lang/en/athletes.list.json",
+            "es": "apps/academorix/console/assets/lang/es/athletes.list.json",
+            "fa": "apps/academorix/console/assets/lang/fa/athletes.list.json",
+            "fil": "apps/academorix/console/assets/lang/fil/athletes.list.json",
+            "fr": "apps/academorix/console/assets/lang/fr/athletes.list.json",
+            "hi": "apps/academorix/console/assets/lang/hi/athletes.list.json",
+            "ml": "apps/academorix/console/assets/lang/ml/athletes.list.json",
+            "pt-BR": "apps/academorix/console/assets/lang/pt-BR/athletes.list.json",
+            "ru": "apps/academorix/console/assets/lang/ru/athletes.list.json",
+            "tr": "apps/academorix/console/assets/lang/tr/athletes.list.json",
+            "ur": "apps/academorix/console/assets/lang/ur/athletes.list.json",
+            "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/athletes.list.json"
+          }
+        },
+        {
           "id": "academorix.billing",
           "files": {
             "ar": "apps/academorix/console/assets/lang/ar/billing.json",
@@ -524,6 +604,26 @@
             "tr": "apps/academorix/console/assets/lang/tr/billing.json",
             "ur": "apps/academorix/console/assets/lang/ur/billing.json",
             "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/billing.json"
+          }
+        },
+        {
+          "id": "academorix.care.safety",
+          "files": {
+            "ar": "apps/academorix/console/assets/lang/ar/care.safety.json",
+            "bn": "apps/academorix/console/assets/lang/bn/care.safety.json",
+            "de": "apps/academorix/console/assets/lang/de/care.safety.json",
+            "en": "apps/academorix/console/assets/lang/en/care.safety.json",
+            "es": "apps/academorix/console/assets/lang/es/care.safety.json",
+            "fa": "apps/academorix/console/assets/lang/fa/care.safety.json",
+            "fil": "apps/academorix/console/assets/lang/fil/care.safety.json",
+            "fr": "apps/academorix/console/assets/lang/fr/care.safety.json",
+            "hi": "apps/academorix/console/assets/lang/hi/care.safety.json",
+            "ml": "apps/academorix/console/assets/lang/ml/care.safety.json",
+            "pt-BR": "apps/academorix/console/assets/lang/pt-BR/care.safety.json",
+            "ru": "apps/academorix/console/assets/lang/ru/care.safety.json",
+            "tr": "apps/academorix/console/assets/lang/tr/care.safety.json",
+            "ur": "apps/academorix/console/assets/lang/ur/care.safety.json",
+            "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/care.safety.json"
           }
         },
         {
@@ -651,6 +751,26 @@
             "tr": "apps/academorix/console/assets/lang/tr/security.confirm.json",
             "ur": "apps/academorix/console/assets/lang/ur/security.confirm.json",
             "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/security.confirm.json"
+          }
+        },
+        {
+          "id": "academorix.settings.groups",
+          "files": {
+            "ar": "apps/academorix/console/assets/lang/ar/settings.groups.json",
+            "bn": "apps/academorix/console/assets/lang/bn/settings.groups.json",
+            "de": "apps/academorix/console/assets/lang/de/settings.groups.json",
+            "en": "apps/academorix/console/assets/lang/en/settings.groups.json",
+            "es": "apps/academorix/console/assets/lang/es/settings.groups.json",
+            "fa": "apps/academorix/console/assets/lang/fa/settings.groups.json",
+            "fil": "apps/academorix/console/assets/lang/fil/settings.groups.json",
+            "fr": "apps/academorix/console/assets/lang/fr/settings.groups.json",
+            "hi": "apps/academorix/console/assets/lang/hi/settings.groups.json",
+            "ml": "apps/academorix/console/assets/lang/ml/settings.groups.json",
+            "pt-BR": "apps/academorix/console/assets/lang/pt-BR/settings.groups.json",
+            "ru": "apps/academorix/console/assets/lang/ru/settings.groups.json",
+            "tr": "apps/academorix/console/assets/lang/tr/settings.groups.json",
+            "ur": "apps/academorix/console/assets/lang/ur/settings.groups.json",
+            "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/settings.groups.json"
           }
         },
         {

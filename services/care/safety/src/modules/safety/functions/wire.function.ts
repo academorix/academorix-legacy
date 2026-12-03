@@ -535,6 +535,18 @@ export interface CredentialBoardWire {
   rows: CredentialRowWire[];
   counts: { verified: number; expiring: number; blocked: number };
   kinds: string[];
+  /**
+   * ACA-3192 wave f6: the level the rows are narrowed at, from the caller's own grants. `academy`:
+   * a root reader who sees every staff member (no line). `node`: a reader granted above teams (a
+   * branch), the console says "your {level} teams". `team`: a reader on teams only (a head coach),
+   * the console says "your teams".
+   */
+  scope: "academy" | "node" | "team";
+  /**
+   * For `node`: the shallowest node the caller holds a reader permission on (one of their own
+   * granted paths), so the console names its level in the academy's words. Null otherwise.
+   */
+  scopePath: string | null;
 }
 
 export interface AutonomyPolicyWire {

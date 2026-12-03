@@ -26,7 +26,7 @@ const isCatalog = (v: unknown): v is Record<string, string> =>
   !Array.isArray(v) &&
   Object.values(v).every((s) => typeof s === "string");
 const catalog = (code: string): Record<string, string> => {
-  const v: unknown = JSON.parse(readFileSync(join(PKG, "locales", `${code}.json`), "utf8"));
+  const v: unknown = JSON.parse(readFileSync(join(PKG, "assets", "lang", `${code}.json`), "utf8"));
   if (!isCatalog(v)) throw new Error(`${code}.json is not a flat catalogue`);
   return v;
 };

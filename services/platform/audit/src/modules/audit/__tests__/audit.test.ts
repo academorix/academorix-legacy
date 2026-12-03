@@ -230,6 +230,71 @@ describe("audit log", () => {
     expect(log.canReveal.special).toBe(false);
   });
 
+  it("lists stay masked for a reveal holder too; one event is revealed only with a reason (ACA-3192)", async () => {
+    const hex = newPublicId("event").slice(-8);
+    const special = `sentinel-special-${hex}-holder`;
+    const pii = `sentinel-pii-${hex}-holder`;
+    const athleteId = `ath_h${hex}`;
+    await appendAuditEvent(
+      msg(tenantId, rootPath, {
+        action: "medical_card.updated",
+        target: {
+          type: "medical_card",
+          id: athleteId,
+          label: "Layla",
+          athleteId,
+          eventId: null,
+          parent: null,
+        },
+        changes: [
+          { field: "allergies", before: [], after: [special], class: "special" },
+          { field: "emergencyPhone", before: "+000", after: pii, class: "pii" },
+        ],
+      }),
+    );
+    // Owner (audit.view) + the DSL role (audit.reveal_pii + audit.reveal_special).
+    const holder = authAs({
+      tenantID: tenantId,
+      grants: [grant("owner", rootPath), grant("dsl", rootPath)],
+    });
+    const log = await audit.auditLog({ athleteId }, { authData: holder });
+    const hist = await audit.recordHistory(
+      { targetType: "athlete", targetId: athleteId },
+      { authData: holder },
+    );
+    for (const [name, page] of [
+      ["log", log],
+      ["history", hist],
+    ] as const) {
+      // The grant still says who may reveal; the list itself carries no value.
+      expect(page.canReveal, name).toEqual({ pii: true, special: true });
+      const body = JSON.stringify(page);
+      expect(body, name).not.toContain(special);
+      expect(body, name).not.toContain(pii);
+      const ev = page.items.find((e) => e.target.athleteId === athleteId)!;
+      expect(ev.redacted, name).toBe(true);
+      expect(ev.revealable, name).toBe("special");
+      expect(ev.changes.every((c) => c.masked)).toBe(true);
+    }
+    const eventId = log.items.find((e) => e.target.athleteId === athleteId)!.id;
+    // No reason, no values.
+    expect(
+      await code(
+        audit.revealAuditEvent(
+          { idempotencyKey: idem(), eventId, reason: " " },
+          { authData: holder },
+        ),
+      ),
+    ).toBe("invalid_argument");
+    const shown = await audit.revealAuditEvent(
+      { idempotencyKey: idem(), eventId, reason: "Checking a parent's request" },
+      { authData: holder },
+    );
+    expect(JSON.stringify(shown)).toContain(special);
+    expect(JSON.stringify(shown)).toContain(pii);
+    expect(shown.redacted).toBe(false);
+  });
+
   it("only owner / admin read the log; front desk is refused, families too", async () => {
     const desk = authAs({ tenantID: tenantId, grants: [grant("front_desk", rootPath)] });
     const family = authAs({ tenantID: tenantId, grants: [grant("guardian", rootPath)] });

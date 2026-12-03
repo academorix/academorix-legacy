@@ -1,0 +1,7 @@
+{
+  "nextSession": "अगला सत्र",
+  "nextSessionNone": "कुछ निर्धारित नहीं",
+  "nextSessionOn": "अगला सत्र {when}",
+  "daysLate": "{count, plural, one {# दिन की देरी} other {# दिन की देरी}}",
+  "amountOverdue": "{amount} बकाया"
+}

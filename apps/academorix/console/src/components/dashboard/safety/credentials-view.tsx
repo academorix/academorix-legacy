@@ -4,6 +4,7 @@ import { SummaryTable, type SummaryColumn } from "@/components/platform/summary-
 import type { CredentialBoard, CredentialCell, CredentialRow } from "@academorix/api";
 import { useCredentialBoard, useSaveCredential } from "@academorix/api/react";
 import { REQUIRED_CREDENTIALS, type CredentialKind, type Id } from "@academorix/domain";
+import { useScopeLabel, useScopeLevels } from "@academorix/tenancy";
 import { CircleExclamation } from "@gravity-ui/icons";
 import { Button, Card } from "@heroui/react";
 import { useMemo, useState } from "react";
@@ -19,6 +20,7 @@ import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatDate } from "../format";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { CredentialChip, useSafetyLabels, VerifiedBadge } from "./kit";
+import { credentialScopeLine } from "./credentials-scope";
 import { fieldHelp } from "../help/registry";
 
 type Translate = ReturnType<typeof useT>;
@@ -86,7 +88,17 @@ export function CredentialsView() {
   const q = useCredentialBoard();
   const navigate = useNavigate();
   const canManage = useAllowed("safety-credentials", "create");
+  const scopeLabel = useScopeLabel();
+  const { scopes } = useScopeLevels();
   const [status, setStatus] = useState(ALL);
+  // The server says the level the rows are narrowed at (ACA-3192): academy, node or team; the
+  // node's level is named from the academy's own tree.
+  const scopeLine = credentialScopeLine(
+    q.data,
+    t,
+    scopeLabel,
+    (path) => scopes.find((n) => n.path === path)?.type ?? null,
+  );
 
   const rows = useMemo(() => {
     const all = q.data?.rows ?? [];
@@ -126,6 +138,7 @@ export function CredentialsView() {
         status="live"
         title={t("console.care.safety.credentials.title")}
       />
+      {scopeLine ? <p className="type-small text-muted">{scopeLine}</p> : null}
       <KpiStrip label={t("console.care.safety.credentials.totals")}>
         <MetricKpi
           isActive={status === ALL}

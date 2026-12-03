@@ -1,8 +1,6 @@
 import { useLabel, useT } from "@/components/i18n/i18n";
 import { MODULE_FLAGS } from "@academorix/api";
-import { ShieldExclamation } from "@gravity-ui/icons";
-import { Button } from "@heroui/react";
-import { useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { Link, useLocation } from "react-router";
 
 import { areaKey, areaWhat, useRoleCanOpen } from "@/functions/access.function";
@@ -16,8 +14,7 @@ import { StatePage } from "@/components/platform/state-page";
 
 import { StationRefusal } from "./front-desk/kiosk/station-refusal";
 import { currentNavItem } from "./nav";
-import { RaiseConcernDrawer } from "./safety/raise-concern-drawer";
-import { useShowRaiseConcern } from "./safety/use-raise-concern";
+import { SafeguardingRestricted } from "./safety/restricted-state";
 import { PageHeader } from "./ui";
 
 /*
@@ -98,7 +95,6 @@ function ModuleOffPage({ pathname }: { pathname: string }) {
 
 function NoAccessPage({ pathname }: { pathname: string }) {
   const t = useT();
-  const [raising, setRaising] = useState(false);
   const nav = currentNavItem(pathname);
   const label = useLabel();
   const navLabel = nav ? label("nav.item", nav.id, nav.label) : null;
@@ -113,38 +109,30 @@ function NoAccessPage({ pathname }: { pathname: string }) {
     : areaId
       ? t.dynamic(`console.area.${areaId}`, areaWhat(pathname))
       : t("console.routeGate.thisPage").toLowerCase();
+  // ACA-3192: safeguarding says "not for you" one way everywhere (the shared restricted state,
+  // with Raise a concern when the server lets the caller raise one).
   const safeguarding = pathname.startsWith("/health/safeguarding");
-  // The server's answer (the caller's grants), not a role table in the console.
-  const mayRaise = useShowRaiseConcern();
-  const canRaise = safeguarding && mayRaise;
   return (
     <div className="mx-auto max-w-2xl space-y-6" data-testid="no-access">
       <title>{t("console.routeTitle.withApp", { page: title })}</title>
       <PageHeader title={title} />
-      <StatePage
-        actions={
-          <>
-            {canRaise ? (
-              <Button className="min-h-11 sm:min-h-9" size="sm" onPress={() => setRaising(true)}>
-                <ShieldExclamation aria-hidden className="size-4" />
-                {t("console.care.safety.raiseConcern.title")}
-              </Button>
-            ) : null}
+      {safeguarding ? (
+        <SafeguardingRestricted />
+      ) : (
+        <StatePage
+          actions={
             <Link
               className="inline-flex min-h-11 items-center px-1 type-small font-semibold underline-offset-4 hover:underline sm:min-h-9"
               to="/"
             >
               {t("console.routeGate.back")}
             </Link>
-          </>
-        }
-        body={
-          safeguarding ? t("console.routeGate.safeguardingLead") : t("console.routeGate.askAdmin")
-        }
-        illustration="primer-biometric"
-        title={t("console.routeGate.cantSee", { what })}
-      />
-      {canRaise ? <RaiseConcernDrawer isOpen={raising} onOpenChange={setRaising} /> : null}
+          }
+          body={t("console.routeGate.askAdmin")}
+          illustration="primer-biometric"
+          title={t("console.routeGate.cantSee", { what })}
+        />
+      )}
     </div>
   );
 }

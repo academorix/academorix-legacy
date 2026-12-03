@@ -1,13 +1,16 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { medical, safety } from "~encore/clients";
+import { config, medical, safety } from "~encore/clients";
 
-import { idem } from "#lib/testing";
+import { gateTestOperator, idem } from "#lib/testing";
 
 import { auditRecorded } from "../../../../platform/audit/src/infra/topics";
 import { onMedicalAccessed } from "../../../safety/src/modules/read_model/actions/internal.action";
 import { careWorld, code, type CareWorld } from "../../../safety/src/__tests__/test-world";
 import { medicalAccessed } from "../infra/topics";
-import { medicalReadReasonGate } from "../modules/medical/services/read-reason-flag.service";
+import {
+  MEDICAL_READ_REASON_FLAG,
+  medicalReadReasonGate,
+} from "../modules/medical/services/read-reason-flag.service";
 
 /*
  * ACA-3500 (HIGH: medical data, flag `care.medicalReadReason`): medical staff opening someone else's
@@ -272,5 +275,37 @@ describe("a medical write is never a reasonless read (ACA-3500 rule-4 review)", 
       { authData: w.medic },
     );
     expect(after.injuries.some((i) => i.label === "Never written")).toBe(false);
+  });
+});
+
+describe("guarded by default in every environment (ACA-4005)", () => {
+  /** The global row as an operator sets it: false is the kill switch, null removes the row. */
+  const setGlobal = (value: boolean | null) =>
+    config.setFlagOverride(
+      {
+        idempotencyKey: idem(),
+        layer: "global",
+        key: MEDICAL_READ_REASON_FLAG,
+        value,
+        reason: "ACA-4005 read reason default test",
+      },
+      { authData: gateTestOperator },
+    );
+  const reasonlessReads = async () => [
+    await code(medical.medicalProfile({ athleteId: adam }, { authData: w.medic })),
+    await code(medical.medicalCard({ athleteId: adam }, { authData: w.medic })),
+  ];
+
+  it("no stored row asks the medic for a reason; only a stored OFF row lets a read through", async () => {
+    medicalReadReasonGate.flag = realFlag; // the real store, no test switch
+    await setGlobal(null);
+    expect(await reasonlessReads()).toEqual(["failed_precondition", "failed_precondition"]);
+    try {
+      await setGlobal(false);
+      expect(await reasonlessReads()).toEqual(["ok", "ok"]);
+    } finally {
+      await setGlobal(null);
+    }
+    expect(await reasonlessReads()).toEqual(["failed_precondition", "failed_precondition"]);
   });
 });

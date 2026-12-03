@@ -1,10 +1,25 @@
 import { PLAN_STATUS_FIELD, READ_ONLY_REASON } from "@academorix/domain";
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { medical, notifications } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { idem } from "#lib/testing";
 import { careWorld, code, type CareWorld } from "../../../safety/src/__tests__/test-world";
+import { medicalReadReasonGate } from "../modules/medical/services/read-reason-flag.service";
+
+/*
+ * ACA-4005: `care.medicalReadReason` is guarded by default in every environment. This suite reads
+ * as medical staff without a picked reason because it tests access and records, not the reason
+ * gate, so it runs as an operator's stored OFF (the kill switch) would; read-reason-gate.test.ts
+ * pins the guarded default and the reason itself.
+ */
+const realReadReasonFlag = medicalReadReasonGate.flag;
+beforeAll(() => {
+  medicalReadReasonGate.flag = async () => false;
+});
+afterAll(() => {
+  medicalReadReasonGate.flag = realReadReasonFlag;
+});
 
 /*
  * Owner rule (November 2026): medical is child safety and never locked by a plan or by billing.

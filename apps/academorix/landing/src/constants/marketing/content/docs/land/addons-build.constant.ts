@@ -120,6 +120,14 @@ function comingNeeds(needs: AddOnWords["needs"]): Pick<AddOnWords["needs"], "ste
   };
 }
 
+/**
+ * Pages whose board (LandAddOn<Name>P2) draws the closing slab's second button as "See all add-ons"
+ * rather than "Talk to sales": the visitor who read the whole page goes back to the other add-ons
+ * (ACA-3901, background check). A Coming page keeps "Talk to sales", since its first button already
+ * leads to all add-ons.
+ */
+const CLOSING_SEES_ALL: readonly AddOnSlug[] = ["background-check"];
+
 const lastWord = (s: string) =>
   s
     .replace(/[.!?]+$/, "")
@@ -304,7 +312,10 @@ export function buildAddOnDocs(list: readonly AddOnWords[]): AnyDoc[] {
         primary: coming
           ? { label: "See all add-ons", href: "/pricing/add-ons", variant: "primary" }
           : { label: "Book a demo", href: DEMO_HREF, variant: "primary" },
-        secondary: { label: "Talk to sales", href: "/contact" },
+        secondary:
+          !coming && CLOSING_SEES_ALL.includes(slug)
+            ? { label: "See all add-ons", href: "/pricing/add-ons" }
+            : { label: "Talk to sales", href: "/contact" },
         fine: "Prices exclude VAT; VAT is added where the law requires it.",
       });
 

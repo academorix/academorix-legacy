@@ -571,8 +571,8 @@ describe("only a material legal version asks academies again (ACA-3953)", () => 
     for (const [i, v] of LEGAL_VERSIONS.entries()) {
       expect(Object.keys(v).sort(), v.version).toEqual(["material", "supersedes", "version"]);
       expect(typeof v.material, v.version).toBe("boolean");
-      if (i === 0) expect(v.supersedes).toBeNull();
-      else expect(v.supersedes, v.version).toBe(LEGAL_VERSIONS[i - 1]?.version);
+      const previous = i === 0 ? null : (LEGAL_VERSIONS[i - 1]?.version ?? null);
+      expect(v.supersedes, v.version).toBe(previous);
     }
   });
 

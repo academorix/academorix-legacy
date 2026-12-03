@@ -1200,6 +1200,31 @@
     },
     {
       "kind": "locale",
+      "from": "console.reportsExport.page.label",
+      "to": "academorix.reports.export::page.label"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.page.next",
+      "to": "academorix.reports.export::page.next"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.page.previous",
+      "to": "academorix.reports.export::page.previous"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.page.showing",
+      "to": "academorix.reports.export::page.showing"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.page.why",
+      "to": "academorix.reports.export::page.why"
+    },
+    {
+      "kind": "locale",
       "from": "console.reportsExport.reason.coach_planning",
       "to": "academorix.reports.export::reason.coach_planning"
     },

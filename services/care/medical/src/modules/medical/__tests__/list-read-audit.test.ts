@@ -1,4 +1,14 @@
-import { AUDIT_ACTIONS, toAccessLogEntry, type AuditEvent } from "@academorix/audit";
+import {
+  AUDIT_ACTIONS,
+  isAuditAction,
+  sealEvent,
+  toAccessLogEntry,
+  toAuditValue,
+  type AuditDraft,
+  type AuditEvent,
+  type AuditTargetType,
+  type FieldClass,
+} from "@academorix/audit";
 import { describe, expect, it } from "vitest";
 
 import type { AuditInput } from "#lib/audit";
@@ -38,11 +48,26 @@ const coachRoster = listReadAudit({
   athleteCount: 0,
 });
 
-/** The entry as the audit chain stores it, read by a member (the family log's projection). */
+/** The target types these entries use, narrowed from the wire's plain string. */
+const TARGET_TYPES: readonly AuditTargetType[] = ["team", "scope", "medical_card"];
+const FIELD_CLASSES: readonly FieldClass[] = ["public", "internal", "pii", "special"];
+
+function targetType(v: string): AuditTargetType {
+  const t = TARGET_TYPES.find((x) => x === v);
+  if (!t) throw new Error(`unexpected audit target type: ${v}`);
+  return t;
+}
+
+function fieldClass(v: string): FieldClass {
+  const c = FIELD_CLASSES.find((x) => x === v);
+  if (!c) throw new Error(`unexpected audit field class: ${v}`);
+  return c;
+}
+
+/** The entry as the audit chain stores it (sealed), read by a member (the family log's projection). */
 function stored(e: AuditInput): AuditEvent {
-  return {
-    id: "aud_f6",
-    seq: 1,
+  if (!isAuditAction(e.action)) throw new Error(`uncatalogued audit action: ${e.action}`);
+  const draft: AuditDraft = {
     tenantId: "ten_f6",
     scopePath: e.scopePath,
     actor: {
@@ -54,17 +79,29 @@ function stored(e: AuditInput): AuditEvent {
     },
     action: e.action,
     target: {
-      type: e.target.type,
+      type: targetType(e.target.type),
       id: e.target.id,
       label: e.target.label ?? null,
       athleteId: e.target.athleteId ?? null,
       eventId: e.target.eventId ?? null,
-      parent: e.target.parent ?? null,
+      parent: e.target.parent
+        ? { type: targetType(e.target.parent.type), id: e.target.parent.id }
+        : null,
     },
-    changes: e.changes ?? [],
+    changes: (e.changes ?? []).map((c) => ({
+      field: c.field,
+      before: toAuditValue(c.before),
+      after: toAuditValue(c.after),
+      class: fieldClass(c.class),
+    })),
     reason: e.reason ?? null,
+    requestId: "req_f6",
+    idempotencyKey: e.idempotencyKey ?? null,
+    ipHash: null,
+    uaHash: null,
     occurredAt: "2026-12-03T09:00:00.000Z",
-  } as unknown as AuditEvent;
+  };
+  return sealEvent(draft, null, { id: "aud_f6" });
 }
 
 const countOf = (e: AuditInput) => e.changes?.find((c) => c.field === "athletes")?.after;

@@ -1,4 +1,5 @@
 import type { PublicScheduleSection } from "@academorix/domain";
+import type { ReactNode } from "react";
 
 import { fill, plural } from "@/src/functions/words.function";
 import { liveItems } from "@/src/functions/v2-view.function";
@@ -8,9 +9,16 @@ import { Ic } from "../icons";
 import { SecHead, Section, SiteNavLink, Unavailable } from "../kit";
 import { branchGroup, FilterBar, NoMatch, runDays, sportGroup } from "../live/filters";
 import { branchesOf, inChosenBranch, pageHref, previewOf, words } from "../live/links";
-import { matches, readFilter } from "../live/model";
+import { listView, matches, readFilter } from "../live/model";
 import { inSiteOrder, sportsOf } from "../live/sport";
-import { sectionWeek, WeekGrid, weekRange, weekSessions, weekStartText } from "../live/timetable";
+import {
+  sectionWeek,
+  ViewSwitch,
+  WeekGrid,
+  weekRange,
+  weekSessions,
+  weekStartText,
+} from "../live/timetable";
 
 /*
  * The timetable (canvas SiteTimetable, SiteTimetablePhone, SiteHome "This week", SiteGenStates):
@@ -19,7 +27,8 @@ import { sectionWeek, WeekGrid, weekRange, weekSessions, weekStartText } from ".
  *
  *   - Full timetable: branch and sport filters (query parameters read on the server, each row
  *     only when it splits the list), "Week of Saturday 14 November · 19 sessions", and the
- *     "no match" state with where the sport does run and "Clear filters".
+ *     "no match" state with where the sport does run and "Clear filters". Beside the heading, on
+ *     a desktop, "Show as a list" (`?view=list`) draws the week as a list and "Show the week" back.
  *   - Home preview (another page holds the timetable): the week's dates and "Full timetable".
  *
  * No group with a weekly time: "Ask us for this term's training times". No live data: the "not
@@ -40,20 +49,16 @@ export function ScheduleSection({
   const timed = (items ?? []).filter((i) => (i.slots ?? []).length > 0);
   const all = previewOf(ctx, "schedule");
   const { days } = sectionWeek(ctx, s.weekStart);
-  const head = (
-    <SecHead
-      ctx={ctx}
-      end={
-        all && timed.length ? (
-          <SiteNavLink ctx={ctx} className="st-link" href={pageHref(ctx, all)}>
-            {w.fullTimetable}
-            <Ic name="arrow" size={16} />
-          </SiteNavLink>
-        ) : null
-      }
-      first={first}
-      title={s.title}
-    />
+  const headWith = (end: ReactNode) => (
+    <SecHead ctx={ctx} end={end} first={first} title={s.title} />
+  );
+  const head = headWith(
+    all && timed.length ? (
+      <SiteNavLink ctx={ctx} className="st-link" href={pageHref(ctx, all)}>
+        {w.fullTimetable}
+        <Ic name="arrow" size={16} />
+      </SiteNavLink>
+    ) : null,
   );
   if (items === null || !timed.length)
     return (
@@ -94,7 +99,7 @@ export function ScheduleSection({
   const n = weekSessions(shown);
   return (
     <Section ctx={ctx} s={s}>
-      {head}
+      {shown.length ? headWith(<ViewSwitch ctx={ctx} />) : head}
       {shown.length ? (
         <FilterBar
           ctx={ctx}
@@ -115,7 +120,14 @@ export function ScheduleSection({
               ctx.locale,
             )}
           </p>
-          <WeekGrid full ctx={ctx} items={shown} sectionId={s.id} weekStart={s.weekStart} />
+          <WeekGrid
+            full
+            ctx={ctx}
+            items={shown}
+            list={listView(ctx.query)}
+            sectionId={s.id}
+            weekStart={s.weekStart}
+          />
         </>
       ) : (
         <NoMatch

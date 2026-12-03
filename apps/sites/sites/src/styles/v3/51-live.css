@@ -45,6 +45,43 @@
 .ax .st-lpick {
   display: none;
 }
+/* The full timetable as a list on a desktop (?view=list, the "Show as a list" switch beside the
+   heading): the days one under another, each group a row with its time, the phone's day list for
+   the whole week. The switch itself is a desktop control; a phone is always a list. */
+.ax .st-sec-hr .st-lview {
+  align-self: center;
+}
+.ax .st-phone .st-lview {
+  display: none;
+}
+.ax .st-llist {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+.ax .st-llist .st-lday .st-week-h {
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-block-start: 16px;
+}
+.ax .st-llist .st-lday-de {
+  display: none;
+}
+.ax .st-llist .st-lday-ph {
+  display: inline;
+}
+.ax .st-llist .st-slot {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  min-height: 56px;
+  padding-block: 8px;
+}
+.ax .st-llist .st-slot-go {
+  display: block;
+  color: var(--muted);
+}
 .ax .st-phone .st-lpick {
   display: flex;
   margin-block-end: 8px;

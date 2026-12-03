@@ -1,5 +1,6 @@
 import { createI18n, isolate, tenantLabelOverrides, type Digits } from "@academorix/i18n";
 import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/definitions/locales";
+import type { MobileMessageKey } from "./message-key";
 import {
   applyNativeDirection,
   createI18nHooks,
@@ -32,7 +33,6 @@ import {
 } from "react-native";
 
 import { MOBILE_CATALOGS } from "../../functions/catalogs.function";
-import type { MobileMessageKey } from "./namespaces";
 import { applyScriptTypography, type Script } from "../../functions/typography.function";
 
 import { bindFormatLocale } from "@/src/functions/format.function";

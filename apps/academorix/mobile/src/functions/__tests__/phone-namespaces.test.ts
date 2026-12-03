@@ -9,7 +9,7 @@ import { MOBILE_CATALOGS } from "../catalogs.function";
 /*
  * The phone's own locale namespaces (ACA-3070 mechanism; ACA-3195 adds `medical`). New phone words
  * live in `assets/lang/<locale>/<id>.json`, never in the shared flat catalogue, and the phone's
- * catalogue loader (src/components/i18n/namespaces.ts) puts them under their dotted prefix.
+ * catalogue loader (src/functions/phone-namespaces.function.ts) puts them under their dotted prefix.
  */
 
 const app = join(__dirname, "..", "..", "..");

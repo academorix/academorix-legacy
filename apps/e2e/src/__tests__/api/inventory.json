@@ -84324,7 +84324,7 @@
      "applied"
     ]
    },
-   "source": "services/community/community/src/modules/data_lifecycle/actions/lifecycle.action.ts:743"
+   "source": "services/community/community/src/modules/data_lifecycle/actions/lifecycle.action.ts:751"
   },
   {
    "service": "community",
@@ -84706,7 +84706,7 @@
      "removed"
     ]
    },
-   "source": "services/community/community/src/modules/data_lifecycle/actions/lifecycle.action.ts:1319"
+   "source": "services/community/community/src/modules/data_lifecycle/actions/lifecycle.action.ts:1327"
   },
   {
    "service": "community",
@@ -379095,6 +379095,157 @@
          "byName"
         ],
         "name": "ConsentStateWire"
+       },
+       "community_video": {
+        "type": "object",
+        "properties": {
+         "granted": {
+          "type": "boolean"
+         },
+         "at": {
+          "type": "string",
+          "nullable": true
+         },
+         "byName": {
+          "type": "string",
+          "nullable": true
+         },
+         "textVersion": {
+          "type": "string",
+          "nullable": true
+         },
+         "askAgain": {
+          "type": "boolean"
+         },
+         "graceUntil": {
+          "type": "string",
+          "nullable": true
+         },
+         "basis": {
+          "type": "string",
+          "enum": [
+           "paper",
+           "paper_legacy",
+           "person"
+          ]
+         },
+         "paperForm": {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "string"
+           },
+           "source": {
+            "type": "string",
+            "enum": [
+             "legacy_guest",
+             "legacy_people_link",
+             "upload"
+            ]
+           },
+           "formTemplateId": {
+            "type": "string",
+            "nullable": true
+           },
+           "formVersion": {
+            "type": "number",
+            "nullable": true
+           },
+           "hasFile": {
+            "type": "boolean"
+           },
+           "attestedByName": {
+            "type": "string"
+           },
+           "attestedAt": {
+            "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
+           },
+           "filedAt": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "id",
+           "source",
+           "formTemplateId",
+           "formVersion",
+           "hasFile",
+           "attestedByName",
+           "attestedAt"
+          ],
+          "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "pendingPaper": {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "string"
+           },
+           "source": {
+            "type": "string",
+            "enum": [
+             "legacy_guest",
+             "legacy_people_link",
+             "upload"
+            ]
+           },
+           "formTemplateId": {
+            "type": "string",
+            "nullable": true
+           },
+           "formVersion": {
+            "type": "number",
+            "nullable": true
+           },
+           "hasFile": {
+            "type": "boolean"
+           },
+           "attestedByName": {
+            "type": "string"
+           },
+           "attestedAt": {
+            "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
+           },
+           "filedAt": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "id",
+           "source",
+           "formTemplateId",
+           "formVersion",
+           "hasFile",
+           "attestedByName",
+           "attestedAt"
+          ],
+          "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "decisionsThrough": {
+          "type": "string",
+          "nullable": true
+         },
+         "adultToAnswer": {
+          "type": "boolean"
+         },
+         "notCountedAfterAdult": {
+          "type": "number"
+         }
+        },
+        "required": [
+         "granted",
+         "at",
+         "byName"
+        ],
+        "name": "ConsentStateWire"
        }
       },
       "required": [
@@ -379108,7 +379259,8 @@
        "ai",
        "video_analysis",
        "leaderboard_name",
-       "skills_challenges"
+       "skills_challenges",
+       "community_video"
       ],
       "name": "ConsentSetWire"
      }
@@ -380828,6 +380980,157 @@
             "byName"
            ],
            "name": "ConsentStateWire"
+          },
+          "community_video": {
+           "type": "object",
+           "properties": {
+            "granted": {
+             "type": "boolean"
+            },
+            "at": {
+             "type": "string",
+             "nullable": true
+            },
+            "byName": {
+             "type": "string",
+             "nullable": true
+            },
+            "textVersion": {
+             "type": "string",
+             "nullable": true
+            },
+            "askAgain": {
+             "type": "boolean"
+            },
+            "graceUntil": {
+             "type": "string",
+             "nullable": true
+            },
+            "basis": {
+             "type": "string",
+             "enum": [
+              "paper",
+              "paper_legacy",
+              "person"
+             ]
+            },
+            "paperForm": {
+             "type": "object",
+             "properties": {
+              "id": {
+               "type": "string"
+              },
+              "source": {
+               "type": "string",
+               "enum": [
+                "legacy_guest",
+                "legacy_people_link",
+                "upload"
+               ]
+              },
+              "formTemplateId": {
+               "type": "string",
+               "nullable": true
+              },
+              "formVersion": {
+               "type": "number",
+               "nullable": true
+              },
+              "hasFile": {
+               "type": "boolean"
+              },
+              "attestedByName": {
+               "type": "string"
+              },
+              "attestedAt": {
+               "type": "string"
+              },
+              "unattributed": {
+               "type": "boolean"
+              },
+              "filedAt": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "id",
+              "source",
+              "formTemplateId",
+              "formVersion",
+              "hasFile",
+              "attestedByName",
+              "attestedAt"
+             ],
+             "name": "PaperFormRefWire",
+             "nullable": true
+            },
+            "pendingPaper": {
+             "type": "object",
+             "properties": {
+              "id": {
+               "type": "string"
+              },
+              "source": {
+               "type": "string",
+               "enum": [
+                "legacy_guest",
+                "legacy_people_link",
+                "upload"
+               ]
+              },
+              "formTemplateId": {
+               "type": "string",
+               "nullable": true
+              },
+              "formVersion": {
+               "type": "number",
+               "nullable": true
+              },
+              "hasFile": {
+               "type": "boolean"
+              },
+              "attestedByName": {
+               "type": "string"
+              },
+              "attestedAt": {
+               "type": "string"
+              },
+              "unattributed": {
+               "type": "boolean"
+              },
+              "filedAt": {
+               "type": "string"
+              }
+             },
+             "required": [
+              "id",
+              "source",
+              "formTemplateId",
+              "formVersion",
+              "hasFile",
+              "attestedByName",
+              "attestedAt"
+             ],
+             "name": "PaperFormRefWire",
+             "nullable": true
+            },
+            "decisionsThrough": {
+             "type": "string",
+             "nullable": true
+            },
+            "adultToAnswer": {
+             "type": "boolean"
+            },
+            "notCountedAfterAdult": {
+             "type": "number"
+            }
+           },
+           "required": [
+            "granted",
+            "at",
+            "byName"
+           ],
+           "name": "ConsentStateWire"
           }
          },
          "required": [
@@ -380841,7 +381144,8 @@
           "ai",
           "video_analysis",
           "leaderboard_name",
-          "skills_challenges"
+          "skills_challenges",
+          "community_video"
          ],
          "name": "ConsentSetWire"
         }
@@ -381121,6 +381425,30 @@
          "total"
         ],
         "name": "ConsentTotalWire"
+       },
+       "community_video": {
+        "type": "object",
+        "properties": {
+         "granted": {
+          "type": "number"
+         },
+         "paper": {
+          "type": "number"
+         },
+         "paperLegacy": {
+          "type": "number"
+         },
+         "total": {
+          "type": "number"
+         }
+        },
+        "required": [
+         "granted",
+         "paper",
+         "paperLegacy",
+         "total"
+        ],
+        "name": "ConsentTotalWire"
        }
       },
       "required": [
@@ -381134,7 +381462,8 @@
        "ai",
        "video_analysis",
        "leaderboard_name",
-       "skills_challenges"
+       "skills_challenges",
+       "community_video"
       ]
      }
     },
@@ -383857,6 +384186,157 @@
          "byName"
         ],
         "name": "ConsentStateWire"
+       },
+       "community_video": {
+        "type": "object",
+        "properties": {
+         "granted": {
+          "type": "boolean"
+         },
+         "at": {
+          "type": "string",
+          "nullable": true
+         },
+         "byName": {
+          "type": "string",
+          "nullable": true
+         },
+         "textVersion": {
+          "type": "string",
+          "nullable": true
+         },
+         "askAgain": {
+          "type": "boolean"
+         },
+         "graceUntil": {
+          "type": "string",
+          "nullable": true
+         },
+         "basis": {
+          "type": "string",
+          "enum": [
+           "paper",
+           "paper_legacy",
+           "person"
+          ]
+         },
+         "paperForm": {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "string"
+           },
+           "source": {
+            "type": "string",
+            "enum": [
+             "legacy_guest",
+             "legacy_people_link",
+             "upload"
+            ]
+           },
+           "formTemplateId": {
+            "type": "string",
+            "nullable": true
+           },
+           "formVersion": {
+            "type": "number",
+            "nullable": true
+           },
+           "hasFile": {
+            "type": "boolean"
+           },
+           "attestedByName": {
+            "type": "string"
+           },
+           "attestedAt": {
+            "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
+           },
+           "filedAt": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "id",
+           "source",
+           "formTemplateId",
+           "formVersion",
+           "hasFile",
+           "attestedByName",
+           "attestedAt"
+          ],
+          "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "pendingPaper": {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "string"
+           },
+           "source": {
+            "type": "string",
+            "enum": [
+             "legacy_guest",
+             "legacy_people_link",
+             "upload"
+            ]
+           },
+           "formTemplateId": {
+            "type": "string",
+            "nullable": true
+           },
+           "formVersion": {
+            "type": "number",
+            "nullable": true
+           },
+           "hasFile": {
+            "type": "boolean"
+           },
+           "attestedByName": {
+            "type": "string"
+           },
+           "attestedAt": {
+            "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
+           },
+           "filedAt": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "id",
+           "source",
+           "formTemplateId",
+           "formVersion",
+           "hasFile",
+           "attestedByName",
+           "attestedAt"
+          ],
+          "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "decisionsThrough": {
+          "type": "string",
+          "nullable": true
+         },
+         "adultToAnswer": {
+          "type": "boolean"
+         },
+         "notCountedAfterAdult": {
+          "type": "number"
+         }
+        },
+        "required": [
+         "granted",
+         "at",
+         "byName"
+        ],
+        "name": "ConsentStateWire"
        }
       },
       "required": [
@@ -383870,7 +384350,8 @@
        "ai",
        "video_analysis",
        "leaderboard_name",
-       "skills_challenges"
+       "skills_challenges",
+       "community_video"
       ],
       "name": "ConsentSetWire"
      },
@@ -385768,6 +386249,157 @@
          "byName"
         ],
         "name": "ConsentStateWire"
+       },
+       "community_video": {
+        "type": "object",
+        "properties": {
+         "granted": {
+          "type": "boolean"
+         },
+         "at": {
+          "type": "string",
+          "nullable": true
+         },
+         "byName": {
+          "type": "string",
+          "nullable": true
+         },
+         "textVersion": {
+          "type": "string",
+          "nullable": true
+         },
+         "askAgain": {
+          "type": "boolean"
+         },
+         "graceUntil": {
+          "type": "string",
+          "nullable": true
+         },
+         "basis": {
+          "type": "string",
+          "enum": [
+           "paper",
+           "paper_legacy",
+           "person"
+          ]
+         },
+         "paperForm": {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "string"
+           },
+           "source": {
+            "type": "string",
+            "enum": [
+             "legacy_guest",
+             "legacy_people_link",
+             "upload"
+            ]
+           },
+           "formTemplateId": {
+            "type": "string",
+            "nullable": true
+           },
+           "formVersion": {
+            "type": "number",
+            "nullable": true
+           },
+           "hasFile": {
+            "type": "boolean"
+           },
+           "attestedByName": {
+            "type": "string"
+           },
+           "attestedAt": {
+            "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
+           },
+           "filedAt": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "id",
+           "source",
+           "formTemplateId",
+           "formVersion",
+           "hasFile",
+           "attestedByName",
+           "attestedAt"
+          ],
+          "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "pendingPaper": {
+          "type": "object",
+          "properties": {
+           "id": {
+            "type": "string"
+           },
+           "source": {
+            "type": "string",
+            "enum": [
+             "legacy_guest",
+             "legacy_people_link",
+             "upload"
+            ]
+           },
+           "formTemplateId": {
+            "type": "string",
+            "nullable": true
+           },
+           "formVersion": {
+            "type": "number",
+            "nullable": true
+           },
+           "hasFile": {
+            "type": "boolean"
+           },
+           "attestedByName": {
+            "type": "string"
+           },
+           "attestedAt": {
+            "type": "string"
+           },
+           "unattributed": {
+            "type": "boolean"
+           },
+           "filedAt": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "id",
+           "source",
+           "formTemplateId",
+           "formVersion",
+           "hasFile",
+           "attestedByName",
+           "attestedAt"
+          ],
+          "name": "PaperFormRefWire",
+          "nullable": true
+         },
+         "decisionsThrough": {
+          "type": "string",
+          "nullable": true
+         },
+         "adultToAnswer": {
+          "type": "boolean"
+         },
+         "notCountedAfterAdult": {
+          "type": "number"
+         }
+        },
+        "required": [
+         "granted",
+         "at",
+         "byName"
+        ],
+        "name": "ConsentStateWire"
        }
       },
       "required": [
@@ -385781,7 +386413,8 @@
        "ai",
        "video_analysis",
        "leaderboard_name",
-       "skills_challenges"
+       "skills_challenges",
+       "community_video"
       ],
       "name": "ConsentSetWire"
      },

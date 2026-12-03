@@ -88,7 +88,7 @@ describe("photo consent", () => {
 
 /*
  * PR 874 review, finding 1: the Consent Centre is a source of truth too. A guardian switching
- * Photo or Video off in the Consent Centre (`safety.setConsent`) reaches the community through
+ * Photo or community video (ACA-3163: `community_video`) off in the Consent Centre (`safety.setConsent`) reaches the community through
  * the real `safety.consent-changed` event; the strictest answer wins.
  */
 describe("the Consent Centre (safety.setConsent → safety.consent-changed)", () => {
@@ -141,13 +141,17 @@ describe("the Consent Centre (safety.setConsent → safety.consent-changed)", ()
     expect(await stateOf(p.id)).toBe("held");
   });
 
-  it("Video off holds clips tagging the child but not photo posts, and blocks new clips", async () => {
+  it("community video off holds clips tagging the child but not photo posts, and blocks new clips", async () => {
     const photo = await post(W.headCoach, W.u10.path, { taggedAthleteIds: [W.kid1], body: "Team" });
     const video = await clip([W.kid1]);
     expect(video.state).toBe("published");
     const before = (await community.livePreflight({ scopePath: W.u10.path }, as(W.headCoach)))
       .athletesWithoutConsent;
+    // ACA-3163: the coaching video "no" does not reach community clips or live.
     await setCentre(W.otherGuardian, W.kid1, "video", false);
+    expect(await stateOf(video.id)).toBe("published");
+    await setCentre(W.otherGuardian, W.kid1, "video", true);
+    await setCentre(W.otherGuardian, W.kid1, "community_video", false);
     await vi.waitFor(async () => expect(await stateOf(video.id)).toBe("held"), { timeout: 8000 });
     expect(await stateOf(photo.id)).toBe("published");
     await expect(clip([W.kid1])).rejects.toThrow(/no video consent/);
@@ -155,7 +159,7 @@ describe("the Consent Centre (safety.setConsent → safety.consent-changed)", ()
     const after = (await community.livePreflight({ scopePath: W.u10.path }, as(W.headCoach)))
       .athletesWithoutConsent;
     expect(after).toBe(before + 1);
-    await setCentre(W.otherGuardian, W.kid1, "video", true);
+    await setCentre(W.otherGuardian, W.kid1, "community_video", true);
   });
 });
 
@@ -563,12 +567,21 @@ describe("the Consent Centre's resolved answer (ACA-2584 D-A)", () => {
     const decide = (by: CommunityWorld["owner"], kind: string, granted: boolean) =>
       safety.setConsent({ idempotencyKey: idem(), athleteId: child, kind, granted }, as(by));
     const stale: { kind: string; at: string }[] = [];
-    for (const kind of ["video", "marketing"]) {
+    for (const kind of ["community_video", "marketing"]) {
       await decide(W.guardian, kind, false);
       const v = await decide(W.otherGuardian, kind, true);
-      const yes = v.history.find((h) => h.kind === kind && h.by === W.otherGuardian.userID);
-      if (!yes) throw new Error(`no ${kind} yes from the second guardian`);
-      stale.push({ kind, at: yes.at });
+      // ACA-3163: the second guardian's yes is read from the resolved answer, not the history. The
+      // history lists only the kinds the academy shows, and community video is shown only where
+      // `community.video.available` is on (off here, as everywhere until Cloudflare is confirmed);
+      // the yes is still recorded and resolved the same way. `decisionsThrough` is the newest
+      // decision on record (that yes, newer than the standing no), so the stale yes delivered below
+      // is still the newest raw row at its own time and the rule under test is unchanged: the first
+      // guardian's no stands and no stale yes can stay.
+      const cur = v.current[kind as "community_video" | "marketing"];
+      expect(cur.granted).toBe(false);
+      if (!cur.at || !cur.decisionsThrough || !(cur.decisionsThrough > cur.at))
+        throw new Error(`no ${kind} yes from the second guardian after the first one's no`);
+      stale.push({ kind, at: cur.decisionsThrough });
     }
     // The old reading: the newest raw row (the second guardian's yes) at its own time.
     const deliverStale = async () => {
@@ -600,20 +613,20 @@ describe("the Consent Centre's resolved answer (ACA-2584 D-A)", () => {
         .map((d) => [d.kind, d.granted])
         .sort(),
     ).toEqual([
+      ["community_video", false],
       ["marketing", false],
-      ["video", false],
     ]);
     await reconcileConsents(W.tenantId);
     let f = await facts();
-    expect([f.ccVideo, f.ccMarketing]).toEqual([false, false]);
+    expect([f.ccCommunityVideo, f.ccMarketing]).toEqual([false, false]);
     for (const s of stale) {
-      const kept = s.kind === "video" ? f.ccVideoAt : f.ccMarketingAt;
+      const kept = s.kind === "community_video" ? f.ccCommunityVideoAt : f.ccMarketingAt;
       expect(kept?.getTime()).toBeGreaterThanOrEqual(Date.parse(s.at));
     }
     // A late redelivery of the stale yes changes nothing, nor does the next re-read.
     await deliverStale();
     f = await facts();
-    expect([f.ccVideo, f.ccMarketing]).toEqual([false, false]);
+    expect([f.ccCommunityVideo, f.ccMarketing]).toEqual([false, false]);
     expect((await reconcileConsents(W.tenantId)).applied).toBe(0);
     // Not taggable in a clip (the Video answer is no).
     const t = await community.communityTaggable({ scopePath: W.u10.path }, as(W.headCoach));

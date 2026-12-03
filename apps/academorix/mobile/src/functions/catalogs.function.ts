@@ -17,9 +17,9 @@ import en from "@academorix/i18n/locales/en.json";
 // package, which imports no flat catalogue: each language below is its flat catalogue plus those words.
 import { withPublicWords } from "@academorix/i18n/definitions/public";
 
-// The phone's own namespaces (`medical`, `medical.access`, `card.share`; ACA-3070, ACA-3195,
-// ACA-3500, ACA-3607) join each language the same way.
-import { withMobileWords } from "../components/i18n/namespaces";
+// The phone's own module namespaces (`community.phone` ACA-3163, `medical` ACA-3195, `medical.access`
+// ACA-3500, `card.share` ACA-3607) join the same way, under their old keys.
+import { withPhoneWords } from "./phone-namespaces.function";
 
 type Catalogs = typeof ACADEMORIX_CATALOGS;
 type Code = keyof Catalogs;
@@ -48,14 +48,14 @@ export const loadedCatalogs = new Set<string>(["en"]);
 
 /** Every catalogue by code, each built on first read; a drop-in for `ACADEMORIX_CATALOGS`. */
 export const MOBILE_CATALOGS: Catalogs = (() => {
-  const out: Record<string, unknown> = { en: withMobileWords("en", withPublicWords("en", en)) };
+  const out: Record<string, unknown> = { en: withPhoneWords("en", withPublicWords("en", en)) };
   for (const [code, load] of Object.entries(LOADERS) as [string, () => unknown][]) {
     let built: unknown;
     Object.defineProperty(out, code, {
       enumerable: true,
       get() {
         if (built === undefined) {
-          built = withMobileWords(code, withPublicWords(code, load() as object));
+          built = withPhoneWords(code, withPublicWords(code, load() as object));
           loadedCatalogs.add(code);
         }
         return built;

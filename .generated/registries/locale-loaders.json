@@ -65,6 +65,26 @@
           }
         },
         {
+          "id": "academorix.care.suspended",
+          "files": {
+            "ar": "apps/academorix/console/assets/lang/ar/care.suspended.json",
+            "bn": "apps/academorix/console/assets/lang/bn/care.suspended.json",
+            "de": "apps/academorix/console/assets/lang/de/care.suspended.json",
+            "en": "apps/academorix/console/assets/lang/en/care.suspended.json",
+            "es": "apps/academorix/console/assets/lang/es/care.suspended.json",
+            "fa": "apps/academorix/console/assets/lang/fa/care.suspended.json",
+            "fil": "apps/academorix/console/assets/lang/fil/care.suspended.json",
+            "fr": "apps/academorix/console/assets/lang/fr/care.suspended.json",
+            "hi": "apps/academorix/console/assets/lang/hi/care.suspended.json",
+            "ml": "apps/academorix/console/assets/lang/ml/care.suspended.json",
+            "pt-BR": "apps/academorix/console/assets/lang/pt-BR/care.suspended.json",
+            "ru": "apps/academorix/console/assets/lang/ru/care.suspended.json",
+            "tr": "apps/academorix/console/assets/lang/tr/care.suspended.json",
+            "ur": "apps/academorix/console/assets/lang/ur/care.suspended.json",
+            "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/care.suspended.json"
+          }
+        },
+        {
           "id": "academorix.community",
           "files": {
             "ar": "apps/academorix/console/assets/lang/ar/community.json",
@@ -457,6 +477,26 @@
             "tr": "apps/academorix/console/assets/lang/tr/billing.json",
             "ur": "apps/academorix/console/assets/lang/ur/billing.json",
             "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/billing.json"
+          }
+        },
+        {
+          "id": "academorix.care.suspended",
+          "files": {
+            "ar": "apps/academorix/console/assets/lang/ar/care.suspended.json",
+            "bn": "apps/academorix/console/assets/lang/bn/care.suspended.json",
+            "de": "apps/academorix/console/assets/lang/de/care.suspended.json",
+            "en": "apps/academorix/console/assets/lang/en/care.suspended.json",
+            "es": "apps/academorix/console/assets/lang/es/care.suspended.json",
+            "fa": "apps/academorix/console/assets/lang/fa/care.suspended.json",
+            "fil": "apps/academorix/console/assets/lang/fil/care.suspended.json",
+            "fr": "apps/academorix/console/assets/lang/fr/care.suspended.json",
+            "hi": "apps/academorix/console/assets/lang/hi/care.suspended.json",
+            "ml": "apps/academorix/console/assets/lang/ml/care.suspended.json",
+            "pt-BR": "apps/academorix/console/assets/lang/pt-BR/care.suspended.json",
+            "ru": "apps/academorix/console/assets/lang/ru/care.suspended.json",
+            "tr": "apps/academorix/console/assets/lang/tr/care.suspended.json",
+            "ur": "apps/academorix/console/assets/lang/ur/care.suspended.json",
+            "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/care.suspended.json"
           }
         },
         {

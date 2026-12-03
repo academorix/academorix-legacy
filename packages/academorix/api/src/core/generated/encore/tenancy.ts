@@ -32,6 +32,7 @@ export namespace tenancy {
             this.academyAddOns = this.academyAddOns.bind(this)
             this.academyBilling = this.academyBilling.bind(this)
             this.academyPlan = this.academyPlan.bind(this)
+            this.academySuspension = this.academySuspension.bind(this)
             this.academyUsageLedger = this.academyUsageLedger.bind(this)
             this.acceptAgreement = this.acceptAgreement.bind(this)
             this.acceptOrganizationOwnership = this.acceptOrganizationOwnership.bind(this)
@@ -252,6 +253,20 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/plan`)
             return await resp.json() as AcademyPlanForCaller
+        }
+
+        /**
+         * `GET /tenancy/suspension` — why the caller's academy is suspended, for the console's suspended
+         * home (ACA-3186, board SafetyAlwaysSuspended): who suspended it (a platform operator, or the
+         * Academorix renewal unpaid past the suspend threshold) and whether the caller can pay the overdue
+         * invoice, which restores it at once. The cause and the unpaid date go to billing managers
+         * (`settings.billing.manage`) only; every other member gets `suspended` and nothing about billing
+         * (rule in suspension-facts.function.ts). Tenant from the session, never from input.
+         */
+        public async academySuspension(): Promise<AcademySuspensionFacts> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/suspension`)
+            return await resp.json() as AcademySuspensionFacts
         }
 
         /**
@@ -6288,6 +6303,33 @@ export namespace tenancy {
          * Until when `previousSlug` redirects (ISO).
          */
         redirectUntil: string | null
+    }
+
+    /**
+     * What suspended the academy; the wire spells it out (Encore types: no computed unions).
+     */
+    export type AcademySuspensionCause = "operator" | "renewal_unpaid"
+
+    export interface AcademySuspensionFacts {
+        /**
+         * False when the academy is not suspended; every other field is then null / false.
+         */
+        suspended: boolean
+
+        /**
+         * Null for a member who doesn't manage billing, and when not suspended.
+         */
+        cause: AcademySuspensionCause | null
+
+        /**
+         * Renewal unpaid: the first failed renewal still unpaid (ISO); null otherwise.
+         */
+        unpaidSince: string | null
+
+        /**
+         * Paying is the way out (renewal unpaid) and the caller may pay (`settings.billing.manage`).
+         */
+        canPay: boolean
     }
 
     export interface AgreementAcceptanceWire {

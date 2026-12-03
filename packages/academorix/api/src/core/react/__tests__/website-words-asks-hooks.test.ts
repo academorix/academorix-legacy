@@ -49,8 +49,8 @@ describe("generated website words and asks hooks", () => {
   });
 
   it("the hand file keeps the preview wrapper, and the asks file is only re-exports", () => {
-    expect(read("website-words.tsx")).toContain("export function useSiteTemplatePreview");
-    expect(read("website-asks.tsx")).not.toContain("useMutation");
-    expect(read("website-asks.tsx")).not.toContain("useQuery");
+    expect(read("../website-words.tsx")).toContain("export function useSiteTemplatePreview");
+    expect(read("../website-asks.tsx")).not.toContain("useMutation");
+    expect(read("../website-asks.tsx")).not.toContain("useQuery");
   });
 });

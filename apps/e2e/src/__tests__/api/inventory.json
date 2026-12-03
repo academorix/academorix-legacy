@@ -26510,7 +26510,7 @@
     ],
     "name": "RecordHistoryWire"
    },
-   "source": "services/platform/audit/src/modules/audit/actions/api.action.ts:185"
+   "source": "services/platform/audit/src/modules/audit/actions/api.action.ts:193"
   },
   {
    "service": "audit",
@@ -26978,7 +26978,7 @@
     ],
     "name": "AuditLogPageWire"
    },
-   "source": "services/platform/audit/src/modules/audit/actions/api.action.ts:80"
+   "source": "services/platform/audit/src/modules/audit/actions/api.action.ts:88"
   },
   {
    "service": "audit",
@@ -27339,7 +27339,7 @@
     ],
     "name": "AuditEventViewWire"
    },
-   "source": "services/platform/audit/src/modules/audit/actions/api.action.ts:256"
+   "source": "services/platform/audit/src/modules/audit/actions/api.action.ts:264"
   },
   {
    "service": "audit",
@@ -27385,7 +27385,7 @@
     ],
     "name": "AuditSummaryWire"
    },
-   "source": "services/platform/audit/src/modules/audit/actions/api.action.ts:321"
+   "source": "services/platform/audit/src/modules/audit/actions/api.action.ts:329"
   },
   {
    "service": "audit",
@@ -27454,7 +27454,7 @@
     ],
     "name": "AuditChainStatusWire"
    },
-   "source": "services/platform/audit/src/modules/audit/actions/api.action.ts:362"
+   "source": "services/platform/audit/src/modules/audit/actions/api.action.ts:370"
   },
   {
    "service": "audit",
@@ -377390,7 +377390,7 @@
      "rows"
     ]
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1033"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1084"
   },
   {
    "service": "safety",
@@ -381583,7 +381583,7 @@
     ],
     "name": "ConsentReportWire"
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:978"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1029"
   },
   {
    "service": "safety",
@@ -381746,7 +381746,7 @@
      "canReport"
     ]
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1092"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1143"
   },
   {
    "service": "safety",
@@ -382006,7 +382006,7 @@
      "incidents"
     ]
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1113"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1164"
   },
   {
    "service": "safety",
@@ -382165,7 +382165,7 @@
      "nextCursor"
     ]
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:835"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:886"
   },
   {
    "service": "safety",
@@ -387408,16 +387408,20 @@
       "items": {
        "type": "string"
       }
+     },
+     "scoped": {
+      "type": "boolean"
      }
     },
     "required": [
      "rows",
      "counts",
-     "kinds"
+     "kinds",
+     "scoped"
     ],
     "name": "CredentialBoardWire"
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:573"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:613"
   },
   {
    "service": "safety",
@@ -387571,7 +387575,7 @@
     ],
     "name": "CredentialRowWire"
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:608"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:656"
   },
   {
    "service": "safety",
@@ -387941,7 +387945,7 @@
     ],
     "name": "EmergencyBroadcastWire"
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1784"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1835"
   },
   {
    "service": "safety",
@@ -388311,7 +388315,7 @@
     ],
     "name": "EmergencyBroadcastWire"
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1587"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1638"
   },
   {
    "service": "safety",
@@ -388693,7 +388697,7 @@
     ],
     "name": "EmergencyBroadcastWire"
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1701"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1752"
   },
   {
    "service": "safety",
@@ -389063,7 +389067,7 @@
     ],
     "name": "EmergencyBroadcastWire"
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1553"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1604"
   },
   {
    "service": "safety",
@@ -389765,7 +389769,7 @@
      "broadcasts"
     ]
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1360"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1411"
   },
   {
    "service": "safety",
@@ -390172,7 +390176,7 @@
     ],
     "name": "EmergencyBroadcastWire"
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1429"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1480"
   },
   {
    "service": "safety",
@@ -390248,7 +390252,7 @@
      "candidates"
     ]
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1277"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1328"
   },
   {
    "service": "safety",
@@ -391637,7 +391641,7 @@
     ],
     "name": "IncidentWire"
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1148"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:1199"
   },
   {
    "service": "safety",
@@ -394007,7 +394011,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:372"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:412"
   },
   {
    "service": "safety",
@@ -394229,7 +394233,7 @@
     ],
     "name": "SafeguardingCaseDetailWire"
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:415"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:455"
   },
   {
    "service": "safety",
@@ -394393,7 +394397,7 @@
     ],
     "name": "SafeguardingCaseDetailWire"
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:309"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:349"
   },
   {
    "service": "safety",
@@ -394576,7 +394580,7 @@
     ],
     "name": "SafeguardingQueueWire"
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:218"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:258"
   },
   {
    "service": "safety",
@@ -395740,7 +395744,7 @@
     ],
     "name": "SafetySettingsWire"
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:796"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:847"
   },
   {
    "service": "safety",
@@ -396035,7 +396039,7 @@
     ],
     "name": "SafetySettingsWire"
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:753"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:804"
   },
   {
    "service": "safety",
@@ -396341,7 +396345,7 @@
     ],
     "name": "SafetySettingsWire"
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:717"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:768"
   },
   {
    "service": "safety",
@@ -396599,7 +396603,7 @@
     ],
     "name": "SafetySettingsWire"
    },
-   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:706"
+   "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts:757"
   },
   {
    "service": "safety",

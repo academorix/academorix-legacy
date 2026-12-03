@@ -10,6 +10,7 @@ import { careFiles } from "../../../../platform/files/src/infra/buckets";
 import { onFileUploaded } from "../../../../platform/files/src/modules/files/actions/scan.action";
 import { CardPhotoRow } from "../database/entities/entities";
 import { getOrm } from "../database/orm";
+import { withdrawCardPhoto } from "../modules/development/actions/api-player-card.action";
 import { onAthleteUpdated } from "../modules/development/listeners/subscriptions.listener";
 import { code, devWorld, seedGuardian, type DevWorld } from "./test-world";
 
@@ -597,5 +598,106 @@ describe("player card photo: read by the athlete, guardians and assigned coaches
     const back = await development.playerCardExtras({ athleteId: kid }, { authData: W.coach });
     expect(back.photoConsent).toBe(true);
     expect(back.portrait).toEqual({ kind: "silhouette", reason: "no_photo" });
+  });
+
+  /** Which of these files files still has (the rest are deleted: objects and rows). */
+  const left = async (...fileIds: string[]): Promise<string[]> =>
+    (await files.fileInfo({ fileIds }, { authData: W.coach })).files.map((f) => f.id).sort();
+
+  it("a replaced or removed photo is deleted, not kept (ACA-3979)", async () => {
+    const kid = W.u10.athletes[3]!; // consented; in W.coach's team
+    const set = (photoUri: string | null, cutoutUri: string | null) =>
+      development.setCardPhoto(
+        { idempotencyKey: idem(), athleteId: kid, photoUri, cutoutUri },
+        { authData: W.coach },
+      );
+    const p1 = await photo(W.coach);
+    const c1 = await photo(W.coach);
+    await set(p1, c1);
+    expect(await left(p1, c1)).toEqual([p1, c1].sort());
+
+    // Replace: the old photo and cut-out go.
+    const p2 = await photo(W.coach);
+    const c2 = await photo(W.coach);
+    await set(p2, c2);
+    expect(await left(p1, c1, p2, c2)).toEqual([p2, c2].sort());
+    for (const fileId of [p1, c1]) expect(await download(fileId, W.coach)).toBe("not_found");
+    signed(await development.playerCardExtras({ athleteId: kid }, { authData: W.coach }), "cutout");
+
+    // Same photo, new cut-out: only the old cut-out goes. Then the cut-out dropped: it goes.
+    const c3 = await photo(W.coach);
+    await set(p2, c3);
+    expect(await left(p2, c2, c3)).toEqual([p2, c3].sort());
+    await set(p2, null);
+    expect(await left(p2, c3)).toEqual([p2]);
+    signed(await development.playerCardExtras({ athleteId: kid }, { authData: W.coach }), "photo");
+
+    // Repeated replaces leave exactly the current files attached to the athlete.
+    let last = p2;
+    const all = [p1, c1, p2, c2, c3];
+    for (let i = 0; i < 3; i++) {
+      const next = await photo(W.coach);
+      all.push(next);
+      await set(next, null);
+      last = next;
+    }
+    expect(await left(...all)).toEqual([last]);
+    const { owners } = await files.fileOwners({ fileIds: [last] }, { authData: W.coach });
+    expect(owners).toEqual([{ fileId: last, ownerId: kid }]);
+
+    // Removed: the file goes and the card shows no photo.
+    await set(null, null);
+    expect(await left(...all)).toEqual([]);
+    const off = await development.playerCardExtras({ athleteId: kid }, { authData: W.coach });
+    expect(off.portrait).toEqual({ kind: "silhouette", reason: "no_photo" });
+    noTrace(off, ...all);
+  });
+
+  it("an owed purge after a re-grant leaves no older card photo file behind (ACA-3979)", async () => {
+    const kid = W.u10.athletes[3]!; // consented; in W.coach's team
+    const attach = (fileIds: string[]) =>
+      files.attachFiles({ fileIds, ownerId: kid, readers: [] }, { authData: W.coach });
+    const set = (photoUri: string | null, cutoutUri: string | null) =>
+      development.setCardPhoto(
+        { idempotencyKey: idem(), athleteId: kid, photoUri, cutoutUri },
+        { authData: W.coach },
+      );
+    const tick = () => new Promise((r) => setTimeout(r, 20));
+    const at = async (): Promise<Date> => {
+      await tick();
+      const d = new Date();
+      await tick();
+      return d;
+    };
+
+    // The card at the withdrawal still holds its photo, and an older source photo (whose delete
+    // failed) is still attached to the athlete. The owed purge takes both, and the row.
+    const before = await photo(W.coach);
+    const leftover = await photo(W.coach);
+    await set(before, null);
+    await attach([leftover]);
+    const firstAt = await at();
+    expect(await withdrawCardPhoto(W.tenantId, kid, { madeBefore: firstAt })).toBe(true);
+    expect(await left(before, leftover)).toEqual([]);
+
+    // Again, but consent was given again and a photo set after the withdrawal before the owed
+    // purge ran: the new photo stays (its cut-out was uploaded before the withdrawal but set after
+    // it, so it stays too), a file uploaded after the withdrawal stays, every older file goes.
+    const before2 = await photo(W.coach);
+    const leftover2 = await photo(W.coach);
+    const pickedEarly = await photo(W.coach);
+    await set(before2, null);
+    await attach([leftover2]);
+    const secondAt = await at();
+    const after = await photo(W.coach);
+    await set(after, pickedEarly);
+    expect(await left(before2)).toEqual([]); // replaced: deleted at once
+    const inFlight = await photo(W.coach);
+    await attach([inFlight]);
+    expect(await withdrawCardPhoto(W.tenantId, kid, { madeBefore: secondAt })).toBe(false);
+    expect(await left(leftover2, after, pickedEarly, inFlight)).toEqual(
+      [after, pickedEarly, inFlight].sort(),
+    );
+    signed(await development.playerCardExtras({ athleteId: kid }, { authData: W.coach }), "cutout");
   });
 });

@@ -8,7 +8,9 @@ import {
   type SpecialCardKind,
 } from "@academorix/domain";
 import { newPublicId, tryFromPublicId, withTenant } from "@academorix/db";
+import { LockMode } from "@mikro-orm/core";
 import { api, type Header } from "encore.dev/api";
+import { warn } from "encore.dev/log";
 import { files } from "~encore/clients";
 
 import { requirePermission, tenantCaller } from "#lib/authz";
@@ -77,8 +79,10 @@ import { callerName } from "./caller-name";
  *    set it or a coach who has left the team can't read it back there. A withdrawn photo consent
  *    removes the stored photo, its cut-out and their files (`withdrawCardPhoto`, with the
  *    avatar). A card photo belongs to one athlete for good: one attached to another athlete is
- *    refused as a miss (`attachCardPhotos`), and files refuses the move too. A photo change is
- *    audited by ids only (never a ref, a file id or a name).
+ *    refused as a miss (`attachCardPhotos`), and files refuses the move too. A photo replaced or
+ *    removed is deleted, not kept: the previous photo / cut-out files go right after the change
+ *    (`dropReplacedPhotos`), so a child's photo the family or coach took off the card does not
+ *    stay in storage. A photo change is audited by ids only (never a ref, a file id or a name).
  */
 
 const MAX_URI = 2048;
@@ -190,12 +194,15 @@ const fileRefs = (refs: (string | null | undefined)[]): string[] =>
  * Photo consent withdrawn (ACA-3979): the realistic card photo and cut-out leave the card for
  * good, like the stylised avatar. Every `card_photo` file attached to the athlete is removed
  * (objects and rows, so files signs it for nobody) and then the `card_photos` row, so no stored
- * ref outlives the consent. That includes a stylised avatar's source photo still there because
- * its delete after the provider call failed (`createCardAvatar` attaches it to the athlete first,
- * so this sweep finds it). Files first: a failure part-way throws and the caller's owed purge is
- * retried by the redelivery; both steps are safe to repeat. With `only` (a purge still owed after
- * a re-grant), a photo set after the withdrawal stays: only a row from before it, and its files,
- * go. Audited by ids only, as the system.
+ * ref outlives the consent. That includes a stylised avatar's source photo or a replaced photo
+ * still there because its delete failed (`createCardAvatar` attaches the source to the athlete
+ * first, so this sweep finds it). Files first: a failure part-way throws and the caller's owed
+ * purge is retried by the redelivery; both steps are safe to repeat. With `only` (a purge still
+ * owed after a re-grant), a photo set after the withdrawal stays with its files; every other
+ * `card_photo` file the athlete had at the withdrawal (uploaded no later than it: the old row's
+ * photo and cut-out and any leftover source or replaced photo) goes, and a file uploaded after
+ * it (a photo being set or an avatar being made now) is left to its own request. Audited by ids
+ * only, as the system.
  */
 export async function withdrawCardPhoto(
   tenantId: string,
@@ -208,15 +215,18 @@ export async function withdrawCardPhoto(
     em.findOne(CardPhotoRow, { athleteId: athleteId as never }),
   );
   // A photo set after the withdrawal (consent given again) is not part of the owed purge.
-  if (only && row && row.updatedAt > only.madeBefore) return false;
+  const newer = only && row && row.updatedAt > only.madeBefore ? row : null;
   const system = authAs({ tenantID: tenantId, name: "Player card photos" });
-  const fileIds = only ? fileRefs(row ? [row.photoUri, row.cutoutUri] : []) : undefined;
-  if (!fileIds || fileIds.length)
-    await files.removeOwnedFiles(
-      { ownerId: athleteId, purpose: "card_photo", ...(fileIds ? { fileIds } : {}) },
-      { authData: system },
-    );
-  if (!row) return false;
+  await files.removeOwnedFiles(
+    {
+      ownerId: athleteId,
+      purpose: "card_photo",
+      ...(only ? { createdBefore: only.madeBefore.toISOString() } : {}),
+      ...(newer ? { keepFileIds: fileRefs([newer.photoUri, newer.cutoutUri]) } : {}),
+    },
+    { authData: system },
+  );
+  if (!row || newer) return false;
   await withTenant(orm, t, (em) =>
     em.nativeDelete(CardPhotoRow, {
       athleteId: athleteId as never,
@@ -440,6 +450,21 @@ interface SetCardPhotoRequest {
 }
 
 /**
+ * Delete the card photo / cut-out files a change took off the card (ACA-3979, minimisation), once
+ * the new refs are stored: a replaced or removed photo of a child is not kept in storage. A failed
+ * delete is only logged (no ids): the file stays attached to the athlete and sealed (signed for
+ * nobody, the card no longer names it), and the photo consent withdrawal sweep removes it.
+ */
+async function dropReplacedPhotos(athleteId: string, fileIds: string[]): Promise<void> {
+  if (!fileIds.length) return;
+  try {
+    await files.removeOwnedFiles({ ownerId: athleteId, purpose: "card_photo", fileIds });
+  } catch {
+    warn("player card: replaced photo left for the withdrawal sweep");
+  }
+}
+
+/**
  * A child's photo stays on the device or in our private storage: a device URI (`file:`,
  * `content:`, `ph:`, `blob:`) or a storage key with no scheme. Never a web or data URL.
  */
@@ -502,8 +527,18 @@ export const setCardPhoto = api(
                 "Photo consent hasn't been given for this athlete",
               );
             await attachCardPhotos(x.athlete.id, [req.photoUri, req.cutoutUri]);
-            const row = await em.findOne(CardPhotoRow, { athleteId: x.athlete.id });
+            // Locked, so of two changes at once the second sees the files the first stored.
+            const row = await em.findOne(
+              CardPhotoRow,
+              { athleteId: x.athlete.id },
+              { lockMode: LockMode.PESSIMISTIC_WRITE },
+            );
             const had = Boolean(row?.photoUri);
+            // The uploaded files this change takes off the card (replaced or removed).
+            const kept = [req.photoUri, req.cutoutUri];
+            const dropped = fileRefs(
+              [row?.photoUri, row?.cutoutUri].filter((r) => !kept.includes(r ?? null)),
+            );
             if (row) {
               row.photoUri = req.photoUri;
               row.cutoutUri = req.cutoutUri;
@@ -519,8 +554,9 @@ export const setCardPhoto = api(
                 updatedAt: new Date(),
               });
             await em.flush();
-            return { had };
+            return { had, athleteId: x.athlete.id as string, dropped };
           });
+          await dropReplacedPhotos(out.athleteId, out.dropped);
           // The refs are a child's photo (PII): the audit records ids only (ACA-3979), that it
           // changed and by whom, never the ref, a file id or the child's name.
           await recordAudit(a, a.tenantID, {

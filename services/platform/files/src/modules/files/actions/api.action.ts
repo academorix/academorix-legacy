@@ -1222,7 +1222,10 @@ export const grantReaders = api(
  * Remove the files a record owned (an Activity comment deleted, a document dropped from a
  * business entity): the objects leave the bucket and the rows go, so no reader can download them
  * afterwards. Bounded to one purpose so an owner can only remove its own kind of file; `fileIds`
- * narrows it to some of them (absent = all).
+ * narrows it to some of them (absent = all). `keepFileIds` leaves the named ones out and
+ * `createdBefore` (ISO 8601) takes only files uploaded no later than that moment, so an owed purge
+ * can remove everything a record had at a withdrawal except what was set after it (a player card
+ * photo, ACA-3979).
  *
  * No storage call runs inside an open transaction (F34, ACA-1700): (1) a short transaction reads
  * the rows and marks them `removing`, so from then on no URL is signed for them, they can't be
@@ -1246,18 +1249,29 @@ export const removeOwnedFiles = api(
     ownerId: string;
     purpose: string;
     fileIds?: string[];
+    keepFileIds?: string[];
+    createdBefore?: string;
   }): Promise<{ removed: number }> =>
     guard(async () => {
       const a = tenantCaller();
       if (req.fileIds?.length === 0) return { removed: 0 };
-      for (const id of req.fileIds ?? []) fromPublicId("file", id);
+      for (const id of [...(req.fileIds ?? []), ...(req.keepFileIds ?? [])])
+        fromPublicId("file", id);
+      const createdBefore = req.createdBefore === undefined ? null : new Date(req.createdBefore);
+      if (createdBefore && Number.isNaN(createdBefore.getTime()))
+        throw coded.invalidArgument("files_invalid_argument", "createdBefore must be a time");
+      const id = {
+        ...(req.fileIds ? { $in: req.fileIds as never[] } : {}),
+        ...(req.keepFileIds?.length ? { $nin: req.keepFileIds as never[] } : {}),
+      };
       const orm = await getOrm();
       // (1) Read and mark, in one short transaction.
       const rows = await withTenant(orm, a, async (em) => {
         const found = await em.find(FileRow, {
           ownerId: req.ownerId,
           purpose: req.purpose,
-          ...(req.fileIds ? { id: { $in: req.fileIds as never[] } } : {}),
+          ...(Object.keys(id).length ? { id } : {}),
+          ...(createdBefore ? { createdAt: { $lte: createdBefore } } : {}),
         });
         if (found.length)
           await em.nativeUpdate(

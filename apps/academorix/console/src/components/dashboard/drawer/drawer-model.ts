@@ -93,6 +93,64 @@ export function withWidth(
   return width === fallback ? rest : { ...rest, [kind]: width };
 }
 
+/* ---- the width menu (ACA-3773) -------------------------------------------------------------- */
+
+/**
+ * The head's width menu: Narrow 560, Standard 760, Wide 1040 and Full screen. Full screen is the
+ * window less a 12 px inset on each side. The drag edge stays; the menu sets the same width.
+ */
+export type DrawerWidthChoice = "narrow" | "standard" | "wide" | "full";
+
+export const DRAWER_WIDTH_CHOICES: readonly {
+  readonly id: DrawerWidthChoice;
+  readonly width: number | null;
+}[] = [
+  { id: "narrow", width: DRAWER_SNAPS[0] },
+  { id: "standard", width: DRAWER_SNAPS[1] },
+  { id: "wide", width: DRAWER_SNAPS[2] },
+  { id: "full", width: null },
+];
+
+/** Full screen keeps this much of the window showing on each side (px). */
+export const FULL_SCREEN_INSET = 12;
+
+/** The width a full-screen drawer takes in a window `viewport` px wide. */
+export function fullScreenWidth(viewport: number): number {
+  return Math.max(DRAWER_MIN_WIDTH, viewport - FULL_SCREEN_INSET * 2);
+}
+
+/** The choices that fit the window: a snap wider than the room left is not offered. */
+export function widthChoicesFor(viewport: number): DrawerWidthChoice[] {
+  const room = maxWidthFor(viewport);
+  return DRAWER_WIDTH_CHOICES.filter((c) => c.width === null || c.width <= room).map((c) => c.id);
+}
+
+/** The ticked choice: full screen, or the snap the width sits on; a dragged width ticks none. */
+export function widthChoiceOf(width: number, full: boolean): DrawerWidthChoice | null {
+  if (full) return "full";
+  return DRAWER_WIDTH_CHOICES.find((c) => c.width === width)?.id ?? null;
+}
+
+/** The width a choice sets (null for full screen), clamped to the window. */
+export function widthForChoice(choice: DrawerWidthChoice, viewport: number): number | null {
+  const w = DRAWER_WIDTH_CHOICES.find((c) => c.id === choice)?.width ?? null;
+  return w === null ? null : clampWidth(w, viewport);
+}
+
+export const FULL_SCREEN_STORAGE_KEY = "academorix.console.drawer.fullScreen";
+
+/** The drawer kinds a person set to full screen (a list of names; anything else is dropped). */
+export function parseFullScreen(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  return [...new Set(raw.filter((k): k is string => typeof k === "string" && k.length > 0))];
+}
+
+/** The list with `kind` set to full screen (`on`) or back to a width. */
+export function withFullScreen(list: readonly string[], kind: string, on: boolean): string[] {
+  const rest = list.filter((k) => k !== kind);
+  return on ? [...rest, kind] : rest;
+}
+
 /* ---- steps: ?step= ------------------------------------------------------------------------- */
 
 export const STEP_PARAM = "step";
@@ -149,6 +207,54 @@ export function layerSize<S extends string>(depth: number, asked: S): S | "full"
 /** Whether the layer at `depth` shows when the deepest open layer is `deepest`. */
 export function isLayerVisible(depth: number, deepest: number): boolean {
   return depth > deepest - VISIBLE_LAYERS;
+}
+
+/**
+ * How the layer beneath an open stacked layer steps back (board DrawerSystem): 16 px out past the
+ * top layer's inner side (the side facing the page), 12 px in at the top and the bottom, and dimmed.
+ */
+export const STACK_STEP_BACK = { inline: 16, block: 12 } as const;
+
+/** The step back a layer takes (px): the board's offsets while a stacked layer covers it, none otherwise. */
+export function steppedBack(covered: boolean): { inline: number; block: number } {
+  return covered ? { ...STACK_STEP_BACK } : { inline: 0, block: 0 };
+}
+
+/**
+ * "Open as a page" in the head: a record peek (a route drawer showing one record) and the third
+ * layer, which already fills the window and is better read as its own page. Never on a page, a phone
+ * sheet or a layer with nowhere to go.
+ */
+export function offersOpenAsPage({
+  depth,
+  presentation,
+  recordPeek,
+  hasHref,
+  phone,
+}: {
+  depth: number;
+  presentation: "overlay" | "page";
+  recordPeek: boolean;
+  hasHref: boolean;
+  phone: boolean;
+}): boolean {
+  if (!hasHref || phone || presentation === "page") return false;
+  return depth >= MAX_STACK_DEPTH || (recordPeek && depth === 1);
+}
+
+/** Whether ⌘[ closes this layer: only the top open overlay layer, never a page or a layer asking first. */
+export function closesOnBracket({
+  isOpen,
+  covered,
+  presentation,
+  asking,
+}: {
+  isOpen: boolean;
+  covered: boolean;
+  presentation: "overlay" | "page";
+  asking: boolean;
+}): boolean {
+  return isOpen && !covered && presentation === "overlay" && !asking;
 }
 
 /* ---- records open in ------------------------------------------------------------------------ */

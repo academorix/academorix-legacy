@@ -1,0 +1,14 @@
+{
+  "width": {
+    "menu": "Lapad ng panel",
+    "narrow": "Makitid",
+    "standard": "Karaniwan",
+    "wide": "Malapad",
+    "full": "Buong screen",
+    "px": "{width} px",
+    "fullDetail": "Buong window"
+  },
+  "draftSaved": "Na-save ang draft {time}",
+  "saveDraft": "I-save bilang draft",
+  "openAsPage": "Buksan bilang page"
+}

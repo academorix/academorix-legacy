@@ -9,6 +9,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -17,8 +18,18 @@ import {
 } from "react";
 
 import { useT } from "@/components/i18n/i18n";
+import { SHORTCUTS } from "@/components/platform/command-center/shortcuts";
+import { useShortcut } from "@/components/platform/command-center/use-shortcut";
 import { useMediaQuery } from "../crud/use-media-query";
-import { layerSize, phoneRestPoints, replacesSecond } from "./drawer-model";
+import { DrawerSizingContext, type DrawerSizing } from "./drawer-head";
+import {
+  closesOnBracket,
+  FULL_SCREEN_INSET,
+  layerSize,
+  phoneRestPoints,
+  replacesSecond,
+  STACK_STEP_BACK,
+} from "./drawer-model";
 import { shouldAskOnEscape } from "./escape-model";
 import { LayerProvider, useLayerController, useOptionalOverlayLayer } from "./layer";
 import { ResizeHandle } from "./resize-handle";
@@ -52,8 +63,9 @@ import { useLatest } from "@/hooks/use-latest";
  *     transparency; ONE scrim for the whole stack (a stacked layer has a transparent backdrop and
  *     the lower layer steps back); the page behind is inert and Escape / close / scrim close,
  *   - the stack rule: three layers at most, two visible, the third opens as a full page,
- *   - resize + memory: a side drawer is dragged between snaps (560 / 760 / 1040), remembered per
- *     `kind`,
+ *   - resize + memory: a side drawer is dragged between snaps (560 / 760 / 1040), or set from the
+ *     head's width menu (Narrow / Standard / Wide / Full screen, ACA-3773), remembered per `kind`,
+ *   - ⌘[ / Ctrl+[ closes the top layer (a dirty one asks first); ⌘↵ runs its primary (ResourceDrawer),
  *   - the live preview pane (`preview`): a second panel on the page side of the drawer, no scrim
  *     between the two, so the page's dimmed backdrop starts after the pair,
  *   - the page presentation (`presentation="page"`, R1-116): the same route drawn as a page.
@@ -66,13 +78,24 @@ const SCRIM =
   "[@media(prefers-reduced-transparency:reduce)]:backdrop-blur-none";
 
 /**
- * A stacked layer tells the layer below how wide it is, so the one behind can keep at least
- * 1.5rem showing beside it at any width (ui.md "Stacked drawer": the drawer underneath steps back).
+ * A stacked layer tells the layer below how wide it is, so the one behind can keep its 16 px step
+ * back showing beside it at any width (ui.md "Stacked drawer", board DrawerSystem: the drawer
+ * underneath steps back 16 px on its inner side and 12 px at the top and the bottom, and dims).
  */
 const ChildWidthContext = createContext<((width: number | null) => void) | null>(null);
 
 /** The Sheet's transition (TRANSITIONS.DURATION = 0.5s) plus a frame. */
 const EXIT_MS = 520;
+
+/**
+ * ⌘[ / Ctrl+[ closes the top layer (board DrawerSystem). Mounted only while its layer is open, so a
+ * declared-but-closed stacked layer never claims the key from the one beneath; the latest mounted
+ * (the top layer) wins, and a covered layer's binding is off.
+ */
+function CloseLayerShortcut({ enabled, onClose }: { enabled: boolean; onClose: () => void }) {
+  useShortcut(SHORTCUTS.closeLayer, onClose, enabled);
+  return null;
+}
 
 /** Captures Sheet's own animated close (`closeSheet`) so code can call it. */
 function CloseBridge({
@@ -149,9 +172,11 @@ export function OverlaySheet({
   const full = size === "full";
   const resizable = !bottom && !full && !page;
   const drawerWidth = useDrawerWidth(kind, size === "full" ? "md" : size);
+  // Full screen chosen from the width menu: the window less 12 px each side, no drag edge.
+  const chosenFull = resizable && drawerWidth.isFull;
   const wide = useMediaQuery("(min-width: 1024px)");
   const t = useT();
-  const showPreview = Boolean(preview) && wide && !bottom && !full && !page;
+  const showPreview = Boolean(preview) && wide && !bottom && !full && !page && !chosenFull;
 
   const sheetClose = useRef<(() => void) | undefined>(undefined);
   const captureClose = useCallback((fn: (() => void) | undefined) => {
@@ -280,20 +305,34 @@ export function OverlaySheet({
   const Root = nested ? Sheet.NestedRoot : Sheet;
   const width = full ? undefined : resizable ? drawerWidth.width : OVERLAY_WIDTH[size];
   const total = (width ?? 0) + (showPreview ? previewWidth : 0);
-  // Lower levels peek out ~24px per level behind a stacked layer.
-  const peek = 24 * depth;
+  // Lower levels peek out by their 16 px step back per level behind a stacked layer.
+  const peek = STACK_STEP_BACK.inline * depth;
   const side = !bottom && !page;
-  const ownWidth = full ? null : total;
+  const ownWidth = full || chosenFull ? null : total;
   useEffect(() => {
     if (!reportWidth || !nested || !side || !isOpen) return;
     reportWidth(ownWidth);
     return () => reportWidth(null);
   }, [reportWidth, nested, side, isOpen, ownWidth]);
-  // Covered by a stacked layer: never narrower than it, so the 1.5rem step back stays visible.
+  // Covered by a stacked layer: never narrower than it, so the 16 px step back stays visible.
   const coveredWidth = stackedOpen && childWidth ? Math.max(total, childWidth) : total;
   // +1 when docked to the right (the step back moves toward the left), -1 when docked left.
   const dir = placement === "left" ? -1 : 1;
   const back = stackedOpen && side;
+  // The head's width menu, for a layer the person can resize.
+  const sizing = useMemo<DrawerSizing | null>(
+    () =>
+      resizable
+        ? { choice: drawerWidth.choice, choices: drawerWidth.choices, choose: drawerWidth.choose }
+        : null,
+    [resizable, drawerWidth.choice, drawerWidth.choices, drawerWidth.choose],
+  );
+  const bracketCloses = closesOnBracket({
+    isOpen,
+    covered: stackedOpen,
+    presentation,
+    asking: promptOpen,
+  });
 
   return (
     <Root
@@ -330,15 +369,17 @@ export function OverlaySheet({
               : page
                 ? "h-dvh w-screen max-w-none"
                 : "h-[calc(100dvh-1rem)] max-w-[calc(100vw-1rem)]",
-            // The layer behind steps back (Stackra's layer model): 1.5rem toward the page and a
-            // little smaller from the page-facing edge. It replaces the Sheet's own nested push.
-            // Reduced motion keeps the offset and drops only the movement.
+            // The layer behind steps back (board DrawerSystem): 16 px out past the top layer's
+            // inner side and 12 px in at the top and the bottom. It replaces the Sheet's own nested
+            // push. Reduced motion keeps the offset and drops only the movement.
             // The transition stays on every side layer (not only while covered), so the layer
             // behind also eases forward again while the top layer slides out.
             side &&
-              "motion-safe:[transition-property:transform,translate,scale]! motion-safe:duration-500 " +
+              "motion-safe:[transition-property:transform,translate,scale,height]! motion-safe:duration-500 " +
                 "motion-safe:ease-[cubic-bezier(.32,.72,0,1)] motion-reduce:[transition:none]!",
-            back && "[transform:none]! translate-x-[calc(-1.5rem*var(--drawer-dir))] scale-[.97]",
+            back &&
+              "[transform:none]! translate-x-[calc(var(--drawer-step-inline)*-1*var(--drawer-dir))] " +
+                "translate-y-[var(--drawer-step-block)] h-[calc(100dvh-1rem-2*var(--drawer-step-block))]!",
           )}
           data-overlay-floating={bottom || page ? undefined : ""}
           style={
@@ -349,8 +390,12 @@ export function OverlaySheet({
                 : ({
                     width: full
                       ? "calc(100vw - 1rem)"
-                      : `min(${coveredWidth}px, calc(100vw - ${peek}px - 1rem))`,
+                      : chosenFull
+                        ? `calc(100vw - ${FULL_SCREEN_INSET * 2}px)`
+                        : `min(${coveredWidth}px, calc(100vw - ${peek}px - 1rem))`,
                     "--drawer-dir": dir,
+                    "--drawer-step-inline": `${STACK_STEP_BACK.inline}px`,
+                    "--drawer-step-block": `${STACK_STEP_BACK.block}px`,
                     transformOrigin: placement === "left" ? "right center" : "left center",
                   } as CSSProperties)
           }
@@ -389,7 +434,7 @@ export function OverlaySheet({
               className={clsx("relative flex min-h-0 min-w-0 flex-col", !showPreview && "flex-1")}
               style={showPreview ? { width: `${width}px`, flexShrink: 0 } : undefined}
             >
-              {resizable && !stackedOpen ? (
+              {resizable && !stackedOpen && !chosenFull ? (
                 <ResizeHandle
                   fallback={drawerWidth.fallback}
                   side={placement === "left" ? "left" : "right"}
@@ -423,10 +468,15 @@ export function OverlaySheet({
                   </div>
                 ) : null}
                 <CloseBridgeSlot capture={captureClose} />
+                {isOpen && !page ? (
+                  <CloseLayerShortcut enabled={bracketCloses} onClose={layer.requestClose} />
+                ) : null}
                 <LayerProvider layer={layer}>
                   <StackedOverlayProvider depth={depth} onAnyOpenChange={setStackedOpen}>
                     <ChildWidthContext.Provider value={side ? setChildWidth : null}>
-                      {children}
+                      <DrawerSizingContext.Provider value={sizing}>
+                        {children}
+                      </DrawerSizingContext.Provider>
                     </ChildWidthContext.Provider>
                   </StackedOverlayProvider>
                 </LayerProvider>

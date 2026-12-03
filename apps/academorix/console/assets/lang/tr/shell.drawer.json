@@ -1,0 +1,14 @@
+{
+  "width": {
+    "menu": "Panel genişliği",
+    "narrow": "Dar",
+    "standard": "Standart",
+    "wide": "Geniş",
+    "full": "Tam ekran",
+    "px": "{width} px",
+    "fullDetail": "Tüm pencere"
+  },
+  "draftSaved": "Taslak kaydedildi {time}",
+  "saveDraft": "Taslak olarak kaydet",
+  "openAsPage": "Sayfa olarak aç"
+}

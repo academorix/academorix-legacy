@@ -1,0 +1,14 @@
+{
+  "width": {
+    "menu": "Drawer width",
+    "narrow": "Narrow",
+    "standard": "Standard",
+    "wide": "Wide",
+    "full": "Full screen",
+    "px": "{width} px",
+    "fullDetail": "Whole window"
+  },
+  "draftSaved": "Draft saved {time}",
+  "saveDraft": "Save as draft",
+  "openAsPage": "Open as a page"
+}

@@ -1,0 +1,14 @@
+{
+  "width": {
+    "menu": "面板宽度",
+    "narrow": "窄",
+    "standard": "标准",
+    "wide": "宽",
+    "full": "全屏",
+    "px": "{width} px",
+    "fullDetail": "整个窗口"
+  },
+  "draftSaved": "草稿已保存 {time}",
+  "saveDraft": "存为草稿",
+  "openAsPage": "以页面打开"
+}

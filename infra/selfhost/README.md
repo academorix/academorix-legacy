@@ -7,7 +7,7 @@ on its host, and production needs the owner's own word (`RUNBOOK-PROD.md` §10).
 | Environment | Shape | Runbook | Crons |
 | --- | --- | --- | --- |
 | **staging-selfhost** (Part A) | docker compose on one KS host, test data only | [`RUNBOOK.md`](RUNBOOK.md) | [`CRONS.md`](CRONS.md) |
-| **production-selfhost** (Part B) | AWS CDK app in me-central-1 (KS account): VPC, RDS, ElastiCache, SNS/SQS, S3, one EC2 host behind a Cloudflare Tunnel | [`RUNBOOK-PROD.md`](RUNBOOK-PROD.md) | [`CRONS-PROD.md`](CRONS-PROD.md) |
+| **production-selfhost** (Part B) | AWS CDK app in one GCC region (KS account; `-c region=`, default me-central-1, **production in me-south-1, Bahrain**, while me-central-1 is impaired): VPC, RDS, ElastiCache, SNS/SQS, S3, one EC2 host behind a Cloudflare Tunnel | [`RUNBOOK-PROD.md`](RUNBOOK-PROD.md) | [`CRONS-PROD.md`](CRONS-PROD.md) |
 
 ## Crons: one design for both
 
@@ -42,9 +42,17 @@ never set, so the path answers `not_found`. The Tunnel refuses `/internal/cron/*
 node infra/selfhost/scripts/encore-resources.mjs --check     # inventory current
 node infra/selfhost/scripts/scheduler-crontab.mjs --check    # production crontab current
 pnpm --filter @academorix/infra-selfhost typecheck           # CDK app
-pnpm --filter @academorix/infra-selfhost synth               # offline synth, placeholder account
-pnpm --filter @academorix/infra-selfhost test                # IAM assertions at synth (boundary, no wildcard Allow, per-stage SSM, kms:ViaService, exact parameter read list, optional sentry-dsn); image contents (no tests or test fixtures)
+pnpm --filter @academorix/infra-selfhost synth               # offline synth, placeholder account, me-central-1
+SELFHOST_REGION=me-south-1 pnpm --filter @academorix/infra-selfhost synth   # the same in me-south-1 (production)
+pnpm --filter @academorix/infra-selfhost test                # IAM assertions at synth for both regions (boundary, no wildcard Allow, per-stage SSM, kms:ViaService, exact parameter read list, optional sentry-dsn); region and AZs (GCC only, no me-central-1 string in a me-south-1 synth); image contents (no tests or test fixtures)
 ```
+
+**Region (GCC only).** The CDK app takes `-c region=me-central-1|me-south-1` (default me-central-1; anything else
+is refused). Production runs in **me-south-1 (Bahrain)** while AWS reports me-central-1 unable to reliably support
+customer applications (AWS notice, 3 Dec; owner FIG-88). The AZs (`-c azs=`), sizes (`-c instanceType=`,
+`-c rdsInstanceType=`, `-c cacheNodeType=`) and PostgreSQL major (`-c pgMajor=`) are context too, defaults
+unchanged: RUNBOOK-PROD.md §1. The shell tools follow the same rule: `bootstrap/bootstrap.sh [region]`,
+`build-image.sh` (`SELFHOST_REGION`), `up.sh` (`SELFHOST_SSM_REGION`) and `sync-to-selfhost-ssm.sh --region`.
 
 No value is ever written into this folder: `.env` (infra values) and `app.env` (non-secret config) stay on the
 host (git-ignored); the Encore secrets are read by NAME from SSM into `SECRET_JSON` on tmpfs on both hosts; the tunnel

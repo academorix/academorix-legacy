@@ -1,0 +1,139 @@
+// Academorix file contract:
+// Purpose: the production-selfhost region is a parameter (ACA-3137, owner FIG-88 3 Dec: production in me-south-1 while AWS reports me-central-1 impaired; GCC only): a `-c region=me-south-1` synth names me-south-1 everywhere and me-central-1 nowhere (templates and every other cloud-assembly file), a default synth stays in me-central-1 and never names me-south-1, every stack's environment follows the region, and the context overrides (instanceType, rdsInstanceType, cacheNodeType) reach the templates.
+// Boundary: synth only, dummy account 000000000000, no AWS call.
+// Runtime: node --test (type stripping), from infra/selfhost: `pnpm test`
+// Governing contract: infra/selfhost/RUNBOOK-PROD.md §1
+import assert from "node:assert/strict";
+import { mkdtempSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, it } from "node:test";
+
+import { App } from "aws-cdk-lib";
+
+import { buildSelfhostApp } from "../app.ts";
+import { GCC_REGIONS, stackIds } from "../config.ts";
+
+const ROOT = new URL("../../", import.meta.url);
+
+/** Synthesises every stack into a fresh folder; returns the templates (as text) and every file's text. */
+function synth(extra: Record<string, unknown> = {}) {
+  const cdkJson = JSON.parse(readFileSync(new URL("cdk.json", ROOT), "utf8")) as {
+    context: Record<string, unknown>;
+  };
+  const outdir = mkdtempSync(join(tmpdir(), "selfhost-region-"));
+  const app = new App({
+    context: { ...cdkJson.context, account: "000000000000", ...extra },
+    outdir,
+  });
+  buildSelfhostApp(app, (k) => app.node.tryGetContext(k) as unknown);
+  const assembly = app.synth();
+  const templates = assembly.stacks.map((s) => ({
+    name: s.stackName,
+    region: s.environment.region,
+    text: JSON.stringify(s.template),
+  }));
+  const files: { path: string; text: string }[] = [];
+  const walk = (dir: string) => {
+    for (const f of readdirSync(dir)) {
+      const p = join(dir, f);
+      if (statSync(p).isDirectory()) walk(p);
+      else files.push({ path: p.slice(outdir.length + 1), text: readFileSync(p, "utf8") });
+    }
+  };
+  walk(outdir);
+  return { templates, files };
+}
+
+/** Every resource of the stack `id` in `templates`. */
+const resourcesOf = (templates: { name: string; text: string }[], id: string) =>
+  Object.values(
+    (
+      JSON.parse(templates.find((t) => t.name === id)?.text ?? "{}") as {
+        Resources?: Record<string, { Type: string; Properties?: Record<string, unknown> }>;
+      }
+    ).Resources ?? {},
+  );
+
+describe("production-selfhost region", () => {
+  const south = synth({ region: "me-south-1" });
+  const central = synth();
+
+  it("puts every stack of a -c region=me-south-1 synth in me-south-1", () => {
+    assert.ok(south.templates.length >= 4);
+    for (const t of south.templates) assert.equal(t.region, "me-south-1", t.name);
+  });
+
+  it("a me-south-1 synth names me-central-1 in no template", () => {
+    for (const t of south.templates)
+      assert.ok(!t.text.includes("me-central-1"), `${t.name} names me-central-1`);
+    assert.ok(
+      south.templates.some((t) => t.text.includes("me-south-1")),
+      "the region itself appears (kms:ViaService, user data)",
+    );
+  });
+
+  it("a me-south-1 synth names me-central-1 in no cloud-assembly file at all", () => {
+    for (const f of south.files)
+      assert.ok(!f.text.includes("me-central-1"), `${f.path} names me-central-1`);
+  });
+
+  it("a default synth stays in me-central-1 and names me-south-1 nowhere", () => {
+    for (const t of central.templates) assert.equal(t.region, "me-central-1", t.name);
+    for (const f of central.files)
+      assert.ok(!f.text.includes("me-south-1"), `${f.path} names me-south-1`);
+  });
+
+  it("the host's user data and the data stack description follow the region", () => {
+    const host = resourcesOf(south.templates, stackIds.app).find(
+      (r) => r.Type === "AWS::EC2::Instance",
+    );
+    const userData = JSON.stringify(host?.Properties?.UserData ?? "");
+    assert.ok(userData.includes("REGION=me-south-1"), "academorix-up runs in me-south-1");
+    const data = JSON.parse(
+      south.templates.find((t) => t.name === stackIds.data)?.text ?? "{}",
+    ) as {
+      Description?: string;
+    };
+    assert.match(data.Description ?? "", /Holds personal data: me-south-1 only\.$/);
+  });
+
+  it("knows exactly the two GCC regions", () => {
+    assert.deepEqual([...GCC_REGIONS], ["me-central-1", "me-south-1"]);
+  });
+});
+
+describe("production-selfhost size overrides (defaults unchanged)", () => {
+  const typeOf = (templates: { name: string; text: string }[]) => {
+    const all = [stackIds.data, stackIds.app].flatMap((id) => resourcesOf(templates, id));
+    const prop = (type: string, key: string) =>
+      all.find((r) => r.Type === type)?.Properties?.[key] as string | undefined;
+    return {
+      host: prop("AWS::EC2::Instance", "InstanceType"),
+      db: prop("AWS::RDS::DBInstance", "DBInstanceClass"),
+      cache: prop("AWS::ElastiCache::ReplicationGroup", "CacheNodeType"),
+    };
+  };
+
+  it("keeps m7i.xlarge, db.t4g.large and cache.t4g.small by default", () => {
+    assert.deepEqual(typeOf(synth({ region: "me-south-1" }).templates), {
+      host: "m7i.xlarge",
+      db: "db.t4g.large",
+      cache: "cache.t4g.small",
+    });
+  });
+
+  it("takes -c instanceType, -c rdsInstanceType and -c cacheNodeType", () => {
+    const { templates } = synth({
+      region: "me-south-1",
+      instanceType: "m5.xlarge",
+      rdsInstanceType: "m5.large",
+      cacheNodeType: "cache.m5.large",
+    });
+    assert.deepEqual(typeOf(templates), {
+      host: "m5.xlarge",
+      db: "db.m5.large",
+      cache: "cache.m5.large",
+    });
+  });
+});

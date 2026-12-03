@@ -54,10 +54,12 @@ The CTO provisions the machine (one KS host; 4 vCPU / 16 GB is plenty: see "Size
    config only (none today); `up.sh` refuses one that holds a `SECRET_` line.
 4. The app's secrets, by NAME, the same loader as production-selfhost's `academorix-up` (RUNBOOK-PROD.md §3):
    one SSM **SecureString** per Encore `secret("Name")` at `/academorix/selfhost/staging/secrets/<Name>` in
-   **me-central-1** (no staging-host region is documented, so the production-selfhost region is the default; set
-   `SELFHOST_SSM_REGION` for `up.sh` if they live elsewhere). `app.env.example` lists the 119 names. The owner
+   **me-central-1** by default (no staging-host region is documented; set `SELFHOST_SSM_REGION=me-south-1` for
+   `up.sh`, and `--region me-south-1` for the sync script, if they live in Bahrain, where production-selfhost runs
+   while me-central-1 is impaired, AWS notice 3 Dec, owner FIG-88). GCC residency: `up.sh` refuses any region but
+   me-central-1 or me-south-1. `app.env.example` lists the 119 names. The owner
    fills them with **test-mode** values from the staging vault with
-   `packages/academorix/cli/src/core/scripts/secrets/sync-to-selfhost-ssm.sh --stage staging` (never a production
+   `packages/academorix/cli/src/core/scripts/secrets/sync-to-selfhost-ssm.sh --stage staging [--region me-south-1]` (never a production
    value; a provider whose parameter is absent stays off). One of them is the cron gateway key
    `/academorix/selfhost/staging/secrets/CronGatewayKey`, a value from `openssl rand -hex 32` (32+ letters and
    digits): the app reads it inside `SECRET_JSON` and the scheduler gets it as `CRON_GATEWAY_KEY` (its own tmpfs env

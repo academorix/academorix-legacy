@@ -12,7 +12,8 @@
 #   ./up.sh --key-only           # refresh the tmpfs files and .env only (before `docker compose run --rm …`;
 #                                # after a reboot every compose command needs this first: tmpfs is empty)
 #
-# Env (names only): SELFHOST_SSM_REGION (default me-central-1), SECRETS_PATH, SENTRY_DSN_PARAM,
+# Env (names only): SELFHOST_SSM_REGION (default me-central-1; GCC only: me-central-1 or me-south-1, anything
+# else is refused), SECRETS_PATH, SENTRY_DSN_PARAM,
 # TUNNEL_TOKEN_PARAM, BETTERSTACK_LOGS_TOKEN_PARAM and BETTERSTACK_LOGS_ENDPOINT_PARAM (defaults: the names
 # above), SELFHOST_RUN_DIR, and the host's read-only AWS principal (RUNBOOK.md "Provision").
 set -euo pipefail
@@ -21,6 +22,13 @@ here=$(cd "$(dirname "$0")" && pwd)
 cd "$here"
 
 region=${SELFHOST_SSM_REGION:-me-central-1}
+case "$region" in
+  me-central-1 | me-south-1) ;;
+  *)
+    echo "up: SELFHOST_SSM_REGION '$region' is not a GCC region (me-central-1 or me-south-1)" >&2
+    exit 1
+    ;;
+esac
 secrets_path=${SECRETS_PATH:-/academorix/selfhost/staging/secrets}
 sentry_param=${SENTRY_DSN_PARAM:-/academorix/selfhost/staging/sentry-dsn}
 tunnel_param=${TUNNEL_TOKEN_PARAM:-/academorix/selfhost/staging/secrets/CloudflareTunnelToken}

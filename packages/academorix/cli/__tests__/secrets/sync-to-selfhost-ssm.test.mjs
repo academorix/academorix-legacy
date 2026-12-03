@@ -1,7 +1,8 @@
 // sync-to-selfhost-ssm.sh (ACA-3137) with fake `infisical` and `aws` on PATH and fake values only: a value reaches
 // `aws ssm put-parameter` on stdin and never in any argv, environment or output; an empty or absent value is skipped
 // and reported missing; --check calls describe-parameters only (no GetParameter, no Infisical); --dry-run calls
-// nothing; a wrong stage, a foreign AWS profile / region, xtrace and an undeclared name are refused before any read.
+// nothing; a wrong stage, a foreign AWS profile / region, xtrace and an undeclared name are refused before any read;
+// --region me-south-1 moves every call to Bahrain and a non-GCC --region is refused (ACA-3137, owner FIG-88 3 Dec).
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
@@ -344,6 +345,66 @@ test("--dry-run names what would be set and calls nothing", () => {
   const n = Number(/dry run: (\d+) names/.exec(every.stdout)?.[1]);
   assert.ok(n > 50, `every declared secret is listed (${n})`);
   assert.match(every.stdout, /from Infisical prod:\/services\/backend/);
+});
+
+test("--region me-south-1 (Bahrain) writes and checks there; a non-GCC or empty region is refused before any call", () => {
+  const values = { [A]: VALUES[A] };
+  const present = [A];
+  for (const args of [
+    ["--stage", "production", "--region", "me-south-1", A],
+    ["--stage", "production", "--region=me-south-1", A],
+  ]) {
+    const r = run(args, { values, present, env: { AWS_REGION: "me-south-1" } });
+    assert.equal(r.status, 0, r.out);
+    const puts = r.calls.filter((c) => c.startsWith("aws|ssm|put-parameter|"));
+    assert.equal(puts.length, 1, r.argv);
+    const a = puts[0].split("|");
+    assert.equal(a[a.indexOf("--region") + 1], "me-south-1");
+    assert.equal(a[a.indexOf("--profile") + 1], "ks-admin");
+    assert.equal(r.argv.includes("me-central-1"), false, "no call names me-central-1");
+    assert.match(r.stdout, /\(ssm \/academorix\/selfhost\/production\/secrets\/, me-south-1\)/);
+  }
+
+  const check = run(["--stage", "production", "--check", "--region", "me-south-1", A], {
+    ssm: [`/academorix/selfhost/production/secrets/${A}`],
+  });
+  assert.equal(check.status, 0, check.out);
+  assert.match(
+    check.calls[0],
+    /^aws\|ssm\|describe-parameters\|--profile\|ks-admin\|--region\|me-south-1\|/,
+  );
+  assert.match(check.stdout, /check: 1 present, 0 missing in ssm .* \(me-south-1\)/);
+
+  const dry = run(["--stage", "production", "--dry-run", "--region", "me-south-1", A]);
+  assert.equal(dry.status, 0, dry.out);
+  assert.equal(dry.argv, "");
+  assert.match(dry.stdout, /profile ks-admin, region me-south-1/);
+
+  // The default stays me-central-1: an AWS_REGION of me-south-1 without --region is refused.
+  const mismatch = run(["--stage", "production", A], {
+    values,
+    present,
+    env: { AWS_REGION: "me-south-1" },
+  });
+  assert.equal(mismatch.status, 2, mismatch.out);
+  assert.equal(mismatch.argv, "");
+
+  for (const args of [
+    ["--stage", "production", "--region", "eu-west-1", A],
+    ["--stage", "production", "--region", "us-east-1", "--dry-run"],
+    ["--stage", "production", "--region=me-central-2", A],
+    ["--stage", "production", "--region", "", A],
+    ["--stage", "production", "--region=", A],
+    ["--stage", "production", "--region"],
+  ]) {
+    const r = run(args, { values, present });
+    assert.equal(r.status, 2, `${args.join(" ")}: ${r.out}`);
+    assert.equal(r.argv, "", "no infisical or aws call");
+  }
+  assert.match(
+    run(["--stage", "production", "--region", "eu-west-1", A]).stderr,
+    /refused: region 'eu-west-1' is not a GCC region/,
+  );
 });
 
 test("writes are refused in CI", () => {

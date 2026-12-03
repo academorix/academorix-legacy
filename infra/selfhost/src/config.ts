@@ -8,8 +8,39 @@ import { createHash } from "node:crypto";
 /** The only stage this app builds (part A, staging-selfhost, is docker compose, not CDK). */
 export type SelfhostStage = "production";
 
-/** me-central-1 (UAE): the only region that may hold personal data (owner decision, ADR 0044 §1). */
-export const REGION = "me-central-1";
+/**
+ * A region production-selfhost may run in. Residency rule: GCC only (owner decision, ADR 0044 §1,
+ * widened by the owner through the CTO on FIG-88, 3 Dec): me-central-1 (UAE) or me-south-1
+ * (Bahrain). Written out, not computed from {@link GCC_REGIONS}.
+ */
+export type GccRegion = "me-central-1" | "me-south-1";
+
+/**
+ * Every region the stacks, the bootstrap policies and the secret sync accept. Production runs in
+ * me-south-1 while AWS reports me-central-1 unable to reliably support customer applications (AWS
+ * notice, 3 Dec; owner FIG-88); the default stays me-central-1 so a synth without `-c region` is
+ * unchanged.
+ */
+export const GCC_REGIONS = ["me-central-1", "me-south-1"] as const satisfies readonly GccRegion[];
+
+/** The region when `-c region=` is not given. */
+export const DEFAULT_REGION: GccRegion = "me-central-1";
+
+/**
+ * Reads `-c region=` (default {@link DEFAULT_REGION}).
+ * @param v - the raw context value.
+ * @throws when the value is not a GCC region (residency rule: personal data stays in the GCC).
+ */
+export function parseRegion(v: unknown): GccRegion {
+  if (v === undefined || v === "") return DEFAULT_REGION;
+  const r = String(v).trim();
+  const found = GCC_REGIONS.find((g) => g === r);
+  if (found === undefined)
+    throw new Error(
+      `region: ${r} is refused. Production-selfhost holds personal data and runs in the GCC only: ${GCC_REGIONS.join(" or ")}`,
+    );
+  return found;
+}
 
 /** Stack ids. Each starts with `Academorix` so the bootstrap's PassRole / role-name rules admit its roles. */
 export const stackIds = {
@@ -178,46 +209,58 @@ export const edgeReaderUserName = (bucket: string) => `${NAME_PREFIX}-${bucket}-
 /** The ECR repository the production image is pushed to (immutable tags). */
 export const ECR_REPOSITORY = "academorix/backend-selfhost";
 
+/** One AZ suffix of a GCC region. */
+export type AzSuffix = "a" | "b" | "c";
+
 /**
- * Every AZ suffix of me-central-1. They are recorded as the region's AZs in context, so synth never
+ * Every AZ suffix of each region. They are recorded as the region's AZs in context, so synth never
  * looks them up.
  */
-export const REGION_AZ_SUFFIXES = ["a", "b", "c"] as const;
-
-/** One AZ suffix of me-central-1. */
-export type AzSuffix = (typeof REGION_AZ_SUFFIXES)[number];
+export const REGION_AZ_SUFFIXES: Record<GccRegion, readonly AzSuffix[]> = {
+  "me-central-1": ["a", "b", "c"],
+  "me-south-1": ["a", "b", "c"],
+};
 
 /**
- * The AZ suffixes the VPC spans when `-c azs=` is not given: a and c. On 3 Dec 2026 EC2 refused
- * subnets in me-central-1b (mec1-az2): "Availability Zone mec1-az2 is unavailable", even though
- * describe-availability-zones listed it as available. That rolled back the production Data deploy
- * (CTO, ACA-3137). The app host runs in the first one.
+ * The AZ suffixes the VPC spans when `-c azs=` is not given, per region. The app host runs in the
+ * first one.
+ * - me-central-1: a and c. On 3 Dec 2026 EC2 refused subnets in me-central-1b (mec1-az2):
+ *   "Availability Zone mec1-az2 is unavailable", even though describe-availability-zones listed it
+ *   as available. That rolled back the production Data deploy (CTO, ACA-3137).
+ * - me-south-1: a, b and c (no AZ known to refuse subnets).
  */
-export const DEFAULT_AZ_SUFFIXES: readonly AzSuffix[] = ["a", "c"];
+export const DEFAULT_AZ_SUFFIXES: Record<GccRegion, readonly AzSuffix[]> = {
+  "me-central-1": ["a", "c"],
+  "me-south-1": ["a", "b", "c"],
+};
 
 /** Full AZ names, at least two (the first holds the app host). */
 export type AzList = [string, string, ...string[]];
 
 /**
- * Reads `-c azs=a,c` (a comma list of suffixes, or full names such as me-central-1a) into full AZ
- * names. It needs at least two distinct AZs of the region, because the RDS subnet group spans two.
+ * Reads `-c azs=a,c` (a comma list of suffixes, or full names such as me-south-1a) into full AZ
+ * names of `region`. It needs at least two distinct AZs of the region, because the RDS subnet
+ * group spans two.
  * @param v - the raw context value (a string, or an array from cdk.json).
+ * @param region - the region the AZs belong to (`-c region=`).
  * @throws when a name is not an AZ of the region, is repeated, or fewer than two are given.
  */
-export function parseAzs(v: unknown): AzList {
+export function parseAzs(v: unknown, region: GccRegion): AzList {
   const raw =
     v === undefined || v === ""
-      ? [...DEFAULT_AZ_SUFFIXES]
+      ? [...DEFAULT_AZ_SUFFIXES[region]]
       : Array.isArray(v)
         ? v.map(String)
         : String(v).split(",");
   const names = raw
     .map((s) => s.trim())
     .filter((s) => s.length > 0)
-    .map((s) => (s.startsWith(REGION) ? s : `${REGION}${s}`));
-  const allowed = new Set(REGION_AZ_SUFFIXES.map((s) => `${REGION}${s}`));
+    .map((s) => (/^[a-z]+-[a-z]+-\d+[a-z]$/.test(s) ? s : `${region}${s}`));
+  const suffixes = REGION_AZ_SUFFIXES[region];
+  const allowed = new Set(suffixes.map((s) => `${region}${s}`));
   for (const n of names)
-    if (!allowed.has(n)) throw new Error(`azs: ${n} is not an AZ of ${REGION} (a, b or c)`);
+    if (!allowed.has(n))
+      throw new Error(`azs: ${n} is not an AZ of ${region} (${suffixes.join(", ")})`);
   if (new Set(names).size !== names.length) throw new Error("azs: an AZ is listed twice");
   const [first, second, ...rest] = names;
   if (first === undefined || second === undefined)
@@ -225,21 +268,54 @@ export function parseAzs(v: unknown): AzList {
   return [first, second, ...rest];
 }
 
+/**
+ * PostgreSQL 18, major version only: RDS applies minor upgrades in the maintenance window. Staging
+ * compose runs the same major (pgvector/pgvector:*-pg18) and the psql clients are 18
+ * (`Dockerfile.migrate`, `PSQL_IMAGE`). `-c pgMajor=` overrides it for a region that does not
+ * offer it yet; the default does not change without the CTO's word.
+ */
+export const DEFAULT_POSTGRES_MAJOR = "18";
+
+/**
+ * Reads `-c pgMajor=` (default {@link DEFAULT_POSTGRES_MAJOR}).
+ * @param v - the raw context value.
+ * @throws when it is not a whole major version from 16 up.
+ */
+export function parsePgMajor(v: unknown): string {
+  if (v === undefined || v === "") return DEFAULT_POSTGRES_MAJOR;
+  const m = String(v).trim();
+  if (!/^[1-9][0-9]$/.test(m) || Number(m) < 16)
+    throw new Error(`pgMajor: ${m} is not a PostgreSQL major version from 16 up (e.g. 17, 18)`);
+  return m;
+}
+
 /** Everything the CDK app takes from context. */
 export interface SelfhostConfig {
   account: string;
   /**
-   * The AZs the VPC spans, as full names (`-c azs=a,c`, default a,c). The app host runs in the
-   * first one.
+   * The region of every stack (`-c region=`, default me-central-1; GCC only). Production runs in
+   * me-south-1 while me-central-1 is impaired (RUNBOOK-PROD.md §1).
+   */
+  region: GccRegion;
+  /**
+   * The AZs the VPC spans, as full names (`-c azs=a,c`; default per region: me-central-1 a,c,
+   * me-south-1 a,b,c). The app host runs in the first one.
    */
   azs: AzList;
   vpcCidr: string;
-  /** EC2 host size: m7i.xlarge = 4 vCPU (the region's quota is 5). */
+  /** EC2 host size (`-c instanceType=`): m7i.xlarge = 4 vCPU (me-central-1's quota is 5). */
   instanceType: string;
   /** Optional pinned AMI id; without it CloudFormation resolves the current Amazon Linux 2023 at deploy. */
   amiId: string | undefined;
+  /** RDS instance class without the `db.` prefix (`-c rdsInstanceType=`). */
   rdsInstanceType: string;
   rdsAllocatedGb: number;
+  /**
+   * PostgreSQL major of RDS (`-c pgMajor=`, default {@link DEFAULT_POSTGRES_MAJOR}); the parameter
+   * group family follows it (`postgres<major>`).
+   */
+  pgMajor: string;
+  /** ElastiCache node type (`-c cacheNodeType=`). */
   cacheNodeType: string;
   /** RDS automated backup retention (point-in-time recovery window), days. */
   backupDays: number;
@@ -288,14 +364,17 @@ export function configFromContext(ctx: (k: string) => unknown): SelfhostConfig {
     throw new Error(
       "context `account` (12 digits) is required: cdk synth -c account=<KS account id> (or CDK_DEFAULT_ACCOUNT)",
     );
+  const region = parseRegion(ctx("region"));
   const c: SelfhostConfig = {
     account,
-    azs: parseAzs(ctx("azs")),
+    region,
+    azs: parseAzs(ctx("azs"), region),
     vpcCidr: str(ctx, "vpcCidr") ?? "10.60.0.0/16",
     instanceType: str(ctx, "instanceType") ?? "m7i.xlarge",
     amiId: str(ctx, "amiId"),
     rdsInstanceType: str(ctx, "rdsInstanceType") ?? "t4g.large",
     rdsAllocatedGb: num(ctx, "rdsAllocatedGb", 100),
+    pgMajor: parsePgMajor(ctx("pgMajor")),
     cacheNodeType: str(ctx, "cacheNodeType") ?? "cache.t4g.small",
     backupDays: num(ctx, "backupDays", 7),
     logRetentionDays: num(ctx, "logRetentionDays", 90),

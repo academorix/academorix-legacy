@@ -10,15 +10,20 @@
 # child's environment. Names come from the secret("…") declarations in services/ at the checked-out
 # commit, so a new secret is picked up without editing this script.
 #
-#   bash packages/academorix/cli/src/core/scripts/secrets/sync-to-selfhost-ssm.sh --stage <staging|production> [--check | --dry-run] [NAME…]
+#   bash packages/academorix/cli/src/core/scripts/secrets/sync-to-selfhost-ssm.sh --stage <staging|production> [--region <me-central-1|me-south-1>] [--check | --dry-run] [NAME…]
 #   bash packages/academorix/cli/src/core/scripts/secrets/sync-to-selfhost-ssm.sh --stage staging --dry-run
 #   bash packages/academorix/cli/src/core/scripts/secrets/sync-to-selfhost-ssm.sh --stage staging
 #   bash packages/academorix/cli/src/core/scripts/secrets/sync-to-selfhost-ssm.sh --stage production --check
 #   bash packages/academorix/cli/src/core/scripts/secrets/sync-to-selfhost-ssm.sh --stage production StripeSecretKey
+#   bash packages/academorix/cli/src/core/scripts/secrets/sync-to-selfhost-ssm.sh --stage production --region me-south-1 --check
 #
 # Stages: --stage staging reads Infisical env `staging`; --stage production reads `prod`. Nothing
-# else is accepted. AWS is always --profile ks-admin --region me-central-1 (owner ruling: personal
-# data stays in the UAE); an AWS_PROFILE / AWS_REGION naming anything else is refused.
+# else is accepted. AWS is always --profile ks-admin and the region of --region: me-central-1 by
+# default, or me-south-1 (Bahrain), where production-selfhost runs while AWS reports me-central-1
+# impaired (owner FIG-88, 3 Dec). Residency rule: GCC only, so any other --region is refused. The
+# manifest's per-row ssm `region` (packages/academorix/cli/src/config/secrets/manifest.yaml) records
+# the default; --region overrides it for this run and the manifest is not rewritten. An AWS_PROFILE /
+# AWS_REGION naming anything other than the profile / the chosen region is refused.
 #   (default)  write every declared name (or the NAMEs given) that has a value in Infisical.
 #   --check    list the declared names with no parameter in SSM yet: one `aws ssm
 #              describe-parameters` (names only; no GetParameter, no Infisical read). Exit 1 if any.
@@ -46,11 +51,12 @@ case "$-" in
 esac
 
 usage() {
-  echo "usage: sync-to-selfhost-ssm.sh --stage <staging|production> [--check | --dry-run] [NAME…]" >&2
+  echo "usage: sync-to-selfhost-ssm.sh --stage <staging|production> [--region <me-central-1|me-south-1>] [--check | --dry-run] [NAME…]" >&2
   exit 2
 }
 
 stage=""
+region_arg=""
 mode="apply"
 requested=()
 while [[ $# -gt 0 ]]; do
@@ -62,6 +68,16 @@ while [[ $# -gt 0 ]]; do
       ;;
     --stage=*)
       stage="${1#--stage=}"
+      shift
+      ;;
+    --region)
+      [[ $# -ge 2 && -n "$2" ]] || usage
+      region_arg="$2"
+      shift 2
+      ;;
+    --region=*)
+      region_arg="${1#--region=}"
+      [[ -n "$region_arg" ]] || usage
       shift
       ;;
     --check)
@@ -103,10 +119,17 @@ case "$stage" in
     ;;
 esac
 
-# Hard-coded per the ruling. Every aws call names both, and an environment pointing elsewhere is
-# refused rather than silently overridden, so nobody believes they wrote to another account.
+# The profile is fixed per the ruling; the region is one of the GCC regions (default me-central-1).
+# Every aws call names both, and an environment pointing elsewhere is refused rather than silently
+# overridden, so nobody believes they wrote to another account or region.
 aws_profile="ks-admin"
-aws_region="me-central-1"
+case "${region_arg:-me-central-1}" in
+  me-central-1 | me-south-1) aws_region="${region_arg:-me-central-1}" ;;
+  *)
+    echo "refused: region '$region_arg' is not a GCC region; self-host secrets go to me-central-1 or me-south-1 only" >&2
+    exit 2
+    ;;
+esac
 for var in AWS_PROFILE AWS_DEFAULT_PROFILE; do
   val="${!var:-}"
   if [[ -n "$val" && "$val" != "$aws_profile" ]]; then

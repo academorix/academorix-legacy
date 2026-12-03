@@ -1,0 +1,24 @@
+{
+  "open": {
+    "title": "Buksan ang {document} ni {name}",
+    "subtitle": "Lalabas ang file kapag sinabi mo ang dahilan",
+    "why": "Bakit mo ito binubuksan?",
+    "reason": {
+      "checkingUpload": "Sinusuri ang upload",
+      "familyAsked": "Nagtanong ang pamilya tungkol dito",
+      "other": "Ibang dahilan"
+    },
+    "hint": "Kailangan. Mapupunta ito sa access log ni {name} kasama ang pangalan mo at ang oras.",
+    "noteLabel": "Sabihin ang dahilan sa ilang salita",
+    "noteRequired": "Sabihin sa ilang salita kung bakit mo ito binubuksan",
+    "reasonRequired": "Piliin kung bakit mo ito binubuksan",
+    "confirm": "Buksan ang file",
+    "cancel": "Kanselahin"
+  },
+  "viewer": {
+    "title": "{document} · {name}",
+    "loggedTitle": "Naka-log ang pagtingin na ito",
+    "logged": "Nasa access log ito ni {name}, na nababasa ng pamilya, kasama ang dahilan mong \"{reason}\". Dito lang bumubukas ang file; walang link na makokopya.",
+    "loggedAudit": "Nasa audit trail ito ng akademya. Dito lang bumubukas ang file; walang link na makokopya."
+  }
+}

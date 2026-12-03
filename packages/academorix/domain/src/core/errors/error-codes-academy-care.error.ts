@@ -123,6 +123,9 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "documents_template_not_found",
   "documents_this_form_is_archived",
   "documents_unknown_status",
+  // opening a child's document: the reason first (ACA-3225)
+  "documents_say_why_you_open_it",
+  "documents_document_has_no_file",
   // facilities
   "facilities_academy_bills",
   "facilities_ai_draft_unusable",
@@ -823,6 +826,7 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "safety_athletes_per_call_at_most",
   "safety_staff_cover_at_most",
   "safety_unknown_source",
+  "safety_unknown_reason",
   // planner (Planner by Academorix, services/planner/planner)
   // training hours against a staff credential (ACA-1507, flag safety.trainingHours)
   "safety_training_hours_off",

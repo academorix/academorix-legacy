@@ -14,7 +14,8 @@ import { formatWhen, ReviewPill, SignaturePill } from "../care/kit";
 import { DrawerSection } from "../drawer";
 import { formatDate } from "../format";
 import { DocumentStatusChip } from "./chips";
-import { expiryText, ScanPreview } from "./profile-documents";
+import { ScanPreview } from "./document-open";
+import { expiryText } from "./profile-documents";
 
 /*
  * Guardian 360 → Documents (12.28). A guardian has no document records of their own: this tab
@@ -195,7 +196,12 @@ export function GuardianDocuments({
       </DrawerSection>
 
       {previewing?.file ? (
-        <ScanPreview doc={previewing} file={previewing.file} onClose={() => setPreviewing(null)} />
+        <ScanPreview
+          athleteName={previewing.athleteName}
+          doc={previewing}
+          file={previewing.file}
+          onClose={() => setPreviewing(null)}
+        />
       ) : null}
     </div>
   );

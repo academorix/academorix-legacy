@@ -1,0 +1,6 @@
+{
+  "entry": {
+    "waitingTitle": "Waiting for processing capacity",
+    "waitingBody": "The video is stored. The analysis starts once processing capacity is free."
+  }
+}

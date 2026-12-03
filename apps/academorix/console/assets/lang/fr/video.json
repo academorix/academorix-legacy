@@ -1,5 +1,9 @@
 {
   "upload": {
     "unavailable": "Les envois ne sont pas encore disponibles, donc la vidéo ne peut pas être envoyée. Réessayez plus tard."
+  },
+  "waiting": {
+    "title": "En attente de capacité de traitement",
+    "body": "La vidéo est enregistrée. L'analyse commence dès qu'une capacité de traitement se libère ; vous pouvez quitter cette page."
   }
 }

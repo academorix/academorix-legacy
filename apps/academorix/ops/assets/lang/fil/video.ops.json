@@ -1,0 +1,11 @@
+{
+  "runs": {
+    "kind": {
+      "blur": "Pag-blur ng mukha"
+    },
+    "runner": {
+      "waiting": "Milan, naghihintay ng kapasidad"
+    },
+    "workerNote": "Video worker: Milan, naghihintay ng kapasidad. Nakapila ang mga kahilingan, at walang ipinapadala sa anumang worker hanggang handa na ito."
+  }
+}

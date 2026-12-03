@@ -60,10 +60,12 @@ import {
   matchSample,
   matchWire,
   metricWire,
+  queueWaitingJob,
   RAW_RETENTION_MS,
   startWorkflow,
 } from "../services/pipeline.service";
-import { runnerFor } from "../services/runner.service";
+import { matchWaitsForCapacity, runnerFor } from "../services/runner.service";
+import { WAITING_RUNNER } from "../../cloudrun/functions/worker-target.function";
 import { choiceGates } from "../functions/runner-choice.function";
 import { mayLeaveVideoAnalysis } from "../../sample/functions/sample-result.function";
 import { cameraIdOf, copyUnderWay } from "../../video_analysis/functions/session-video";
@@ -258,9 +260,11 @@ export const matchUploaded = api(
     guard(async () => {
       const a = await caller();
       const { m, fixture } = await coachedMatch(a, req.id);
-      // The runner first: anything but the local fake is refused before anything changes.
+      // The runner first: anything but the local fake is refused before anything changes. A Cloud
+      // Run choice whose gates passed, with no worker target to dispatch to, waits (ACA-3996).
       const choice = await runnerChoice(a, "match");
-      const runner = runnerFor(choice.value, choiceGates(choice));
+      const waiting = matchWaitsForCapacity(choice);
+      const runner = waiting ? null : runnerFor(choice.value, choiceGates(choice));
       return once(a, "matchUploaded", req.idempotencyKey, async () => {
         if (m.videoState === "stored" && m.status !== "awaiting_upload") return view(a, m.id);
         if (!m.fileId) throw APIError.failedPrecondition("Upload the video first");
@@ -282,13 +286,14 @@ export const matchUploaded = api(
             target: { type: "video_match", id: row.id, label: "match video" },
             changes: [
               { field: "sizeBytes", after: done.file.sizeBytes, class: "internal" },
-              { field: "runner", after: runner.name, class: "internal" },
+              { field: "runner", after: runner ? runner.name : WAITING_RUNNER, class: "internal" },
             ],
             idempotencyKey: req.idempotencyKey,
           });
         });
         // Two upload calls at once (two keys): only one creates the job, the other is aborted.
-        await startWorkflow(a, m.id, fixture, runner, { firstJob: true });
+        if (runner) await startWorkflow(a, m.id, fixture, runner, { firstJob: true });
+        else await queueWaitingJob(a, m.id, { firstJob: true });
         return view(a, m.id);
       });
     }),
@@ -308,7 +313,8 @@ export const retryMatchAnalysis = api(
       const a = await caller();
       const { m, fixture } = await coachedMatch(a, req.id);
       const choice = await runnerChoice(a, "match");
-      const runner = runnerFor(choice.value, choiceGates(choice));
+      const waiting = matchWaitsForCapacity(choice);
+      const runner = waiting ? null : runnerFor(choice.value, choiceGates(choice));
       return once(a, "retryMatchAnalysis", req.idempotencyKey, async () => {
         if (m.status !== "failed")
           throw APIError.failedPrecondition("Only a failed analysis can be tried again");
@@ -335,7 +341,8 @@ export const retryMatchAnalysis = api(
         if (claimed !== 1)
           throw APIError.failedPrecondition("Only a failed analysis can be tried again");
         try {
-          await startWorkflow(a, m.id, fixture, runner);
+          if (runner) await startWorkflow(a, m.id, fixture, runner);
+          else await queueWaitingJob(a, m.id);
         } catch (e) {
           // Refused before a job existed (budget, allowance, runner): the match is failed again,
           // so the coach can try later. A job that was created settles the match itself.
@@ -361,7 +368,7 @@ export const retryMatchAnalysis = api(
           target: { type: "video_match", id: m.id, label: "match video" },
           changes: [
             { field: "attempt", after: attempts + 1, class: "internal" },
-            { field: "runner", after: runner.name, class: "internal" },
+            { field: "runner", after: runner ? runner.name : WAITING_RUNNER, class: "internal" },
           ],
           idempotencyKey: req.idempotencyKey,
         });
@@ -393,7 +400,8 @@ export const cancelMatchAnalysis = api(
             matchId: m.id as never,
             kind: "match",
             status: { $in: ["queued", "running"] },
-            runner: { $nin: [...REMOTE_RUNNERS] },
+            // A waiting request (ACA-3996) reserved nothing: there is nothing to give back.
+            runner: { $nin: [...REMOTE_RUNNERS, WAITING_RUNNER] },
           }),
         );
         for (const j of local)

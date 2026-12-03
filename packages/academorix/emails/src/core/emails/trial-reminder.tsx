@@ -66,7 +66,7 @@ const copy = bilingual({
   },
   ar: {
     subject: (p: TrialReminderEmailProps) =>
-      `تنتهي فترتك التجريبية في Academorix خلال ${days.ar(p.daysLeft)}`,
+      `تنتهي فترتك التجريبية في أكاديموريكس خلال ${days.ar(p.daysLeft)}`,
     preview: (p: TrialReminderEmailProps) =>
       `اختر خطة ليستمر عمل ${p.academyName} بعد ${p.endsOn}.`,
     eyebrow: "خطتك",

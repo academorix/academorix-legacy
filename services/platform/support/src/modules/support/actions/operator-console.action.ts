@@ -1010,7 +1010,7 @@ const ACCESS_COPY: Record<"en" | "ar" | "ru", { title: string; body: (r: string)
       `Our support team asks for temporary access to your academy: "${r}". Nothing is opened until you grant it from Help & support, and you can revoke it at any time.`,
   },
   ar: {
-    title: "فريق دعم Academorix يطلب صلاحية الوصول",
+    title: "فريق دعم أكاديموريكس يطلب صلاحية الوصول",
     body: (r) =>
       `يطلب فريق الدعم صلاحية وصول مؤقتة إلى أكاديميتك: "${r}". لن يُفتح شيء حتى تمنحها من المساعدة والدعم، ويمكنك إلغاؤها في أي وقت.`,
   },

@@ -30,8 +30,8 @@ const copy = bilingual({
     reason: "You're getting this because a code was requested for this address.",
   },
   ar: {
-    subject: (code: string) => `${code} هو رمزك في Academorix`,
-    codeLine: (code: string) => `${code} هو رمزك في Academorix.`,
+    subject: (code: string) => `${code} هو رمزك في أكاديموريكس`,
+    codeLine: (code: string) => `${code} هو رمزك في أكاديموريكس.`,
     body: (m: number) => `أدخله للمتابعة. يعمل مرة واحدة خلال ${m} دقيقة.`,
     replyTo: (academy: string) =>
       `تريد ${academy} أن تصل الردود على رسائلها إلى هذا العنوان. أعطِ هذا الرمز للشخص الذي طلبه في ${academy} ليدخله في الإعدادات، الهوية.`,

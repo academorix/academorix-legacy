@@ -118,7 +118,7 @@ type Lang = "en" | "ar" | "ru";
 const WORDS: Record<LinkKind, Record<Lang, { title: string; button: string }>> = {
   "magic-link": {
     en: { title: "Sign in to Academorix", button: "Sign in" },
-    ar: { title: "تسجيل الدخول إلى Academorix", button: "تسجيل الدخول" },
+    ar: { title: "تسجيل الدخول إلى أكاديموريكس", button: "تسجيل الدخول" },
     ru: { title: "Вход в Academorix", button: "Войти" },
   },
   "email-verification": {

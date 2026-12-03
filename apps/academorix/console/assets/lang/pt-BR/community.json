@@ -1,0 +1,6 @@
+{
+  "reason": {
+    "no_photo_consent": "Uma criança sem o sim para fotos",
+    "no_photo_consent.help": "Aparece uma criança cuja família não disse sim para fotos."
+  }
+}

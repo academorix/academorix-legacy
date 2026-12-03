@@ -1,0 +1,6 @@
+{
+  "reason": {
+    "no_photo_consent": "未获照片同意的孩子",
+    "no_photo_consent.help": "其中有一个孩子的家人未同意拍照。"
+  }
+}

@@ -16,6 +16,7 @@ export const HOLD_TEXT: Record<CommunityHoldReason, AcademorixMessageKey> = {
 export const REASON_TEXT: Record<CommunityReportReason, AcademorixMessageKey> = {
   inappropriate: "mobile.community.reason.inappropriate",
   child_safety: "mobile.community.reason.child_safety",
+  no_photo_consent: "mobile.community.reason.no_photo_consent",
   bullying: "mobile.community.reason.bullying",
   spam: "mobile.community.reason.spam",
   other: "mobile.community.reason.other",
@@ -24,6 +25,7 @@ export const REASON_TEXT: Record<CommunityReportReason, AcademorixMessageKey> = 
 export const REASON_HELP: Record<CommunityReportReason, AcademorixMessageKey> = {
   inappropriate: "mobile.community.reason.inappropriate.help",
   child_safety: "mobile.community.reason.child_safety.help",
+  no_photo_consent: "mobile.community.reason.no_photo_consent.help",
   bullying: "mobile.community.reason.bullying.help",
   spam: "mobile.community.reason.spam.help",
   other: "mobile.community.reason.other.help",

@@ -34,14 +34,26 @@ export const COMMUNITY_HOLD_REASONS = [
 ] as const;
 export type CommunityHoldReason = (typeof COMMUNITY_HOLD_REASONS)[number];
 
+/**
+ * `no_photo_consent` (ACA-3280): "A child without a photo yes": a child is in the picture although their
+ * family hasn't said yes. Like a child-safety report it hides the item at once, but it goes to the
+ * academy's moderators (the office), not the safeguarding lead.
+ */
+export type CommunityReportReason =
+  | "inappropriate"
+  | "child_safety"
+  | "bullying"
+  | "spam"
+  | "no_photo_consent"
+  | "other";
 export const COMMUNITY_REPORT_REASONS = [
   "inappropriate",
   "child_safety",
+  "no_photo_consent",
   "bullying",
   "spam",
   "other",
-] as const;
-export type CommunityReportReason = (typeof COMMUNITY_REPORT_REASONS)[number];
+] as const satisfies readonly CommunityReportReason[];
 
 /**
  * approve — publish a held item, keep a reported one up (closing its reports), or resume a stream
@@ -558,7 +570,9 @@ export function validateCommunityReport(input: { reason: string; note: string })
 
 /**
  * What a new report does to the item. Any child-safety report holds it at once and goes to the
- * safeguarding lead; otherwise it is held when the open reports reach the academy's threshold.
+ * safeguarding lead; a "child without a photo yes" report holds it at once for the moderators (a
+ * photo of a child without consent never stays up while it is checked); otherwise it is held when
+ * the open reports reach the academy's threshold.
  */
 export function communityReportOutcome(input: {
   reason: CommunityReportReason;
@@ -568,6 +582,8 @@ export function communityReportOutcome(input: {
 }): { hold: boolean; holdReason: CommunityHoldReason | null; escalate: boolean } {
   if (input.reason === "child_safety")
     return { hold: true, holdReason: "child_safety", escalate: true };
+  if (input.reason === "no_photo_consent")
+    return { hold: true, holdReason: "reports", escalate: false };
   if (input.openReports >= Math.max(1, input.threshold))
     return { hold: true, holdReason: "reports", escalate: false };
   return { hold: false, holdReason: null, escalate: false };

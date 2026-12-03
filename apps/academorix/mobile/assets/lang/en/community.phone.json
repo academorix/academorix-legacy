@@ -1,0 +1,16 @@
+{
+  "compose": {
+    "consentNote": "Every child in this picture needs a family yes. Children without one can't be added.",
+    "consentTitle": "Photo consent",
+    "inItBlocked": "{name} can't be in photos: their family hasn't said yes. Pick another photo or take {name} out of it.",
+    "inItBlockedVideo": "{name} can't be in videos: their family hasn't said yes to video. Pick another clip or take {name} out of it.",
+    "inItNote": "Mark everyone in the picture. Anyone whose family hasn't said yes stops it being shared."
+  },
+  "reason": {
+    "no_photo_consent": "A child without a photo yes",
+    "no_photo_consent.help": "Tell the office to take it down."
+  },
+  "report": {
+    "doneConsent": "Thank you. It has been taken down while the academy checks the photo consent."
+  }
+}

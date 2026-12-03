@@ -9,7 +9,14 @@ import {
 import type { FileDraft, Id } from "@academorix/domain";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
-import { Clapperboard, ImagePlus, ShieldCheck, X } from "lucide-react-native";
+import {
+  Clapperboard,
+  Image as ImageIcon,
+  ImagePlus,
+  ShieldCheck,
+  TriangleAlert,
+  X,
+} from "lucide-react-native";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
 
@@ -71,9 +78,15 @@ function ToggleRow({
 
 /*
  * The composer (a formSheet): a post or a story (exactly one photo), the audience from the places
- * the server lets me post to, words, photos, tagged athletes (only those with photo consent), the
- * "no athletes are shown" confirmation, comments off. With `editId` it edits my post's words, tags
- * and comments setting. The server's refusal is shown as it is worded.
+ * the server lets me post to, words, photos, the athletes in the picture, the "no athletes are
+ * shown" confirmation, comments off. With `editId` it edits my post's words, tags and comments
+ * setting. The server's refusal is shown as it is worded.
+ *
+ * Athletes in it (ACA-3280, CommunityStoriesPhone frame 3): the author marks everyone in the
+ * picture, with or without consent. Marking one whose family hasn't said yes (photo, or video for a
+ * clip; the server's `photoConsent` / `videoConsent`) shows "can't be in photos" under the list and
+ * stops the post until another picture is chosen or the child is taken out; nothing is sent. The
+ * server still refuses a tag without consent and re-checks consent at every read.
  */
 export default function Compose() {
   const { t } = useI18n();
@@ -169,12 +182,17 @@ export default function Compose() {
       return next;
     });
 
+  // The marked athletes the picture can't show: no family yes for this kind of media (ACA-3280).
+  const blocked = hasMedia
+    ? (taggable.data ?? []).filter((a) => tagged.has(a.athleteId) && !eligible(a))
+    : [];
   const needsNoAthletes = hasMedia && tagged.size === 0;
   const storyOk = kind !== "story" || photos.length + (clip ? 1 : 0) === 1;
   const ready =
     storyOk &&
     (body.trim().length > 0 || hasMedia) &&
     (!needsNoAthletes || noAthletes) &&
+    blocked.length === 0 &&
     (!editId || hydrated) &&
     !(create.isPending || update.isPending);
 
@@ -386,8 +404,20 @@ export default function Compose() {
                 <View className="gap-2">
                   <Eyebrow className="px-1">{t("mobile.community.compose.tag")}</Eyebrow>
                   <Text className="px-1 font-body text-xs text-muted">
-                    {t("mobile.community.compose.tagNote")}
+                    {t("mobile.community.compose.inItNote")}
                   </Text>
+                  {kind === "story" ? (
+                    <Notice
+                      tone="success"
+                      icon={ImageIcon}
+                      compact
+                      role="none"
+                      title={t("mobile.community.compose.consentTitle")}
+                      testID="community.compose.consentNote"
+                    >
+                      {t("mobile.community.compose.consentNote")}
+                    </Notice>
+                  ) : null}
                   <QueryState query={taggable} title={t("mobile.queryState.title.community")}>
                     {(list) =>
                       list.length === 0 ? (
@@ -406,8 +436,6 @@ export default function Compose() {
                                 title={memberText(a.name)}
                                 description={consentText(a)}
                                 selected={on}
-                                disabled={!eligible(a)}
-                                blockRow={!eligible(a)}
                                 onSelectedChange={() => toggleTag(a.athleteId)}
                                 onRowPress={() => {
                                   void Haptics.selectionAsync();
@@ -425,6 +453,24 @@ export default function Compose() {
                       )
                     }
                   </QueryState>
+                  {blocked.map((a) => (
+                    <Notice
+                      key={a.athleteId}
+                      tone="danger"
+                      icon={TriangleAlert}
+                      compact
+                      role="alert"
+                      liveRegion="polite"
+                      testID={`community.compose.blocked.${a.athleteId}`}
+                    >
+                      {t(
+                        isVideo
+                          ? "mobile.community.compose.inItBlockedVideo"
+                          : "mobile.community.compose.inItBlocked",
+                        { name: memberText(a.name) },
+                      )}
+                    </Notice>
+                  ))}
                   {needsNoAthletes ? (
                     <ToggleRow
                       testID="community.compose.noAthletes"

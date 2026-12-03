@@ -22,7 +22,8 @@ import { FormField } from "@/src/components/ui/form-field";
 /*
  * Report a post, story, comment or live session. The reporter is never named to anyone, the item
  * is hidden from them at once, and a child-safety report hides it for everyone and reaches the
- * safeguarding lead.
+ * safeguarding lead. "A child without a photo yes" (ACA-3280) hides it for everyone while the
+ * academy checks the consent: the server decides both, this sheet only says so.
  */
 export default function ReportSheet() {
   const { t } = useI18n();
@@ -58,7 +59,9 @@ export default function ReportSheet() {
           t(
             reason === "child_safety"
               ? "mobile.community.report.doneSafety"
-              : "mobile.community.report.doneOther",
+              : reason === "no_photo_consent"
+                ? "mobile.community.report.doneConsent"
+                : "mobile.community.report.doneOther",
           ),
         );
       })

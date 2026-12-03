@@ -148,7 +148,14 @@ export const ACADEMORIX_EVENTS = defineEvents({
   community_live_joined: { state: p.enum(["live", "replay"]) },
   community_reported: {
     target: p.enum(["post", "story", "comment", "live"]),
-    reason: p.enum(["inappropriate", "child_safety", "bullying", "spam", "other"]),
+    reason: p.enum([
+      "inappropriate",
+      "child_safety",
+      "no_photo_consent",
+      "bullying",
+      "spam",
+      "other",
+    ]),
   },
   // Showcase (spec 059 requirement 9.3): kinds, destinations, counts and reason codes only —
   // never a person, an athlete, a piece's words or a picture.

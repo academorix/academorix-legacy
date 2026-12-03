@@ -1,0 +1,16 @@
+{
+  "compose": {
+    "consentNote": "Cada menor de esta imagen necesita el sí de su familia. No se puede añadir a nadie sin él.",
+    "consentTitle": "Consentimiento de fotos",
+    "inItBlocked": "{name} no puede salir en fotos: su familia no ha dicho que sí. Elige otra foto o saca a {name} de ella.",
+    "inItBlockedVideo": "{name} no puede salir en vídeos: su familia no ha dicho que sí al vídeo. Elige otro clip o saca a {name} de él.",
+    "inItNote": "Marca a todos los que salen en la imagen. Si a alguien le falta el sí de su familia, no se podrá compartir."
+  },
+  "reason": {
+    "no_photo_consent": "Un menor sin el sí para fotos",
+    "no_photo_consent.help": "Pide a la oficina que lo retire."
+  },
+  "report": {
+    "doneConsent": "Gracias. Se ha retirado mientras la academia comprueba el consentimiento de fotos."
+  }
+}

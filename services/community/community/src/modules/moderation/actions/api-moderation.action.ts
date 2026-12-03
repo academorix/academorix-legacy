@@ -139,7 +139,7 @@ export const reportContent = api(
     /** `post` (a post or story), `comment` or `live`. */
     targetType: string;
     targetId: string;
-    /** inappropriate | child_safety | bullying | spam | other */
+    /** inappropriate | child_safety | no_photo_consent | bullying | spam | other */
     reason: string;
     note?: string;
   }): Promise<{ reported: true; held: boolean; message: string }> =>
@@ -242,8 +242,13 @@ export const reportContent = api(
                 summary: reportSummary(t.type, t.id),
               });
             // A post under child-safety review that was shared to social channels must come down
-            // there too (CD-22): its records are marked with the report.
-            if (reason === "child_safety" && t.type === "post" && t.post)
+            // there too (CD-22): its records are marked with the report. So must one reported for
+            // a child without a photo yes (ACA-3280): the picture is held while it is checked.
+            if (
+              (reason === "child_safety" || reason === "no_photo_consent") &&
+              t.type === "post" &&
+              t.post
+            )
               takeDown = await markTakeDown(em, t.post.id, "review");
             await recordAudit(a, a.tenantID, {
               action: "community_content.reported",
@@ -287,7 +292,9 @@ export const reportContent = api(
               message:
                 reason === "child_safety"
                   ? "Thank you. It has been taken down while the academy's safeguarding lead looks at it."
-                  : "Thank you. You won't see it again, and a moderator will look at it.",
+                  : reason === "no_photo_consent"
+                    ? "Thank you. It has been taken down while the academy checks the photo consent."
+                    : "Thank you. You won't see it again, and a moderator will look at it.",
             };
           });
         },

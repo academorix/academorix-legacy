@@ -1,0 +1,6 @@
+{
+  "reason": {
+    "no_photo_consent": "A child without a photo yes",
+    "no_photo_consent.help": "A child is in it whose family hasn't said yes to photos."
+  }
+}

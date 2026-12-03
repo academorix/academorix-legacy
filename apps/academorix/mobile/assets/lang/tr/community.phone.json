@@ -1,0 +1,16 @@
+{
+  "compose": {
+    "consentNote": "Bu görseldeki her çocuk için ailesinin onayı gerekir. Onayı olmayan bir çocuk eklenemez.",
+    "consentTitle": "Fotoğraf onayı",
+    "inItBlocked": "{name} fotoğraflarda olamaz: ailesi onay vermedi. Başka bir fotoğraf seçin ya da {name} adlı kişiyi çıkarın.",
+    "inItBlockedVideo": "{name} videolarda olamaz: ailesi videoya onay vermedi. Başka bir klip seçin ya da {name} adlı kişiyi çıkarın.",
+    "inItNote": "Görseldeki herkesi işaretleyin. Ailesi onay vermemiş biri varsa paylaşılamaz."
+  },
+  "reason": {
+    "no_photo_consent": "Fotoğraf onayı olmayan bir çocuk",
+    "no_photo_consent.help": "Ofisten kaldırmasını isteyin."
+  },
+  "report": {
+    "doneConsent": "Teşekkürler. Akademi fotoğraf onayını kontrol edene kadar yayından kaldırıldı."
+  }
+}

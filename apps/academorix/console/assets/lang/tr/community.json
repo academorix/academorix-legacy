@@ -1,0 +1,6 @@
+{
+  "reason": {
+    "no_photo_consent": "Fotoğraf onayı olmayan bir çocuk",
+    "no_photo_consent.help": "Ailesi fotoğrafa onay vermemiş bir çocuk var."
+  }
+}

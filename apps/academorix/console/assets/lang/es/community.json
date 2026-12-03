@@ -1,0 +1,6 @@
+{
+  "reason": {
+    "no_photo_consent": "Un menor sin el sí para fotos",
+    "no_photo_consent.help": "Sale un menor cuya familia no ha dado el sí para fotos."
+  }
+}

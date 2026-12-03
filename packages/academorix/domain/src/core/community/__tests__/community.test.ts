@@ -491,6 +491,13 @@ describe("reports and moderation", () => {
     ).toEqual({ hold: true, holdReason: "child_safety", escalate: true });
   });
 
+  it("a child-without-a-photo-yes report holds the item at once for the moderators (ACA-3280)", () => {
+    expect(
+      communityReportOutcome({ reason: "no_photo_consent", openReports: 1, threshold: 3 }),
+    ).toEqual({ hold: true, holdReason: "reports", escalate: false });
+    expect(validateCommunityReport({ reason: "no_photo_consent", note: "" })).toBeNull();
+  });
+
   it("other reasons hold at the academy's threshold", () => {
     const r = (openReports: number) =>
       communityReportOutcome({ reason: "bullying", openReports, threshold: 3 });

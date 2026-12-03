@@ -1,0 +1,16 @@
+{
+  "compose": {
+    "consentNote": "Für jedes Kind auf diesem Bild braucht es ein Ja der Familie. Kinder ohne Ja können nicht hinzugefügt werden.",
+    "consentTitle": "Fotoeinwilligung",
+    "inItBlocked": "{name} darf nicht auf Fotos sein: Die Familie hat noch nicht zugestimmt. Wähle ein anderes Foto oder nimm {name} heraus.",
+    "inItBlockedVideo": "{name} darf nicht in Videos sein: Die Familie hat Videos nicht zugestimmt. Wähle einen anderen Clip oder nimm {name} heraus.",
+    "inItNote": "Markiere alle, die auf dem Bild sind. Fehlt bei jemandem das Ja der Familie, kann es nicht geteilt werden."
+  },
+  "reason": {
+    "no_photo_consent": "Ein Kind ohne Foto-Ja",
+    "no_photo_consent.help": "Bitte das Büro, es herunterzunehmen."
+  },
+  "report": {
+    "doneConsent": "Danke. Der Beitrag wurde entfernt, während die Akademie die Fotoeinwilligung prüft."
+  }
+}

@@ -1,6 +1,6 @@
 import { createI18n, isolate, tenantLabelOverrides, type Digits } from "@academorix/i18n";
 import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/definitions/locales";
-import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
+import type { AcademorixMessageKey } from "@/src/types/message.type";
 import {
   applyNativeDirection,
   createI18nHooks,

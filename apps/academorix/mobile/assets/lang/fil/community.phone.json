@@ -1,0 +1,16 @@
+{
+  "compose": {
+    "consentNote": "Kailangan ng oo ng pamilya ang bawat bata sa larawang ito. Hindi maidaragdag ang batang wala nito.",
+    "consentTitle": "Pahintulot sa larawan",
+    "inItBlocked": "Hindi puwedeng nasa mga larawan si {name}: hindi pa pumapayag ang pamilya niya. Pumili ng ibang larawan o alisin si {name} dito.",
+    "inItBlockedVideo": "Hindi puwedeng nasa mga video si {name}: hindi pa pumapayag ang pamilya niya sa video. Pumili ng ibang clip o alisin si {name} dito.",
+    "inItNote": "Markahan ang lahat ng nasa larawan. Kapag may pamilyang hindi pa pumapayag, hindi ito maibabahagi."
+  },
+  "reason": {
+    "no_photo_consent": "Batang walang oo sa larawan",
+    "no_photo_consent.help": "Sabihan ang opisina na alisin ito."
+  },
+  "report": {
+    "doneConsent": "Salamat. Inalis ito habang tinitingnan ng akademya ang pahintulot sa larawan."
+  }
+}

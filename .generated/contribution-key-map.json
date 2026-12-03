@@ -70,6 +70,56 @@
     },
     {
       "kind": "locale",
+      "from": "console.community.reason.no_photo_consent",
+      "to": "academorix.community::reason.no_photo_consent"
+    },
+    {
+      "kind": "locale",
+      "from": "console.community.reason.no_photo_consent.help",
+      "to": "academorix.community::reason.no_photo_consent.help"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.community.compose.consentNote",
+      "to": "academorix.community.phone::compose.consentNote"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.community.compose.consentTitle",
+      "to": "academorix.community.phone::compose.consentTitle"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.community.compose.inItBlocked",
+      "to": "academorix.community.phone::compose.inItBlocked"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.community.compose.inItBlockedVideo",
+      "to": "academorix.community.phone::compose.inItBlockedVideo"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.community.compose.inItNote",
+      "to": "academorix.community.phone::compose.inItNote"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.community.reason.no_photo_consent",
+      "to": "academorix.community.phone::reason.no_photo_consent"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.community.reason.no_photo_consent.help",
+      "to": "academorix.community.phone::reason.no_photo_consent.help"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.community.report.doneConsent",
+      "to": "academorix.community.phone::report.doneConsent"
+    },
+    {
+      "kind": "locale",
       "from": "error.code.ai_athlete_data_needs_bedrock",
       "to": "academorix.errors::ai_athlete_data_needs_bedrock"
     },

@@ -37,6 +37,7 @@ import { applyWearableSession } from "../services/results.service";
 import { tellReviewers } from "../services/suggestion-hand-off.service";
 import type { NewSuggestion } from "../functions/suggestion-notices.function";
 import { withdrawCardAvatar } from "../actions/api-avatars.action";
+import { withdrawCardPhoto } from "../actions/api-player-card.action";
 import { takeDownGoalPhotos } from "../actions/media-library.action";
 import { settleAfterWrite } from "../actions/api-goals.action";
 import { grantGoalAwards, grantStreakAwards } from "../services/auto-awards.service";
@@ -261,7 +262,8 @@ export async function onAthleteUpdated(msg: AthleteUpdatedV1): Promise<void> {
 }
 
 /**
- * A withdrawn photo consent takes the stylised avatar with it (row 12.25). Keyed on what is
+ * A withdrawn photo consent takes the stylised avatar (row 12.25), the realistic card photo and
+ * its cut-out (ACA-3979) and a child's goal check-in photos with it. Keyed on what is
  * STORED (consent false, or a purge still owed from an applied withdrawal), never on whether
  * this message applied: a purge that failed after the row committed is retried by the
  * redelivery (ignored by the version check) or by any later message, even after a re-grant.
@@ -279,6 +281,9 @@ async function settlePhotoWithdrawal(
   // Consent stands and nothing is owed: nothing to take down.
   if (madeBefore === null) return;
   await withdrawCardAvatar(tenantId, athleteId, madeBefore ? { madeBefore } : undefined);
+  // ACA-3979: the realistic card photo and cut-out go with it (their files and the stored refs),
+  // so files never keeps a withdrawn photo for its uploader or anyone else. Idempotent.
+  await withdrawCardPhoto(tenantId, athleteId, madeBefore ? { madeBefore } : undefined);
   // ACA-893: a child's goal check-in photos are taken down too (files' media library path:
   // hidden at once everywhere, audited, deleted after the retention window). Idempotent.
   await takeDownGoalPhotos(tenantId, athleteId, madeBefore);

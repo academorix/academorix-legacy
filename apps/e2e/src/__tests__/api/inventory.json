@@ -500740,7 +500740,7 @@
     ],
     "name": "VideoSummaryWire"
    },
-   "source": "services/vision/video-analysis/src/modules/match_analysis/actions/api.action.ts:789"
+   "source": "services/vision/video-analysis/src/modules/match_analysis/actions/api.action.ts:797"
   },
   {
    "service": "video-analysis",
@@ -501969,6 +501969,9 @@
        "us"
       ],
       "nullable": true
+     },
+     "waitingForCapacity": {
+      "type": "boolean"
      }
     },
     "required": [
@@ -501992,11 +501995,12 @@
      "counts",
      "confidenceThreshold",
      "sample",
-     "processedIn"
+     "processedIn",
+     "waitingForCapacity"
     ],
     "name": "VideoMatchWire"
    },
-   "source": "services/vision/video-analysis/src/modules/match_analysis/actions/api.action.ts:534"
+   "source": "services/vision/video-analysis/src/modules/match_analysis/actions/api.action.ts:542"
   },
   {
    "service": "video-analysis",
@@ -502126,7 +502130,7 @@
     ],
     "name": "VideoCalibrationWire"
    },
-   "source": "services/vision/video-analysis/src/modules/match_analysis/actions/api.action.ts:835"
+   "source": "services/vision/video-analysis/src/modules/match_analysis/actions/api.action.ts:843"
   },
   {
    "service": "video-analysis",
@@ -502316,7 +502320,7 @@
     ],
     "name": "VideoCalibrationWire"
    },
-   "source": "services/vision/video-analysis/src/modules/match_analysis/actions/api.action.ts:857"
+   "source": "services/vision/video-analysis/src/modules/match_analysis/actions/api.action.ts:865"
   },
   {
    "service": "video-analysis",
@@ -502492,6 +502496,9 @@
        "us"
       ],
       "nullable": true
+     },
+     "waitingForCapacity": {
+      "type": "boolean"
      }
     },
     "required": [
@@ -502515,11 +502522,12 @@
      "counts",
      "confidenceThreshold",
      "sample",
-     "processedIn"
+     "processedIn",
+     "waitingForCapacity"
     ],
     "name": "VideoMatchWire"
    },
-   "source": "services/vision/video-analysis/src/modules/match_analysis/actions/api.action.ts:378"
+   "source": "services/vision/video-analysis/src/modules/match_analysis/actions/api.action.ts:385"
   },
   {
    "service": "video-analysis",
@@ -503891,7 +503899,7 @@
     ],
     "name": "VideoIdentityWire"
    },
-   "source": "services/vision/video-analysis/src/modules/match_analysis/actions/api.action.ts:459"
+   "source": "services/vision/video-analysis/src/modules/match_analysis/actions/api.action.ts:467"
   },
   {
    "service": "video-analysis",
@@ -504127,7 +504135,7 @@
     ],
     "name": "VideoIdentitiesWire"
    },
-   "source": "services/vision/video-analysis/src/modules/match_analysis/actions/api.action.ts:432"
+   "source": "services/vision/video-analysis/src/modules/match_analysis/actions/api.action.ts:440"
   },
   {
    "service": "video-analysis",
@@ -506853,6 +506861,9 @@
        "us"
       ],
       "nullable": true
+     },
+     "waitingForCapacity": {
+      "type": "boolean"
      }
     },
     "required": [
@@ -506876,11 +506887,12 @@
      "counts",
      "confidenceThreshold",
      "sample",
-     "processedIn"
+     "processedIn",
+     "waitingForCapacity"
     ],
     "name": "VideoMatchWire"
    },
-   "source": "services/vision/video-analysis/src/modules/match_analysis/actions/api.action.ts:304"
+   "source": "services/vision/video-analysis/src/modules/match_analysis/actions/api.action.ts:309"
   },
   {
    "service": "video-analysis",
@@ -507361,6 +507373,9 @@
        "us"
       ],
       "nullable": true
+     },
+     "waitingForCapacity": {
+      "type": "boolean"
      }
     },
     "required": [
@@ -507384,11 +507399,12 @@
      "counts",
      "confidenceThreshold",
      "sample",
-     "processedIn"
+     "processedIn",
+     "waitingForCapacity"
     ],
     "name": "VideoMatchWire"
    },
-   "source": "services/vision/video-analysis/src/modules/match_analysis/actions/api.action.ts:249"
+   "source": "services/vision/video-analysis/src/modules/match_analysis/actions/api.action.ts:251"
   },
   {
    "service": "video-analysis",
@@ -507516,7 +507532,7 @@
     ],
     "name": "VideoUploadStartWire"
    },
-   "source": "services/vision/video-analysis/src/modules/match_analysis/actions/api.action.ts:211"
+   "source": "services/vision/video-analysis/src/modules/match_analysis/actions/api.action.ts:213"
   },
   {
    "service": "video-analysis",
@@ -507566,7 +507582,7 @@
      "ok"
     ]
    },
-   "source": "services/vision/video-analysis/src/modules/match_analysis/actions/api.action.ts:675"
+   "source": "services/vision/video-analysis/src/modules/match_analysis/actions/api.action.ts:683"
   },
   {
    "service": "video-analysis",
@@ -507733,6 +507749,9 @@
        "us"
       ],
       "nullable": true
+     },
+     "waitingForCapacity": {
+      "type": "boolean"
      }
     },
     "required": [
@@ -507756,11 +507775,12 @@
      "counts",
      "confidenceThreshold",
      "sample",
-     "processedIn"
+     "processedIn",
+     "waitingForCapacity"
     ],
     "name": "VideoMatchWire"
    },
-   "source": "services/vision/video-analysis/src/modules/match_analysis/actions/api.action.ts:200"
+   "source": "services/vision/video-analysis/src/modules/match_analysis/actions/api.action.ts:202"
   },
   {
    "service": "video-analysis",
@@ -507930,6 +507950,9 @@
           "us"
          ],
          "nullable": true
+        },
+        "waitingForCapacity": {
+         "type": "boolean"
         }
        },
        "required": [
@@ -507953,7 +507976,8 @@
         "counts",
         "confidenceThreshold",
         "sample",
-        "processedIn"
+        "processedIn",
+        "waitingForCapacity"
        ],
        "name": "VideoMatchWire"
       }
@@ -507963,7 +507987,7 @@
      "matches"
     ]
    },
-   "source": "services/vision/video-analysis/src/modules/match_analysis/actions/api.action.ts:183"
+   "source": "services/vision/video-analysis/src/modules/match_analysis/actions/api.action.ts:185"
   },
   {
    "service": "video-analysis",
@@ -508137,6 +508161,9 @@
        "us"
       ],
       "nullable": true
+     },
+     "waitingForCapacity": {
+      "type": "boolean"
      }
     },
     "required": [
@@ -508160,11 +508187,12 @@
      "counts",
      "confidenceThreshold",
      "sample",
-     "processedIn"
+     "processedIn",
+     "waitingForCapacity"
     ],
     "name": "VideoMatchWire"
    },
-   "source": "services/vision/video-analysis/src/modules/match_analysis/actions/api.action.ts:124"
+   "source": "services/vision/video-analysis/src/modules/match_analysis/actions/api.action.ts:126"
   },
   {
    "service": "video-analysis",

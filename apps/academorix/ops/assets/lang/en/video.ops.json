@@ -1,0 +1,11 @@
+{
+  "runs": {
+    "kind": {
+      "blur": "Face blur"
+    },
+    "runner": {
+      "waiting": "Milan, waiting for capacity"
+    },
+    "workerNote": "Video worker: Milan, waiting for capacity. Requests queue, and nothing is sent to a worker until it is ready."
+  }
+}

@@ -13,6 +13,7 @@ import type {
   CommunityPhoneWords,
   MedicalAccessWords,
   MedicalWords,
+  VideoPhoneWords,
 } from "../../functions/phone-namespaces.function";
 
 /** The dotted leaf paths of a namespace file nested by path, each under `P.`. */
@@ -26,4 +27,5 @@ export type MobileMessageKey =
   | NamespaceKeys<CommunityPhoneWords, "mobile.community">
   | NamespaceKeys<MedicalWords, "mobile.medicalCard">
   | NamespaceKeys<MedicalAccessWords, "mobile.medicalAccess">
-  | NamespaceKeys<CardShareWords, "mobile.cardShare">;
+  | NamespaceKeys<CardShareWords, "mobile.cardShare">
+  | NamespaceKeys<VideoPhoneWords, "mobile.video">;

@@ -25,8 +25,12 @@ import type { SectionProps } from "../types";
 import { DpaForm } from "./dpa-form";
 import { legalLangAttrs } from "@/src/constants/marketing/content/legal-text.constant";
 import { CountryFlag as Flag, isCountryCode as isFlagCode } from "../../kit/country-flag";
+import {
+  RESIDENCY_WORDS_EN,
+  residencyWordsFor,
+} from "@/src/constants/marketing/regions/residency-words.constant";
 import { PlaceChip } from "./place-chip";
-import { resolvePlaces } from "./places";
+import { resolvePlaces, resolveRegionDisplay } from "./places";
 import { ResidencyMap } from "./residency-map";
 import { Where } from "./where";
 
@@ -95,12 +99,21 @@ export function TrustPractices({ section }: SectionProps<TrustPracticesSection>)
 
 /* ------------------------------------------------------------------------------- residency */
 
-/** `dataResidency` — where data is stored: the claims, the map, every place as a list. */
-export function DataResidency({ section }: SectionProps<DataResidencySection>) {
+/**
+ * `dataResidency` — where data is stored: the claims, the map, every place as a list. On an interim
+ * hosting build (ACA-3137) the owner's region display sits above the map: the running EU region
+ * Active (temporary), the UAE, Bahrain and Saudi Arabia Paused due to current circumstances.
+ */
+export function DataResidency({ section, site }: SectionProps<DataResidencySection>) {
   const id = section.anchor ?? section._key;
   const listId = `${id}-place`;
   const map = section.map;
-  const places = map ? resolvePlaces(map) : [];
+  const words = { words: residencyWordsFor(site.locale), english: RESIDENCY_WORDS_EN };
+  const places = map ? resolvePlaces(map, words) : [];
+  const display = resolveRegionDisplay(words);
+  // On an interim build the map's "stored" legend names the running place (never Doha).
+  const shownMap =
+    map && display ? { ...map, legend: { ...map.legend, stored: display.rows[0]!.label } } : map;
   return (
     <Section bare head={false} id={id} labelledBy={`${id}-heading`} tone={section.tone ?? "night"}>
       <div className="mb-10 grid items-end gap-(--ld-col-gap) min-[900px]:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
@@ -124,9 +137,35 @@ export function DataResidency({ section }: SectionProps<DataResidencySection>) {
         </ul>
       </div>
 
+      {display ? (
+        <div className="mb-10 flex flex-col gap-4">
+          <h3 className="ld-h3" id={`${id}-regions-title`}>
+            {display.title}
+          </h3>
+          <ul aria-labelledby={`${id}-regions-title`} className="tm-list">
+            {display.rows.map((r) => (
+              <li key={r.key} className="ld-feat">
+                <span className="flex w-full flex-wrap items-center gap-2">
+                  {r.flag && isFlagCode(r.flag) ? <Flag code={r.flag} /> : null}
+                  <span className="ld-h4 flex-1">{r.label}</span>
+                  <PlaceChip kind={r.status === "active" ? "stored" : "future"}>
+                    {r.statusText}
+                  </PlaceChip>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
       {map ? (
         <>
-          <ResidencyMap listId={listId} map={map} places={places} stores={section.stores} />
+          <ResidencyMap
+            listId={listId}
+            map={shownMap ?? map}
+            places={places}
+            stores={section.stores}
+          />
           <div className="mt-16 flex flex-col gap-5 max-md:mt-10">
             <h3 className="ld-h3" id={`${listId}-title`}>
               {map.listTitle}

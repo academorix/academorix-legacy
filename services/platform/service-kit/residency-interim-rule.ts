@@ -1,43 +1,13 @@
 /**
  * Interim EU hosting (ACA-3137): the pure part of ./residency-interim.ts, free of Encore so plain Vitest
- * holds it (the flag key, the import decision, the host rule over flag values, the once-per-process
- * startup line). ./residency-interim.ts wires it to the running cell and to the coded error.
+ * holds it (the flag key, the host rule over flag values, the once-per-process startup line).
+ * ./residency-interim.ts wires it to the running cell. There is no import decision: the owner signed
+ * the interim EU package (3 Dec 2026, FIG-88), so imports run on interim hosting like anywhere else.
  */
 import type { InterimRegion } from "@academorix/domain";
 
 /** The platform flag (the catalogue's key; config's catalogue-coverage test reads this constant). */
 export const RESIDENCY_INTERIM_EU_FLAG = "residency.interimEu";
-
-/** One read of the flag as config's `platformCapabilityFlag` answers it. */
-export interface InterimFlagAnswer {
-  on: boolean;
-  source: "store" | "defaults";
-}
-
-/** Why a real-data import is refused; null when it may run. */
-export type ImportRefusal = "interim_host" | "interim_flag" | "interim_flag_unreadable";
-
-/**
- * The decision, pure. In order: the host rule (no flag read needed), a flag read that threw or that
- * config answered from its catalogue defaults only (the store could not be read: fail closed), the
- * flag on. Null only when the host rule is clear and the store answered the flag off.
- */
-export function realDataImportRefusal(input: {
-  interimHost: boolean;
-  flag: { ok: true; answer: InterimFlagAnswer } | { ok: false };
-}): ImportRefusal | null {
-  if (input.interimHost) return "interim_host";
-  if (!input.flag.ok || input.flag.answer.source !== "store") return "interim_flag_unreadable";
-  return input.flag.answer.on ? "interim_flag" : null;
-}
-
-/** The message a refused import answers (operators read it; no personal data). */
-export const INTERIM_IMPORT_REFUSED_MESSAGE =
-  "real academy data can't be imported here: this deployment runs on interim EU hosting (eu-west-3) and takes no real academy or child data until the owner signs the interim wording (residency.interimEu)";
-
-/** The message when the flag can't be read (fail closed). */
-export const INTERIM_FLAG_UNREADABLE_MESSAGE =
-  "real academy data can't be imported right now: the residency.interimEu flag can't be read; try again in a minute";
 
 /**
  * The flag values with the host rule applied: `residency.interimEu` is on while `interim` holds,

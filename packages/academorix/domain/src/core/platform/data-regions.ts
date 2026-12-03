@@ -24,9 +24,10 @@
  * source of the Data residency page and of /trust (`PROCESSOR_CATALOGUE`, `processorGroups`).
  *
  * INTERIM hosting (ACA-3137, owner via the CTO, FIG-88, 3 Dec 2026): `INTERIM_REGION_REGISTRY` lists
- * places a cell may run in before the legal texts name them (AWS EU, Paris, eu-west-3). They are not
- * data regions: a cell there serves an existing region and only reports its true place
- * (`withInterimHosting`, `regionForEncoreEnv`'s `selfhostRegion`).
+ * the places a cell may run in meanwhile (AWS EU Milan eu-south-1, Paris eu-west-3 as the fallback).
+ * They are not data regions: a cell there serves an existing region and only reports its true place
+ * (`withInterimHosting`, `regionForEncoreEnv`'s `selfhostRegion`); `residency-display.ts` is what
+ * /trust, residency.json and the Ops banner show while one is active.
  *
  * Read it through the helpers below; never compare region ids in a screen. The services resolve
  * their own region from the Encore environment name (`regionForEncoreEnv`, used by
@@ -335,24 +336,27 @@ export const DATA_REGION_IDS: readonly DataRegionId[] = DATA_REGION_REGISTRY.map
 
 /* ------------------------------------------------------------------ interim hosting (ACA-3137) */
 
-/** An interim hosting entry's key. A literal union so Encore's parser can read it on wire types. */
-export type InterimRegionKey = "eu-interim";
+/**
+ * An interim hosting entry's key. Written out (never computed from the registry) so Encore's parser
+ * reads it on wire types: `eu-milan` (AWS eu-south-1, the owner's choice) and `eu-paris` (AWS
+ * eu-west-3, the fallback).
+ */
+export type InterimRegionKey = "eu-milan" | "eu-paris";
 
 /**
- * An INTERIM hosting place (owner via the CTO, FIG-88, 3 Dec 2026): a cell that serves an
- * existing data region (`serves`) from a cloud region the published legal texts do not name yet.
- * It is not a data region of its own: an academy's region (`tenants.data_region`) stays the one
- * it was created in, sign-up, the AI residency gate and the tenancy cell check keep comparing that
- * id, and nothing migrates. What changes while a cell runs there is what the cell REPORTS about
- * where it is: its cloud region, its hosting place and its processor policy (`regionForEncoreEnv`
- * returns the served region with these three taken from the entry and `interim` set). The words
- * are data (a place and a label), never a legal sentence: the interim legal wording is the
- * owner's to sign (the legal agent drafts it).
+ * An INTERIM hosting place (owner via the CTO, FIG-88, 3 Dec 2026; the owner signed the interim EU
+ * package the same day): a cell that serves an existing data region (`serves`) from a cloud region
+ * the published legal texts did not name before. It is not a data region of its own: an academy's
+ * region (`tenants.data_region`) stays the one it was created in, sign-up, the AI residency gate and
+ * the tenancy cell check keep comparing that id, and nothing migrates. What changes while a cell
+ * runs there is what the cell REPORTS about where it is: its cloud region, its hosting place and its
+ * processor policy (`regionForEncoreEnv` returns the served region with these three taken from the
+ * entry and `interim` set). The words are data (a place and a label), never a legal sentence.
  */
 export interface InterimRegion {
   readonly key: InterimRegionKey;
   readonly interim: true;
-  /** The operators' label ("EU (Paris), interim"). */
+  /** The operators' label ("EU (Italy)"); the display words are the `residency` locale namespace's. */
   readonly label: LocalisedName;
   readonly cloud: "aws";
   /** The cloud region the cell runs in. */
@@ -367,14 +371,16 @@ export interface InterimRegion {
    * Textract stay as they are there, although the EU is no longer abroad: widening them is the
    * owner's decision, not this entry's). An `in_region` row runs inside the cell, so its location
    * is the cell's cloud region. `ksa` and `bhr` are all `off` only because they are not open: a
-   * placeholder, not a policy.
+   * placeholder, not a policy. Nothing is switched off for the interim place either: medical and
+   * every other module keep their own flags (owner, 3 Dec: medical stays on in the EU).
    */
   readonly processors: { readonly [K in ProcessorKey]: ProcessorPolicy };
   /** The platform flag that is on while a cell runs here (`residency.interimEu`, packages/academorix/api flags.ts). */
   readonly flag: "residency.interimEu";
   /**
-   * The one line the backend logs at startup and the Ops console shows as a banner while the flag
-   * is on. Plain words with no personal data.
+   * The one line the backend logs at startup while the cell runs here ("Interim EU hosting (Milan,
+   * eu-south-1)"). Neutral plain words, no personal data. The Ops banner says the same from the
+   * `residency` locale namespace (`banner`), in the operator's language.
    */
   readonly notice: string;
 }
@@ -398,18 +404,55 @@ function interimProcessors(
 }
 
 /**
- * The interim hosting entries. One today: AWS EU (Paris, eu-west-3) serving the `uae` region while
- * the owner signs the interim wording (FIG-88, 3 Dec 2026). Paris takes no real academy or child
- * data until then: the Oryx and real-data importers refuse while `residency.interimEu` is on.
+ * The interim hosting entries, the owner's choice first (FIG-88, 3 Dec 2026): AWS EU Milan
+ * (eu-south-1), with Paris (eu-west-3) kept as the fallback. Both serve the `uae` region. Which one
+ * a cell reports follows the region it runs in (`interimRegionForEncoreEnv`), so the active entry
+ * is always the running one; Paris shows only while a cell runs there. The owner signed the interim
+ * EU package on 3 Dec: real academy data may be imported (no import refusal), and medical stays on.
  */
 export const INTERIM_REGION_REGISTRY: readonly InterimRegion[] = [
   {
-    key: "eu-interim",
+    key: "eu-milan",
     interim: true,
     label: {
-      en: "EU (Paris), interim",
-      ar: "الاتحاد الأوروبي (باريس)، مؤقت",
-      ru: "ЕС (Париж), временно",
+      en: "EU (Italy)",
+      ar: "الاتحاد الأوروبي (إيطاليا)",
+      ru: "ЕС (Италия)",
+    },
+    cloud: "aws",
+    cloudRegion: "eu-south-1",
+    serves: "uae",
+    hosting: {
+      country: "IT",
+      name: { en: "Milan, Italy", ar: "ميلانو، إيطاليا", ru: "Милан, Италия" },
+      // A place, not a legal sentence.
+      note: {
+        en: "Data stored in Milan, Italy (temporary)",
+        ar: "البيانات مخزّنة في ميلانو، إيطاليا (مؤقتًا)",
+        ru: "Данные хранятся в Милане, Италия (временно)",
+      },
+      stored: {
+        en: "Data stored in Milan, Italy",
+        ar: "البيانات مخزّنة في ميلانو، إيطاليا",
+        ru: "Данные хранятся в Милане, Италия",
+      },
+      storedIn: {
+        en: "data stored in Italy",
+        ar: "البيانات مخزّنة في إيطاليا",
+        ru: "данные хранятся в Италии",
+      },
+    },
+    processors: interimProcessors("uae", "eu-south-1"),
+    flag: "residency.interimEu",
+    notice: "Interim EU hosting (Milan, eu-south-1)",
+  },
+  {
+    key: "eu-paris",
+    interim: true,
+    label: {
+      en: "EU (France)",
+      ar: "الاتحاد الأوروبي (فرنسا)",
+      ru: "ЕС (Франция)",
     },
     cloud: "aws",
     cloudRegion: "eu-west-3",
@@ -417,9 +460,9 @@ export const INTERIM_REGION_REGISTRY: readonly InterimRegion[] = [
     hosting: {
       country: "FR",
       name: { en: "Paris, France", ar: "باريس، فرنسا", ru: "Париж, Франция" },
-      // A place, not a legal sentence: the interim wording is the owner's to sign.
+      // A place, not a legal sentence.
       note: {
-        en: "Data stored in Paris, France (interim)",
+        en: "Data stored in Paris, France (temporary)",
         ar: "البيانات مخزّنة في باريس، فرنسا (مؤقتًا)",
         ru: "Данные хранятся в Париже, Франция (временно)",
       },
@@ -436,8 +479,7 @@ export const INTERIM_REGION_REGISTRY: readonly InterimRegion[] = [
     },
     processors: interimProcessors("uae", "eu-west-3"),
     flag: "residency.interimEu",
-    notice:
-      "INTERIM EU HOSTING (eu-west-3): no real academy or child data until the owner signs the interim wording (FIG-88)",
+    notice: "Interim EU hosting (Paris, eu-west-3)",
   },
 ];
 
@@ -484,6 +526,20 @@ export function withInterimHosting(region: DataRegion, interim: InterimRegion): 
     processors: interim.processors,
     interim: { key: interim.key, label: interim.label },
   };
+}
+
+/**
+ * The registry as a cell reports it (ACA-3137): `cell` (its own region, as `regionForEncoreEnv`
+ * answers it) in place of the registry's entry with the same id while it runs on interim hosting, so
+ * every reader of the registry by id (the AI data-flow view's storage place) names the running place,
+ * never Doha. The registry itself, the same array, when `cell` is not interim.
+ */
+export function hostedRegistry(
+  cell: DataRegion,
+  registry: readonly DataRegion[] = DATA_REGION_REGISTRY,
+): readonly DataRegion[] {
+  if (!cell.interim) return registry;
+  return registry.map((r) => (r.id === cell.id ? cell : r));
 }
 
 /**
@@ -542,9 +598,9 @@ export function liveDataRegions(
  * a preview) belongs to the default region, so with one region every environment is the UAE.
  *
  * A self-hosted environment whose host runs in an interim entry's cloud region (`selfhostRegion`,
- * ACA-3137: production-selfhost in eu-west-3) reports the served region with the interim entry's
- * cloud region, hosting place and processor policy (`withInterimHosting`): Paris never reports as
- * me-central-1 or Doha. Without `selfhostRegion` the answer is exactly as before.
+ * ACA-3137: production-selfhost in eu-south-1 or eu-west-3) reports the served region with the
+ * interim entry's cloud region, hosting place and processor policy (`withInterimHosting`): Milan
+ * or Paris never reports as me-central-1 or Doha. Without `selfhostRegion` the answer is exactly as before.
  */
 export function regionForEncoreEnv(
   envName: string,

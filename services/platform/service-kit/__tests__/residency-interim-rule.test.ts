@@ -1,57 +1,24 @@
-import { interimRegion } from "@academorix/domain";
+import { INTERIM_REGION_REGISTRY, interimRegion } from "@academorix/domain";
 import { describe, expect, it, vi } from "vitest";
 
 import {
   logInterimOnce,
-  realDataImportRefusal,
   RESIDENCY_INTERIM_EU_FLAG,
   residencyRuleOn,
 } from "../residency-interim-rule";
 
 /*
- * Interim EU hosting (ACA-3137, owner via the CTO, FIG-88, 3 Dec 2026), the pure rule: the Oryx /
- * real-data importers refuse while the cell runs in eu-west-3 or `residency.interimEu` is on, and FAIL
- * CLOSED when the flag can't be read; config holds the flag on where the host rule holds; one startup
- * line per process, no personal data. Free of Encore: plain Vitest.
+ * Interim EU hosting (ACA-3137, owner via the CTO, FIG-88, 3 Dec 2026), the pure rule: config holds
+ * `residency.interimEu` on where the host rule holds (Milan eu-south-1, Paris eu-west-3) and touches no
+ * other flag (medical stays on in the EU); one neutral startup line per process naming the running
+ * region, no personal data. Free of Encore: plain Vitest.
  */
-const paris = interimRegion("eu-interim")!;
-const store = (on: boolean) => ({ on, source: "store" as const });
-
-describe("realDataImportRefusal", () => {
-  it("refuses on the host rule before anything else", () => {
-    expect(
-      realDataImportRefusal({ interimHost: true, flag: { ok: true, answer: store(false) } }),
-    ).toBe("interim_host");
-    expect(realDataImportRefusal({ interimHost: true, flag: { ok: false } })).toBe("interim_host");
-  });
-
-  it("fails closed when the flag can't be read: a throw, or catalogue defaults only", () => {
-    expect(realDataImportRefusal({ interimHost: false, flag: { ok: false } })).toBe(
-      "interim_flag_unreadable",
-    );
-    expect(
-      realDataImportRefusal({
-        interimHost: false,
-        flag: { ok: true, answer: { on: false, source: "defaults" } },
-      }),
-    ).toBe("interim_flag_unreadable");
-    expect(
-      realDataImportRefusal({
-        interimHost: false,
-        flag: { ok: true, answer: { on: true, source: "defaults" } },
-      }),
-    ).toBe("interim_flag_unreadable");
-  });
-
-  it("refuses with the flag on, allows only a store answer of off", () => {
-    expect(
-      realDataImportRefusal({ interimHost: false, flag: { ok: true, answer: store(true) } }),
-    ).toBe("interim_flag");
-    expect(
-      realDataImportRefusal({ interimHost: false, flag: { ok: true, answer: store(false) } }),
-    ).toBeNull();
-  });
-});
+const milan = interimRegion("eu-milan")!;
+const paris = interimRegion("eu-paris")!;
+const LOGGED = Symbol.for("academorix.residencyInterim.startupLogged");
+const resetLogged = () => {
+  delete (globalThis as Record<symbol, unknown>)[LOGGED];
+};
 
 describe("residencyRuleOn (config's effective flags)", () => {
   it("holds residency.interimEu on while the host rule applies, and changes nothing otherwise", () => {
@@ -66,26 +33,57 @@ describe("residencyRuleOn (config's effective flags)", () => {
     expect(residencyRuleOn(on, false)).toBe(on);
   });
 
-  it("names the registry's flag", () => {
-    expect(RESIDENCY_INTERIM_EU_FLAG).toBe(paris.flag);
+  it("never switches another flag off: medical and every module keep their own value", () => {
+    const values = {
+      [RESIDENCY_INTERIM_EU_FLAG]: false,
+      "medical.profile": true,
+      "care.medical": true,
+    } as const;
+    const ruled = residencyRuleOn(values, true);
+    expect(ruled["medical.profile"]).toBe(true);
+    expect(ruled["care.medical"]).toBe(true);
+    expect(Object.keys(ruled).sort()).toEqual(Object.keys(values).sort());
+  });
+
+  it("names the registry's flag, the same for both EU regions", () => {
+    for (const e of INTERIM_REGION_REGISTRY) expect(e.flag).toBe(RESIDENCY_INTERIM_EU_FLAG);
   });
 });
 
 describe("the startup line", () => {
   it("logs nothing outside interim hosting", () => {
+    resetLogged();
     const sink = vi.fn();
     expect(logInterimOnce(null, sink)).toBeNull();
     expect(sink).not.toHaveBeenCalled();
   });
 
-  it("logs the notice once per process, with value-free fields only", () => {
+  it("logs Milan's neutral notice once per process, with value-free fields only", () => {
+    resetLogged();
     const sink = vi.fn();
-    expect(logInterimOnce(paris, sink)).toBe(paris.notice);
-    expect(logInterimOnce(paris, sink)).toBeNull();
+    expect(logInterimOnce(milan, sink)).toBe("Interim EU hosting (Milan, eu-south-1)");
+    expect(logInterimOnce(milan, sink)).toBeNull();
     expect(sink).toHaveBeenCalledTimes(1);
-    expect(sink).toHaveBeenCalledWith(
-      "INTERIM EU HOSTING (eu-west-3): no real academy or child data until the owner signs the interim wording (FIG-88)",
-      { code: "residency_interim_eu", region: "eu-west-3", flag: "residency.interimEu" },
-    );
+    expect(sink).toHaveBeenCalledWith("Interim EU hosting (Milan, eu-south-1)", {
+      code: "residency_interim_eu",
+      region: "eu-south-1",
+      flag: "residency.interimEu",
+    });
+  });
+
+  it("names Paris when the cell runs there", () => {
+    resetLogged();
+    const sink = vi.fn();
+    expect(logInterimOnce(paris, sink)).toBe("Interim EU hosting (Paris, eu-west-3)");
+    expect(sink).toHaveBeenCalledWith("Interim EU hosting (Paris, eu-west-3)", {
+      code: "residency_interim_eu",
+      region: "eu-west-3",
+      flag: "residency.interimEu",
+    });
+  });
+
+  it("says nothing about real data or imports (the owner signed the interim package)", () => {
+    for (const e of INTERIM_REGION_REGISTRY)
+      expect(e.notice).not.toMatch(/real|child|import|until|sign/i);
   });
 });

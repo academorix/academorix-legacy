@@ -1,0 +1,25 @@
+{
+  "region": {
+    "eu_milan": "Milan, Italy",
+    "eu_paris": "Paris, France",
+    "uae": "United Arab Emirates",
+    "bhr": "Bahrain",
+    "ksa": "Saudi Arabia"
+  },
+  "city": {
+    "eu_milan": "Milan",
+    "eu_paris": "Paris"
+  },
+  "status": {
+    "active": "Active",
+    "active_temporary": "Active (temporary)",
+    "paused": "Paused due to current circumstances"
+  },
+  "banner": {
+    "placed": "Interim EU hosting ({place}, {cloudRegion})",
+    "unplaced": "Interim EU hosting"
+  },
+  "list": {
+    "title": "Where academy data is hosted"
+  }
+}

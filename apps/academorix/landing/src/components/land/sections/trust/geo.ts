@@ -53,6 +53,9 @@ export const GEO: Record<string, Geo> = {
   "us-subs": { x: 196, y: 336, side: "r" },
   "eu-subs": { x: 629, y: 219, side: "l", phoneSide: "r" },
   "eu-region": { x: 677, y: 197, side: "r" },
+  // Interim EU hosting (ACA-3137): shown only on a build that names the entry (Milan, Paris).
+  "eu-milan": { x: 646, y: 212, side: "b" },
+  "eu-paris": { x: 611, y: 190, side: "l" },
 };
 
 export const FLAG: Record<string, FlagCode> = {
@@ -64,6 +67,8 @@ export const FLAG: Record<string, FlagCode> = {
   "us-subs": "US",
   "eu-subs": "EU",
   "eu-region": "EU",
+  "eu-milan": "IT",
+  "eu-paris": "FR",
 };
 
 /** A place with what code adds to its words. */

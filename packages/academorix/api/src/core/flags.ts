@@ -730,18 +730,17 @@ export const CAPABILITY_FLAGS = {
   },
   /**
    * Interim EU hosting (ACA-3137, owner via the CTO, FIG-88, 3 Dec 2026): ON while a cell runs in an
-   * interim place the legal texts do not name yet (AWS EU, Paris, eu-west-3; `INTERIM_REGION_REGISTRY`
-   * in @academorix/domain). OFF by default everywhere. Env rule: config forces it ON wherever the
-   * self-hosted host says it runs in eu-west-3 (`ACADEMORIX_SELFHOST_REGION`,
-   * services/platform/service-kit/residency-interim.ts `withResidencyRule`), and a stored OFF does not
-   * turn it off there; an operator can also switch it ON anywhere. While it is on, every Oryx /
-   * real-data importer refuses (people athletes and guardians, iam staff invites, tenancy teams,
-   * commerce opening balances, competition past matches, attendance history, scheduling session
-   * history, marketing contact lists), and refuses when it can't be read (fail closed); the backend
-   * logs one startup line and Ops shows a banner. Global only.
+   * interim EU place (AWS Milan eu-south-1, the owner's choice, or Paris eu-west-3, the fallback;
+   * `INTERIM_REGION_REGISTRY` in @academorix/domain). OFF by default everywhere. Env rule: config
+   * forces it ON wherever the self-hosted host says it runs in eu-south-1 or eu-west-3
+   * (`ACADEMORIX_SELFHOST_REGION`, services/platform/service-kit/residency-interim.ts
+   * `withResidencyRule`), and a stored OFF does not turn it off there; an operator can also switch it
+   * ON anywhere. While it is on the backend logs one neutral startup line and Ops shows a banner,
+   * both naming the running region, and /trust shows the owner's region display. It refuses nothing:
+   * the owner signed the interim EU package (3 Dec), so imports run and medical stays on. Global only.
    */
   "residency.interimEu": offEverywhere(
-    "Interim EU hosting (eu-west-3): no real academy or child data, imports refused",
+    "Interim EU hosting (Milan eu-south-1 or Paris eu-west-3)",
     false,
   ),
   /**

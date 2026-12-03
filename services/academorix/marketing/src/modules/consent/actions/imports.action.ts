@@ -9,7 +9,7 @@ import { randomToken, sha256Hex } from "@academorix/backend-kit/token-crypto";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
-import { config, identity, notifications, people } from "~encore/clients";
+import { identity, notifications, people } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { envConfig } from "#lib/env-config";
@@ -19,7 +19,6 @@ import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { authAs } from "#lib/synthetic-auth";
 import { fragmentLinkUrl } from "#lib/fragment-link";
 import { serveLegacyLinkPage, serveLinkPage, type LinkPage } from "#lib/link-page";
-import { assertRealDataImportAllowed, RESIDENCY_INTERIM_EU_FLAG } from "#lib/residency-interim";
 import { hit, hitIp } from "#lib/rate-limit";
 import {
   recordAudit,
@@ -223,10 +222,6 @@ export const importContacts = api(
   async (req: ImportInputWire): Promise<ContactImportWire> =>
     guard(async () => {
       const a = me();
-      // ACA-3137: no real academy or child data while on interim EU hosting (fail closed).
-      await assertRealDataImportAllowed(() =>
-        config.platformCapabilityFlag({ key: RESIDENCY_INTERIM_EU_FLAG }),
-      );
       await gate.requireModule("marketing", a.tenantID);
       requirePermission(a, "marketing.manage", null);
       const channels = [...new Set(req.channels)].filter(

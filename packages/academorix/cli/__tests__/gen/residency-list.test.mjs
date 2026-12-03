@@ -58,22 +58,59 @@ test("rows come in the page's order: in use, behind consent, available but off",
   );
 });
 
-test("interim (ACA-3137): the Paris cell's list names its true place; the committed default list has none", async () => {
+test("interim (ACA-3137): the Milan cell's list names its true place and the owner's display; the committed default list has none", async () => {
   const base = residencyDocument(registry.residencyList());
   assert.equal("hostedIn" in base, false);
-  const doc = await interimDocument("eu-interim");
+  assert.equal("regions" in base, false);
+  const doc = await interimDocument("eu-milan");
   assert.deepEqual(doc.hostedIn, {
-    key: "eu-interim",
+    key: "eu-milan",
     interim: true,
-    label: "EU (Paris), interim",
+    label: "EU (Italy)",
     cloud: "aws",
-    cloudRegion: "eu-west-3",
-    country: "FR",
-    place: "Paris, France",
+    cloudRegion: "eu-south-1",
+    country: "IT",
+    place: "Milan, Italy",
     serves: "uae",
   });
+  assert.deepEqual(
+    doc.regions.map((r) => [r.key, r.status, r.temporary, r.cloudRegion]),
+    [
+      ["eu-milan", "active", true, "eu-south-1"],
+      ["uae", "paused", false, null],
+      ["bhr", "paused", false, null],
+      ["ksa", "paused", false, null],
+    ],
+  );
+  assert.deepEqual(doc.regions[0].label, { en: "Milan, Italy", ar: "ميلانو، إيطاليا" });
+  assert.deepEqual(doc.regions[0].statusText, { en: "Active (temporary)", ar: "نشط (مؤقتًا)" });
+  for (const r of doc.regions.slice(1)) {
+    assert.equal(r.statusText.en, "Paused due to current circumstances");
+    assert.match(r.statusText.ar, /[\u0600-\u06FF]/);
+  }
   assert.deepEqual(doc.leaves, base.leaves);
   assert.deepEqual(doc.stays, base.stays);
   assert.equal(doc.total, base.total);
   await assert.rejects(interimDocument("eu"), /no interim entry/);
+  await assert.rejects(interimDocument("eu-interim"), /no interim entry/);
+});
+
+test("interim (ACA-3137): the Paris fallback shows as active only for a Paris cell", async () => {
+  const doc = await interimDocument("eu-paris");
+  assert.equal(doc.hostedIn.cloudRegion, "eu-west-3");
+  assert.deepEqual(
+    doc.regions.map((r) => [r.key, r.status]),
+    [
+      ["eu-paris", "active"],
+      ["uae", "paused"],
+      ["bhr", "paused"],
+      ["ksa", "paused"],
+    ],
+  );
+  assert.equal(doc.regions[0].label.en, "Paris, France");
+  const milan = await interimDocument("eu-milan");
+  assert.equal(
+    milan.regions.some((r) => r.key === "eu-paris"),
+    false,
+  );
 });

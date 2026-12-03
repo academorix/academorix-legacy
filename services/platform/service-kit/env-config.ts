@@ -1,5 +1,6 @@
 import {
   DATA_REGION_REGISTRY,
+  hostedRegistry,
   regionForEncoreEnv,
   WHATSAPP_PHONE_NUMBER_ID,
   type DataRegion,
@@ -1194,12 +1195,21 @@ export function regionFor(
  * `provisionTenant` refuses any other region, and sign-up accepts only this one.
  *
  * A self-hosted cell whose host runs in an interim place (ACA-3137: `ACADEMORIX_SELFHOST_REGION`
- * eu-west-3, ./selfhost-region.ts) reports the same region id with the interim cloud region,
- * hosting place and processor policy (`regionForEncoreEnv`): Paris never reports as me-central-1
- * or Doha. Everywhere else the host says nothing and the answer is as before.
+ * eu-south-1 or eu-west-3, ./selfhost-region.ts) reports the same region id with the interim cloud
+ * region, hosting place and processor policy (`regionForEncoreEnv`): Milan or Paris never reports as
+ * me-central-1 or Doha. Everywhere else the host says nothing and the answer is as before.
  */
 export function currentRegion(): DataRegion {
   return regionFor(appMeta().environment.name, DATA_REGION_REGISTRY, readSelfhostRegion());
+}
+
+/**
+ * The region registry as this cell reports it (ACA-3137): its own region as `currentRegion()` answers
+ * it (an interim EU cell names Milan or Paris), every other region as registered (`hostedRegistry`).
+ * The registry itself everywhere else.
+ */
+export function currentRegistry(): readonly DataRegion[] {
+  return hostedRegistry(currentRegion());
 }
 
 /** The running environment's configuration. */

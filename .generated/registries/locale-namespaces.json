@@ -752,6 +752,36 @@
       }
     },
     {
+      "id": "academorix.residency",
+      "namespace": "residency",
+      "product": "academorix",
+      "unit": "packages/academorix/domain",
+      "module": "residency",
+      "surfaces": [
+        "web",
+        "ops",
+        "docs"
+      ],
+      "visibility": "module",
+      "legal": [],
+      "movedFrom": null,
+      "source": "packages/academorix/domain/src/modules/residency/residency.locale.ts",
+      "locales": {
+        "ar": {
+          "path": "packages/academorix/domain/assets/lang/ar/residency.json",
+          "entries": 13,
+          "hash": "sha256:56ad6fbc4e08fd25cf3e94af0405244d467c1f72a7dc450c0755d0b9641a6e8a",
+          "coverage": 1
+        },
+        "en": {
+          "path": "packages/academorix/domain/assets/lang/en/residency.json",
+          "entries": 13,
+          "hash": "sha256:1634ae46db78ff90920fea68b70de3b241dc3c5792d8058cc5ef48a2bf3823c1",
+          "coverage": 1
+        }
+      }
+    },
+    {
       "id": "academorix.video",
       "namespace": "video",
       "product": "academorix",

@@ -17,11 +17,24 @@ test("academorix-up runs the app with the stack's region in ACADEMORIX_SELFHOST_
     stack,
     /docker run -d --name academorix-app [^`]*-e \$\{SELFHOST_REGION_ENV\}="\$REGION" [^`]*"\$REPO:\$TAG"`/,
   );
-  assert.match(stack, /`REGION=\$\{REGION\}`/);
+  assert.match(stack, /`REGION=\$\{region\}`/);
 });
 
 test("the backend reads the same variable name", () => {
   const kit = read("../../../../services/platform/service-kit/selfhost-region.ts");
   assert.match(kit, /export const SELFHOST_REGION_ENV = "ACADEMORIX_SELFHOST_REGION";/);
   assert.match(kit, /process\.env\[SELFHOST_REGION_ENV\]/);
+});
+
+test("every interim EU region the stack accepts reports an interim place in the backend", async () => {
+  // development's region model (config.ts INTERIM_REGIONS: eu-south-1 Milan, eu-west-3 Paris) and the
+  // domain's interim entries (INTERIM_REGION_REGISTRY cloudRegion) name the same regions, so a stack in
+  // either reports its true place and holds residency.interimEu on (wave h2).
+  const { INTERIM_REGIONS, GCC_REGIONS } = await import("../config.ts");
+  const domain = read("../../../../packages/academorix/domain/src/core/platform/data-regions.ts");
+  const registry = domain.slice(domain.indexOf("export const INTERIM_REGION_REGISTRY"));
+  const entries = [...registry.matchAll(/cloudRegion: "([a-z0-9-]+)"/g)].map((m) => m[1]);
+  assert.deepEqual([...entries].sort(), [...INTERIM_REGIONS].sort());
+  assert.deepEqual([...INTERIM_REGIONS], ["eu-south-1", "eu-west-3"]);
+  for (const gcc of GCC_REGIONS) assert.ok(!entries.includes(gcc), `${gcc} is no interim place`);
 });

@@ -1,32 +1,59 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { INTERIM_REGION_REGISTRY } from "@academorix/domain";
+import type { ResidencyWords } from "@academorix/domain";
 
-import { interimBanner } from "../interim-banner.function.ts";
+import { interimBanner, interimBannerText } from "../interim-banner.function.ts";
 
 const KEY = "residency.interimEu";
 const row = (d: boolean, o: boolean | null) => ({ key: KEY, default: d, override: o });
-const paris = INTERIM_REGION_REGISTRY.find((r) => r.key === "eu-interim")!;
+const words = (locale: string): ResidencyWords =>
+  JSON.parse(
+    readFileSync(
+      new URL(
+        `../../../../../../packages/academorix/domain/assets/lang/${locale}/residency.json`,
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  ) as ResidencyWords;
+const en = words("en");
+const ar = words("ar");
 
 test("no banner before the flag list is read, or while the flag is off", () => {
-  assert.equal(interimBanner(undefined), null);
-  assert.equal(interimBanner([]), null);
-  assert.equal(interimBanner([row(false, null)]), null);
-  assert.equal(interimBanner([row(false, false)]), null);
-  assert.equal(interimBanner([{ key: "other", default: true, override: true }]), null);
+  assert.equal(interimBanner(undefined, "eu-milan"), null);
+  assert.equal(interimBanner([], "eu-milan"), null);
+  assert.equal(interimBanner([row(false, null)], "eu-milan"), null);
+  assert.equal(interimBanner([row(false, false)], "eu-milan"), null);
+  assert.equal(interimBanner([{ key: "other", default: true, override: true }], "eu-milan"), null);
 });
 
 test("the banner shows when the host rule holds the flag on, or an operator stored it ON", () => {
-  assert.equal(interimBanner([row(true, null)]), paris);
+  assert.equal(interimBanner([row(true, null)], "eu-milan")?.running?.key, "eu-milan");
   // a stored OFF does not turn it off where the host rule holds it (config forces it on)
-  assert.equal(interimBanner([row(true, false)]), paris);
-  assert.equal(interimBanner([row(false, true)]), paris);
+  assert.equal(interimBanner([row(true, false)], "eu-milan")?.running?.key, "eu-milan");
+  assert.equal(interimBanner([row(false, true)], "eu-paris")?.running?.key, "eu-paris");
 });
 
-test("the banner's words are the registry's notice, verbatim", () => {
+test("the text follows the running region, neutral, from the residency namespace", () => {
+  const milan = interimBanner([row(true, null)], "eu-milan")!;
+  const paris = interimBanner([row(true, null)], "eu-paris")!;
+  assert.equal(interimBannerText(milan, en, en), "Interim EU hosting (Milan, eu-south-1)");
+  assert.equal(interimBannerText(paris, en, en), "Interim EU hosting (Paris, eu-west-3)");
   assert.equal(
-    interimBanner([row(true, null)])?.notice,
-    "INTERIM EU HOSTING (eu-west-3): no real academy or child data until the owner signs the interim wording (FIG-88)",
+    interimBannerText(milan, ar, en),
+    "استضافة مؤقتة في الاتحاد الأوروبي (ميلانو، eu-south-1)",
   );
+  // a language without the namespace yet: English
+  assert.equal(interimBannerText(milan, undefined, en), "Interim EU hosting (Milan, eu-south-1)");
+  for (const t of [interimBannerText(milan, en, en), interimBannerText(paris, en, en)])
+    assert.doesNotMatch(t, /real|child|import|until|sign|INTERIM EU HOSTING/);
+});
+
+test("the flag stored ON where no interim region runs names no place", () => {
+  const stored = interimBanner([row(false, true)], null)!;
+  assert.equal(stored.running, null);
+  assert.equal(interimBannerText(stored, en, en), "Interim EU hosting");
+  assert.equal(interimBanner([row(false, true)], "eu-interim")?.running, null);
 });

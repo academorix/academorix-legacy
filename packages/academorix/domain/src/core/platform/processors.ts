@@ -987,14 +987,14 @@ const RESIDENCY_GROUP_ORDER: Readonly<Record<ProcessorGroup, number>> = {
 export interface ResidencyHostedIn {
   readonly key: InterimRegion["key"];
   readonly interim: true;
-  /** "EU (Paris), interim". */
+  /** "EU (Italy)". */
   readonly label: string;
   readonly cloud: InterimRegion["cloud"];
-  /** "eu-west-3". */
+  /** "eu-south-1". */
   readonly cloudRegion: string;
-  /** ISO 3166-1 alpha-2 of the hosting country ("FR"). */
+  /** ISO 3166-1 alpha-2 of the hosting country ("IT"). */
   readonly country: string;
-  /** "Paris, France". */
+  /** "Milan, Italy". */
   readonly place: string;
   /** The data region whose academies the cell serves meanwhile ("uae"). */
   readonly serves: InterimRegion["serves"];

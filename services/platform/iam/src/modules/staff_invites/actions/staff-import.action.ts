@@ -7,8 +7,7 @@ import {
 import { fromPublicId, withTenant } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
 import { Subscription } from "encore.dev/pubsub";
-import { config, iam, tenancy } from "~encore/clients";
-import { assertRealDataImportAllowed, RESIDENCY_INTERIM_EU_FLAG } from "#lib/residency-interim";
+import { iam, tenancy } from "~encore/clients";
 
 import { requirePermission, tenantCaller } from "#lib/authz";
 import { coded, guard, rowFailureReason } from "#lib/errors";
@@ -189,10 +188,6 @@ export const importStaffInvites = api(
   async (req: ImportStaffInvitesRequest): Promise<StaffImportResultWire> =>
     guard(async () => {
       const a = tenantCaller();
-      // ACA-3137: no real academy or child data while on interim EU hosting (fail closed).
-      await assertRealDataImportAllowed(() =>
-        config.platformCapabilityFlag({ key: RESIDENCY_INTERIM_EU_FLAG }),
-      );
       if (req.csv.length > MAX_CSV_BYTES)
         throw coded.invalidArgument(
           "iam_file_is_too_large_200_kb",

@@ -794,21 +794,23 @@ A failed restore test blocks the next release.
   `/internal/cron/*` before the app rule) is set by the CTO through the Cloudflare API (§3) with the
   tunnel, before the first start; the tunnel token is in `secrets/CloudflareTunnelToken`.
 
-## 11. Interim EU hosting (eu-west-3, ACA-3137)
+## 11. Interim EU hosting (eu-south-1 Milan, eu-west-3 Paris; ACA-3137)
 
-The owner chose AWS EU (Paris, eu-west-3) as an INTERIM production place (owner via the CTO, FIG-88,
-3 Dec 2026). The published legal texts do not name it, so Paris takes **no real academy or child
-data** until the owner signs the interim wording. The code is honest about it and blocks real data:
+The owner chose AWS EU as an INTERIM production place (owner via the CTO, FIG-88, 3 Dec 2026): Milan
+(eu-south-1) first, Paris (eu-west-3) kept as the fallback (§1a). The owner signed the interim EU
+package the same day: real academy data may be imported (the Oryx import included), and medical stays
+on. The code only says where it runs; it refuses nothing:
 
 | What | Where | Behaviour |
 | --- | --- | --- |
-| Host region | `academorix-up` passes `-e ACADEMORIX_SELFHOST_REGION="$REGION"` (the stack's region, `src/app-stack.ts`) | The backend reads it (`services/platform/service-kit/selfhost-region.ts`). Unset or any other region: nothing changes. |
-| Region entry | `INTERIM_REGION_REGISTRY` key `eu-interim` (`packages/academorix/domain/src/core/platform/data-regions.ts`) | A self-hosted env in eu-west-3 reports the `uae` region id (academies keep their region) with cloud region eu-west-3, hosting "Paris, France" and the `uae` processor policy copied use for use (nothing extra allowed; `in_region` rows inside the cell). |
-| Flag | `residency.interimEu` (`packages/academorix/api/src/core/flags.ts`), off by default everywhere | config holds it ON while the host rule applies (a stored OFF does not turn it off there); an operator can switch it ON anywhere. Ops lists it and shows a banner on every page. |
-| Startup line | backend log, once per process | `INTERIM EU HOSTING (eu-west-3): no real academy or child data until the owner signs the interim wording (FIG-88)` (fields: code, region, flag; no personal data). |
-| Imports | people athletes + guardians, iam staff invites, tenancy teams, commerce opening balances, competition past matches, attendance history (`POST /attendance/history`), scheduling session history (`POST /schedule/sessions/history`), marketing contact lists (`POST /marketing/imports`) | Refused (`failed_precondition`, code `residency_interim_import_refused`) while the flag or the host rule says interim, and when the flag can't be read (fail closed). This covers the Oryx import: do not run it against Paris. |
-| /trust | landing build variable `NEXT_PUBLIC_ACADEMORIX_RESIDENCY_INTERIM=eu-interim` (production landing build only, while Paris serves) | The residency map's cloud region and the hub's flag follow the interim entry. The page's prose is legal text and does not change until the signed interim wording. |
-| residency.json | `pnpm academorix gen residency-list --interim eu-interim --out <file>` | The same list plus `hostedIn` (Paris, eu-west-3). The committed file stays the default list. |
+| Host region | `academorix-up` passes `-e ACADEMORIX_SELFHOST_REGION="$REGION"` (the stack's region from `-c region`, `src/app-stack.ts`) | The backend reads it (`services/platform/service-kit/selfhost-region.ts`). Unset or a GCC region: nothing changes. |
+| Region entries | `INTERIM_REGION_REGISTRY` keys `eu-milan` (eu-south-1) and `eu-paris` (eu-west-3) (`packages/academorix/domain/src/core/platform/data-regions.ts`) | A self-hosted env in eu-south-1 or eu-west-3 reports the `uae` region id (academies keep their region) with that cloud region, hosting "Milan, Italy" or "Paris, France" and the `uae` processor policy copied use for use (nothing extra allowed; `in_region` rows inside the cell). The active entry is always the running one. |
+| Flag | `residency.interimEu` (`packages/academorix/api/src/core/flags.ts`), off by default everywhere | config holds it ON while the host rule applies (a stored OFF does not turn it off there); an operator can switch it ON anywhere. Ops lists it and shows a banner on every page naming the running region. |
+| Startup line | backend log, once per process | `Interim EU hosting (Milan, eu-south-1)` (or `(Paris, eu-west-3)`; fields: code, region, flag; no personal data). |
+| Imports | every importer | Run as anywhere else (owner signed, 3 Dec). |
+| Region display | `residencyDisplay` (`packages/academorix/domain/src/core/platform/residency-display.ts`), words in the `residency` locale namespace (`packages/academorix/domain/assets/lang/<locale>/residency.json`, en + ar) | The running EU region "Active (temporary)", then the UAE, Bahrain and Saudi Arabia "Paused due to current circumstances". |
+| /trust | landing build variable `NEXT_PUBLIC_ACADEMORIX_RESIDENCY_INTERIM=eu-milan` (`eu-paris` if production runs in Paris; production landing build only) | The map shows the running EU place (its flag and pin, not the UAE's or Doha's) and the region display under it; the hub's flag follows. The page's prose is content and changes with the signed texts (eutexts lane). |
+| Console / Ops | `GET /signup/data-regions` `cellInterim`, `GET /support/operator/flags` `interimRegion` | The console's and Ops' "data hosted in" chips and the Ops banner follow the running region. |
+| residency.json | `pnpm academorix gen residency-list --interim eu-milan --out <file>` | The same list plus `hostedIn` (Milan, eu-south-1) and `regions` (the display, en + ar words). The committed file stays the default list. |
 
-`EMAIL_SES_REGION` is not changed (inbound email is off). The selfhost IAM boundary and the CDK
-execution policy still allow GCC regions only (`bootstrap/`): a Paris stack needs the CTO's change there.
+`EMAIL_SES_REGION` is not changed (inbound email is off).

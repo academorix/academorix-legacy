@@ -8311,7 +8311,7 @@
     ],
     "name": "AiDataFlowView"
    },
-   "source": "services/academorix/assistant/src/modules/ai_consent/functions/policy/residency-api.ts:328"
+   "source": "services/academorix/assistant/src/modules/ai_consent/functions/policy/residency-api.ts:336"
   },
   {
    "service": "assistant",
@@ -8596,7 +8596,7 @@
     ],
     "name": "AiDataFlowView"
    },
-   "source": "services/academorix/assistant/src/modules/ai_consent/functions/policy/residency-api.ts:241"
+   "source": "services/academorix/assistant/src/modules/ai_consent/functions/policy/residency-api.ts:249"
   },
   {
    "service": "assistant",
@@ -8998,7 +8998,7 @@
     ],
     "name": "AiDataFlowView"
    },
-   "source": "services/academorix/assistant/src/modules/ai_consent/functions/policy/residency-api.ts:226"
+   "source": "services/academorix/assistant/src/modules/ai_consent/functions/policy/residency-api.ts:234"
   },
   {
    "service": "assistant",
@@ -431937,7 +431937,7 @@
     ],
     "name": "AnnouncementWire"
    },
-   "source": "services/platform/support/src/modules/support/actions/operator-console.action.ts:1396"
+   "source": "services/platform/support/src/modules/support/actions/operator-console.action.ts:1419"
   },
   {
    "service": "support",
@@ -432033,7 +432033,7 @@
     ],
     "name": "AnnouncementWire"
    },
-   "source": "services/platform/support/src/modules/support/actions/operator-console.action.ts:1417"
+   "source": "services/platform/support/src/modules/support/actions/operator-console.action.ts:1440"
   },
   {
    "service": "support",
@@ -432731,14 +432731,23 @@
      },
      "environment": {
       "type": "string"
+     },
+     "interimRegion": {
+      "type": "string",
+      "enum": [
+       "eu-milan",
+       "eu-paris"
+      ],
+      "nullable": true
      }
     },
     "required": [
      "flags",
      "environment"
-    ]
+    ],
+    "name": "OperatorFlagsWire"
    },
-   "source": "services/platform/support/src/modules/support/actions/operator-console.action.ts:1169"
+   "source": "services/platform/support/src/modules/support/actions/operator-console.action.ts:1188"
   },
   {
    "service": "support",
@@ -432857,7 +432866,7 @@
      "value"
     ]
    },
-   "source": "services/platform/support/src/modules/support/actions/operator-console.action.ts:1308"
+   "source": "services/platform/support/src/modules/support/actions/operator-console.action.ts:1331"
   },
   {
    "service": "support",
@@ -433353,7 +433362,7 @@
     ],
     "name": "OperatorHealthWire"
    },
-   "source": "services/platform/support/src/modules/support/actions/operator-console.action.ts:1477"
+   "source": "services/platform/support/src/modules/support/actions/operator-console.action.ts:1500"
   },
   {
    "service": "support",
@@ -434318,7 +434327,7 @@
      "leads"
     ]
    },
-   "source": "services/platform/support/src/modules/support/actions/operator-console.action.ts:1130"
+   "source": "services/platform/support/src/modules/support/actions/operator-console.action.ts:1131"
   },
   {
    "service": "support",
@@ -441188,7 +441197,7 @@
      "notified"
     ]
    },
-   "source": "services/platform/support/src/modules/support/actions/operator-console.action.ts:1028"
+   "source": "services/platform/support/src/modules/support/actions/operator-console.action.ts:1029"
   },
   {
    "service": "support",
@@ -441849,7 +441858,7 @@
      "appliesTo"
     ]
    },
-   "source": "services/platform/support/src/modules/support/actions/operator-console.action.ts:916"
+   "source": "services/platform/support/src/modules/support/actions/operator-console.action.ts:917"
   },
   {
    "service": "support",
@@ -441921,7 +441930,7 @@
      "currency"
     ]
    },
-   "source": "services/platform/support/src/modules/support/actions/operator-console.action.ts:867"
+   "source": "services/platform/support/src/modules/support/actions/operator-console.action.ts:868"
   },
   {
    "service": "support",
@@ -442467,7 +442476,7 @@
      "value"
     ]
    },
-   "source": "services/platform/support/src/modules/support/actions/operator-console.action.ts:1316"
+   "source": "services/platform/support/src/modules/support/actions/operator-console.action.ts:1339"
   },
   {
    "service": "support",
@@ -442594,7 +442603,7 @@
      "changed"
     ]
    },
-   "source": "services/platform/support/src/modules/support/actions/operator-console.action.ts:727"
+   "source": "services/platform/support/src/modules/support/actions/operator-console.action.ts:728"
   },
   {
    "service": "support",
@@ -442669,7 +442678,7 @@
      "changed"
     ]
    },
-   "source": "services/platform/support/src/modules/support/actions/operator-console.action.ts:588"
+   "source": "services/platform/support/src/modules/support/actions/operator-console.action.ts:589"
   },
   {
    "service": "support",
@@ -442774,7 +442783,7 @@
     ],
     "name": "OperatorLogEntryWire"
    },
-   "source": "services/platform/support/src/modules/support/actions/operator-console.action.ts:479"
+   "source": "services/platform/support/src/modules/support/actions/operator-console.action.ts:480"
   },
   {
    "service": "support",
@@ -442842,7 +442851,7 @@
      "sent"
     ]
    },
-   "source": "services/platform/support/src/modules/support/actions/operator-console.action.ts:968"
+   "source": "services/platform/support/src/modules/support/actions/operator-console.action.ts:969"
   },
   {
    "service": "support",
@@ -442971,7 +442980,7 @@
     ],
     "name": "OperatorTenantPaymentsWire"
    },
-   "source": "services/platform/support/src/modules/support/actions/operator-console.action.ts:441"
+   "source": "services/platform/support/src/modules/support/actions/operator-console.action.ts:442"
   },
   {
    "service": "support",
@@ -443051,7 +443060,7 @@
      "plan"
     ]
    },
-   "source": "services/platform/support/src/modules/support/actions/operator-console.action.ts:679"
+   "source": "services/platform/support/src/modules/support/actions/operator-console.action.ts:680"
   },
   {
    "service": "support",
@@ -443455,7 +443464,7 @@
      "changed"
     ]
    },
-   "source": "services/platform/support/src/modules/support/actions/operator-console.action.ts:803"
+   "source": "services/platform/support/src/modules/support/actions/operator-console.action.ts:804"
   },
   {
    "service": "support",
@@ -443606,7 +443615,7 @@
      "trialEndsAt"
     ]
    },
-   "source": "services/platform/support/src/modules/support/actions/operator-console.action.ts:543"
+   "source": "services/platform/support/src/modules/support/actions/operator-console.action.ts:544"
   },
   {
    "service": "support",
@@ -443705,7 +443714,7 @@
     ],
     "name": "OperatorTypeModulesWire"
    },
-   "source": "services/platform/support/src/modules/support/actions/operator-console.action.ts:636"
+   "source": "services/platform/support/src/modules/support/actions/operator-console.action.ts:637"
   },
   {
    "service": "support",
@@ -444772,7 +444781,7 @@
     ],
     "name": "OperatorTenantDetailWire"
    },
-   "source": "services/platform/support/src/modules/support/actions/operator-console.action.ts:293"
+   "source": "services/platform/support/src/modules/support/actions/operator-console.action.ts:294"
   },
   {
    "service": "support",
@@ -446165,7 +446174,7 @@
      "overrides"
     ]
    },
-   "source": "services/platform/support/src/modules/support/actions/operator-console.action.ts:1349"
+   "source": "services/platform/support/src/modules/support/actions/operator-console.action.ts:1372"
   },
   {
    "service": "support",
@@ -446295,7 +446304,7 @@
      "value"
     ]
    },
-   "source": "services/platform/support/src/modules/support/actions/operator-console.action.ts:1371"
+   "source": "services/platform/support/src/modules/support/actions/operator-console.action.ts:1394"
   },
   {
    "service": "support",
@@ -471976,7 +471985,7 @@
     ],
     "name": "CreatedAcademyWire"
    },
-   "source": "services/platform/tenancy/src/modules/tenancy/actions/signup.action.ts:309"
+   "source": "services/platform/tenancy/src/modules/tenancy/actions/signup.action.ts:323"
   },
   {
    "service": "tenancy",
@@ -472002,6 +472011,14 @@
      },
      "pickerEnabled": {
       "type": "boolean"
+     },
+     "cellInterim": {
+      "type": "string",
+      "enum": [
+       "eu-milan",
+       "eu-paris"
+      ],
+      "nullable": true
      }
     },
     "required": [
@@ -472010,7 +472027,7 @@
     ],
     "name": "SignupDataRegionsWire"
    },
-   "source": "services/platform/tenancy/src/modules/tenancy/actions/signup.action.ts:176"
+   "source": "services/platform/tenancy/src/modules/tenancy/actions/signup.action.ts:189"
   },
   {
    "service": "tenancy",

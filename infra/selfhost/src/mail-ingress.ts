@@ -1,6 +1,6 @@
 // Academorix file contract:
 // Purpose: the assistant's inbound mail kept in the configured self-host region (ACA-3137, CTO ruling 2 Dec; region model 3 Dec): SES Mail Manager in the stack's region (an OPEN ingress point, a default-deny traffic policy that admits the assistant's one address, a rule set whose ONLY action writes the raw message to a private SSE-KMS bucket) and that bucket with a one-day lifecycle.
-// Boundary: synth only. No Lambda or custom resource (no autoDeleteObjects, no log retention: the KS account blocks Lambda), no SNS, archive or relay; nothing leaves the stack's region. The writer role is SES's alone (aws:SourceAccount + Mail Manager rule-set ARN), carries academorix-selfhost-boundary like every role here, and may only put objects under the prefix with the data key via S3.
+// Boundary: synth only. No Lambda or custom resource (no autoDeleteObjects, no log retention: the KS account blocks Lambda), no SNS, archive or relay; the bucket is RETAIN except in the move-back EU teardown (src/teardown.ts removalUnlessTeardown; RUNBOOK-PROD.md §1b step 3 empties it by name before the destroy); nothing leaves the stack's region. The writer role is SES's alone (aws:SourceAccount + Mail Manager rule-set ARN), carries academorix-selfhost-boundary like every role here, and may only put objects under the prefix with the data key via S3.
 // Runtime: node (CDK synth)
 // Governing contract: infra/selfhost/RUNBOOK-PROD.md §11
 import { CfnOutput, Duration, RemovalPolicy, Stack } from "aws-cdk-lib";
@@ -10,7 +10,8 @@ import * as s3 from "aws-cdk-lib/aws-s3";
 import * as ses from "aws-cdk-lib/aws-ses";
 import { Construct } from "constructs";
 
-import { MAIL_INGRESS, mailBucketName, type SelfhostRegion } from "./config.ts";
+import { MAIL_INGRESS, mailBucketName, type SelfhostConfig } from "./config.ts";
+import { removalUnlessTeardown } from "./teardown.ts";
 
 /** Props of {@link AssistantMailIngress}. */
 export interface AssistantMailIngressProps {
@@ -20,8 +21,11 @@ export interface AssistantMailIngressProps {
   dataKey: kms.IKey;
   /** The access-log bucket of the data stack. */
   accessLogs: s3.IBucket;
-  /** The stack's region (`-c region`): every ARN and `kms:ViaService` here names it. */
-  region: SelfhostRegion;
+  /**
+   * The synth's config: its region (`-c region`) is the one every ARN and `kms:ViaService` here
+   * names; its `euTeardown` (the move back, src/teardown.ts) makes the bucket DESTROY.
+   */
+  config: SelfhostConfig;
 }
 
 /**
@@ -36,6 +40,7 @@ export interface AssistantMailIngressProps {
  * - Bucket: block all public access, owner-enforced, TLS only, SSE-KMS with the data key and a
  *   bucket key, NOT versioned (a delete removes the message), lifecycle: expire after
  *   `MAIL_INGRESS.retentionDays` day(s) and abort uploads after one day; only the writer role may put.
+ *   RETAIN, except in the move-back EU teardown (DESTROY; the runbook empties it by name first).
  *
  * Mail Manager vouches for SPF and DKIM only. It has no DMARC pass result (its DMARC condition
  * reads the sender domain's policy) and no spam or virus verdict without a paid add-on. The app
@@ -56,7 +61,7 @@ export class AssistantMailIngress extends Construct {
     super(scope, id);
     const stack = Stack.of(this);
     const prefix = MAIL_INGRESS.prefix;
-    const region = props.region;
+    const region = props.config.region;
 
     this.bucket = new s3.Bucket(this, "Bucket", {
       bucketName: mailBucketName(stack.account),
@@ -77,8 +82,9 @@ export class AssistantMailIngress extends Construct {
           abortIncompleteMultipartUploadAfter: Duration.days(1),
         },
       ],
-      // RETAIN, never an object-emptying custom resource (no Lambda in this account).
-      removalPolicy: RemovalPolicy.RETAIN,
+      // RETAIN, except in the move-back teardown of the EU stacks (src/teardown.ts). Never
+      // autoDeleteObjects (a Lambda custom resource): the runbook empties the bucket by name.
+      removalPolicy: removalUnlessTeardown(props.config, RemovalPolicy.RETAIN),
     });
 
     this.writer = new iam.Role(this, "Writer", {

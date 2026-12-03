@@ -387,7 +387,7 @@ export class SelfhostDataStack extends Stack {
           address: c.mailInboundAddress,
           dataKey: this.dataKey,
           accessLogs: logBucket,
-          region: c.region,
+          config: c,
         })
       : undefined;
 

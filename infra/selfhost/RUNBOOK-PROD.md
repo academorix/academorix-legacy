@@ -258,7 +258,8 @@ them.
      -c pgMajor=18 -c euTeardown=true -c moveBack=true
    # b) empty every bucket of the EU stacks: every object version and delete marker, bucket by bucket.
    #    The names come from the stacks themselves (Data: the access-log bucket last, after the Encore
-   #    buckets that log into it; Monitor: FailedLogBatches, only with betterStackLogs).
+   #    buckets and the assistant's mail bucket that log into it; Monitor: FailedLogBatches, only with
+   #    betterStackLogs).
    EU=<eu>
    for S in AcademorixSelfhostData-production AcademorixSelfhostMonitor-production; do
      aws cloudformation describe-stack-resources --region "$EU" --stack-name "$S" --output text \
@@ -266,6 +267,8 @@ them.
    done | sort -k1,1 | awk '$1 ~ /^AccessLogs/ {last = last $2 "\n"; next} {print $2} END {printf "%s", last}' \
      > eu-buckets.txt
    cat eu-buckets.txt   # check every name: academorix-shp-…, all in <eu>; stop if one is not ours
+   # with the mail ingress (§11): its bucket must be in the list, by name; stop if it is missing
+   grep -x "academorix-shp-assistant-mail-<KS account id>" eu-buckets.txt
    while read -r B; do
      [ -n "$B" ] || continue
      while [ "$(aws s3api list-object-versions --region "$EU" --bucket "${B:?}" --max-items 1000 \
@@ -284,7 +287,9 @@ them.
    ```
 
    Use the `-c` values of the EU deploy (§1a; add `-c betterStackLogs=true` and the other switches
-   if the deploy had them). The synth prints `EU TEARDOWN in <eu>` on stderr and every stack carries
+   if the deploy had them). If the EU deploy had the assistant's mail ingress (§11), a) and c) carry
+   the same `-c mailInboundAddress=<address>`: without it a) would remove the mail ingress under its
+   old `Retain` policy and leave `academorix-shp-assistant-mail-<KS account id>` behind in `<eu>`. The synth prints `EU TEARDOWN in <eu>` on stderr and every stack carries
    the CDK warning `@academorix/selfhost:eu-teardown`. What the switch changes (`src/teardown.ts`):
 
    | Resource (stack) | Outside the teardown | With `euTeardown` |
@@ -294,6 +299,7 @@ them.
    | KMS `DataKey`, `MessagingKey` (Data), `AlarmKey` (Monitor) | `Retain`, 30-day window | `Delete`: scheduled for deletion in 7 days (the minimum) |
    | S3 access-log bucket and every Encore bucket (Data) | `Retain` | `Delete`; emptied by name in b) first |
    | S3 `FailedLogBatches` (Monitor, with `betterStackLogs`) | `Delete` | `Delete`; emptied by name in b) first |
+   | S3 `academorix-shp-assistant-mail-<account>` (Data, with `mailInboundAddress`, §11) | `Retain` | `Delete`; emptied by name in b) first |
    | Secrets Manager `DbMaster`, `DbApp`, `CacheAuth*` (Data) | `Retain` | `Delete` |
    | log groups `DbLogs` (Data), `AppLogs` (App) | `Retain` | `Delete` |
    | ECR `Repository` (App) | `Retain` | `Delete` with `EmptyOnDelete` |
@@ -306,8 +312,9 @@ them.
    `EmptyOnDelete`, the KMS window and the `Delete` policies are plain CloudFormation.
    `no-lambda.test.ts` checks the teardown synths too. Secrets Manager has no recovery-window
    setting in CloudFormation or CDK; step 4 force-deletes a secret that is still pending. If a
-   bucket delete fails with `BucketNotEmpty` (a late access-log delivery), run b) for that bucket
-   again, then the destroy again.
+   bucket delete fails with `BucketNotEmpty` (a late access-log delivery, or mail Mail Manager
+   stored after b) while the ingress point still stood), run b) for that bucket again, then the
+   destroy again.
 
    Not held by CloudFormation, so not deleted by the destroy (step 4 finds and removes them): the
    SSM parameters under `/academorix/selfhost/production` in `<eu>` (the sync script wrote them),
@@ -1004,7 +1011,7 @@ apply in a region the CTO checks that it offers SES Mail Manager (the interim EU
 | Ingress point `academorix-shp-assistant-mail` | OPEN (public MX), TLS REQUIRED, no archive |
 | Traffic policy | DEFAULT DENY; one ALLOW: recipient EQUALS the address; messages over 10 MB refused |
 | Rule set | one rule: recipient EQUALS the address AND SPF PASS AND DKIM PASS → its **only** action, WriteToS3 (prefix `inbound`, SSE-KMS with the data key, failure DROP). Mail matching no rule is not stored |
-| Bucket `academorix-shp-assistant-mail-<account>` | block all public access, owner-enforced, TLS only, SSE-KMS (data key + bucket key), **unversioned**, lifecycle: expire after **1 day** (S3's shortest), abort uploads after 1 day; bucket policy: only the writer role may `s3:PutObject`; RETAIN (no object-emptying custom resource) |
+| Bucket `academorix-shp-assistant-mail-<account>` | block all public access, owner-enforced, TLS only, SSE-KMS (data key + bucket key), **unversioned**, lifecycle: expire after **1 day** (S3's shortest), abort uploads after 1 day; bucket policy: only the writer role may `s3:PutObject`; RETAIN (no object-emptying custom resource), except in the move-back EU teardown (§1b step 3: `Delete`, emptied by name first) |
 | Writer role (SES) | trust: `ses.amazonaws.com`, `aws:SourceAccount` = the account, `aws:SourceArn` like `arn:aws:ses:<region>:<account>:mailmanager-rule-set/*`; `s3:PutObject` on `inbound/*`, `kms:Encrypt` + `kms:GenerateDataKey` on the data key via `s3.<region>` for this bucket only; selfhost boundary |
 | Host role | `s3:ListBucket` with `s3:prefix` = `inbound/`, `s3:GetObject` + `s3:DeleteObject` on `inbound/*`, `kms:Decrypt` via `s3.<region>` for this bucket only. Never `s3:PutObject` |
 | Host metadata | IMDSv2 required, hop limit 2 (the app container signs its S3 calls with the instance role, in the region `academorix-up` hands it as `AWS_REGION`) |

@@ -1,6 +1,6 @@
 // Academorix file contract:
 // Purpose: the KS account blocks Lambda account-wide (3 Dec 2026: ListFunctions AccessDenied even for admin, every region; the Milan Data stack rolled back on the VPC restrict-default-SG custom resource), so no production-selfhost stack may create a Lambda or any custom resource (logRetention, autoDeleteObjects, BucketDeployment and restrictDefaultSecurityGroup all create one), and no resource may attach the VPC's default security group; checked in every region, with and without the assistant's mail ingress.
-// Boundary: synth only, dummy account 000000000000, no AWS call. The move-back EU teardown synths (`-c euTeardown=true -c moveBack=true`, src/teardown.ts) are covered too: no custom resource even there (the runbook empties the buckets by name), while ECR keeps EmptyOnDelete, a plain CloudFormation property.
+// Boundary: synth only, dummy account 000000000000, no AWS call. The move-back EU teardown synths (`-c euTeardown=true -c moveBack=true`, src/teardown.ts) are covered too, with and without the mail ingress: no custom resource even there (the runbook empties the buckets by name), while ECR keeps EmptyOnDelete, a plain CloudFormation property.
 // Runtime: node --test (type stripping), from infra/selfhost: `pnpm test`
 // Governing contract: infra/selfhost/RUNBOOK-PROD.md
 import assert from "node:assert/strict";
@@ -45,6 +45,15 @@ const TEARDOWN_SYNTHS: [string, Record<string, unknown>][] = [
   [
     "eu-south-1 teardown, betterStackLogs",
     { region: "eu-south-1", ...TEARDOWN, betterStackLogs: true },
+  ],
+  // The mail bucket must go with the teardown too (RUNBOOK-PROD.md §1b empties it by name).
+  [
+    "eu-south-1 teardown + mail ingress",
+    { region: "eu-south-1", ...TEARDOWN, mailInboundAddress: MAIL },
+  ],
+  [
+    "eu-west-3 teardown + mail ingress",
+    { region: "eu-west-3", ...TEARDOWN, mailInboundAddress: MAIL },
   ],
 ];
 

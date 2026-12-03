@@ -1,6 +1,7 @@
 # Academorix self-hosted STAGING (ACA-3137, Plan B): one host, TEST DATA ONLY. Production is not this file.
 #
-#   cd infra/selfhost && ./up.sh                       # after build-image.sh <sha> and a filled .env; up.sh reads
+#   cd infra/selfhost && ./up.sh                       # after build-image.sh <sha> --stack staging and a filled
+#                                                      # .env; up.sh reads
 #                                                      # every secret by NAME from SSM into tmpfs env files first
 #
 # Order: postgres → migrate (one-shot, must succeed) and minio → minio-init (buckets + the app's key) → app

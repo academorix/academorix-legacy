@@ -152,7 +152,7 @@ describe("the image is built under an exact self-hosted environment name (r4 j)"
     const build = read("build-image.sh");
     assert.match(build, /node infra\/selfhost\/gen-infra-config\.mjs --out "\$OUT" "\$@"/);
     assert.match(build, /ENV_NAME="\$\(cat "\$OUT\/env-name"\)"/);
-    assert.match(build, /production-selfhost \| staging-selfhost\) echo/);
+    assert.match(build, /\[ "\$ENV_NAME" = "\$WANT_ENV_NAME" \] \|\|/);
     assert.match(build, /cp "\$OUT\/migrations\.tsv" "\$OUT\/env-name" "\$CTX\/"/);
     assert.match(build, /encore build docker --config "\$OUT\/infra-config\.json"/);
     assert.match(read("Dockerfile.migrate"), /^COPY env-name \/migrations\/env-name$/m);
@@ -165,8 +165,15 @@ describe("the image is built under an exact self-hosted environment name (r4 j)"
     assert.ok(gen.SELFHOST_ENV_NAMES.includes(SELFHOST_HOST_ENV_NAME.value));
   });
 
-  it("the production runbook builds with --env-name production-selfhost", () => {
-    assert.match(read("RUNBOOK-PROD.md"), /build-image\.sh <sha> --env-name\s+production-selfhost/);
+  it("the production runbook builds with --stack production --env-name production-selfhost", () => {
+    assert.match(
+      read("RUNBOOK-PROD.md"),
+      /build-image\.sh <sha> --stack production --env-name\s+production-selfhost/,
+    );
+  });
+
+  it("the staging runbook builds with --stack staging", () => {
+    assert.match(read("RUNBOOK.md"), /^infra\/selfhost\/build-image\.sh <sha> --stack staging /m);
   });
 });
 

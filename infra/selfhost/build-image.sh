@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Builds the self-hosted backend image and its migration image for one commit (ACA-3137, Plan B).
 #
-#   infra/selfhost/build-image.sh <40-char sha> [gen-infra-config.mjs options …]
+#   infra/selfhost/build-image.sh <40-char sha> --stack staging [gen-infra-config.mjs options …]
+#   infra/selfhost/build-image.sh <40-char sha> --stack production --env-name production-selfhost [options …]
 #   infra/selfhost/build-image.sh --ecr-tags <40-char sha>   # only print the release's three ECR tags
 #
 # Produces two local images:
@@ -14,6 +15,11 @@
 # is refused. The backend image bakes it as its infra config's env_name (the name the boot check reads, no
 # environment variable sets it); the migration image as /migrations/env-name (migrate.sh sets
 # ACADEMORIX_SELFHOST=1 with it).
+# The stack is REQUIRED and has no default (ACA-3982 wave r5, CTO 3 Dec): `--stack production` is refused
+# unless gen-infra-config.mjs targets exactly production-selfhost, `--stack staging` unless exactly
+# staging-selfhost, so an image for the wrong stack is never built. Checked before anything runs (from the
+# options given, the generator's default staging-selfhost when none names it) and again on the name the
+# generator wrote.
 # and prints `IMAGE academorix-backend:<sha> <bytes> <human size>`, then the three tags production-selfhost
 # pushes to its ONE ECR repository academorix/backend-selfhost (RUNBOOK-PROD.md §4 step 2): `<sha>` (this
 # backend image), `scheduler-<sha>` (built from scheduler/) and `migrate-<sha>` (this migration image),
@@ -72,8 +78,39 @@ if [ "${1:-}" = "--ecr-tags" ]; then
 fi
 
 SHA="${1:-}"
-[[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "usage: $0 <full 40-char sha> [gen-infra-config options]" >&2; exit 2; }
+[[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "usage: $0 <full 40-char sha> --stack production|staging [gen-infra-config options]" >&2; exit 2; }
 shift
+
+# The stack this build is for, and the one environment name its images must carry (ACA-3982 r5).
+stack_env_name() {
+  case "$1" in
+    production) echo production-selfhost ;;
+    staging) echo staging-selfhost ;;
+    *) return 1 ;;
+  esac
+}
+[ "${1:-}" = "--stack" ] ||
+  { echo "build-image: REFUSED: name the stack: $0 <sha> --stack production|staging [gen-infra-config options] (no default)" >&2; exit 2; }
+STACK="${2:-}"
+WANT_ENV_NAME="$(stack_env_name "$STACK")" ||
+  { echo "build-image: REFUSED: --stack is exactly production or staging, not '$STACK'" >&2; exit 2; }
+shift 2
+# The name gen-infra-config.mjs will write, read from its options the way it reads them (flag-value pairs,
+# --write-docs alone, the last --env-name wins; its default staging-selfhost). It writes out/env-name, which
+# is checked again below; this check only refuses before the archive and the install.
+GEN_ENV_NAME="staging-selfhost"
+GEN_ARGS=("$@")
+for ((i = 0; i < ${#GEN_ARGS[@]}; i++)); do
+  [ "${GEN_ARGS[i]}" = "--write-docs" ] && continue
+  [ "${GEN_ARGS[i]}" = "--env-name" ] && GEN_ENV_NAME="${GEN_ARGS[i + 1]-}"
+  i=$((i + 1))
+done
+[ "$GEN_ENV_NAME" = "$WANT_ENV_NAME" ] || {
+  echo "build-image: REFUSED: a $STACK build targets exactly $WANT_ENV_NAME, but gen-infra-config.mjs would target '$GEN_ENV_NAME' (pass --env-name $WANT_ENV_NAME); an image for the wrong stack is never built" >&2
+  exit 2
+}
+echo "build-image: $STACK build, environment name $WANT_ENV_NAME"
+
 HERE="$(cd "$(dirname "$0")" && pwd)"
 HUB="${GIT_DIR_HUB:-$(git -C "$HERE" rev-parse --path-format=absolute --git-common-dir)}"
 WORK="${SELFHOST_WORK:-${TMPDIR:-/var/tmp}}"
@@ -107,10 +144,9 @@ fi
 # The infra config comes from THIS commit's metadata, so a new database, topic or secret is never missed.
 (cd "$SRC" && node infra/selfhost/gen-infra-config.mjs --out "$OUT" "$@")
 ENV_NAME="$(cat "$OUT/env-name")"
-case "$ENV_NAME" in
-  production-selfhost | staging-selfhost) echo "build-image: environment name $ENV_NAME (both images)" ;;
-  *) echo "build-image: the environment name is not exactly production-selfhost or staging-selfhost" >&2; exit 2 ;;
-esac
+[ "$ENV_NAME" = "$WANT_ENV_NAME" ] ||
+  { echo "build-image: REFUSED: gen-infra-config.mjs wrote '$ENV_NAME', not exactly $WANT_ENV_NAME for the $STACK stack" >&2; exit 2; }
+echo "build-image: environment name $ENV_NAME (both images)"
 
 # Self-contained services/node_modules (production closure only), before Encore copies the app root.
 node "$HERE/scripts/prod-node-modules.mjs" "$SRC"

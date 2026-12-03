@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: every container of our own image carries the self-host marker, and every image is built under an exact self-hosted environment name (ACA-3982 waves r3 (i) and r4 (j), CTO 3 Dec). The backend's boot check reads its environment name from the image (`appMeta().environment.name`, the infra config's env_name that build-image.sh bakes through gen-infra-config.mjs --env-name), not from a variable, so: docker-compose.yml's app, migrate and scheduler set ACADEMORIX_SELFHOST=1 (migrate also the exact name it checks against its image), the production host's academorix-up runs app and scheduler with the marker in every region, the runbook's migrate one-off passes the marker and production-selfhost, and the generator refuses any other name.
+// Purpose: every container of our own image carries the self-host marker, and every image is built under an exact self-hosted environment name (ACA-3982 waves r3 (i) and r4 (j), CTO 3 Dec). The backend's boot check reads its environment name from the image (`appMeta().environment.name`, the infra config's env_name that build-image.sh bakes through gen-infra-config.mjs --env-name), not from a variable, so: docker-compose.yml's app, migrate and scheduler set ACADEMORIX_SELFHOST=1 (app and migrate also the exact name ACADEMORIX_SELFHOST_ENV_NAME=staging-selfhost that their boot checks hold their image to, fix round 1), the production host's academorix-up runs app and scheduler with the marker in every region (the app also with ACADEMORIX_SELFHOST_ENV_NAME=production-selfhost, so a staging-selfhost image never boots there), the runbook's migrate one-off passes the marker and production-selfhost, and the generator refuses any other name.
 // Boundary: parses committed files and synths the CDK app (dummy account 000000000000, no AWS call); never runs docker or a build.
 // Runtime: node --test (type stripping), from infra/selfhost: `pnpm test`
 // Governing contract: Linear ACA-3982; infra/selfhost/RUNBOOK.md "Deploy a new sha", RUNBOOK-PROD.md §4 and §12
@@ -12,7 +12,7 @@ import { describe, it } from "node:test";
 import { App } from "aws-cdk-lib";
 
 import { buildSelfhostApp } from "../app.ts";
-import { SELFHOST_MARKER, stackIds } from "../config.ts";
+import { SELFHOST_HOST_ENV_NAME, SELFHOST_MARKER, stackIds } from "../config.ts";
 
 const ROOT = new URL("../../", import.meta.url);
 const read = (path: string) => readFileSync(new URL(path, ROOT), "utf8");
@@ -27,6 +27,9 @@ const gen = (await import(
 
 /** The marker pair as academorix-up and the runbook write it. */
 const MARKER = `-e ${SELFHOST_MARKER.name}=${SELFHOST_MARKER.value}`;
+
+/** The host's expected name as academorix-up and the runbook write it (fix round 1). */
+const HOST_ENV_NAME = `-e ${SELFHOST_HOST_ENV_NAME.name}=${SELFHOST_HOST_ENV_NAME.value}`;
 
 /** One compose service: its image, its build context and its `environment:` map (values unquoted). */
 interface ComposeService {
@@ -156,6 +159,12 @@ describe("the image is built under an exact self-hosted environment name (r4 j)"
     assert.match(read("gen-infra-config.mjs"), /env_name: o\.envName,/);
   });
 
+  it("academorix-up's expected name is exactly production-selfhost, in the variable the boot check reads", () => {
+    assert.equal(SELFHOST_HOST_ENV_NAME.name, "ACADEMORIX_SELFHOST_ENV_NAME");
+    assert.equal(SELFHOST_HOST_ENV_NAME.value, "production-selfhost");
+    assert.ok(gen.SELFHOST_ENV_NAMES.includes(SELFHOST_HOST_ENV_NAME.value));
+  });
+
   it("the production runbook builds with --env-name production-selfhost", () => {
     assert.match(read("RUNBOOK-PROD.md"), /build-image\.sh <sha> --env-name\s+production-selfhost/);
   });
@@ -188,9 +197,15 @@ describe("docker-compose.yml: the marker on every service of our own image (r3 i
       if (!isOurImage(s)) assert.equal(s.environment[SELFHOST_MARKER.name], undefined, name);
   });
 
-  it("the app runs the backend image whose name is baked in; no variable pretends to set it", () => {
+  it("the app runs the backend image and names the staging-selfhost it must be built as (fix round 1)", () => {
     assert.match(services.app?.image ?? "", /^academorix-backend:\$\{APP_SHA\}$/);
-    assert.equal(services.app?.environment.ACADEMORIX_SELFHOST_ENV_NAME, undefined);
+    // The boot check refuses when this differs from the image's baked env_name, so a
+    // production-selfhost image never boots on the staging box.
+    assert.equal(services.app?.environment.ACADEMORIX_SELFHOST_ENV_NAME, "staging-selfhost");
+  });
+
+  it("the scheduler runs no backend code, so it carries no environment name", () => {
+    assert.equal(services.scheduler?.environment.ACADEMORIX_SELFHOST_ENV_NAME, undefined);
   });
 
   it("migrate runs the migration image of the same sha with the exact staging name", () => {
@@ -215,6 +230,12 @@ describe("production: academorix-up runs every container of our image with the m
       assert.ok(ours.some((l) => l.includes("--name academorix-app ")));
       assert.ok(ours.some((l) => l.includes("--name academorix-scheduler ")));
       for (const l of ours) assert.ok(l.includes(` ${MARKER} `), l);
+      // The app names the production-selfhost its image must be built as; the boot check refuses a
+      // staging-selfhost image here (fix round 1). The scheduler runs no backend code.
+      const app = ours.find((l) => l.includes("--name academorix-app "))!;
+      assert.ok(app.includes(` ${HOST_ENV_NAME} `), app);
+      const scheduler = ours.find((l) => l.includes("--name academorix-scheduler "))!;
+      assert.ok(!scheduler.includes("ACADEMORIX_SELFHOST_ENV_NAME"), scheduler);
     });
 });
 
@@ -227,7 +248,7 @@ describe("one-off containers of our image set the marker and the exact name (r3 
     assert.ok(runs.length >= 1, "the migrate one-off is in the runbook");
     for (const r of runs) {
       assert.ok(r.includes(MARKER), r);
-      assert.ok(r.includes("-e ACADEMORIX_SELFHOST_ENV_NAME=production-selfhost"), r);
+      assert.ok(r.includes(HOST_ENV_NAME), r);
     }
   });
 

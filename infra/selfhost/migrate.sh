@@ -30,8 +30,9 @@
 # env_name), so a one-off run never depends on someone remembering them. Only exactly
 # production-selfhost or staging-selfhost runs; a missing, empty or lookalike name refuses before any
 # connection, as does a passed marker that is not exactly 1 or a passed name that is not the image's
-# (the wrong image on the wrong stack). The backend never reads ACADEMORIX_SELFHOST_ENV_NAME: its
-# environment name is the one baked into its own image.
+# (the wrong image on the wrong stack). The backend checks the same variable the same way: its
+# environment name is the one baked into its own image, and its boot check refuses when
+# ACADEMORIX_SELFHOST_ENV_NAME is set to another (services/platform/service-kit/selfhost-boot.ts).
 #
 # Same bookkeeping as Encore / golang-migrate: each database has schema_migrations(version, dirty), and a
 # migration runs when its number is above that version, in number order, each in ONE transaction together

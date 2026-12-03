@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: the self-host boot assertion (ACA-3982 wave r2): a marked process under a lookalike name, an exact self-hosted name without the marker, and an ambiguous marker each refuse to start with one clear error; the two good pairs and Encore Cloud boot; and every service's encore.service.ts calls the assertion with its own name before it declares the Service.
+// Purpose: the self-host boot assertion (ACA-3982 wave r2): a marked process under a lookalike name, an exact self-hosted name without the marker, an ambiguous marker, and an image whose name is not the host's ACADEMORIX_SELFHOST_ENV_NAME (fix round 1) each refuse to start with one clear error; the two good pairs and Encore Cloud boot; and every service's encore.service.ts calls the assertion with its own name before it declares the Service.
 // Boundary: plain Vitest with an injected environment and name (encore.dev mocked, no Encore runtime, no process.env read); the sweep reads the encore.service.ts files as text.
 // Runtime: node (vitest)
 // Governing contract: Linear ACA-3982; services/platform/service-kit/selfhost-boot.ts
@@ -76,12 +76,48 @@ describe("assertSelfhostBoot: refuses to start", () => {
     expect(error).not.toContain("true");
     expect(() => assertSelfhostBoot("config", { ACADEMORIX_SELFHOST: "yes" }, "staging")).toThrow();
   });
+
+  it("an image built under the other name than the host's ACADEMORIX_SELFHOST_ENV_NAME (fix round 1)", () => {
+    // academorix-up passes production-selfhost; a staging-selfhost image there never boots.
+    expect(() =>
+      assertSelfhostBoot(
+        "files",
+        { ...marked, ACADEMORIX_SELFHOST_ENV_NAME: "production-selfhost" },
+        "staging-selfhost",
+      ),
+    ).toThrow(
+      /\[selfhost-boot\] files refuses to start \(host_env_name_mismatch\): ACADEMORIX_SELFHOST_ENV_NAME says this host runs "production-selfhost" but the image was built as "staging-selfhost"/,
+    );
+    // docker-compose.yml passes staging-selfhost; a production-selfhost image on the staging box never boots.
+    expect(() =>
+      assertSelfhostBoot(
+        "identity",
+        { ...marked, ACADEMORIX_SELFHOST_ENV_NAME: "staging-selfhost" },
+        "production-selfhost",
+      ),
+    ).toThrow(/identity refuses to start \(host_env_name_mismatch\)/);
+    expect(
+      selfhostBootError(
+        "files",
+        { ...marked, ACADEMORIX_SELFHOST_ENV_NAME: "" },
+        "staging-selfhost",
+      ),
+    ).toMatch(/host_env_name_mismatch/);
+  });
 });
 
 describe("assertSelfhostBoot: boots", () => {
   it("the two good pairs", () => {
     expect(() => assertSelfhostBoot("files", marked, "production-selfhost")).not.toThrow();
     expect(() => assertSelfhostBoot("files", marked, "staging-selfhost")).not.toThrow();
+  });
+
+  it("each good pair with the host naming the same environment (compose and academorix-up)", () => {
+    for (const name of ["production-selfhost", "staging-selfhost"])
+      expect(
+        selfhostBootError("files", { ...marked, ACADEMORIX_SELFHOST_ENV_NAME: name }, name),
+        name,
+      ).toBeNull();
   });
 
   it("Encore Cloud, local and test (no marker, a name that is not self-hosted)", () => {

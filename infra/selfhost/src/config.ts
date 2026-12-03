@@ -8,6 +8,7 @@ import { createHash } from "node:crypto";
 // The self-host marker's ONE definition (ACA-3982 wave r3): the region model's import-free file, read
 // by path (infra/selfhost does not depend on the domain package; node strips the types at synth).
 import {
+  SELFHOST_ENV_NAME_VAR,
   SELFHOST_MARKER_NAME,
   SELFHOST_MARKER_VALUE,
 } from "../../../packages/academorix/domain/src/core/platform/selfhost-marker.ts";
@@ -284,6 +285,18 @@ export const CRON_GATEWAY = {
 export const SELFHOST_MARKER = {
   name: SELFHOST_MARKER_NAME,
   value: SELFHOST_MARKER_VALUE,
+} as const;
+
+/**
+ * The host's expected environment name (ACA-3982 fix round 1): `academorix-up` runs the app container
+ * with `ACADEMORIX_SELFHOST_ENV_NAME=production-selfhost`. The image's own name is baked in at build
+ * (`build-image.sh <sha> --env-name production-selfhost`, the infra config's env_name); the boot check
+ * refuses when the two differ, so a `staging-selfhost` image never boots on this stack. The variable's
+ * name is the region model's (`SELFHOST_ENV_NAME_VAR`, selfhost-marker.ts), not a second definition.
+ */
+export const SELFHOST_HOST_ENV_NAME = {
+  name: SELFHOST_ENV_NAME_VAR,
+  value: "production-selfhost",
 } as const;
 
 /**

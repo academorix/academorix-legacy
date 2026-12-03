@@ -692,7 +692,9 @@ Run in this order. Every step on the host goes through **SSM Run Command**, neve
    production-selfhost …`; ACA-3982): both images bake that exact name (the backend as its infra
    config's `env_name`, which the boot check reads; no variable sets it; the runner as
    `/migrations/env-name`). Without it the build is a `staging-selfhost` one, which the production
-   app refuses to boot with (§12 "Boot check"); any other name is refused at build.
+   host refuses to boot: `academorix-up` runs the app with
+   `-e ACADEMORIX_SELFHOST_ENV_NAME=production-selfhost`, and the boot check refuses an image whose
+   baked name differs (§12 "Boot check"); any other name is refused at build.
 2. **Push ALL THREE images of the sha** to the ONE repository `academorix/backend-selfhost`, tags
    `<sha>`, `scheduler-<sha>` and `migrate-<sha>`. Tags are immutable: one sha, one tag each,
    forever. The scheduler is built from the same commit (its crontab is generated from it, so the
@@ -1114,7 +1116,7 @@ on. The code only says where it runs; it refuses nothing:
 | What | Where | Behaviour |
 | --- | --- | --- |
 | Environment name (pinned) | `env_name` **`production-selfhost`** in the production image's infra config: build it with `infra/selfhost/build-image.sh <sha> --env-name production-selfhost` (`gen-infra-config.mjs`; its default is `staging-selfhost`) | The forced-on rule needs BOTH a self-hosted environment name AND an EU `ACADEMORIX_SELFHOST_REGION`; either alone leaves `residency.interimEu` as stored (off by default). Tested: `services/platform/service-kit/__tests__/residency-interim-rule.test.ts`. |
-| Boot check | every service's `encore.service.ts` calls `assertSelfhostBoot` (`services/platform/service-kit/selfhost-boot.ts`, `selfhostBootRefusal` in the region model; ACA-3982) | The app refuses to start (one `[selfhost-boot]` error, nothing served) when `ACADEMORIX_SELFHOST=1` runs under any name but exactly `production-selfhost` / `staging-selfhost`, when one of those names runs without exactly `ACADEMORIX_SELFHOST=1`, or when the variable holds any other value. |
+| Boot check | every service's `encore.service.ts` calls `assertSelfhostBoot` (`services/platform/service-kit/selfhost-boot.ts`, `selfhostBootRefusal` in the region model; ACA-3982) | The app refuses to start (one `[selfhost-boot]` error, nothing served) when `ACADEMORIX_SELFHOST=1` runs under any name but exactly `production-selfhost` / `staging-selfhost`, when one of those names runs without exactly `ACADEMORIX_SELFHOST=1`, when the variable holds any other value, or when `ACADEMORIX_SELFHOST_ENV_NAME` is set (even empty) and is not exactly the image's baked name (`host_env_name_mismatch`). `academorix-up` sets it to `production-selfhost` and the staging compose to `staging-selfhost`, so an image built under the other name never boots on either host. |
 | Host region | `academorix-up` passes `-e ACADEMORIX_SELFHOST_REGION="$REGION"` (the stack's region from `-c region`, `src/app-stack.ts`) | The backend reads it (`services/platform/service-kit/selfhost-region.ts`). Unset or a GCC region: nothing changes. |
 | Region entries | `INTERIM_REGION_REGISTRY` keys `eu-milan` (eu-south-1) and `eu-paris` (eu-west-3) (`packages/academorix/domain/src/core/platform/data-regions.ts`) | A self-hosted env in eu-south-1 or eu-west-3 reports the `uae` region id (academies keep their region) with that cloud region, hosting "Milan, Italy" or "Paris, France" and the `uae` processor policy copied use for use (nothing extra allowed; `in_region` rows inside the cell). The active entry is always the running one. |
 | Flag | `residency.interimEu` (`packages/academorix/api/src/core/flags.ts`), off by default everywhere | config holds it ON while the host rule applies (a stored OFF does not turn it off there); an operator can switch it ON anywhere. Ops lists it and shows a banner on every page naming the running region. |

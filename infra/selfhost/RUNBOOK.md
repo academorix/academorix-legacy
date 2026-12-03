@@ -165,7 +165,9 @@ docker compose logs --since 3m scheduler       # each job: no "curl: (22)" line 
   scheduler) sets `ACADEMORIX_SELFHOST=1`, so every one-off `docker compose run --rm migrate` (with or
   without `MIGRATE_BASELINE=1`) carries it with `ACADEMORIX_SELFHOST_ENV_NAME=staging-selfhost`; migrate.sh
   also sets both itself from the name in its image and refuses when they disagree. The app reads its name
-  from the image only: a container whose image was built under another name refuses to boot.
+  from the image only; compose's `app` also passes `ACADEMORIX_SELFHOST_ENV_NAME=staging-selfhost`, and the
+  boot check refuses when the image's name differs, so an image built under another name
+  (`production-selfhost`) refuses to boot here.
 - `build-image.sh` reads the infra config from **that sha's** metadata, so a new database, topic, bucket or
   secret is picked up. A new secret also needs its SSM parameter `/academorix/selfhost/staging/secrets/<Name>`
   (`app.env.example` lists the names; `sync-to-selfhost-ssm.sh --stage staging <Name>`).

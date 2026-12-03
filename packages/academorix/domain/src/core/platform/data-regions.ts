@@ -527,7 +527,12 @@ export function isSelfhostEnvName(envName: string | null | undefined): envName i
  * config.ts `SELFHOST_MARKER`) reads the same definition (ACA-3982 wave r3). Re-exported here: the
  * region model is where the backend reads them.
  */
-export { isSelfhostMarker, SELFHOST_MARKER_NAME, SELFHOST_MARKER_VALUE } from "./selfhost-marker";
+export {
+  isSelfhostMarker,
+  SELFHOST_ENV_NAME_VAR,
+  SELFHOST_MARKER_NAME,
+  SELFHOST_MARKER_VALUE,
+} from "./selfhost-marker";
 
 /**
  * An environment name that LOOKS self-hosted: `selfhost`, `self-host`, `self_host` or `self host`,
@@ -554,7 +559,8 @@ export type SelfhostBootRefusal =
   | "marker_without_selfhost_name"
   | "selfhost_name_without_marker"
   | "marker_not_exact"
-  | "selfhost_name_lookalike";
+  | "selfhost_name_lookalike"
+  | "host_env_name_mismatch";
 
 /**
  * The boot check (ACA-3982 wave r2, CTO 3 Dec): whether a process with this `ACADEMORIX_SELFHOST`
@@ -570,21 +576,32 @@ export type SelfhostBootRefusal =
  * - without the marker, a name that looks self-hosted but is not exactly one of the two
  *   ({@link isSelfhostLookalikeName}: `selfhost-dev`, `Production-Selfhost`, `staging-self-host`):
  *   `selfhost_name_lookalike` (ACA-3982 wave r3). With the marker such a name is already
- *   `marker_without_selfhost_name`, so a lookalike name never boots, marker or not.
+ *   `marker_without_selfhost_name`, so a lookalike name never boots, marker or not;
+ * - otherwise, the host's expected name (`hostEnvName`, the `ACADEMORIX_SELFHOST_ENV_NAME` the
+ *   compose file and `academorix-up` set, {@link SELFHOST_ENV_NAME_VAR}) is set (an empty value
+ *   counts as set) and is not exactly the image's name: `host_env_name_mismatch` (ACA-3982 fix round
+ *   1): a `staging-selfhost` image on the production host, or a `production-selfhost` image on the
+ *   staging box, never boots. Unset (undefined / null), it decides nothing.
  *
- * Null (boots): the two good pairs (`"1"` with `production-selfhost` or `staging-selfhost`), and every
- * cell without the variable under a name that is neither self-hosted nor a lookalike (Encore Cloud,
- * local, `encore test`).
+ * Null (boots): the two good pairs (`"1"` with `production-selfhost` or `staging-selfhost`, and the
+ * host's name unset or exactly the same), and every cell without either variable under a name that is
+ * neither self-hosted nor a lookalike (Encore Cloud, local, `encore test`).
  */
 export function selfhostBootRefusal(
   marker: string | null | undefined,
   envName: string | null | undefined,
+  hostEnvName?: string | null,
 ): SelfhostBootRefusal | null {
   const selfhostName = isSelfhostEnvName(envName);
-  if (isSelfhostMarker(marker)) return selfhostName ? null : "marker_without_selfhost_name";
-  if (selfhostName) return "selfhost_name_without_marker";
-  if (marker !== undefined && marker !== null && marker !== "") return "marker_not_exact";
-  if (isSelfhostLookalikeName(envName)) return "selfhost_name_lookalike";
+  if (isSelfhostMarker(marker)) {
+    if (!selfhostName) return "marker_without_selfhost_name";
+  } else {
+    if (selfhostName) return "selfhost_name_without_marker";
+    if (marker !== undefined && marker !== null && marker !== "") return "marker_not_exact";
+    if (isSelfhostLookalikeName(envName)) return "selfhost_name_lookalike";
+  }
+  if (hostEnvName !== undefined && hostEnvName !== null && hostEnvName !== envName)
+    return "host_env_name_mismatch";
   return null;
 }
 

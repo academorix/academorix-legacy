@@ -25,3 +25,14 @@ export const SELFHOST_MARKER_VALUE = "1";
 export function isSelfhostMarker(value: string | null | undefined): boolean {
   return value === SELFHOST_MARKER_VALUE;
 }
+
+/**
+ * The host's expected environment name (ACA-3982 fix round 1): the self-host compose file and the
+ * production stack's `academorix-up` run every container of the backend image with this variable set
+ * to the stack's exact name (`staging-selfhost` / `production-selfhost`). The Encore environment name
+ * itself is baked into the image (its infra config's env_name), so this variable never sets it: the
+ * boot check refuses when the variable is set and differs from the baked name (an image built under
+ * the other name, run on this host), and `migrate.sh` refuses the same way against its image.
+ * Encore Cloud never sets it.
+ */
+export const SELFHOST_ENV_NAME_VAR = "ACADEMORIX_SELFHOST_ENV_NAME";

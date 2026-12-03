@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   isSelfhostLookalikeName,
   isSelfhostMarker,
+  SELFHOST_ENV_NAME_VAR,
   SELFHOST_ENV_NAMES,
   SELFHOST_MARKER_NAME,
   SELFHOST_MARKER_VALUE,
@@ -147,5 +148,64 @@ describe("selfhostBootRefusal (ACA-3982 r2)", () => {
         expect(selfhostBootRefusal(marker, env), `${env} ${JSON.stringify(marker)}`).toBe(
           "marker_not_exact",
         );
+  });
+});
+
+describe("selfhostBootRefusal: the host's expected name (ACA-3982 fix round 1)", () => {
+  it("is ACADEMORIX_SELFHOST_ENV_NAME, defined once in ./selfhost-marker.ts", () => {
+    expect(SELFHOST_ENV_NAME_VAR).toBe("ACADEMORIX_SELFHOST_ENV_NAME");
+    expect(SELFHOST_ENV_NAME_VAR).toBe(markerModule.SELFHOST_ENV_NAME_VAR);
+  });
+
+  it("boots each good pair when the host names the same environment", () => {
+    for (const env of SELFHOST_ENV_NAMES) expect(selfhostBootRefusal("1", env, env)).toBeNull();
+  });
+
+  it("refuses a staging-selfhost image on the production host, and the reverse", () => {
+    expect(selfhostBootRefusal("1", "staging-selfhost", "production-selfhost")).toBe(
+      "host_env_name_mismatch",
+    );
+    expect(selfhostBootRefusal("1", "production-selfhost", "staging-selfhost")).toBe(
+      "host_env_name_mismatch",
+    );
+  });
+
+  it("refuses any other set value, the empty one included (no trimming, no case folding)", () => {
+    for (const env of SELFHOST_ENV_NAMES)
+      for (const host of [
+        "",
+        " production-selfhost",
+        "staging-selfhost ",
+        "PRODUCTION-SELFHOST",
+        "production",
+      ])
+        expect(selfhostBootRefusal("1", env, host), `${env} ${JSON.stringify(host)}`).toBe(
+          "host_env_name_mismatch",
+        );
+  });
+
+  it("refuses an Encore Cloud name with the variable set (fail closed), and keeps the earlier reasons first", () => {
+    for (const env of ENCORE_CLOUD_NAMES)
+      expect(selfhostBootRefusal(undefined, env, "production-selfhost"), env).toBe(
+        "host_env_name_mismatch",
+      );
+    expect(selfhostBootRefusal(undefined, "production-selfhost", "production-selfhost")).toBe(
+      "selfhost_name_without_marker",
+    );
+    expect(selfhostBootRefusal("1", "production", "production-selfhost")).toBe(
+      "marker_without_selfhost_name",
+    );
+    expect(selfhostBootRefusal(undefined, "selfhost-dev", "staging-selfhost")).toBe(
+      "selfhost_name_lookalike",
+    );
+  });
+
+  it("decides nothing when unset: Encore Cloud, local and test still boot", () => {
+    for (const env of ENCORE_CLOUD_NAMES) {
+      expect(selfhostBootRefusal(undefined, env, undefined), env).toBeNull();
+      expect(selfhostBootRefusal(undefined, env, null), env).toBeNull();
+    }
+    for (const env of SELFHOST_ENV_NAMES)
+      expect(selfhostBootRefusal("1", env, undefined)).toBeNull();
   });
 });

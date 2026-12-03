@@ -21,6 +21,7 @@ import {
   MAIL_INGRESS,
   NAME_PREFIX,
   queueName,
+  SELFHOST_HOST_ENV_NAME,
   SELFHOST_MARKER,
   ssmPaths,
   TUNNEL_TOKEN_NAME,
@@ -632,10 +633,11 @@ export function hostBootstrap(
     "# No -p: the app is reachable only on the private Docker network, by cloudflared and the scheduler.",
     "# ACADEMORIX_SELFHOST=1 is the marker the cron gateway needs; without it every cron call answers not_found.",
     "# The app boots only with it AND the image's own env_name exactly production-selfhost (build-image.sh",
-    "# --env-name production-selfhost; baked into the image, no variable sets it), ACA-3982.",
+    "# --env-name production-selfhost, baked into the image). ACADEMORIX_SELFHOST_ENV_NAME=production-selfhost",
+    "# names what this host expects: an image built under another name (staging-selfhost) refuses to boot, ACA-3982.",
     "# ACADEMORIX_SELFHOST_REGION is the stack's region: in an interim EU region the app reports that",
     "# place and holds residency.interimEu on (RUNBOOK-PROD.md section 12, ACA-3137).",
-    `docker run -d --name academorix-app --restart always --network academorix --env-file "$ENV" -e PORT=8080 -e ${SELFHOST_MARKER.name}=${SELFHOST_MARKER.value} -e ${SELFHOST_REGION_ENV}="$REGION" --read-only --tmpfs /tmp $LOG --log-opt awslogs-stream=app "$REPO:$TAG"`,
+    `docker run -d --name academorix-app --restart always --network academorix --env-file "$ENV" -e PORT=8080 -e ${SELFHOST_MARKER.name}=${SELFHOST_MARKER.value} -e ${SELFHOST_HOST_ENV_NAME.name}=${SELFHOST_HOST_ENV_NAME.value} -e ${SELFHOST_REGION_ENV}="$REGION" --read-only --tmpfs /tmp $LOG --log-opt awslogs-stream=app "$REPO:$TAG"`,
     // Token mode: the ingress (cloudflare/tunnel-ingress.production.json, set by the CTO through the
     // Cloudflare API) answers 404 for /internal/cron/* before the app rule.
     tunnel.run,

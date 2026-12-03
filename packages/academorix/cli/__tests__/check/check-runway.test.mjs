@@ -505,9 +505,9 @@ test("the real repository tree: no errors (warnings are the drift the owner shou
   assert.match(shown.out, /check-runway: \d+ errors?, \d+ warnings? \(\d+ runway files?\)/);
 });
 
-test("the real repository tree: Encore Cloud runs staging and production inside our GCP projects, no legacy path", () => {
-  // CTO, 1 Dec (ACA-2962): the root file has no legacy.encore-cloud block and a gcp account holds the projects,
-  // so A5 says nothing about the backend on any day, before or after the old cut-off.
+test("the real repository tree: Encore Cloud runs staging and production in our AWS account, no legacy path", () => {
+  // CTO, 1 Dec (ACA-2962): the root file has no legacy.encore-cloud block; since ACA-3083 the backend's staging and
+  // production are staging-aws and production-aws on ks, so A5 says nothing about the backend on any day.
   for (const d of ["2026-11-28", "2026-11-29", "2026-12-01", "2027-06-01"]) {
     const r = runCheck({ root: repo, today: new Date(`${d}T12:00:00Z`) });
     assert.deepEqual(
@@ -518,12 +518,15 @@ test("the real repository tree: Encore Cloud runs staging and production inside 
   }
 });
 
-test("the real repository tree: residency follows the owner's decisions (Doha today, AWS UAE planned)", () => {
+test("the real repository tree: AWS only for Academorix (owner 1 Dec: no GCP rolls; ACA-3083)", () => {
   const root = parse(readFileSync(join(repo, "runway.yaml"), "utf8"));
-  // Personal and special data live in GCP me-central1 (Doha); AWS me-central-1 stays listed as the planned UAE option (ACA-96).
+  // Personal and special data live in AWS me-central-1 (UAE); special data nowhere on Google Cloud. Google Cloud Doha
+  // stays an allowed personal-data region for Figentra's ops project only (ACA-3083).
+  assert.equal(root.regions.default, "me-central-1");
+  assert.equal(root.regions.data.personal[0], "me-central-1");
+  assert.ok(!root.regions.data.special.includes("me-central1"), "special: no GCP Doha");
   for (const cls of ["personal", "special"]) {
-    assert.ok(root.regions.data[cls].includes("me-central1"), `${cls}: GCP Doha`);
-    assert.ok(root.regions.data[cls].includes("me-central-1"), `${cls}: AWS UAE (planned)`);
+    assert.ok(root.regions.data[cls].includes("me-central-1"), `${cls}: AWS UAE`);
     // ACA-3982 r3: the interim EU region the owner signed (3 Dec 2026, FIG-88); the fallback eu-west-3
     // needs a new owner signature first, so it is in no data class.
     assert.ok(root.regions.data[cls].includes("eu-south-1"), `${cls}: interim eu-south-1`);
@@ -535,22 +538,35 @@ test("the real repository tree: residency follows the owner's decisions (Doha to
     2,
     "each eu-south-1 entry is marked interim with the owner's signature",
   );
-  assert.equal(root.accounts["gcp-prod"].provider, "gcp");
-  assert.equal(root.accounts["figentra-ops"].provider, "gcp");
-  assert.deepEqual(root.environments.production.gcp, ["gcp-prod"]);
+  // No Google Cloud account for Academorix: only Figentra's ops project is a gcp account.
+  const gcpAccounts = Object.entries(root.accounts)
+    .filter(([, a]) => a.provider === "gcp")
+    .map(([alias]) => alias);
+  assert.deepEqual(gcpAccounts, ["figentra-ops"]);
+  for (const alias of ["gcp", "gcp-prod", "gcp-staging"])
+    assert.equal(root.accounts[alias], undefined, alias);
+  for (const [logical, e] of Object.entries(root.environments))
+    assert.equal(e.gcp, undefined, `environments.${logical} lists no gcp project`);
   // Venue recorders keep video on the academy's premises, as a named exception.
   const premises = root.regions.exceptions.find((x) => x.id === "venue-premises");
   assert.deepEqual(premises?.regions, ["on-premises"]);
   const unit = (p) => parse(readFileSync(join(repo, p), "utf8"));
+  // The backend: dev and preview on Encore Cloud, staging-aws and production-aws on ks in me-central-1, nothing else.
   const backend = unit("services/runway.yaml").environments;
-  assert.equal(backend.production.region, "me-central1");
-  assert.equal(backend.production.account, "gcp-prod");
-  assert.equal(backend["production-aws"].state, "planned");
-  // infra/figentra-ops is part of the infra-gcp unit (infra/gcp-app/runway.yaml, ACA-2504's units).
-  const gcp = unit("infra/gcp-app/runway.yaml");
-  assert.ok(gcp.paths.own.includes("infra/figentra-ops"));
-  assert.equal(gcp.environments.production.region, "me-central1");
-  assert.equal(unit("infra/gcp-vision/runway.yaml").environments.production.region, "me-central1");
+  assert.deepEqual(Object.keys(backend).sort(), [
+    "dev",
+    "preview",
+    "production-aws",
+    "staging-aws",
+  ]);
+  for (const key of ["staging-aws", "production-aws"]) {
+    assert.equal(backend[key].account, "ks", key);
+    assert.equal(backend[key].region, "me-central-1", key);
+    assert.doesNotMatch(backend[key].target, /\b(staging|production)-gcp\b/, key);
+  }
+  assert.ok(backend["production-aws"].hosts.includes("api.academorix.com"));
+  assert.match(unit("services/runway.yaml").backup.what, /production-aws/);
+  assert.doesNotMatch(unit("services/runway.yaml").backup.what, /gcp|Cloud SQL/);
   const recorder = unit("workers/venue-recorder/runway.yaml").environments.production;
   assert.equal(recorder.region, "on-premises");
   assert.equal(recorder.exception, "venue-premises");

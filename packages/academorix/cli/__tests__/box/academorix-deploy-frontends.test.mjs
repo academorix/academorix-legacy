@@ -1527,7 +1527,7 @@ test("seed, staging only: no install; SEED_KEY and SEED_API_URL from the folder,
   ]);
   assert.match(
     r.calls,
-    /^seed-env\.sh staging-gcp seedkey=set url=https:\/\/seed\.example\.invalid token= encore=$/m,
+    /^seed-env\.sh staging-aws seedkey=set url=https:\/\/seed\.example\.invalid token= encore=$/m,
   );
   assert.doesNotMatch(r.calls, /pnpm/);
 });

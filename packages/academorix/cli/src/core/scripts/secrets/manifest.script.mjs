@@ -454,8 +454,8 @@ export const HEADER = `# Where every secret goes. NAMES only: no value is ever w
 # differs), project (the Infisical project of a runtime row, when it is not academorix-legacy), optional
 # (unset is allowed), min_length.
 #
-# Encore rows (one per \`encore.destinations\` entry: staging-gcp / production-gcp and the AWS UAE environments
-# staging-aws / production-aws) and ssm rows (the Plan B self-host SecureStrings, \`selfhost.destinations\`,
+# Encore rows (one per \`encore.destinations\` entry: the AWS environments staging-aws / production-aws; Google
+# Cloud is retired, ACA-3083) and ssm rows (the Plan B self-host SecureStrings, \`selfhost.destinations\`,
 # /academorix/selfhost/<stage>/secrets/<Name>, ACA-3137) are GENERATED from secret("…") in services/: after adding
 # a secret run
 #   node packages/academorix/cli/bin/academorix.mjs secrets manifest --write

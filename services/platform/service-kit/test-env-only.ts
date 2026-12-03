@@ -23,7 +23,7 @@ import {
  *        local     `encore run` / `encore test` on this machine
  *        dev       an Encore cloud environment of type development outside the staging family
  *        preview   an Encore preview (ephemeral) environment
- *        staging   exactly `staging-gcp` or `staging-aws` (the seed policy's allow-list)
+ *        staging   exactly `staging-aws` (the seed policy's allow-list; AWS only, ACA-3083)
  *      Production (by name or type, `isProduction`) and anything else: refused.
  *   2. Outside a local run, a valid Cloudflare Access token (`Cf-Access-Jwt-Assertion`) for that
  *      environment's Access applications (`cfAccess.*` in env-config.ts). Unset config refuses.

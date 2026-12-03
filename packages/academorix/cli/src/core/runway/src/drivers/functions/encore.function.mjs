@@ -268,11 +268,7 @@ export function plan({ unit, doc, env, options = {} }) {
     checks.push(proof(WORKFLOW, ENV_EXPRESSION[env], `ENCORE_ENV can be ${facts.encoreEnv}`));
     if (facts.deployTarget === "prod") {
       checks.push(
-        proof(
-          WORKFLOW,
-          "production-aws|production-gcp) ;;",
-          "production is production-aws or production-gcp only",
-        ),
+        proof(WORKFLOW, "production-aws) ;;", "production is production-aws only"),
         proof(
           WORKFLOW,
           "if: github.event_name == 'workflow_dispatch' && inputs.env == 'prod'",

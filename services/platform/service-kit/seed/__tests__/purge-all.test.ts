@@ -36,8 +36,12 @@ describe("purgeAll in production", () => {
 
   it("is allowed where the demo world may live", () => {
     expect(() =>
-      assertResetAllowed({ name: "staging-gcp", type: "production", cloud: "gcp" }),
+      assertResetAllowed({ name: "staging-aws", type: "production", cloud: "aws" }),
     ).not.toThrow();
+    // The retired staging-gcp is refused (owner 1 Dec: no GCP rolls; ACA-3083).
+    expect(() =>
+      assertResetAllowed({ name: "staging-gcp", type: "production", cloud: "gcp" }),
+    ).toThrow("not found");
     expect(() =>
       assertResetAllowed({ name: "pr-3", type: "ephemeral", cloud: "encore" }),
     ).not.toThrow();

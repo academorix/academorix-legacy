@@ -4,8 +4,11 @@
 // Runtime: node
 // Governing contract: packages/academorix/cli/AGENTS.md
 
-/** Environments the command seeds. Production is never one of them. */
-export const SEED_ENVIRONMENTS = ["local", "staging-gcp", "staging-aws"];
+/**
+ * Environments the command seeds. Production is never one of them; staging-gcp is retired (owner, 1 Dec:
+ * no GCP rolls; ACA-3073).
+ */
+export const SEED_ENVIRONMENTS = ["local", "staging-aws"];
 
 /** Worlds: the demo world, the App Store review academy, the acceptance testers' invites. */
 export const SEED_WORLDS = ["demo", "review", "testers"];
@@ -38,7 +41,13 @@ export function planSeed(args, options = {}) {
       kind: "refused",
       code: 1,
       message:
-        "plain staging is not seeded any more (old environment, awaiting deletion): use staging-gcp or staging-aws.",
+        "plain staging is not seeded any more (old environment, awaiting deletion): use staging-aws.",
+    };
+  if (env === "staging-gcp")
+    return {
+      kind: "refused",
+      code: 1,
+      message: "staging-gcp is retired (owner, 1 Dec: no GCP rolls; ACA-3073): use staging-aws.",
     };
   if (!SEED_ENVIRONMENTS.includes(env)) return usage(`unknown environment "${env}"`);
 

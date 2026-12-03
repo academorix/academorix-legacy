@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-/* ACA-2013 + ACA-2101: production refuses unless PROD_ENCORE_ENV is production-aws (AWS UAE) or production-gcp (Google
-   Cloud Doha, the interim region). Reads the two workflows, checks the guard job is
+/* ACA-2013 + ACA-2101 + ACA-3073: production refuses unless PROD_ENCORE_ENV is production-aws (AWS UAE).
+   production-gcp (Google Cloud Doha) is no longer an option (owner, 1 Dec: no GCP rolls). Reads the two workflows, checks the guard job is
    wired in front of the production approval, and runs the guard's own shell with each value. */
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -40,6 +40,7 @@ for (const name of ["backend.yml", "frontends.yml"]) {
       "prod",
       "production",
       "production-aws ",
+      "production-gcp",
       "production-gcp ",
       "staging-aws",
       "staging-gcp",
@@ -50,18 +51,17 @@ for (const name of ["backend.yml", "frontends.yml"]) {
     }
   });
 
-  test(`${name}: passes for production-aws and production-gcp`, () => {
+  test(`${name}: passes for production-aws only (ACA-3073)`, () => {
     const aws = run("production-aws");
     assert.equal(aws.status, 0, aws.stdout + aws.stderr);
     assert.match(aws.stdout, /production targets AWS me-central-1 \(UAE\)/);
-    const gcp = run("production-gcp");
-    assert.equal(gcp.status, 0, gcp.stdout + gcp.stderr);
-    assert.match(gcp.stdout, /production targets Google Cloud me-central1 \(Doha\)/);
+    assert.doesNotMatch(guard.steps[0].run, /^\s*production-gcp\)|Google Cloud/m);
   });
 }
 
-test("backend.yml: the rollout guard step accepts production-aws or production-gcp only for production", () => {
+test("backend.yml: the rollout guard step accepts production-aws only for production (ACA-3073)", () => {
   const text = readFileSync(join(repo, ".github", "workflows", "backend.yml"), "utf8");
-  assert.match(text, /case "\$ENCORE_ENV" in\n\s+production-aws\|production-gcp\) ;;/);
+  assert.match(text, /case "\$ENCORE_ENV" in\n\s+production-aws\) ;;/);
+  assert.doesNotMatch(text, /production-aws\|production-gcp\) ;;/);
   assert.doesNotMatch(text, /prod\|production-aws\) ;;/);
 });

@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: `academorix db seed <local|staging-gcp|staging-aws> [--fresh] [--world demo|review|testers]`: the one seed command (ACA-2849).
+// Purpose: `academorix db seed <local|staging-aws> [--fresh] [--world demo|review|testers]`: the one seed command (ACA-2849).
 // Boundary: local restores or loads the demo world and snapshots it (seed-local.function.mjs); a cloud environment runs the existing seed-env.sh against the /ops endpoints (seed-cloud.function.mjs). Production is refused. The old `deploy seed-env`, `seed-staging` and `seed-world` stay until the workflows that call them move to this command.
 // Runtime: node
 // Governing contract: packages/academorix/cli/AGENTS.md
@@ -22,7 +22,7 @@ export default defineCommand({
   group: "db",
   name: "seed",
   summary:
-    "seed an environment: local (snapshot restore in seconds, else a full load) or staging-gcp / staging-aws (the /ops endpoints); --fresh wipes first; production is refused (ACA-2849)",
+    "seed an environment: local (snapshot restore in seconds, else a full load) or staging-aws (the /ops endpoints); --fresh wipes first; production is refused (ACA-2849)",
   options: {
     fresh: {
       type: "boolean",

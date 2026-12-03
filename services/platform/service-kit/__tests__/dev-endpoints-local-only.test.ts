@@ -215,7 +215,7 @@ describe("every /dev/ endpoint is guarded (ACA-2189)", () => {
     }
     // Staging with no Access token (and, as shipped, possibly no Access settings): refused.
     expect(
-      await testEnvOnly({ name: "staging-gcp", type: "development", cloud: "gcp" }, null),
+      await testEnvOnly({ name: "staging-aws", type: "development", cloud: "aws" }, null),
     ).toBeNull();
     expect(await testEnvOnly({ name: "local", type: "test", cloud: "local" }, null)).not.toBeNull();
   });

@@ -118,7 +118,7 @@ function git(cwd, ...args) {
 }
 
 const REGION = (region) =>
-  `export const BUCKET_REGION = {\n  "staging-gcp": "europe-west1",\n  "production-gcp": "${region}",\n};\n`;
+  `export const SCAN_BUCKET_BY_ENV_NAME = {\n  "staging-aws": { bucket: "academorix-scan-staging-aws", region: "me-central-1" },\n  "production-aws": { bucket: "academorix-scan-prod-aws", region: "${region}" },\n};\n`;
 
 before(() => {
   tmp = mkdtempSync(join(tmpdir(), "academorix-deploy-split-"));
@@ -141,14 +141,14 @@ before(() => {
   //     ├── auto                  launch/staging-auto-<sha> (what staging-autodeploy rolls)
   //     ├── autobad               API_NEW_ENDPOINT on launch/staging-auto-<sha>
   //     ├── side                  the "backend on another line" case
-  //     └── noregion              launch/prod-noregion: production-gcp is not me-central1
+  //     └── noregion              launch/prod-noregion: production-aws is not me-central-1
   const repo = paths.src;
-  mkdirSync(join(repo, "services/platform/files/src/modules/files/services"), { recursive: true });
+  mkdirSync(join(repo, "services/platform/files/src/modules/files/actions"), { recursive: true });
   mkdirSync(join(repo, dirname(CLIENT_FILE)), { recursive: true });
   mkdirSync(join(repo, dirname(INVENTORY_FILE)), { recursive: true });
-  const commit = (msg, region = "me-central1", which = API_V1) => {
+  const commit = (msg, region = "me-central-1", which = API_V1) => {
     writeFileSync(
-      join(repo, "services/platform/files/src/modules/files/services/scan-gcp.service.ts"),
+      join(repo, "services/platform/files/src/modules/files/actions/scan.action.ts"),
       REGION(region),
     );
     writeFileSync(join(repo, CLIENT_FILE), which.client);
@@ -163,17 +163,17 @@ before(() => {
   sha.one = commit("one");
   sha.two = commit("two");
   git(repo, "checkout", "--quiet", "-b", "newapi", sha.one);
-  sha.newapi = commit("newapi", "me-central1", API_NEW_ENDPOINT);
+  sha.newapi = commit("newapi", "me-central-1", API_NEW_ENDPOINT);
   git(repo, "checkout", "--quiet", "-b", "shape", sha.one);
-  sha.shape = commit("shape", "me-central1", API_NEW_SHAPE);
+  sha.shape = commit("shape", "me-central-1", API_NEW_SHAPE);
   git(repo, "checkout", "--quiet", "-b", "auto", sha.base);
   sha.auto = commit("auto");
   git(repo, "checkout", "--quiet", "-b", "autobad", sha.base);
-  sha.autobad = commit("autobad", "me-central1", API_NEW_ENDPOINT);
+  sha.autobad = commit("autobad", "me-central-1", API_NEW_ENDPOINT);
   git(repo, "checkout", "--quiet", "-b", "side", sha.base);
   sha.side = commit("side");
   git(repo, "checkout", "--quiet", "-b", "noregion", sha.base);
-  sha.noregion = commit("noregion", "us-central1");
+  sha.noregion = commit("noregion", "eu-west-1");
   // w3: `migrated` adds a migration on top of one; `droplist` removes listAthletes.
   git(repo, "checkout", "--quiet", "-b", "migrated", sha.one);
   mkdirSync(join(repo, "services/people/migrations"), { recursive: true });
@@ -183,7 +183,7 @@ before(() => {
   );
   sha.migrated = commit("migrated");
   git(repo, "checkout", "--quiet", "-b", "droplist", sha.one);
-  sha.droplist = commit("droplist", "me-central1", API_DROP_LIST);
+  sha.droplist = commit("droplist", "me-central-1", API_DROP_LIST);
   git(tmp, "init", "--quiet", "--bare", paths.hub);
   for (const [ref, at] of [
     ["launch/staging-fe-test", sha.one],
@@ -372,7 +372,7 @@ function refused(r, re) {
 // --- staging: frontends-only --------------------------------------------------------------------------------------
 
 test("frontends-only is refused without quickcheck-ok for that exact sha", () => {
-  backends([sha.base, "staging-gcp"]);
+  backends([sha.base, "staging-aws"]);
   quickcheck(sha.two); // another sha's pass does not count
   refused(
     run("frontends-staging-launch", sha.one, "frontends-only"),
@@ -386,7 +386,7 @@ test("frontends-only is refused without quickcheck-ok for that exact sha", () =>
 });
 
 test("frontends-only is refused for production, before any other gate (even with a quick check and an approval)", () => {
-  backends([sha.base, "production-gcp"]);
+  backends([sha.base, "production-aws"]);
   quickcheck(sha.two);
   approvers();
   approval({ at: sha.two, fields: { target: "frontends-only" } });
@@ -401,8 +401,8 @@ test("frontends-only is refused for production, before any other gate (even with
 });
 
 test("frontends-only, staging: a compatible front end runs without a backend deploy, warns that it is ahead, writes one AUDIT line", () => {
-  backends([sha.base, "staging-gcp"], [sha.one, "production-gcp"]); // production's rollouts never count for staging
-  stored([sha.base, "staging-gcp"]);
+  backends([sha.base, "staging-aws"], [sha.one, "production-aws"]); // production's rollouts never count for staging
+  stored([sha.base, "staging-aws"]);
   quickcheck(sha.one);
   const r = run("frontends-staging-launch", sha.one, "frontends-only");
   assert.equal(r.rc, 0, r.out);
@@ -413,7 +413,7 @@ test("frontends-only, staging: a compatible front end runs without a backend dep
   );
   assert.ok(
     r.lines.includes(
-      `FRONTENDS-ONLY WARNING front ends at ${sha.one} are ahead of the staging-gcp backend ${sha.base} by 1 commits; screens may call API routes the backend does not serve yet`,
+      `FRONTENDS-ONLY WARNING front ends at ${sha.one} are ahead of the staging-aws backend ${sha.base} by 1 commits; screens may call API routes the backend does not serve yet`,
     ),
     r.lines.join("\n"),
   );
@@ -425,13 +425,13 @@ test("frontends-only, staging: a compatible front end runs without a backend dep
   );
   assert.ok(
     r.lines.includes(
-      `API GATE OK frontends-only ${sha.one} may deploy without a backend deploy: staging-gcp backend ${sha.base} serves every call`,
+      `API GATE OK frontends-only ${sha.one} may deploy without a backend deploy: staging-aws backend ${sha.base} serves every call`,
     ),
     r.lines.join("\n"),
   );
   const audit = r.lines.filter((l) => l.startsWith("AUDIT "));
   assert.deepEqual(audit, [
-    `AUDIT deploy-split target=frontends-only env=staging-gcp sha=${sha.one} by=lukas branch=launch/staging-fe-test backend=${sha.base} quickcheck=${join(paths.state, "quickcheck-ok", sha.one)} via=manual api_gate=ok`,
+    `AUDIT deploy-split target=frontends-only env=staging-aws sha=${sha.one} by=lukas branch=launch/staging-fe-test backend=${sha.base} quickcheck=${join(paths.state, "quickcheck-ok", sha.one)} via=manual api_gate=ok`,
   ]);
   assert.ok(!r.lines.some((l) => l.startsWith("BACKEND OK")), "no backend-match claim");
   // The audit line carries the time and the user of every deploy log line.
@@ -443,25 +443,25 @@ test("frontends-only, staging: a compatible front end runs without a backend dep
 
 test("frontends-only: the warning names a matching backend or a backend on another line; the gate still runs", () => {
   quickcheck(sha.one);
-  backends([sha.one, "staging-gcp"]);
-  stored([sha.one, "staging-gcp"]);
+  backends([sha.one, "staging-aws"]);
+  stored([sha.one, "staging-aws"]);
   let r = run("frontends-staging-launch", sha.one, "frontends-only");
   assert.equal(r.rc, 0, r.out);
   assert.ok(
-    r.lines.includes(`FRONTENDS-ONLY backend staging-gcp is at ${sha.one} (no skew)`),
+    r.lines.includes(`FRONTENDS-ONLY backend staging-aws is at ${sha.one} (no skew)`),
     r.lines.join("\n"),
   );
   assert.ok(!r.lines.some((l) => /WARNING/.test(l)));
   assert.ok(r.lines.some((l) => l.startsWith("API GATE OK frontends-only ")));
 
-  backends([sha.side, "staging-gcp"]);
-  stored([sha.side, "staging-gcp"]);
+  backends([sha.side, "staging-aws"]);
+  stored([sha.side, "staging-aws"]);
   r = run("frontends-staging-launch", sha.one, "frontends-only");
   assert.equal(r.rc, 0, r.out);
   assert.ok(
     r.lines.some((l) =>
       l.startsWith(
-        `FRONTENDS-ONLY WARNING front ends at ${sha.one} are not a descendant of the staging-gcp backend ${sha.side}`,
+        `FRONTENDS-ONLY WARNING front ends at ${sha.one} are not a descendant of the staging-aws backend ${sha.side}`,
       ),
     ),
     r.lines.join("\n"),
@@ -471,14 +471,14 @@ test("frontends-only: the warning names a matching backend or a backend on anoth
 // --- w2: the API-compatibility gate --------------------------------------------------------------------------------
 
 test("w2 gate: a front end calling a NEW endpoint is refused, naming method, path and endpoint", () => {
-  backends([sha.one, "staging-gcp"]);
-  stored([sha.one, "staging-gcp"]);
+  backends([sha.one, "staging-aws"]);
+  stored([sha.one, "staging-aws"]);
   quickcheck(sha.newapi);
   for (const dry of [false, true]) {
     const r = run("frontends-staging-launch", sha.newapi, "frontends-only", { dry });
     refused(
       r,
-      /frontends-only: the API gate refused \S+ against the staging-gcp backend \S+ \(rc=1; each call above\)/,
+      /frontends-only: the API gate refused \S+ against the staging-aws backend \S+ \(rc=1; each call above\)/,
     );
     assert.ok(
       r.lines.includes(
@@ -497,8 +497,8 @@ test("w2 gate: a front end calling a NEW endpoint is refused, naming method, pat
 });
 
 test("w2 gate: a changed response shape is refused, naming the endpoint and what differs", () => {
-  backends([sha.one, "staging-gcp"]);
-  stored([sha.one, "staging-gcp"]);
+  backends([sha.one, "staging-aws"]);
+  stored([sha.one, "staging-aws"]);
   quickcheck(sha.shape);
   const r = run("frontends-staging-launch", sha.shape, "frontends-only");
   refused(r, /the API gate refused/);
@@ -512,35 +512,35 @@ test("w2 gate: a changed response shape is refused, naming the endpoint and what
 
 test("w2 gate fails closed: no stored inventory, no recorded backend, an unreadable inventory, no installed gate", () => {
   quickcheck(sha.one);
-  backends([sha.base, "staging-gcp"]);
+  backends([sha.base, "staging-aws"]);
   stored(); // the backend rolled before inventories were stored
   refused(
     run("frontends-staging-launch", sha.one, "frontends-only"),
-    /frontends-only: no stored API inventory for the staging-gcp backend [0-9a-f]{40} \(\S+\); refused \(fail closed\)/,
+    /frontends-only: no stored API inventory for the staging-aws backend [0-9a-f]{40} \(\S+\); refused \(fail closed\)/,
   );
   // An inventory stored for the right sha but another environment does not count.
-  stored([sha.base, "production-gcp"]);
+  stored([sha.base, "production-aws"]);
   refused(run("frontends-staging-launch", sha.one, "frontends-only"), /no stored API inventory/);
 
   backends();
-  stored([sha.base, "staging-gcp"]);
+  stored([sha.base, "staging-aws"]);
   refused(
     run("frontends-staging-launch", sha.one, "frontends-only"),
-    /frontends-only: no successful staging-gcp backend rollout is recorded, so the API gate has no deployed backend to compare with \(fail closed\)/,
+    /frontends-only: no successful staging-aws backend rollout is recorded, so the API gate has no deployed backend to compare with \(fail closed\)/,
   );
 
-  backends([sha.base, "staging-gcp"]);
-  mkdirSync(join(INV_DIR(), "staging-gcp"), { recursive: true });
-  writeFileSync(join(INV_DIR(), "staging-gcp", `${sha.base}.json`), "{ not json");
+  backends([sha.base, "staging-aws"]);
+  mkdirSync(join(INV_DIR(), "staging-aws"), { recursive: true });
+  writeFileSync(join(INV_DIR(), "staging-aws", `${sha.base}.json`), "{ not json");
   const garbled = run("frontends-staging-launch", sha.one, "frontends-only");
-  refused(garbled, /the API gate refused \S+ against the staging-gcp backend \S+ \(rc=2;/);
+  refused(garbled, /the API gate refused \S+ against the staging-aws backend \S+ \(rc=2;/);
   assert.ok(
     garbled.lines.some((l) =>
       /^API GATE REFUSED \(cannot decide\): the deployed inventory .* is not JSON$/.test(l),
     ),
   );
 
-  stored([sha.base, "staging-gcp"]);
+  stored([sha.base, "staging-aws"]);
   const gate = join(paths.lib, "api-compat-gate.mjs");
   const keep = readFileSync(gate, "utf8");
   rmSync(gate);
@@ -555,8 +555,8 @@ test("w2 gate fails closed: no stored inventory, no recorded backend, an unreada
 });
 
 test("frontends-only: a dry run passes --dry-run on and still runs the gate and writes the warning and the audit line", () => {
-  backends([sha.base, "staging-gcp"]);
-  stored([sha.base, "staging-gcp"]);
+  backends([sha.base, "staging-aws"]);
+  stored([sha.base, "staging-aws"]);
   quickcheck(sha.one);
   const r = run("frontends-staging-launch", sha.one, "frontends-only", { dry: true });
   assert.equal(r.rc, 0, r.out);
@@ -566,8 +566,8 @@ test("frontends-only: a dry run passes --dry-run on and still runs the gate and 
 });
 
 test("frontends-only: the audit names who sudo ran the tool for, sanitised; without sudo, the user itself", () => {
-  backends([sha.base, "staging-gcp"]);
-  stored([sha.base, "staging-gcp"]);
+  backends([sha.base, "staging-aws"]);
+  stored([sha.base, "staging-aws"]);
   quickcheck(sha.one);
   let r = run("frontends-staging-launch", sha.one, "frontends-only", {
     sudoUser: "idris; rm -rf /",
@@ -589,8 +589,8 @@ test("frontends-only: the audit names who sudo ran the tool for, sanitised; with
 // --- staging-autodeploy may use frontends-only when, and only when, the gate passes (w2) ---------------------------
 
 test("autodeploy: frontends-only on its launch/staging-auto-* branch runs when the gate passes, audited via=autodeploy", () => {
-  backends([sha.base, "staging-gcp"]);
-  stored([sha.base, "staging-gcp"]);
+  backends([sha.base, "staging-aws"]);
+  stored([sha.base, "staging-aws"]);
   quickcheck(sha.auto);
   const r = run("frontends-staging-launch", sha.auto, "frontends-only", {
     autodeployRunning: true,
@@ -600,7 +600,7 @@ test("autodeploy: frontends-only on its launch/staging-auto-* branch runs when t
   assert.ok(
     r.lines.some(
       (l) =>
-        l.startsWith(`AUDIT deploy-split target=frontends-only env=staging-gcp sha=${sha.auto} `) &&
+        l.startsWith(`AUDIT deploy-split target=frontends-only env=staging-aws sha=${sha.auto} `) &&
         l.includes(` branch=launch/staging-auto-${sha.auto.slice(0, 10)} `) &&
         l.endsWith(" via=autodeploy api_gate=ok"),
     ),
@@ -609,8 +609,8 @@ test("autodeploy: frontends-only on its launch/staging-auto-* branch runs when t
 });
 
 test("autodeploy: frontends-only is refused when the gate fails (a new endpoint) or cannot decide (no inventory)", () => {
-  backends([sha.base, "staging-gcp"]);
-  stored([sha.base, "staging-gcp"]);
+  backends([sha.base, "staging-aws"]);
+  stored([sha.base, "staging-aws"]);
   quickcheck(sha.autobad, sha.auto);
   refused(
     run("frontends-staging-launch", sha.autobad, "frontends-only", { autodeployRunning: true }),
@@ -625,17 +625,17 @@ test("autodeploy: frontends-only is refused when the gate fails (a new endpoint)
 
 test("the autodeploy's own path is unchanged: all on a staging-auto branch needs, and passes with, a matching backend", () => {
   quickcheck(sha.auto);
-  backends([sha.base, "staging-gcp"]);
-  stored([sha.base, "staging-gcp"]);
+  backends([sha.base, "staging-aws"]);
+  stored([sha.base, "staging-aws"]);
   refused(
     run("frontends-staging-launch", sha.auto, "all", { autodeployRunning: true }),
-    /backend for staging-gcp is not at \S+ \(last rollout \S+ rc=0; last successful \S+\); run the backend first/,
+    /backend for staging-aws is not at \S+ \(last rollout \S+ rc=0; last successful \S+\); run the backend first/,
   );
-  backends([sha.auto, "staging-gcp"]);
+  backends([sha.auto, "staging-aws"]);
   const r = run("frontends-staging-launch", sha.auto, "all", { autodeployRunning: true });
   assert.equal(r.rc, 0, r.out);
   assert.ok(
-    r.lines.includes(`BACKEND OK staging-gcp last successful rollout = ${sha.auto}`),
+    r.lines.includes(`BACKEND OK staging-aws last successful rollout = ${sha.auto}`),
     r.lines.join("\n"),
   );
   assert.equal(r.calls, `FE_ENV=staging ${sha.auto} all\n`);
@@ -645,16 +645,16 @@ test("the autodeploy's own path is unchanged: all on a staging-auto branch needs
 // --- store-api-inventory: only the deployed backend's inventory ----------------------------------------------------
 
 test("store-api-inventory stores the inventory of the environment's last successful rollout, and nothing else", () => {
-  backends([sha.base, "staging-gcp"], [sha.two, "production-gcp"]);
+  backends([sha.base, "staging-aws"], [sha.two, "production-aws"]);
   stored();
-  let r = run("store-api-inventory", sha.base, "staging-gcp");
+  let r = run("store-api-inventory", sha.base, "staging-aws");
   assert.equal(r.rc, 0, r.out);
-  const f = join(INV_DIR(), "staging-gcp", `${sha.base}.json`);
+  const f = join(INV_DIR(), "staging-aws", `${sha.base}.json`);
   assert.equal(readFileSync(f, "utf8"), API_V1.inventory);
   assert.ok(
     r.lines.some((l) =>
       new RegExp(
-        `^API INVENTORY stored env=staging-gcp sha=${sha.base} endpoints=2 sha256=[0-9a-f]{64}$`,
+        `^API INVENTORY stored env=staging-aws sha=${sha.base} endpoints=2 sha256=[0-9a-f]{64}$`,
       ).test(l),
     ),
     r.lines.join("\n"),
@@ -662,35 +662,35 @@ test("store-api-inventory stores the inventory of the environment's last success
   assert.equal(statSync(f).mode & 0o777, 0o600);
   // Another sha (not what staging serves), another environment's backend, a bad environment: refused.
   refused(
-    run("store-api-inventory", sha.one, "staging-gcp"),
-    /store-api-inventory: \S+ is not the last successful staging-gcp backend rollout .* \(that is [0-9a-f]{40}\)/,
+    run("store-api-inventory", sha.one, "staging-aws"),
+    /store-api-inventory: \S+ is not the last successful staging-aws backend rollout .* \(that is [0-9a-f]{40}\)/,
   );
   refused(
-    run("store-api-inventory", sha.two, "staging-gcp"),
-    /is not the last successful staging-gcp/,
+    run("store-api-inventory", sha.two, "staging-aws"),
+    /is not the last successful staging-aws/,
   );
   refused(
     run("store-api-inventory", sha.two, "prod"),
-    /store-api-inventory <sha> <staging-gcp\|production-gcp>/,
+    /store-api-inventory <sha> <staging-aws\|production-aws>/,
   );
   // A dry run stores nothing.
-  r = run("store-api-inventory", sha.two, "production-gcp", { dry: true });
+  r = run("store-api-inventory", sha.two, "production-aws", { dry: true });
   assert.equal(r.rc, 0, r.out);
-  assert.ok(!existsSync(join(INV_DIR(), "production-gcp", `${sha.two}.json`)));
-  r = run("store-api-inventory", sha.two, "production-gcp");
+  assert.ok(!existsSync(join(INV_DIR(), "production-aws", `${sha.two}.json`)));
+  r = run("store-api-inventory", sha.two, "production-aws");
   assert.equal(r.rc, 0, r.out);
-  assert.ok(existsSync(join(INV_DIR(), "production-gcp", `${sha.two}.json`)));
+  assert.ok(existsSync(join(INV_DIR(), "production-aws", `${sha.two}.json`)));
 });
 
 test("every other staging front-end target keeps the backend match", () => {
-  backends([sha.base, "staging-gcp"]);
+  backends([sha.base, "staging-aws"]);
   quickcheck(sha.one);
   for (const target of ["all", "sites", "edge", "everything", "seed"])
-    refused(run("frontends-staging-launch", sha.one, target), /backend for staging-gcp is not at/);
+    refused(run("frontends-staging-launch", sha.one, target), /backend for staging-aws is not at/);
 });
 
 test("edge-maintenance is refused on staging", () => {
-  backends([sha.base, "staging-gcp"]);
+  backends([sha.base, "staging-aws"]);
   quickcheck(sha.one);
   refused(
     run("frontends-staging-launch", sha.one, "edge-maintenance"),
@@ -701,7 +701,7 @@ test("edge-maintenance is refused on staging", () => {
 // --- production: edge-maintenance ---------------------------------------------------------------------------------
 
 test("edge-maintenance is refused without the owner's approval marker", () => {
-  backends([sha.base, "production-gcp"]);
+  backends([sha.base, "production-aws"]);
   quickcheck(sha.two);
   approvers();
   rmSync(join(paths.state, "deploy-approvals"), { recursive: true, force: true });
@@ -716,7 +716,7 @@ test("edge-maintenance is refused without the owner's approval marker", () => {
 });
 
 test("edge-maintenance with a valid approval: the edge alone, no backend match, the approval consumed once, audited", () => {
-  backends([sha.base, "production-gcp"]);
+  backends([sha.base, "production-aws"]);
   quickcheck(sha.two);
   approvers();
   approval({ fields: { issue: "777" } });
@@ -724,7 +724,7 @@ test("edge-maintenance with a valid approval: the edge alone, no backend match, 
   assert.equal(r.rc, 0, r.out);
   assert.equal(r.calls, `FE_ENV=prod ${sha.two} edge-maintenance\n`);
   assert.ok(
-    r.lines.includes("PRODUCTION region check: production-gcp = me-central1 (Doha) OK"),
+    r.lines.includes("PRODUCTION region check: production-aws = me-central-1 (UAE) OK"),
     r.lines.join("\n"),
   );
   assert.ok(
@@ -737,7 +737,7 @@ test("edge-maintenance with a valid approval: the edge alone, no backend match, 
   );
   assert.ok(
     r.lines.includes(
-      `AUDIT deploy-split target=edge-maintenance env=production-gcp sha=${sha.two} by=lukas branch=launch/prod-test backend=${sha.base} worker=academorix-edge`,
+      `AUDIT deploy-split target=edge-maintenance env=production-aws sha=${sha.two} by=lukas branch=launch/prod-test backend=${sha.base} worker=academorix-edge`,
     ),
     r.lines.join("\n"),
   );
@@ -750,7 +750,7 @@ test("edge-maintenance with a valid approval: the edge alone, no backend match, 
 });
 
 test("edge-maintenance: a dry run checks the approval and consumes nothing", () => {
-  backends([sha.base, "production-gcp"]);
+  backends([sha.base, "production-aws"]);
   quickcheck(sha.two);
   approvers();
   approval({ fields: { issue: "778" } });
@@ -769,7 +769,7 @@ test("edge-maintenance: a dry run checks the approval and consumes nothing", () 
 });
 
 test("edge-maintenance: a wrong, stale, open or malformed approval marker is refused", () => {
-  backends([sha.base, "production-gcp"]);
+  backends([sha.base, "production-aws"]);
   quickcheck(sha.two);
   approvers();
   let issue = 900;
@@ -806,7 +806,7 @@ test("edge-maintenance: a wrong, stale, open or malformed approval marker is ref
 });
 
 test("edge-maintenance: no approver list refuses (fail closed); the list is case-blind and ignores comments", () => {
-  backends([sha.base, "production-gcp"]);
+  backends([sha.base, "production-aws"]);
   quickcheck(sha.two);
   approvers(null);
   approval({ fields: { issue: "1001" } });
@@ -823,8 +823,8 @@ test("edge-maintenance: no approver list refuses (fail closed); the list is case
   assert.equal(run("frontends-production-launch", sha.two, "edge-maintenance").rc, 0);
 });
 
-test("edge-maintenance keeps every other production gate: launch tip, quick check, Doha region", () => {
-  backends([sha.base, "production-gcp"]);
+test("edge-maintenance keeps every other production gate: launch tip, quick check, UAE region", () => {
+  backends([sha.base, "production-aws"]);
   approvers();
   quickcheck();
   approval({ fields: { issue: "1101" } });
@@ -841,34 +841,34 @@ test("edge-maintenance keeps every other production gate: launch tip, quick chec
   approval({ at: sha.noregion, fields: { issue: "1103" } });
   refused(
     run("frontends-production-launch", sha.noregion, "edge-maintenance"),
-    /production-gcp region at \S+ is 'us-central1', not me-central1/,
+    /production-aws region at \S+ is 'eu-west-1', not me-central-1/,
   );
 });
 
 test("every other production front end stays locked to its backend version, approval marker or not", () => {
-  backends([sha.base, "production-gcp"], [sha.two, "staging-gcp"]); // staging's rollout never counts for production
+  backends([sha.base, "production-aws"], [sha.two, "staging-aws"]); // staging's rollout never counts for production
   quickcheck(sha.two);
   approvers();
   for (const target of ["all", "sites", "edge"]) {
     approval({ fields: { issue: "1201", target: "edge-maintenance" } });
     refused(
       run("frontends-production-launch", sha.two, target),
-      /backend for production-gcp is not at \S+ \(last rollout \S+ rc=0; last successful \S+\); run the backend first/,
+      /backend for production-aws is not at \S+ \(last rollout \S+ rc=0; last successful \S+\); run the backend first/,
     );
   }
   // ... and they still run once the backend is at the sha (unchanged behaviour).
-  backends([sha.two, "production-gcp"]);
+  backends([sha.two, "production-aws"]);
   const r = run("frontends-production-launch", sha.two, "edge");
   assert.equal(r.rc, 0, r.out);
-  assert.ok(r.lines.includes(`BACKEND OK production-gcp last successful rollout = ${sha.two}`));
+  assert.ok(r.lines.includes(`BACKEND OK production-aws last successful rollout = ${sha.two}`));
   assert.equal(r.calls, `FE_ENV=prod ${sha.two} edge\n`);
 });
 
 // --- production frontends-only (w2): off by default; on, it needs the gate AND the owner's approval marker ----------
 
 test("production frontends-only stays refused while its switch is off, whatever else is in place", () => {
-  backends([sha.base, "production-gcp"]);
-  stored([sha.base, "production-gcp"]);
+  backends([sha.base, "production-aws"]);
+  stored([sha.base, "production-aws"]);
   quickcheck(sha.two);
   approvers();
   approval({ target: "frontends-only", fields: { issue: "1300" } });
@@ -882,8 +882,8 @@ test("production frontends-only stays refused while its switch is off, whatever 
 });
 
 test("production frontends-only, switch on: refused without the owner's approval marker (even with a passing gate)", () => {
-  backends([sha.base, "production-gcp"]);
-  stored([sha.base, "production-gcp"]);
+  backends([sha.base, "production-aws"]);
+  stored([sha.base, "production-aws"]);
   quickcheck(sha.two);
   approvers();
   prodFrontendsOnly(true);
@@ -917,15 +917,15 @@ test("production frontends-only, switch on: refused without the owner's approval
 });
 
 test("production frontends-only, switch on: an incompatible front end is refused by the gate and the approval is not used", () => {
-  backends([sha.one, "production-gcp"]);
-  stored([sha.one, "production-gcp"]);
+  backends([sha.one, "production-aws"]);
+  stored([sha.one, "production-aws"]);
   quickcheck(sha.newapi);
   approvers();
   prodFrontendsOnly(true);
   try {
     approval({ at: sha.newapi, target: "frontends-only", fields: { issue: "1310" } });
     const r = run("frontends-production-launch", sha.newapi, "frontends-only");
-    refused(r, /the API gate refused \S+ against the production-gcp backend/);
+    refused(r, /the API gate refused \S+ against the production-aws backend/);
     assert.ok(
       r.lines.some((l) => l.includes("(people.archiveAthlete): missing")),
       r.lines.join("\n"),
@@ -943,8 +943,8 @@ test("production frontends-only, switch on: an incompatible front end is refused
 });
 
 test("production frontends-only, switch on: gate + approval run all and sites, the approval used once, audited", () => {
-  backends([sha.base, "production-gcp"]);
-  stored([sha.base, "production-gcp"]);
+  backends([sha.base, "production-aws"]);
+  stored([sha.base, "production-aws"]);
   quickcheck(sha.two);
   approvers();
   prodFrontendsOnly(true);
@@ -953,7 +953,7 @@ test("production frontends-only, switch on: gate + approval run all and sites, t
     const r = run("frontends-production-launch", sha.two, "frontends-only");
     assert.equal(r.rc, 0, r.out);
     assert.equal(r.calls, `FE_ENV=prod ${sha.two} frontends-only\n`);
-    assert.ok(r.lines.includes("PRODUCTION region check: production-gcp = me-central1 (Doha) OK"));
+    assert.ok(r.lines.includes("PRODUCTION region check: production-aws = me-central-1 (UAE) OK"));
     const order = [
       "API GATE OK frontends-only",
       "FRONTENDS-ONLY APPROVAL consumed issue=#1320 ",
@@ -966,7 +966,7 @@ test("production frontends-only, switch on: gate + approval run all and sites, t
     );
     assert.ok(
       r.lines.includes(
-        `AUDIT deploy-split target=frontends-only env=production-gcp sha=${sha.two} by=lukas branch=launch/prod-test backend=${sha.base} quickcheck=${join(paths.state, "quickcheck-ok", sha.two)} api_gate=ok approval=#1320`,
+        `AUDIT deploy-split target=frontends-only env=production-aws sha=${sha.two} by=lukas branch=launch/prod-test backend=${sha.base} quickcheck=${join(paths.state, "quickcheck-ok", sha.two)} api_gate=ok approval=#1320`,
       ),
       r.lines.join("\n"),
     );
@@ -987,7 +987,7 @@ test("production frontends-only, switch on: gate + approval run all and sites, t
 });
 
 test("edge-maintenance is unchanged by w2: no API gate, no inventory needed", () => {
-  backends([sha.base, "production-gcp"]);
+  backends([sha.base, "production-aws"]);
   stored();
   quickcheck(sha.newapi);
   approvers();
@@ -1039,11 +1039,11 @@ const backendRun = (mode, at) => run(mode, at, null, { dry: true });
 
 test("w3: a backend removing an endpoint a deployed web front end calls is refused, naming the client and the call", () => {
   rmSync(CALLS_DIR(), { recursive: true, force: true });
-  backends([sha.one, "staging-gcp"]);
+  backends([sha.one, "staging-aws"]);
   webDeployed("staging", [sha.one, "all", 0], [sha.one, "sites", 0]);
   quickcheck(sha.droplist);
   const r = backendRun("staging-launch", sha.droplist);
-  refused(r, /the backend gate refused .* for staging-gcp \(rc=1; each client and call above\)/);
+  refused(r, /the backend gate refused .* for staging-aws \(rc=1; each client and call above\)/);
   assert.ok(
     r.lines.includes(
       `BACKEND GATE   web (${sha.one.slice(0, 10)}): GET /people/athletes (people.listAthletes): missing: the deployed API has no GET /people/athletes`,
@@ -1052,13 +1052,13 @@ test("w3: a backend removing an endpoint a deployed web front end calls is refus
   );
   assert.ok(!r.lines.some((l) => l.startsWith("DRY-RUN: would roll out")), "no rollout planned");
   // The deployed front ends' call list was made from the hub and stored for next time.
-  assert.ok(existsSync(join(CALLS_DIR(), "staging-gcp", "web", `${sha.one}.json`)));
+  assert.ok(existsSync(join(CALLS_DIR(), "staging-aws", "web", `${sha.one}.json`)));
 });
 
 test("w3: a backend changing a response shape a recorded mobile version uses is refused, naming the version", () => {
   rmSync(CALLS_DIR(), { recursive: true, force: true });
-  backends([sha.one, "staging-gcp"]);
-  mobileRecorded("staging-gcp", "1.2.0", sha.one);
+  backends([sha.one, "staging-aws"]);
+  mobileRecorded("staging-aws", "1.2.0", sha.one);
   quickcheck(sha.shape);
   const r = backendRun("staging-launch", sha.shape);
   refused(r, /the backend gate refused/);
@@ -1078,21 +1078,21 @@ test("w3: a backend changing a response shape a recorded mobile version uses is 
 
 test("w3: an additive backend is allowed (web and mobile clients kept); the dry run goes on to the rollout plan", () => {
   rmSync(CALLS_DIR(), { recursive: true, force: true });
-  backends([sha.one, "staging-gcp"]);
+  backends([sha.one, "staging-aws"]);
   webDeployed("staging", [sha.one, "all", 0]);
-  mobileRecorded("staging-gcp", "1.2.0", sha.one);
+  mobileRecorded("staging-aws", "1.2.0", sha.one);
   quickcheck(sha.newapi);
   const r = backendRun("staging-launch", sha.newapi);
   assert.equal(r.rc, 0, r.out);
   assert.ok(
     r.lines.includes(
-      `ROLLBACK GUARD OK ${sha.newapi} has every migration of the staging-gcp backend ${sha.one}`,
+      `ROLLBACK GUARD OK ${sha.newapi} has every migration of the staging-aws backend ${sha.one}`,
     ),
     r.lines.join("\n"),
   );
   assert.ok(
     r.lines.some((l) =>
-      /^BACKEND GATE OK: the staging-gcp backend at \S+ serves every call of the 2 deployed client\(s\) unchanged/.test(
+      /^BACKEND GATE OK: the staging-aws backend at \S+ serves every call of the 2 deployed client\(s\) unchanged/.test(
         l,
       ),
     ),
@@ -1100,19 +1100,19 @@ test("w3: an additive backend is allowed (web and mobile clients kept); the dry 
   );
   assert.ok(
     r.lines.includes(
-      `BACKEND GATE OK ${sha.newapi} keeps every call of the clients deployed on staging-gcp`,
+      `BACKEND GATE OK ${sha.newapi} keeps every call of the clients deployed on staging-aws`,
     ),
   );
   assert.ok(
     r.lines.some((l) =>
-      l.startsWith(`DRY-RUN: would roll out ${sha.newapi} to Encore staging-gcp`),
+      l.startsWith(`DRY-RUN: would roll out ${sha.newapi} to Encore staging-aws`),
     ),
   );
 });
 
 test("w3: the deployed web set is each app step's last rc=0 sha plus any failed run since", () => {
   rmSync(CALLS_DIR(), { recursive: true, force: true });
-  backends([sha.one, "staging-gcp"]);
+  backends([sha.one, "staging-aws"]);
   // sites failed at droplist after succeeding at one: both may be live, so both are checked.
   webDeployed("staging", [sha.one, "all", 0], [sha.one, "sites", 0], [sha.droplist, "sites", 1]);
   quickcheck(sha.newapi);
@@ -1131,7 +1131,7 @@ test("w3: the deployed web set is each app step's last rc=0 sha plus any failed 
     r.lines.join("\n"),
   );
   // Production front ends never count for staging.
-  backends([sha.one, "staging-gcp"]);
+  backends([sha.one, "staging-aws"]);
   webDeployed("prod", [sha.one, "all", 0]);
   r = backendRun("staging-launch", sha.newapi);
   assert.equal(r.rc, 0, r.out);
@@ -1143,43 +1143,43 @@ test("w3: the deployed web set is each app step's last rc=0 sha plus any failed 
 
 test("w3: a rollback across a migration applied since is refused (fix forward); a roll without one passes", () => {
   rmSync(CALLS_DIR(), { recursive: true, force: true });
-  backends([sha.migrated, "staging-gcp"]);
+  backends([sha.migrated, "staging-aws"]);
   quickcheck(sha.one);
   const r = backendRun("staging-launch", sha.one);
   refused(
     r,
     new RegExp(
-      `${sha.one} is a rollback from the staging-gcp backend ${sha.migrated} across 1 migration\\(s\\) applied since, which ${sha.one} lacks \\(migrations only go forward: fix forward instead\\): services/people/migrations/2_archive.up.sql`,
+      `${sha.one} is a rollback from the staging-aws backend ${sha.migrated} across 1 migration\\(s\\) applied since, which ${sha.one} lacks \\(migrations only go forward: fix forward instead\\): services/people/migrations/2_archive.up.sql`,
     ),
   );
   // A roll to another line that lacks the migration is refused the same way.
   quickcheck(sha.side);
-  backends([sha.migrated, "staging-gcp"]);
+  backends([sha.migrated, "staging-aws"]);
   refused(
     backendRun("staging-launch", sha.side),
-    /is a roll to another line from the staging-gcp backend/,
+    /is a roll to another line from the staging-aws backend/,
   );
   // A deployed backend the hub does not have: cannot be told, refused (fail closed).
-  backends(["f".repeat(40), "staging-gcp"]);
+  backends(["f".repeat(40), "staging-aws"]);
   refused(
     backendRun("staging-launch", sha.side),
     /is not in the hub, so whether .* drops a migration it applied cannot be told \(fail closed\)/,
   );
   // Rolling back to a sha that has every applied migration is not refused by the guard.
-  backends([sha.two, "staging-gcp"]);
+  backends([sha.two, "staging-aws"]);
   quickcheck(sha.one);
   const ok = backendRun("staging-launch", sha.one);
   assert.equal(ok.rc, 0, ok.out);
   assert.ok(
     ok.lines.includes(
-      `ROLLBACK GUARD OK ${sha.one} has every migration of the staging-gcp backend ${sha.two}`,
+      `ROLLBACK GUARD OK ${sha.one} has every migration of the staging-aws backend ${sha.two}`,
     ),
   );
 });
 
 test("w3 production: the backend gates warn while their switch is off and refuse once it is on", () => {
   rmSync(CALLS_DIR(), { recursive: true, force: true });
-  backends([sha.migrated, "production-gcp"]);
+  backends([sha.migrated, "production-aws"]);
   quickcheck(sha.two);
   prodBackendGate(false);
   let r = backendRun("production-launch", sha.two);
@@ -1187,25 +1187,25 @@ test("w3 production: the backend gates warn while their switch is off and refuse
   assert.ok(
     r.lines.some((l) =>
       l.startsWith(
-        `BACKEND GATE WARNING (advisory: production enforcement is off until ${join(paths.etc, "production-backend-gate")} exists; the roll goes on) would refuse: ${sha.two} is a roll to another line from the production-gcp backend ${sha.migrated}`,
+        `BACKEND GATE WARNING (advisory: production enforcement is off until ${join(paths.etc, "production-backend-gate")} exists; the roll goes on) would refuse: ${sha.two} is a roll to another line from the production-aws backend ${sha.migrated}`,
       ),
     ),
     r.lines.join("\n"),
   );
   assert.ok(
     r.lines.some((l) =>
-      l.startsWith(`DRY-RUN: would roll out ${sha.two} to Encore production-gcp`),
+      l.startsWith(`DRY-RUN: would roll out ${sha.two} to Encore production-aws`),
     ),
   );
   prodBackendGate(true);
   r = backendRun("production-launch", sha.two);
-  refused(r, /is a roll to another line from the production-gcp backend/);
+  refused(r, /is a roll to another line from the production-aws backend/);
   prodBackendGate(false);
 });
 
 test("w3: no installed gate refuses a staging backend roll (fail closed); a front-end deploy stores its web call list", () => {
   rmSync(CALLS_DIR(), { recursive: true, force: true });
-  backends([sha.one, "staging-gcp"]);
+  backends([sha.one, "staging-aws"]);
   quickcheck(sha.newapi);
   const gate = join(paths.lib, "api-compat-gate.mjs");
   const saved = readFileSync(gate, "utf8");
@@ -1218,13 +1218,13 @@ test("w3: no installed gate refuses a staging backend roll (fail closed); a fron
   } finally {
     writeFileSync(gate, saved);
   }
-  stored([sha.one, "staging-gcp"]);
+  stored([sha.one, "staging-aws"]);
   quickcheck(sha.one);
   const r = run("frontends-staging-launch", sha.one, "frontends-only");
   assert.equal(r.rc, 0, r.out);
-  const f = join(CALLS_DIR(), "staging-gcp", "web", `${sha.one}.json`);
+  const f = join(CALLS_DIR(), "staging-aws", "web", `${sha.one}.json`);
   assert.ok(
-    r.lines.includes(`CLIENT CALLS stored env=staging-gcp client=web sha=${sha.one} file=${f}`),
+    r.lines.includes(`CLIENT CALLS stored env=staging-aws client=web sha=${sha.one} file=${f}`),
     r.lines.join("\n"),
   );
   const list = JSON.parse(readFileSync(f, "utf8"));

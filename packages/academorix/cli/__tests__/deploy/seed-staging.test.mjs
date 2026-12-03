@@ -84,9 +84,9 @@ function run(env) {
   }
 }
 
-test("the guard accepts exactly staging-gcp and staging-aws (no default, CTO 24 Nov)", () => {
+test("the guard accepts exactly staging-aws (no default, CTO 24 Nov; staging-gcp retired, ACA-3073)", () => {
   const url = { SEED_API_URL: "https://api.staging.example.test" };
-  for (const name of ["staging-gcp", "staging-aws"]) {
+  for (const name of ["staging-aws"]) {
     const r = run({ ...url, STAGING_ENCORE_ENV: name, RESET: "false" });
     assert.equal(r.status, 0, `${name} must pass: ${r.stdout}${r.stderr}`);
     assert.equal(r.written.trim(), `name=${name}`);
@@ -102,6 +102,7 @@ test("the guard refuses plain staging, an unset variable, production and look-al
     "production-aws",
     "production",
     "production-gcp",
+    "staging-gcp",
     "dev",
     "staging-gcp-2",
     "staging-eu",
@@ -150,11 +151,9 @@ test("testers and reset are separate runs (the guard refuses both together)", ()
   assert.equal(run({ ...base, RESET: "true", TESTERS: "none" }).status, 0);
 });
 
-test("staging-gcp needs the address the Environment gives (it has no fixed one)", () => {
-  const r = run({ STAGING_ENCORE_ENV: "staging-gcp", RESET: "false" });
-  assert.equal(r.status, 1);
-  assert.match(r.stdout, /set the variable SEED_API_URL/);
+test("staging-aws needs no address from the Environment (it has a fixed one); no step names staging-gcp (ACA-3073)", () => {
   assert.equal(run({ STAGING_ENCORE_ENV: "staging-aws", RESET: "false" }).status, 0);
+  assert.doesNotMatch(guard.run, /staging-gcp/);
 });
 
 test("the seed step never puts the key on a command line or echoes it", () => {
@@ -164,7 +163,7 @@ test("the seed step never puts the key on a command line or echoes it", () => {
   assert.doesNotMatch(step.run, /(echo|printf)[^\n]*\$\{?SEED_KEY\b|set -x|--seed-key|X-Seed-Key/);
 });
 
-test("seed-env.sh knows the two staging names, refuses plain staging and every production name", () => {
+test("seed-env.sh knows staging-aws, refuses plain staging, the retired staging-gcp and every production name", () => {
   const script = join(
     repo,
     "packages",
@@ -190,13 +189,13 @@ test("seed-env.sh knows the two staging names, refuses plain staging and every p
   });
   assert.equal(plain.status, 1);
   assert.match(plain.stderr, /plain staging is not seeded any more/);
-  // staging-gcp without an address stops before any network call.
+  // staging-gcp is retired (owner, 1 Dec: no GCP rolls; ACA-3073): refused before any network call.
   const gcp = spawnSync(bash, [script, "staging-gcp"], {
     encoding: "utf8",
-    env: { PATH: process.env.PATH },
+    env: { PATH: process.env.PATH, SEED_API_URL: "http://127.0.0.1:9" },
   });
-  assert.equal(gcp.status, 2);
-  assert.match(gcp.stderr, /set SEED_API_URL/);
+  assert.equal(gcp.status, 1);
+  assert.match(gcp.stderr, /staging-gcp is retired/);
   // A reset with no terminal and no typed confirmation does nothing.
   const reset = spawnSync(bash, [script, "staging-aws", "--reset"], {
     encoding: "utf8",
@@ -220,14 +219,14 @@ test("seed-env.sh --testers: nothing to do without the list, a bad list is named
     "seed-env.sh",
   );
   const env = { PATH: process.env.PATH, SEED_KEY: "x", SEED_API_URL: "http://127.0.0.1:9" };
-  const none = spawnSync(bash, [script, "staging-gcp", "--testers", "add"], {
+  const none = spawnSync(bash, [script, "staging-aws", "--testers", "add"], {
     encoding: "utf8",
     env,
   });
   assert.equal(none.status, 0);
   assert.match(none.stdout, /ACCEPTANCE_TESTERS is not set/);
   const SECRET = "very.secret.person@tester.example";
-  const bad = spawnSync(bash, [script, "staging-gcp", "--testers", "add"], {
+  const bad = spawnSync(bash, [script, "staging-aws", "--testers", "add"], {
     encoding: "utf8",
     env: { ...env, ACCEPTANCE_TESTERS: `{"admin":"${SECRET}"` }, // not valid JSON
   });
@@ -237,18 +236,25 @@ test("seed-env.sh --testers: nothing to do without the list, a bad list is named
     !bad.stdout.includes(SECRET) && !bad.stderr.includes(SECRET),
     "the address is never echoed",
   );
-  const mixed = spawnSync(bash, [script, "staging-gcp", "--reset", "--testers", "add"], {
+  const mixed = spawnSync(bash, [script, "staging-aws", "--reset", "--testers", "add"], {
     encoding: "utf8",
     env,
   });
   assert.equal(mixed.status, 2);
-  const wrong = spawnSync(bash, [script, "staging-gcp", "--testers", "everyone"], {
+  const wrong = spawnSync(bash, [script, "staging-aws", "--testers", "everyone"], {
     encoding: "utf8",
     env,
   });
   assert.equal(wrong.status, 2);
   // Production names stay refused with the testers flag too.
-  for (const name of ["prod", "production-aws", "production", "production-gcp", "staging"]) {
+  for (const name of [
+    "prod",
+    "production-aws",
+    "production",
+    "production-gcp",
+    "staging",
+    "staging-gcp",
+  ]) {
     const r = spawnSync(bash, [script, name, "--testers", "add"], { encoding: "utf8", env });
     assert.equal(r.status, 1, `${name} must be refused`);
   }

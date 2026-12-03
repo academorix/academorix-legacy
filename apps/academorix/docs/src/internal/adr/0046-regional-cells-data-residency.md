@@ -16,7 +16,7 @@
   (live, AWS me-central-1), `ksa` (coming soon; AWS's Saudi region is announced for December 2026,
   code to confirm at launch) and `bhr` (planned, AWS me-south-1, shown in no UI).
 - Owner decisions of 2026-11-13 that amend the text below: the UAE's environments are
-  `staging-aws` and `prod-aws` (Encore Cloud's `staging` stays as the demo environment, `prod` is
+  `staging-aws` and `production-aws` (Encore Cloud's `staging` stays as the demo environment, `prod` is
   the legacy one until the cutover); regional API hosts are `api.<region>.academorix.com` (not
   `api-<id>`), with `api.academorix.com` = UAE; a region is a property of the academy, never a
   switcher level, and there are no user-facing `uae.` / `ksa.` app hosts.
@@ -41,7 +41,7 @@ Until the owner has read the region in the Encore dashboard (academorix-xt52 →
 here, **treat Encore Cloud `staging` as not in the UAE.** The rule holds wherever it runs:
 
 - Encore Cloud `staging` (and every demo or preview environment) holds **made-up data only**.
-- Real academy data, including the Oryx import, goes **only to production in `me-central-1`** (`prod-aws`).
+- Real academy data, including the Oryx import, goes **only to production in `me-central-1`** (`production-aws`).
 - When the owner confirms the region, replace this paragraph with the answer and correct the files listed above.
 
 ## Context

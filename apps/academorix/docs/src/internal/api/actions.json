@@ -87425,7 +87425,7 @@
    },
    "output": {
     "type": "AdminAthleteDetailWire",
-    "hash": "80ed718ce046"
+    "hash": "3d6e6a619a9f"
    },
    "source": "services/academorix/people/src/modules/athletes/actions/athletes.action.ts"
   },

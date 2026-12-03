@@ -2544,7 +2544,7 @@
       "unit": "services/academorix/people",
       "product": "academorix",
       "entities": 25,
-      "fields": 361
+      "fields": 363
     },
     {
       "service": "academorix/reports",

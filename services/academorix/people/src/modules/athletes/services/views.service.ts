@@ -180,7 +180,9 @@ export function athleteWire(a: Athlete): AthleteWire {
     lastName: a.lastName,
     dateOfBirth: a.dateOfBirth,
     gender: a.gender,
-    photoUrl: a.photoUrl ?? null,
+    // ACA-3954 (CTO ruling 3 Dec, child data): a realistic photo of a child is never a list or
+    // profile avatar: the client draws the character (`avatar`) or initials, so no photo leaves.
+    photoUrl: null,
     // Re-read on the way out: anything dropped from the allow-list reads as no choice.
     avatar: avatarConfigWire(readAvatarConfig(a.avatar)),
     joinedOn: a.createdAt.toISOString().slice(0, 10),

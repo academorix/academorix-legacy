@@ -184,6 +184,28 @@ export const markAthleteFixture: Res<attendance.ServiceClient, "markAthlete"> = 
   },
 };
 
+/** `GET /attendance/today` (attendance.myRegistersToday) */
+export const myRegistersTodayFixture: Res<attendance.ServiceClient, "myRegistersToday"> = {
+  registers: [
+    {
+      registerId: "registerId",
+      state: "state",
+      marked: 1,
+      canTake: false,
+      eventId: "eventId",
+      title: "title",
+      kind: "kind",
+      status: "status",
+      startsAt: "startsAt",
+      endsAt: "endsAt",
+      venue: "venue",
+      timeZone: "timeZone",
+      teamId: "teamId",
+      teamName: "teamName",
+    },
+  ],
+};
+
 /** `PUT /attendance/:eventId/reject` (attendance.rejectAttendance) */
 export const rejectAttendanceFixture: Res<attendance.ServiceClient, "rejectAttendance"> = {
   eventId: "eventId",
@@ -1920,6 +1942,7 @@ export const coreFixtures = {
   "attendance.correctMark": { method: "POST", path: "/attendance/:eventId/marks/:athleteId/correct", response: correctMarkFixture },
   "attendance.lockAttendance": { method: "PUT", path: "/attendance/:eventId/lock", response: lockAttendanceFixture },
   "attendance.markAthlete": { method: "POST", path: "/attendance/:eventId/marks", response: markAthleteFixture },
+  "attendance.myRegistersToday": { method: "GET", path: "/attendance/today", response: myRegistersTodayFixture },
   "attendance.rejectAttendance": { method: "PUT", path: "/attendance/:eventId/reject", response: rejectAttendanceFixture },
   "attendance.saveAttendance": { method: "POST", path: "/attendance/:eventId", response: saveAttendanceFixture },
   "commerce.adminInvoices": { method: "GET", path: "/commerce/admin/invoices", response: adminInvoicesFixture },

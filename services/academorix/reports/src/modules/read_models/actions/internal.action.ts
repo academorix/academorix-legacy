@@ -579,7 +579,9 @@ export const syncAthlete = api(
       await inTenant(req.tenantId, async (em) => {
         await upsertAthlete(em, req.tenantId, req.id, {
           name: req.name,
-          photoUrl: req.photoUrl,
+          // ACA-3954 (CTO ruling 3 Dec, child data): reports draws no child photo anywhere, so the
+          // read model keeps none: whatever the feed sends, the stored copy is cleared.
+          photoUrl: null,
         });
         await em.flush();
       });

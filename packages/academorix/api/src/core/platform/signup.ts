@@ -192,6 +192,23 @@ export interface ReadinessView {
   blockedReason: string | null;
 }
 
+/** What suspended the academy (ACA-3186): a platform operator, or the Academorix renewal unpaid. */
+export type AcademySuspensionCause = "operator" | "renewal_unpaid";
+
+/**
+ * `GET /tenancy/suspension` (ACA-3186): whether the active academy is suspended, and for the people
+ * who manage billing, why and whether paying the overdue invoice restores it. Every other member
+ * gets `cause: null` (never the academy's billing state). The server decides every field.
+ */
+export interface AcademySuspension {
+  suspended: boolean;
+  /** Null for a member who doesn't manage billing, and when not suspended. */
+  cause: AcademySuspensionCause | null;
+  /** Renewal unpaid: the first failed renewal still unpaid (ISO); null otherwise. */
+  unpaidSince: string | null;
+  /** Paying the overdue invoice is the way out, and the caller may pay. */
+  canPay: boolean;
+}
 export interface AcademyPlanView {
   /**
    * null for an academy provisioned by us (sales / demo) with no plan record: no limits. During
@@ -577,6 +594,11 @@ export interface SignupApi {
   createAcademy(input: CreateAcademyInput): Promise<CreatedAcademy>;
   /** `GET /tenancy/plan` — the active academy's plan, trial state, limits and usage. */
   academyPlan(): Promise<AcademyPlanView>;
+  /**
+   * `GET /tenancy/suspension` — why the active academy is suspended and whether the caller can pay
+   * the overdue invoice (ACA-3186). Answers while the academy is suspended.
+   */
+  academySuspension(): Promise<AcademySuspension>;
   /** `GET /tenancy/readiness` — setup steps (state, reason, deep link) and whether Go live is allowed. */
   readiness(): Promise<ReadinessView>;
   /** `POST /tenancy/go-live` — leave setup mode; refused with the reason while required steps are open. */

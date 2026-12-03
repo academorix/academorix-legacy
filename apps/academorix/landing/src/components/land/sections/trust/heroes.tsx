@@ -6,7 +6,12 @@
  * (`residencyHero`, board LandDataResidency). Light, no slanted lime panel. Server components.
  */
 import { Check, CircleCheck } from "@gravity-ui/icons";
-import { dataRegion, defaultDataRegion } from "@/src/functions/marketing/residency.function";
+import { RESIDENCY_INTERIM_KEY } from "@/src/constants/marketing/regions/interim.constant";
+import {
+  dataRegion,
+  defaultDataRegion,
+  hostedDataRegion,
+} from "@/src/functions/marketing/residency.function";
 import { cn } from "@heroui/styles";
 import type { CSSProperties } from "react";
 
@@ -349,7 +354,9 @@ export function ResidencyHero({ section, site }: SectionProps<ResidencyHeroSecti
  */
 export function TrustHero({ section }: SectionProps<TrustHeroSection>) {
   const id = section.anchor ?? section._key;
-  const region = defaultDataRegion();
+  // ACA-3137: on interim hosting the hub's flag is the true place (the build names the entry).
+  const home = defaultDataRegion();
+  const region = hostedDataRegion(home.id, RESIDENCY_INTERIM_KEY) ?? home;
   const hosting = region.hosting?.country.toUpperCase();
   const homeFlag = isFlagCode(hosting) ? hosting : null;
   const [button, link] = section.ctas ?? [];

@@ -1,7 +1,8 @@
 import { amountToMinor, parseOpeningBalances, runsInBackground } from "@academorix/domain";
 import { api, type Header } from "encore.dev/api";
 import { Subscription } from "encore.dev/pubsub";
-import { activity, commerce } from "~encore/clients";
+import { activity, commerce, config } from "~encore/clients";
+import { assertRealDataImportAllowed, RESIDENCY_INTERIM_EU_FLAG } from "#lib/residency-interim";
 
 import { coded, guard } from "#lib/errors";
 import { readStoredAuthData } from "#lib/stored-auth-data";
@@ -291,6 +292,10 @@ export const importOpeningBalances = api(
   async (req: ImportOpeningBalancesRequest): Promise<OpeningBalancesResultWire> =>
     guard(async () => {
       const a = me();
+      // ACA-3137: no real academy or child data while on interim EU hosting (fail closed).
+      await assertRealDataImportAllowed(() =>
+        config.platformCapabilityFlag({ key: RESIDENCY_INTERIM_EU_FLAG }),
+      );
       await gate.requireModule("invoices", a.tenantID);
       staff(a, "finance.manage");
       const csv = req.csv ?? "";

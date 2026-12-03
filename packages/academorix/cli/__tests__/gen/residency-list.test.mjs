@@ -5,6 +5,7 @@ import { test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import {
+  interimDocument,
   LIST_PATH,
   render,
   residencyDocument,
@@ -55,4 +56,24 @@ test("rows come in the page's order: in use, behind consent, available but off",
     groups,
     [...groups].sort((a, b) => a - b),
   );
+});
+
+test("interim (ACA-3137): the Paris cell's list names its true place; the committed default list has none", async () => {
+  const base = residencyDocument(registry.residencyList());
+  assert.equal("hostedIn" in base, false);
+  const doc = await interimDocument("eu-interim");
+  assert.deepEqual(doc.hostedIn, {
+    key: "eu-interim",
+    interim: true,
+    label: "EU (Paris), interim",
+    cloud: "aws",
+    cloudRegion: "eu-west-3",
+    country: "FR",
+    place: "Paris, France",
+    serves: "uae",
+  });
+  assert.deepEqual(doc.leaves, base.leaves);
+  assert.deepEqual(doc.stays, base.stays);
+  assert.equal(doc.total, base.total);
+  await assert.rejects(interimDocument("eu"), /no interim entry/);
 });

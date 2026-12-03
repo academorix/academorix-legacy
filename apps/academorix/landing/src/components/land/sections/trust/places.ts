@@ -3,7 +3,8 @@
  * the geometry and flag (`geo.ts`) and, for a data region of the registry, whether it is live and
  * its cloud region (`@academorix/domain` `data-regions.ts`). Server only.
  */
-import { dataRegion } from "@/src/functions/marketing/residency.function";
+import { RESIDENCY_INTERIM_KEY } from "@/src/constants/marketing/regions/interim.constant";
+import { hostedDataRegion } from "@/src/functions/marketing/residency.function";
 
 import type { TrustResidencyMap } from "@/src/constants/marketing/content";
 
@@ -19,7 +20,8 @@ export type { FlagCode, ResolvedPlace } from "./geo";
 export function resolvePlaces(map: TrustResidencyMap): ResolvedPlace[] {
   const out: ResolvedPlace[] = [];
   for (const p of map.places) {
-    const region = dataRegion(p.key);
+    // ACA-3137: on interim hosting the build names the entry and the cloud region is the true one.
+    const region = hostedDataRegion(p.key, RESIDENCY_INTERIM_KEY);
     let kind = p.kind;
     let where = p.where;
     let listWhere = p.listWhere;

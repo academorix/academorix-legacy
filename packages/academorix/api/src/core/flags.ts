@@ -729,6 +729,21 @@ export const CAPABILITY_FLAGS = {
     userOverridable: true,
   },
   /**
+   * Interim EU hosting (ACA-3137, owner via the CTO, FIG-88, 3 Dec 2026): ON while a cell runs in an
+   * interim place the legal texts do not name yet (AWS EU, Paris, eu-west-3; `INTERIM_REGION_REGISTRY`
+   * in @academorix/domain). OFF by default everywhere. Env rule: config forces it ON wherever the
+   * self-hosted host says it runs in eu-west-3 (`ACADEMORIX_SELFHOST_REGION`,
+   * services/platform/service-kit/residency-interim.ts `withResidencyRule`), and a stored OFF does not
+   * turn it off there; an operator can also switch it ON anywhere. While it is on, every Oryx /
+   * real-data importer refuses (people athletes and guardians, iam staff invites, tenancy teams,
+   * commerce opening balances, competition past matches), and refuses when it can't be read (fail
+   * closed); the backend logs one startup line and Ops shows a banner. Global only.
+   */
+  "residency.interimEu": offEverywhere(
+    "Interim EU hosting (eu-west-3): no real academy or child data, imports refused",
+    false,
+  ),
+  /**
    * Website leads to the CRM: the landing's demo and DPA requests are sent to the
    * self-hosted Twenty CRM (crm.academorix.com, UAE) as a Person plus an Opportunity
    * (`services/academorix/marketing/src/modules/website_leads/actions/crm-twenty.action.ts`). Server-side only, off everywhere; it also needs

@@ -6,7 +6,8 @@ import {
 } from "@academorix/domain";
 import { withTenant } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
-import { activity } from "~encore/clients";
+import { activity, config } from "~encore/clients";
+import { assertRealDataImportAllowed, RESIDENCY_INTERIM_EU_FLAG } from "#lib/residency-interim";
 
 import { can, tenantCaller } from "#lib/authz";
 import { coded, guard, rowFailureReason } from "#lib/errors";
@@ -212,6 +213,10 @@ export const importGuardians = api(
   async (req: ImportGuardiansRequest): Promise<GuardianImportResultWire> =>
     guard(async () => {
       const a = tenantCaller();
+      // ACA-3137: no real academy or child data while on interim EU hosting (fail closed).
+      await assertRealDataImportAllowed(() =>
+        config.platformCapabilityFlag({ key: RESIDENCY_INTERIM_EU_FLAG }),
+      );
       await gate.requireModule("families", a.tenantID);
       if (req.csv.length > MAX_CSV_BYTES)
         throw coded.invalidArgument(

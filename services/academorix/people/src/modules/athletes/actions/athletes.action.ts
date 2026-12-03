@@ -27,7 +27,8 @@ import {
 } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
-import { activity } from "~encore/clients";
+import { activity, config } from "~encore/clients";
+import { assertRealDataImportAllowed, RESIDENCY_INTERIM_EU_FLAG } from "#lib/residency-interim";
 
 import { medicalAccessed } from "../../../../../../care/medical/src/infra/topics";
 import { can, requirePermission, tenantCaller } from "#lib/authz";
@@ -1345,6 +1346,10 @@ export const importAthletes = api(
   async (req: ImportRequest): Promise<ImportResultWire> =>
     guard(async () => {
       const a = tenantCaller();
+      // ACA-3137: no real academy or child data while on interim EU hosting (fail closed).
+      await assertRealDataImportAllowed(() =>
+        config.platformCapabilityFlag({ key: RESIDENCY_INTERIM_EU_FLAG }),
+      );
       await gate.requireModule("athletes", a.tenantID);
       requirePermission(a, "athletes.import", null);
       if (req.csv.length > MAX_CSV_BYTES)

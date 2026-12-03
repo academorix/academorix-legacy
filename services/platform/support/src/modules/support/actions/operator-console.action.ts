@@ -31,6 +31,7 @@ import { caller } from "#lib/authz";
 import { coded, guard } from "#lib/errors";
 import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { authAs } from "#lib/synthetic-auth";
+import { RESIDENCY_INTERIM_EU_FLAG, residencyInterimFromHost } from "#lib/residency-interim";
 import { originChanges, originOf, type ActionOrigin } from "./action-origin";
 import { recordAudit } from "../functions/audit-publish.function";
 import { idempotencyStore } from "../../../infra/cache";
@@ -1191,12 +1192,15 @@ export const operatorFlags = api(
         ]),
       );
       const catalogue: FlagCatalogue = FLAG_CATALOGUE;
+      // ACA-3137: on interim EU hosting the host rule holds residency.interimEu on (config forces it),
+      // so its default here reads on too and the Ops banner shows.
+      const interimHost = residencyInterimFromHost();
       const flags = Object.entries(catalogue).map(([key, def]): OperatorFlagWire => ({
         key,
         kind: def.kind,
         type: def.type,
         label: def.label,
-        default: def.default[env],
+        default: key === RESIDENCY_INTERIM_EU_FLAG && interimHost ? true : def.default[env],
         override: scalar(set.get(key)),
         tenantOverridable: def.tenantOverridable,
         plans: def.plans ? [...def.plans] : null,

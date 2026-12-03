@@ -153,10 +153,19 @@ test("every fact in plan-facts is the product's own value, the same object as in
   assert.deepEqual(Object.keys(facts).sort(), values.map((v) => v.name).sort());
 });
 
-test("residency exports exactly the registry's two readers, the package's own functions", () => {
-  assert.deepEqual(Object.keys(residency).sort(), ["dataRegion", "defaultDataRegion"]);
+test("residency exports exactly the registry's readers, the package's own functions", () => {
+  // ACA-3137: hostedDataRegion is the third reader (the region as an interim hosting build shows it).
+  assert.deepEqual(Object.keys(residency).sort(), [
+    "dataRegion",
+    "defaultDataRegion",
+    "hostedDataRegion",
+  ]);
   assert.ok(Object.is(residency.dataRegion, domain.dataRegion));
   assert.ok(Object.is(residency.defaultDataRegion, domain.defaultDataRegion));
+  assert.ok(Object.is(residency.hostedDataRegion, domain.hostedDataRegion));
+  // A build that names no interim entry shows the registry itself, object for object.
+  for (const id of ["uae", "ksa", "bhr"])
+    assert.equal(residency.hostedDataRegion(id, ""), residency.dataRegion(id));
 });
 
 test("the price table the landing builds equals what the product quotes, plan by plan", () => {
@@ -484,7 +493,7 @@ test("the residency table is read through the door: no caller imports it from th
     const bad = importsOf(stripComments(readFileSync(file, "utf8"))).filter(
       (i) =>
         i.from === "@academorix/domain" &&
-        /^(dataRegion|defaultDataRegion|DATA_REGION_REGISTRY|liveDataRegions|shownDataRegions)$/.test(
+        /^(dataRegion|defaultDataRegion|hostedDataRegion|DATA_REGION_REGISTRY|liveDataRegions|shownDataRegions)$/.test(
           i.name,
         ),
     );

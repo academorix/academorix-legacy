@@ -1,4 +1,4 @@
-import type { ProcessorKey } from "./data-regions";
+import type { InterimRegion, ProcessorKey } from "./data-regions";
 
 /*
  * The processor catalogue: EVERY outside service that receives, or can receive, an academy's or a member's
@@ -979,12 +979,38 @@ const RESIDENCY_GROUP_ORDER: Readonly<Record<ProcessorGroup, number>> = {
   available_off: 2,
 };
 
+/**
+ * Where the cell runs while it is on interim hosting (ACA-3137): the interim entry's facts
+ * (`INTERIM_REGION_REGISTRY` in ./data-regions.ts), never a sentence. Present on the list only for
+ * a build that names an interim entry.
+ */
+export interface ResidencyHostedIn {
+  readonly key: InterimRegion["key"];
+  readonly interim: true;
+  /** "EU (Paris), interim". */
+  readonly label: string;
+  readonly cloud: InterimRegion["cloud"];
+  /** "eu-west-3". */
+  readonly cloudRegion: string;
+  /** ISO 3166-1 alpha-2 of the hosting country ("FR"). */
+  readonly country: string;
+  /** "Paris, France". */
+  readonly place: string;
+  /** The data region whose academies the cell serves meanwhile ("uae"). */
+  readonly serves: InterimRegion["serves"];
+}
+
 /** The Data residency list: what leaves the UAE (in use, behind consent, available but off; then category, name). */
-export function residencyList(catalogue: readonly ProcessorEntry[] = PROCESSOR_CATALOGUE): {
+export function residencyList(
+  catalogue: readonly ProcessorEntry[] = PROCESSOR_CATALOGUE,
+  opts: { readonly interim?: InterimRegion | null } = {},
+): {
   readonly asOf: string;
   readonly leaves: readonly ResidencyRow[];
   /** Names that stay in the UAE (our own cell, the device, a UAE government service): "everything else stays". */
   readonly stays: readonly string[];
+  /** Where the cell runs while on interim hosting (only with `opts.interim`; absent by default). */
+  readonly hostedIn?: ResidencyHostedIn;
 } {
   const leaves: ResidencyRow[] = [];
   const stays: string[] = [];
@@ -1020,7 +1046,22 @@ export function residencyList(catalogue: readonly ProcessorEntry[] = PROCESSOR_C
       cmp(a.category, b.category) ||
       cmp(a.name, b.name),
   );
-  return { asOf: PROCESSOR_CATALOGUE_AS_OF, leaves, stays: stays.sort(cmp) };
+  const base = { asOf: PROCESSOR_CATALOGUE_AS_OF, leaves, stays: stays.sort(cmp) };
+  const i = opts.interim;
+  if (!i) return base;
+  return {
+    ...base,
+    hostedIn: {
+      key: i.key,
+      interim: true,
+      label: i.label.en,
+      cloud: i.cloud,
+      cloudRegion: i.cloudRegion,
+      country: i.hosting.country,
+      place: i.hosting.name.en,
+      serves: i.serves,
+    },
+  };
 }
 
 /** One row by key; undefined for a key the catalogue does not hold. */

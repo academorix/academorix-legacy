@@ -23,6 +23,8 @@ export const PLATFORM_ERROR_CODES = [
   "staff_no_adult_in_charge",
   "seed_not_available",
   "seed_review_purge_only",
+  // interim EU hosting: an Oryx / real-data import refused while residency.interimEu is on, or unreadable (ACA-3137)
+  "residency_interim_import_refused",
   "second_factor_enrolment_required",
   "operator_factor_not_satisfied",
   "workflow_run_not_found",

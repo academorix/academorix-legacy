@@ -6,7 +6,8 @@ import {
 } from "@academorix/domain";
 import { newPublicId, withTenant } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
-import { settings } from "~encore/clients";
+import { config, settings } from "~encore/clients";
+import { assertRealDataImportAllowed, RESIDENCY_INTERIM_EU_FLAG } from "#lib/residency-interim";
 
 import { tenantCaller } from "#lib/authz";
 import { allowedOn } from "#lib/relations";
@@ -161,6 +162,10 @@ export const importPastMatches = api(
   async (req: ImportPastMatchesRequest): Promise<PastMatchesResultWire> =>
     guard(async () => {
       const a = tenantCaller();
+      // ACA-3137: no real academy or child data while on interim EU hosting (fail closed).
+      await assertRealDataImportAllowed(() =>
+        config.platformCapabilityFlag({ key: RESIDENCY_INTERIM_EU_FLAG }),
+      );
       if (!canManage(a))
         throw coded.permissionDenied(
           "competition_past_matches_managers_only",

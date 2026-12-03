@@ -28,6 +28,11 @@
  * - cutover (b): a hosting claim read from Sanity (the Contact map's `flight.doha` and `flight.mapHome`,
  *   or any line naming where data is hosted) shows the repository's signed words, never the dataset's.
  *
+ * Wave e4 (CTO, 3 Dec 2026) adds: legal v1.0.5 and later (every version folder from 1.0.5 on, but the
+ * frozen v2.2 and v2.2.1) and the generated legal modules the site serves name no Google Cloud, GCP or
+ * Google Cloud project in a hosting, deploy or run sentence, in English or Arabic
+ * (googleCloudHostingClaims); v1.0.5 keeps its Encore Cloud line with no hosting place.
+ *
  * Allowed: the region model's paused list (the UAE, Bahrain and Saudi Arabia "paused due to current
  * circumstances" in the `residency` namespace names no Doha); the frozen legal records (v1.0 to v1.0.4,
  * v2.2 and v2.2.1, in `legal-v1.generated.ts`, `legal-v22.generated.ts` and the docs legal folders) are
@@ -563,5 +568,147 @@ describe("wave e3 cutover (b): a hosting claim read from Sanity shows the reposi
       src,
       /const settings = withRepoHostingWords\(\s*withLegalEnglish\(localized, english, SITE_SETTINGS_ROOT, locale\),\s*await draft\(LOCAL_SITE_SETTINGS, locale\),\s*SITE_SETTINGS_ROOT,\s*\);/,
     );
+  });
+});
+
+/**
+ * Wave e4 (CTO, 3 Dec 2026): from legal v1.0.5 on, hosting is described only as the owner-signed
+ * interim EU hosting package does (Amazon Web Services, one location at a time, Milan, Italy, for now).
+ * A sentence that names Google Cloud, GCP or a Google Cloud project AND a hosting, deploy or run word is
+ * a claim, in English and Arabic (Latin or Arabic script), with no exemption: a past "was hosted on
+ * Google Cloud" fails as well. "Google (Firebase Cloud Messaging)", "Google Analytics 4" and
+ * "Google Ads" name no Google Cloud and pass.
+ */
+const GOOGLE_CLOUD = new RegExp(
+  [
+    "\\bGoogle Cloud\\b",
+    "\\bGCP\\b",
+    `(?<![${AR_CHAR}])[وفبكل]{0,2}(?:جوجل|غوغل|قوقل|جوجول) ?كلاود(?![${AR_CHAR}])`,
+  ].join("|"),
+  "i",
+);
+/** A hosting word (HOSTING) or a word that puts the application, a project or a region on that cloud. */
+const CLOUD_HOSTING = new RegExp(
+  [
+    HOSTING.source,
+    "\\bdeploy",
+    "\\bprovision",
+    "\\bruns?\\b",
+    "\\brunning\\b",
+    "\\bprojects?\\b",
+    "\\bregions?\\b",
+    "\\binfrastructure\\b",
+    "نشر",
+    "جهز",
+    "تجهيز",
+    "شغل",
+    "تشغيل",
+    "يعمل",
+    "تعمل",
+    "مشروع",
+    "منطقة",
+    "بنية",
+  ].join("|"),
+  "i",
+);
+
+/**
+ * The sentences of `text` that name Google Cloud, GCP or a Google Cloud project as where the
+ * application or its data is hosted, deployed or run (Arabic vowel marks dropped first).
+ */
+export function googleCloudHostingClaims(text) {
+  return String(text)
+    .split(/(?<=[.!])\s+|\n+/)
+    .filter((sentence) => {
+      const s = sentence.replace(AR_MARKS, "");
+      return GOOGLE_CLOUD.test(s) && CLOUD_HOSTING.test(s);
+    });
+}
+
+describe("wave e4: legal v1.0.5 and later name no Google Cloud or GCP in a hosting sentence", () => {
+  const ROOT = "apps/academorix/docs/src/internal/policies/legal";
+  /** The frozen v2 records: older than v1.0.5 in time, kept byte for byte, never scanned. */
+  const FROZEN_V2 = new Set(["v2.2", "v2.2.1"]);
+  /** a >= b, for dotted versions ("1.0.5" >= "1.0.4"). */
+  const atLeast = (a, b) => {
+    const x = a.split(".").map(Number);
+    const y = b.split(".").map(Number);
+    for (let i = 0; i < Math.max(x.length, y.length); i++)
+      if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) > (y[i] ?? 0);
+    return true;
+  };
+  const scanned = () =>
+    readdirSync(join(REPO, ROOT))
+      .filter(
+        (d) => /^v\d+(?:\.\d+)*$/.test(d) && !FROZEN_V2.has(d) && atLeast(d.slice(1), "1.0.5"),
+      )
+      .sort();
+
+  it("the rule finds Google Cloud, GCP and a Google Cloud project in a hosting sentence, in English and Arabic", () => {
+    for (const s of [
+      "Encore Cloud — provisions and deploys the application into our Google Cloud project and receives tracing metadata.",
+      "Academy data is hosted on Google Cloud in Milan, Italy.",
+      "Academy data is kept in a Google Cloud project.",
+      "Backups are stored in our GCP project.",
+      "The application runs on Google Cloud Platform.",
+      "The Service is deployed to GCP.",
+      "Until 3 December 2026, academy data was hosted on Google Cloud.",
+      "Encore Cloud — يُجهّز التطبيق وينشره في مشروعنا لدى Google Cloud، ويتلقى بيانات التتبّع الوصفية.",
+      "تُستضاف بيانات الأكاديميات على Google Cloud.",
+      "تُخزَّن النسخ الاحتياطية في مشروعنا لدى GCP.",
+      "تُستضاف بياناتك على جوجل كلاود.",
+      "يعمل التطبيق على غوغل كلاود.",
+      "كانت البيانات مستضافة سابقًا لدى Google Cloud.",
+    ])
+      assert.equal(googleCloudHostingClaims(s).length, 1, s);
+  });
+
+  it("lets Google's push, analytics and advertising lines and the reworded Encore Cloud line through", () => {
+    for (const s of [
+      "Google (Firebase Cloud Messaging) — delivery of push notifications to Android devices, through Expo. It receives the device token and the notification text.",
+      "Google Analytics 4 — website analytics on academorix.com only, only with consent. No academy data.",
+      "advertising tags on the website (Meta Pixel and Google Ads) run only after you say yes.",
+      "Encore Cloud — provisions and deploys the application and receives tracing metadata. It stores no academy data.",
+      "Encore Cloud — يُجهّز التطبيق وينشره، ويتلقى بيانات التتبّع الوصفية. ولا يخزّن أي بيانات للأكاديميات.",
+      "Google (Firebase Cloud Messaging) — إرسال الإشعارات الفورية إلى أجهزة أندرويد عبر Expo.",
+      "Academy data is hosted with Amazon Web Services. For now it is in Milan, Italy.",
+    ])
+      assert.deepEqual(googleCloudHostingClaims(s), [], s);
+  });
+
+  it("every text of v1.0.5 and later, and the generated modules the site serves, holds no such sentence", () => {
+    const versions = scanned();
+    assert.ok(versions.includes("v1.0.5"), "v1.0.5 is scanned");
+    assert.ok(!versions.includes("v1.0.4"), "v1.0.4 is a frozen record");
+    const found = [];
+    for (const v of versions)
+      for (const f of readdirSync(join(REPO, ROOT, v)).filter((n) => n.endsWith(".md")))
+        for (const s of googleCloudHostingClaims(readRepo(`${ROOT}/${v}/${f}`)))
+          found.push(`${v}/${f}: ${s.slice(0, 160)}`);
+    for (const g of [
+      "apps/academorix/landing/src/constants/marketing/content/docs/legal-v1.generated.ts",
+      "apps/academorix/landing/src/constants/marketing/content/ar/legal-v1.generated.ts",
+    ])
+      for (const s of literals(readRepo(g)))
+        for (const c of googleCloudHostingClaims(s)) found.push(`${g}: ${c.slice(0, 160)}`);
+    assert.deepEqual(found, []);
+  });
+
+  it("v1.0.5 keeps the Encore Cloud line with no hosting place, and names no Google Cloud or GCP at all", () => {
+    const DIR = `${ROOT}/v1.0.5`;
+    for (const f of readdirSync(join(REPO, DIR)).filter((n) => n.endsWith(".md")))
+      assert.doesNotMatch(readRepo(`${DIR}/${f}`), /Google Cloud|\bGCP\b|جوجل كلاود|غوغل كلاود/i, f);
+    for (const k of ["privacy", "dpa"]) {
+      assert.match(
+        readRepo(`${DIR}/${k}.en.md`),
+        /^- Encore Cloud — provisions and deploys the application and receives tracing metadata\. It stores no academy data\.$/m,
+        k,
+      );
+      assert.match(
+        readRepo(`${DIR}/${k}.ar.md`),
+        /^- Encore Cloud — يُجهّز التطبيق وينشره، ويتلقى بيانات التتبّع الوصفية\. ولا يخزّن أي بيانات للأكاديميات\.$/m,
+        k,
+      );
+    }
   });
 });

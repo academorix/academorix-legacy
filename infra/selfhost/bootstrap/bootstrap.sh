@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Academorix file contract:
-# Purpose: the CDK bootstrap of the production-selfhost app in the KS account, in one region: a GCC region (me-central-1 by default, me-south-1) or, only with --interim-eu, an interim EU region: eu-south-1 Milan (preferred) or eu-west-3 Paris (fallback) (ACA-3137 part B, CTO rulings 2 Dec, owner FIG-88 3 Dec): its own qualifier `acashp` and toolkit stack, with CloudFormation limited to the execution policy `academorix-selfhost-cdk-execution` and bounded by the selfhost permissions boundary `academorix-selfhost-boundary`. Two document pairs (CTO, 3 Dec): the DEFAULT pair bootstrap/selfhost-boundary.json + bootstrap/cdk-execution-policy.json (GCC only), and the EU-interim pair bootstrap/selfhost-boundary-eu-interim.json + bootstrap/cdk-execution-policy-eu-interim.json (GCC plus eu-south-1, eu-west-3), applied only with --interim-eu.
+# Purpose: the CDK bootstrap of the production-selfhost app in the KS account, in one region: a GCC region (me-central-1 by default, me-south-1) or, only with --interim-eu, an interim EU region: eu-south-1 Milan (preferred) or eu-west-3 Paris (fallback) (ACA-3137 part B, CTO rulings 2 Dec, owner FIG-88 3 Dec): its own qualifier `acashp` and toolkit stack, with CloudFormation limited to the execution policy `academorix-selfhost-cdk-execution` and bounded by the selfhost permissions boundary `academorix-selfhost-boundary`. Two document pairs (CTO, 3 Dec): the DEFAULT pair bootstrap/selfhost-boundary.json + bootstrap/cdk-execution-policy.json (GCC only), and the EU-interim pair bootstrap/selfhost-boundary-eu-interim.json + bootstrap/cdk-execution-policy-eu-interim.json (GCC plus eu-south-1, eu-west-3), applied only with --interim-eu, or with --prepare-move-back in a GCC region at the move back.
 # Boundary: PREPARED ONLY - AWAITING THE OWNER'S YES (RUNBOOK-PROD.md section 2). No agent runs it. It refuses to run without OWNER_YES_FIG88 (the FIG-88 entry recording the owner's yes) and an explicit ACCOUNT. infra/platform's bootstrap files and its boundary `academorix-cdk-boundary` are not touched.
 # Runtime: bash (a person with admin credentials for the KS account; the CTO, after the owner's yes)
 # Governing contract: infra/selfhost/RUNBOOK-PROD.md
 #
-#   OWNER_YES_FIG88=<entry> ACCOUNT=<KS account id> bash infra/selfhost/bootstrap/bootstrap.sh [region] [--interim-eu | --move-back]
+#   OWNER_YES_FIG88=<entry> ACCOUNT=<KS account id> bash infra/selfhost/bootstrap/bootstrap.sh [region] [--interim-eu | --prepare-move-back | --move-back]
 #
 # The region is the first argument, else SELFHOST_REGION, else me-central-1. A GCC region is
 # accepted (me-central-1 or me-south-1; residency rule). eu-south-1 (Milan, the owner's choice) and
@@ -38,10 +38,16 @@
 # in either EU region (destroy them first, §1b step 3); a toolkit stack left there is allowed. The
 # --interim-eu path runs no guard.
 #
+# --prepare-move-back (CTO, 3 Dec; RUNBOOK-PROD.md §1b step 1): a GCC region only, never with
+# --interim-eu or --move-back. It is allowed while EU stacks exist and runs no EU guard, because it
+# applies the EU-INTERIM pair (the superset: GCC plus eu-south-1, eu-west-3), so the EU stacks are
+# never cut off, and it creates / updates the CDK toolkit stack in the Gulf region for the restore
+# of step 1. It never applies the default pair; the final `--move-back` run does that, last.
+#
 # It:
-#   1. checks the credentials are for ACCOUNT, then (GCC runs) the EU guard above;
+#   1. checks the credentials are for ACCOUNT, then (GCC runs, not --prepare-move-back) the EU guard above;
 #   2. creates / updates the IAM policy `academorix-selfhost-boundary` from selfhost-boundary.json
-#      (or selfhost-boundary-eu-interim.json with --interim-eu):
+#      (or selfhost-boundary-eu-interim.json with --interim-eu or --prepare-move-back):
 #      the ceiling of the CloudFormation execution role and of every role the stacks create (the
 #      listed services only with aws:RequestedRegion in me-central-1 / me-south-1, plus eu-south-1 /
 #      eu-west-3 in the EU-interim document, iam / sts exempt; denies on
@@ -49,7 +55,8 @@
 #      profiles, changes to this policy and removing a boundary; iam:CreateRole and
 #      iam:PutRolePermissionsBoundary only with this boundary);
 #   3. creates / updates the IAM policy `academorix-selfhost-cdk-execution` from
-#      cdk-execution-policy.json (or cdk-execution-policy-eu-interim.json with --interim-eu;
+#      cdk-execution-policy.json (or cdk-execution-policy-eu-interim.json with --interim-eu or
+#      --prepare-move-back;
 #      attached to the CloudFormation execution role);
 #   4. creates the edge reader IAM users (READER_USERS) with that boundary and no policy or key:
 #      the boundary denies iam:CreateUser to CloudFormation, so the Data stack only attaches their
@@ -64,23 +71,30 @@ set -euo pipefail
 [[ "$ACCOUNT" =~ ^[0-9]{12}$ ]] || { echo "ACCOUNT must be 12 digits." >&2; exit 1; }
 INTERIM="${INTERIM_EU:-}"
 MOVE_BACK=""
+PREPARE=""
+USAGE="usage: bootstrap.sh [region] [--interim-eu | --prepare-move-back | --move-back]"
 POSITIONAL=()
 for arg in "$@"; do
   case "$arg" in
     --interim-eu) INTERIM=1 ;;
     --move-back) MOVE_BACK=1 ;;
+    --prepare-move-back) PREPARE=1 ;;
     -*)
-      echo "refused: unknown option '$arg' (usage: bootstrap.sh [region] [--interim-eu | --move-back])" >&2
+      echo "refused: unknown option '$arg' ($USAGE)" >&2
       exit 2
       ;;
     *) POSITIONAL+=("$arg") ;;
   esac
 done
-[ "${#POSITIONAL[@]}" -le 1 ] || { echo "refused: one region at most (usage: bootstrap.sh [region] [--interim-eu | --move-back])" >&2; exit 2; }
+[ "${#POSITIONAL[@]}" -le 1 ] || { echo "refused: one region at most ($USAGE)" >&2; exit 2; }
 REGION="${POSITIONAL[0]:-${SELFHOST_REGION:-me-central-1}}"
 case "$INTERIM" in "" | 0) INTERIM="" ;; 1) ;; *) echo "refused: INTERIM_EU must be 1 or unset" >&2; exit 2 ;; esac
 if [ -n "$MOVE_BACK" ] && [ -n "$INTERIM" ]; then
   echo "refused: --move-back re-applies the GCC-only pair in a GCC region (me-central-1 or me-south-1); it never goes with --interim-eu / INTERIM_EU=1." >&2
+  exit 2
+fi
+if [ -n "$PREPARE" ] && [ -n "$INTERIM$MOVE_BACK" ]; then
+  echo "refused: --prepare-move-back bootstraps the Gulf toolkit in a GCC region (me-central-1 or me-south-1) with the EU-interim pair; it never goes with --interim-eu / INTERIM_EU=1 or --move-back." >&2
   exit 2
 fi
 CTX_INTERIM=()
@@ -94,8 +108,19 @@ case "$REGION" in
       echo "refused: --interim-eu / INTERIM_EU=1 is only for an interim EU region (eu-south-1, eu-west-3); $REGION is a GCC region (drop the flag)." >&2
       exit 2
     fi
+    if [ -n "$PREPARE" ]; then
+      # The superset pair, so the EU stacks keep running while the Gulf toolkit is made (§1b step 1).
+      echo "== --prepare-move-back: the EU-interim pair stays applied (GCC + eu-south-1, eu-west-3); the Gulf toolkit is bootstrapped in $REGION. The default pair goes back on last, with --move-back (RUNBOOK-PROD.md §1b)." >&2
+      BOUNDARY_DOC=bootstrap/selfhost-boundary-eu-interim.json
+      POLICY_DOC=bootstrap/cdk-execution-policy-eu-interim.json
+      REGIONS_TEXT="GCC (me-central-1, me-south-1) and interim EU (eu-south-1, eu-west-3)"
+    fi
     ;;
   eu-south-1 | eu-west-3)
+    if [ -n "$PREPARE" ]; then
+      echo "refused: --prepare-move-back is for the Gulf region the stacks move back to (me-central-1 or me-south-1), not for $REGION." >&2
+      exit 2
+    fi
     if [ -z "$INTERIM" ]; then
       echo "refused: region '$REGION' is not a GCC region (residency rule: me-central-1 or me-south-1). It is an interim EU region of the owner (FIG-88, 3 Dec) and needs --interim-eu (or INTERIM_EU=1)." >&2
       exit 2
@@ -124,7 +149,8 @@ cd "$(dirname "$0")/.."
 caller="$(aws sts get-caller-identity --query Account --output text)"
 [ "$caller" = "$ACCOUNT" ] || { echo "These credentials are for account $caller, not $ACCOUNT." >&2; exit 1; }
 
-# The EU guard (CTO, 3 Dec; header above). Read-only: one describe-stacks per EU region.
+# The EU guard (CTO, 3 Dec; header above). Read-only: one describe-stacks per EU region. Not for
+# --interim-eu or --prepare-move-back: both apply the EU-interim pair, which cuts nothing off.
 EU_REGIONS=(eu-south-1 eu-west-3)
 APP_STACK_PREFIX=AcademorixSelfhost
 # Prints "<stack name><TAB><Qualifier parameter, or None>" for every live stack in region $1, and
@@ -135,7 +161,7 @@ eu_stacks() {
     --query "Stacks[].[StackName, Parameters[?ParameterKey=='Qualifier'].ParameterValue | [0]]" \
     --output text
 }
-if [ -z "$INTERIM" ]; then
+if [ -z "$INTERIM$PREPARE" ]; then
   # Space-separated "<region>/<stack>" lists (strings, not arrays: bash 3.2 and set -u).
   EU_TOOLKITS=""
   EU_APPS=""

@@ -211,16 +211,26 @@ SELFHOST_REGION=eu-south-1 INTERIM_EU=1 infra/selfhost/build-image.sh --ecr-tags
 ## 1b. Move back to GCC: checklist
 
 Start the move back when me-south-1 answers again, or me-central-1 recovers, and the owner gives his
-word. `<gcc>` below is that region. The order needs **no administrator rights** (CTO ruling, 3 Dec):
-everything runs through the bootstrap roles while the EU-interim pair is still applied, because that
-pair allows the GCC regions **and** the EU regions. The default (GCC-only) pair goes back on **last**.
+word. `<gcc>` below is that region, `<eu>` the interim EU region the stacks run in. The order keeps
+the EU stacks reachable until they are gone (CTO rulings, 3 Dec): the CDK work runs through the
+bootstrap roles while the EU-interim pair is applied, because that pair allows the GCC regions
+**and** the EU regions. The default (GCC-only) pair goes back on **last**. The bootstrap runs (steps
+1, 5 and 6) need the bootstrap's admin credentials, as every bootstrap run does (§2); the CTO runs
+them.
 
 1. **Restore the data into the Gulf stacks while the EU-interim pair is still applied** (it covers
-   both). Leave the EU-interim pair in place: do not run the bootstrap yet.
-   - The Gulf region needs its CDK toolkit stack. Check it, read-only:
+   both).
+   - Bootstrap the Gulf region with `--prepare-move-back`. It keeps the EU-interim pair applied (it
+     never applies the default pair, so the EU stacks are not cut off), runs no EU guard (it is
+     allowed while EU stacks exist) and creates or updates the CDK toolkit stack in `<gcc>`. It is
+     refused with an EU region, with `--interim-eu` and with `--move-back`:
+
+     ```bash
+     OWNER_YES_FIG88=<entry> ACCOUNT=<KS account id> bash infra/selfhost/bootstrap/bootstrap.sh <gcc> --prepare-move-back
+     ```
+
+     Check, read-only, that the toolkit is there:
      `aws cloudformation describe-stacks --region <gcc> --stack-name CDKToolkit-AcademorixSelfhost`.
-     If it is missing, stop and ask the CTO: a GCC bootstrap run is refused while the EU bootstrap is in
-     place (the EU guard below).
    - Sync the production secrets to the GCC region (`sync-to-selfhost-ssm.sh --stage production
      --region <gcc>`, then `--check`). Build the image and push it to that region's ECR
      (`SELFHOST_REGION=<gcc> infra/selfhost/build-image.sh --ecr-tags <sha>`, no `INTERIM_EU`).
@@ -230,36 +240,100 @@ pair allows the GCC regions **and** the EU regions. The default (GCC-only) pair 
      owner signs the interim wording the EU stack holds test data only, and the Gulf stacks start
      empty.
 2. **Cut traffic over and verify.** Move the tunnel to the Gulf host, then run the smoke of §4 step 7
-   against it and check the monitoring hooks of §7.
-3. **Destroy the EU stacks through the bootstrap roles.** The EU-interim pair is still applied, so
-   the CDK roles may still act in the EU region. Run `cdk destroy` for every `AcademorixSelfhost*`
-   stack with the EU region's context, the same `-c` values as its deploy (§1a):
+   against it and check the monitoring hooks of §7. The Gulf restore is verified **before** step 3:
+   the teardown keeps no final snapshot and no backup in the EU (the signed text promises their
+   deletion).
+3. **Tear the EU stacks down through the bootstrap roles** with the teardown switch
+   `-c euTeardown=true -c moveBack=true`. The CDK app accepts it **only** with an interim EU region
+   and `-c interimEu=true`; it refuses it in every GCC region, without `moveBack` (the live interim
+   deploy) and refuses `moveBack` alone (`src/config.ts` `parseEuTeardown`, `eu-teardown.test.ts`).
+   First **deploy** the switch, so CloudFormation records the new policies, then **destroy**:
 
    ```bash
+   # a) deploy the teardown policies onto the EU stacks (termination protection off, Delete everywhere)
+   pnpm --filter @academorix/infra-selfhost exec cdk deploy --all \
+     -c account=<KS account id> -c region=<eu> -c interimEu=true -c azs=a,b,c \
+     -c instanceType=m7i.xlarge -c rdsInstanceType=t4g.large -c cacheNodeType=cache.t4g.small \
+     -c pgMajor=18 -c euTeardown=true -c moveBack=true
+   # b) delete them, with the same context
    pnpm --filter @academorix/infra-selfhost exec cdk destroy --all \
-     -c account=<KS account id> -c region=<eu> -c interimEu=true -c azs=a,b,c
+     -c account=<KS account id> -c region=<eu> -c interimEu=true -c azs=a,b,c \
+     -c instanceType=m7i.xlarge -c rdsInstanceType=t4g.large -c cacheNodeType=cache.t4g.small \
+     -c pgMajor=18 -c euTeardown=true -c moveBack=true
    ```
 
-   What the code holds today, and the teardown has to undo for the EU stacks only:
-   - every stack has termination protection (`src/app.ts`), and the database has deletion
-     protection with a final snapshot on delete (`src/data-stack.ts`); both protections come off
-     for this teardown only;
-   - the KMS keys, the buckets, the Secrets Manager secrets, the log groups and the ECR repository
-     are kept on delete (`RETAIN`), so `cdk destroy` leaves them behind.
+   Use the `-c` values of the EU deploy (§1a; add `-c betterStackLogs=true` and the other switches
+   if the deploy had them). The synth prints `EU TEARDOWN in <eu>` on stderr and every stack carries
+   the CDK warning `@academorix/selfhost:eu-teardown`. What the switch changes (`src/teardown.ts`):
 
-   The EU copies are deleted, backups included: the stacks, the database's final snapshot and
-   automated backups, every resource the destroy left behind (KMS keys scheduled for deletion), the
-   SSM parameters (the sync script wrote them, not CDK) and the ECR images. All of it must be done
-   within the **90 days** the signed interim text promises.
-4. **Confirm the deletion**, read-only, in the EU region, and record the result in FIG-88:
+   | Resource (stack) | Outside the teardown | With `euTeardown` |
+   | --- | --- | --- |
+   | every stack | Data and Pubsub-* termination protection on | termination protection off |
+   | RDS `Db` (Data) | deletion protection on, `Snapshot` (final snapshot) | protection off, `Delete`, no final snapshot, automated backups deleted with it |
+   | KMS `DataKey`, `MessagingKey` (Data), `AlarmKey` (Monitor) | `Retain`, 30-day window | `Delete`: scheduled for deletion in 7 days (the minimum) |
+   | S3 access-log bucket and every Encore bucket (Data) | `Retain` | `Delete` with `autoDeleteObjects` (every version) |
+   | S3 `FailedLogBatches` (Monitor, with `betterStackLogs`) | `Delete` | `Delete` with `autoDeleteObjects` |
+   | Secrets Manager `DbMaster`, `DbApp`, `CacheAuth*` (Data) | `Retain` | `Delete` |
+   | log groups `DbLogs` (Data), `AppLogs` (App) | `Retain` | `Delete` |
+   | ECR `Repository` (App) | `Retain` | `Delete` with `EmptyOnDelete` |
+   | ElastiCache groups (Data) | CloudFormation's default | explicit `Delete`, no final snapshot |
+   | every other resource | CloudFormation's default | explicit `Delete` |
+
+   `autoDeleteObjects` is CDK's own custom resource: a Lambda function and a role named after the
+   stack (`AcademorixSelfhost…`), under the selfhost boundary; both pairs already allow it. Secrets
+   Manager has no recovery-window setting in CloudFormation or CDK; step 4 force-deletes a secret
+   that is still pending. If a bucket delete fails with `BucketNotEmpty` (a late access-log
+   delivery), run the destroy again.
+
+   Not held by CloudFormation, so not deleted by the destroy (step 4 finds and removes them): the
+   SSM parameters under `/academorix/selfhost/production` in `<eu>` (the sync script wrote them),
+   and the Lambda log groups `/aws/lambda/academorix-shp-restrict-default-sg`,
+   `/aws/lambda/AcademorixSelfhost*` and `RDSOSMetrics` that the services make themselves (function
+   and OS-metric logs).
+4. **Confirm the deletion**, in the EU region, and record the result in FIG-88. Read-only first:
    - `aws cloudformation describe-stacks --region <eu>` lists no `AcademorixSelfhost*` stack;
    - `aws rds describe-db-snapshots` and `aws rds describe-db-instance-automated-backups` list no
-     snapshot or backup of our database (the final snapshot included);
-   - `aws s3api list-buckets`, `aws secretsmanager list-secrets`, `aws logs describe-log-groups`,
-     `aws ecr describe-repositories` and `aws ssm get-parameters-by-path --path /academorix/selfhost/production`
-     find nothing of ours in the region, and `aws kms list-aliases` shows our keys pending deletion
-     or gone.
-5. **LAST: re-apply the default (GCC-only) bootstrap pair** with `--move-back`:
+     snapshot or backup of our database (`academorix-shp-db`);
+   - `aws s3api list-buckets`, `aws secretsmanager list-secrets --include-planned-deletion`,
+     `aws logs describe-log-groups`, `aws ecr describe-repositories` and
+     `aws ssm get-parameters-by-path --path /academorix/selfhost/production --recursive` find nothing
+     of ours in the region, and `aws kms list-aliases` shows our keys pending deletion or gone.
+
+   Whatever is left is deleted by the CTO, by name, in `<eu>` only:
+   `aws ssm delete-parameters --names …` for the SSM names found,
+   `aws secretsmanager delete-secret --force-delete-without-recovery --secret-id …` for a secret
+   still pending, `aws logs delete-log-group --log-group-name …` for the log groups above. Then
+   repeat the read-only checks.
+5. **Delete the EU toolkit stack and its staging bucket.** The toolkit stack
+   `CDKToolkit-AcademorixSelfhost` in `<eu>` has termination protection and keeps its staging bucket
+   on delete. The CTO, with the bootstrap's credentials:
+
+   ```bash
+   EU=<eu>
+   # the staging bucket's name, read before the stack goes
+   B="$(aws cloudformation describe-stacks --region "$EU" --stack-name CDKToolkit-AcademorixSelfhost \
+     --query "Stacks[0].Outputs[?OutputKey=='BucketName'].OutputValue" --output text)"
+   echo "$B"   # cdk-acashp-assets-<KS account id>-<eu>; stop here if it is empty or None
+   aws cloudformation update-termination-protection --region "$EU" \
+     --stack-name CDKToolkit-AcademorixSelfhost --no-enable-termination-protection
+   aws cloudformation delete-stack --region "$EU" --stack-name CDKToolkit-AcademorixSelfhost
+   aws cloudformation wait stack-delete-complete --region "$EU" --stack-name CDKToolkit-AcademorixSelfhost
+   # empty the retained, versioned staging bucket (every version and delete marker), then delete it
+   while [ "$(aws s3api list-object-versions --region "$EU" --bucket "${B:?}" --max-items 1000 \
+     --query 'sum([length(Versions || `[]`), length(DeleteMarkers || `[]`)])' --output text)" != "0" ]; do
+     aws s3api delete-objects --region "$EU" --bucket "${B:?}" --delete "$(aws s3api list-object-versions \
+       --region "$EU" --bucket "${B:?}" --max-items 1000 --output json \
+       --query '{Objects: [Versions || `[]`, DeleteMarkers || `[]`][].{Key: Key, VersionId: VersionId}, Quiet: `true`}')"
+   done
+   aws s3api delete-bucket --region "$EU" --bucket "${B:?}"
+   ```
+
+   Check, read-only: `aws cloudformation describe-stacks --region <eu>` lists no
+   `CDKToolkit-AcademorixSelfhost` and no stack with the qualifier `acashp`, `aws s3api list-buckets`
+   no `cdk-acashp-assets-*-<eu>`, and `aws ecr describe-repositories --region <eu>` no
+   `cdk-acashp-container-assets-*` (delete it with `aws ecr delete-repository --force` if it is left).
+   With the toolkit gone, the EU guard finds nothing in the EU, so later plain GCC runs pass.
+6. **LAST: re-apply the default (GCC-only) bootstrap pair** with `--move-back`:
 
    ```bash
    OWNER_YES_FIG88=<entry> ACCOUNT=<KS account id> bash infra/selfhost/bootstrap/bootstrap.sh <gcc> --move-back
@@ -273,15 +347,25 @@ pair allows the GCC regions **and** the EU regions. The default (GCC-only) pair 
    (bootstrap/cdk-execution-policy.json): …`, and the default version of each policy
    (`aws iam get-policy` then `aws iam get-policy-version`, read-only) names no `eu-` region.
 
-**The EU guard in `bootstrap.sh`.** Without `--interim-eu`, the bootstrap first checks eu-south-1 and
-eu-west-3, read-only (`cloudformation describe-stacks`). It refuses to run while either region still
-holds the selfhost CDK toolkit stack (qualifier `acashp`) or any `AcademorixSelfhost*` stack. It fails
-closed: when the check cannot run (no credentials, a region error, a timeout) the run is refused too.
-Only `--move-back` (a GCC region, never with `--interim-eu`) skips the toolkit part of the check, and
-`--move-back` itself is refused while any `AcademorixSelfhost*` app stack is left in either EU
-region. A toolkit stack left in an EU region does not stop `--move-back`; every later GCC run without
-it is refused until that toolkit stack is gone. The `--interim-eu` path runs no guard.
-(`iam.test.ts`, "EU guard".)
+All of steps 3 to 6 must be done within the **90 days** the signed interim text promises: the EU
+copies are deleted, backups included.
+
+**The EU guard in `bootstrap.sh`.** Without `--interim-eu` or `--prepare-move-back`, the bootstrap
+first checks eu-south-1 and eu-west-3, read-only (`cloudformation describe-stacks`). It refuses to
+run while either region still holds the selfhost CDK toolkit stack (qualifier `acashp`) or any
+`AcademorixSelfhost*` stack. It fails closed: when the check cannot run (no credentials, a region
+error, a timeout) the run is refused too. Only `--move-back` (a GCC region, never with
+`--interim-eu`) skips the toolkit part of the check, and `--move-back` itself is refused while any
+`AcademorixSelfhost*` app stack is left in either EU region. `--interim-eu` and
+`--prepare-move-back` run no guard: both apply the EU-interim pair, which cuts nothing off.
+(`iam.test.ts`, "EU guard" and "--prepare-move-back".)
+
+**If eu-south-1 is ever disabled** (it is an opt-in region), its `describe-stacks` fails, so every
+Gulf bootstrap run that checks the EU (plain and `--move-back`) is refused: the guard fails closed.
+The CTO accepted this (3 Dec). What to do: re-enable eu-south-1 for the KS account (a person with
+admin rights; `account:EnableRegion` is denied by the selfhost boundary), wait until it shows
+`ENABLED`, and run the bootstrap again; or, if the region is to stay disabled, the CTO decides how
+to proceed. The guard is never bypassed or edited out for one run.
 
 After the move back:
 

@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: synth-time IAM assertions for production-selfhost (ACA-3137, CTO IAM rulings 2 Dec): no wildcard Allow outside the documented must-stay list, every created role and user carries academorix-selfhost-boundary, the boundary keeps its region lock and denies, and the host reads SSM only under its stage with kms:Decrypt via SSM only, and every KMS grant carries kms:ViaService (messaging key via SNS and SQS only); the host's exact parameter read list, and academorix-up reading the optional sentry-dsn by NAME (unset = Sentry off). Every synth assertion runs per region (me-central-1 default, me-south-1 for production, owner FIG-88 3 Dec; the interim EU regions eu-south-1 (Milan, preferred) and eu-west-3 (Paris, fallback) with -c interimEu=true, owner FIG-88 3 Dec): ARNs, kms:ViaService and SSM paths name the stack's own region. The bootstrap documents come in two pairs (CTO, 3 Dec): the DEFAULT pair allows exactly the two GCC regions and names no eu-* region, the EU-interim pair allows exactly those plus the two EU ones and differs from the default pair only in those region lists; bootstrap.sh refuses any other region, an EU region without --interim-eu, and --interim-eu with a GCC region, applies the default pair without the flag and the EU-interim pair only with it (checked on the exact documents a run hands to a fake aws). The EU guard (CTO, 3 Dec): a GCC run is refused while the selfhost toolkit (qualifier acashp) or any AcademorixSelfhost* stack is in eu-south-1 or eu-west-3, and when that read-only describe-stacks check cannot run (fail closed); --move-back skips only the toolkit part and is refused while an EU app stack is left; --interim-eu runs no guard.
+// Purpose: synth-time IAM assertions for production-selfhost (ACA-3137, CTO IAM rulings 2 Dec): no wildcard Allow outside the documented must-stay list, every created role and user carries academorix-selfhost-boundary, the boundary keeps its region lock and denies, and the host reads SSM only under its stage with kms:Decrypt via SSM only, and every KMS grant carries kms:ViaService (messaging key via SNS and SQS only); the host's exact parameter read list, and academorix-up reading the optional sentry-dsn by NAME (unset = Sentry off). Every synth assertion runs per region (me-central-1 default, me-south-1 for production, owner FIG-88 3 Dec; the interim EU regions eu-south-1 (Milan, preferred) and eu-west-3 (Paris, fallback) with -c interimEu=true, owner FIG-88 3 Dec): ARNs, kms:ViaService and SSM paths name the stack's own region. The bootstrap documents come in two pairs (CTO, 3 Dec): the DEFAULT pair allows exactly the two GCC regions and names no eu-* region, the EU-interim pair allows exactly those plus the two EU ones and differs from the default pair only in those region lists; bootstrap.sh refuses any other region, an EU region without --interim-eu, and --interim-eu with a GCC region, applies the default pair without the flag and the EU-interim pair only with it (checked on the exact documents a run hands to a fake aws). The EU guard (CTO, 3 Dec): a GCC run is refused while the selfhost toolkit (qualifier acashp) or any AcademorixSelfhost* stack is in eu-south-1 or eu-west-3, and when that read-only describe-stacks check cannot run (fail closed); --move-back skips only the toolkit part and is refused while an EU app stack is left; --interim-eu runs no guard. --prepare-move-back (CTO, 3 Dec): a GCC region only, allowed while EU stacks exist, runs no guard and applies the EU-interim pair (never the default pair) while bootstrapping the Gulf toolkit; refused with an EU region, --interim-eu or --move-back.
 // Boundary: synth only, dummy account 000000000000, no AWS call; reads the committed bootstrap documents.
 // Runtime: node --test (type stripping), from infra/selfhost: `pnpm test`
 // Governing contract: infra/selfhost/RUNBOOK-PROD.md
@@ -1082,6 +1082,77 @@ describe("bootstrap wiring", () => {
         assert.doesNotMatch(run.calls, /^aws cloudformation |^cf /m);
         assert.doesNotMatch(run.stdout, /EU guard/);
       }
+    });
+  });
+
+  describe("--prepare-move-back: the Gulf toolkit under the EU-interim pair (CTO, 3 Dec)", () => {
+    const EU_PRESENT: EuStacks[] = [
+      {
+        "eu-south-1": [
+          "CDKToolkit-AcademorixSelfhost\tacashp",
+          "AcademorixSelfhostData-production\tNone",
+        ],
+      },
+      { "eu-west-3": ["AcademorixSelfhostApp-production\tNone"], "eu-south-1": "fail" },
+      {},
+    ];
+
+    it("with EU stacks present it NEVER applies the default pair: the EU-interim superset, Gulf toolkit", () => {
+      for (const eu of EU_PRESENT)
+        for (const [args, extra] of [
+          [["me-south-1", "--prepare-move-back"], {}],
+          [["--prepare-move-back", "me-central-1"], {}],
+          [["--prepare-move-back"], { SELFHOST_REGION: "me-south-1" }],
+        ] as [string[], Record<string, string>][]) {
+          const run = applied(args, extra, eu);
+          const where = `${args.join(" ")} ${JSON.stringify(extra)} ${JSON.stringify(eu)}`;
+          assert.equal(run.boundary.trimEnd(), asApplied(DOCS.boundaryEu), where);
+          assert.equal(run.execPolicy.trimEnd(), asApplied(DOCS.execPolicyEu), where);
+          assert.notEqual(run.boundary.trimEnd(), asApplied(DOCS.boundary), where);
+          assert.notEqual(run.execPolicy.trimEnd(), asApplied(DOCS.execPolicy), where);
+          for (const text of [run.boundary, run.execPolicy])
+            assert.deepEqual(regionsIn(text), [...SELFHOST_REGIONS].sort(), where);
+          // No guard (it cuts nothing off), and the toolkit goes into the Gulf region, no EU flag.
+          assert.doesNotMatch(run.calls, /^cf /m, where);
+          assert.doesNotMatch(run.stdout, /EU guard/, where);
+          assert.match(
+            run.calls,
+            /^pnpm exec cdk bootstrap aws:\/\/\d{12}\/me-(central|south)-1 .*-c region=me-(central|south)-1$/m,
+            where,
+          );
+          assert.doesNotMatch(run.calls, /interimEu|eu-(south|west)/, where);
+          assert.match(
+            run.stdout,
+            /-eu-interim\.json\).*-eu-interim\.json\): GCC .* and interim EU/,
+          );
+        }
+    });
+
+    it("is refused with an EU region, with --interim-eu and with --move-back, before any AWS call", () => {
+      for (const [args, extra, why] of [
+        [["eu-south-1", "--prepare-move-back"], {}, /--prepare-move-back is for the Gulf region/],
+        [["eu-west-3", "--prepare-move-back"], {}, /--prepare-move-back is for the Gulf region/],
+        [["--prepare-move-back"], { SELFHOST_REGION: "eu-south-1" }, /for the Gulf region/],
+        [["eu-south-1", "--prepare-move-back", "--interim-eu"], {}, /never goes with --interim-eu/],
+        [
+          ["me-south-1", "--prepare-move-back"],
+          { INTERIM_EU: "1" },
+          /never goes with --interim-eu/,
+        ],
+        [["me-south-1", "--prepare-move-back", "--move-back"], {}, /or --move-back/],
+      ] as [string[], Record<string, string>, RegExp][]) {
+        const { r, calls } = bootstrapRun(args, extra);
+        assert.equal(r.status, 2, `${args.join(" ")}: ${r.stderr}`);
+        assert.match(r.stderr, why, args.join(" "));
+        assert.equal(calls, "", "no aws or pnpm call");
+      }
+    });
+
+    it("leaves the guard of a plain GCC run as it was: still refused while EU stacks exist", () => {
+      const { r, calls } = bootstrapRun(["me-south-1"], {}, EU_PRESENT[0]);
+      assert.equal(r.status, 3, r.stderr);
+      assert.match(r.stderr, /interim EU bootstrap is still in place/);
+      assert.doesNotMatch(calls, /^aws iam /m);
     });
   });
 });

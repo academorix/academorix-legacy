@@ -295,6 +295,8 @@ export class SelfhostMonitorStack extends Stack {
       bucketKeyEnabled: true,
       lifecycleRules: [{ id: "fourteen-days", expiration: Duration.days(14) }],
       removalPolicy: RemovalPolicy.DESTROY,
+      // Emptied on delete only in the move-back teardown of the EU stacks (src/teardown.ts).
+      autoDeleteObjects: c.euTeardown,
     });
     const deliveryLogs = new logs.LogGroup(this, "LogDelivery", {
       retention: logs.RetentionDays.ONE_MONTH,

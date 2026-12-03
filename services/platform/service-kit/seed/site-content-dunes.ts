@@ -111,7 +111,7 @@ export const DUNES_SITE: SeedSiteContent = {
               icon: "report",
               title: t("تقدّم واضح", "Progress you can see"),
               body: t(
-                "تتابع العائلات الحضور والتقدّم في تطبيق Academorix.",
+                "تتابع العائلات الحضور والتقدّم في تطبيق أكاديموريكس.",
                 "Families follow attendance and progress in the Academorix app.",
               ),
             },
@@ -166,11 +166,11 @@ export const DUNES_SITE: SeedSiteContent = {
           id: "app",
           kind: "app",
           title: t(
-            "حمّلوا تطبيق Academorix، ثم ابحثوا عن الكثبان للسباحة والتنس",
+            "حمّلوا تطبيق أكاديموريكس، ثم ابحثوا عن الكثبان للسباحة والتنس",
             "Get the Academorix app, then find Dunes Swim and Tennis",
           ),
           intro: t(
-            "تستخدم الكثبان للسباحة والتنس تطبيق Academorix للعائلات. يفتح هذا الرابط التطبيق وأكاديميتنا مختارة، فلا تحتاجون إلى كتابة أي عنوان.",
+            "تستخدم الكثبان للسباحة والتنس تطبيق أكاديموريكس للعائلات. يفتح هذا الرابط التطبيق وأكاديميتنا مختارة، فلا تحتاجون إلى كتابة أي عنوان.",
             "Dunes Swim and Tennis uses the Academorix app for families. This link opens it with Dunes Swim and Tennis already chosen, so there is no address to type.",
           ),
         },

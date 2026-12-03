@@ -77,14 +77,14 @@ const copy = bilingual({
   },
   ar: {
     subject: (p: StaffInviteEmailProps) =>
-      `دعاك ${inviter(p)} للانضمام إلى ${p.academy.name} على Academorix`,
+      `دعاك ${inviter(p)} للانضمام إلى ${p.academy.name} على أكاديموريكس`,
     preview: (p: StaffInviteEmailProps) =>
       `انضم إلى ${p.academy.name} بصفة ${word("ar", p)}. تعمل الدعوة لمدة ${p.expiresInDays} أيام.`,
     eyebrow: "دعوة فريق العمل",
     title: (academy: string) => `انضم إلى ${academy}`,
     greeting: (n: string) => (n ? `مرحباً ${n}،` : "مرحباً،"),
     body: (p: StaffInviteEmailProps) =>
-      `دعاك ${inviter(p)} للانضمام إلى ${p.academy.name} على Academorix بصفة ${word("ar", p)}.`,
+      `دعاك ${inviter(p)} للانضمام إلى ${p.academy.name} على أكاديموريكس بصفة ${word("ar", p)}.`,
     invitedYou: "صاحب الدعوة",
     steps: (p: StaffInviteEmailProps) => [
       `اقبل الدعوة خلال ${p.expiresInDays} أيام.`,

@@ -252,7 +252,7 @@ export const CHROME: Record<Lang, ChromeCopy> = {
       moreShowing: "منتجات أخرى، المعروض الآن {product}",
       moreHint: "لكل منتج أدلته وقائمته الجانبية.",
       inTabBar: "في شريط التبويبات",
-      by: "من Academorix",
+      by: "من أكاديموريكس",
       developers: "المطوّرون",
       openMenu: "افتح القائمة",
     },

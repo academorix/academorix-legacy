@@ -220,9 +220,16 @@ describe("the legal v1.0.2 draft for outside assistants and chat channels", () =
     expect(s5).toContain("`AI_CONSENT_TEXT_VERSION`");
     expect(s5).toContain("`FAMILY_CONSENT_VERSION`");
     expect(s5).toContain("`material: false`");
-    // the family consent still follows the legal version: the reason V3 exists
+    // V3 is settled (CTO ruling of 3 Dec 2026, ACA-3953): the family consent follows the newest
+    // MATERIAL legal version, never `LEGAL_VERSION`, so a non-material version asks no guardian again
     const family = read("packages/academorix/domain/src/core/safety/family-consent.ts");
-    expect(family).toMatch(/FAMILY_CONSENT_VERSION = `\$\{LEGAL_VERSION\}\+/);
+    expect(family).toContain(
+      "export const FAMILY_CONSENT_VERSION = familyConsentVersionFor(LEGAL_VERSION);",
+    );
+    expect(family).toMatch(
+      /return `\$\{materialVersionOf\(legalVersion, versions\)\}\+\$\{wording\}`;/,
+    );
+    expect(family).not.toMatch(/FAMILY_CONSENT_VERSION = `\$\{LEGAL_VERSION\}\+/);
   });
 
   it("leaves the pinned legal text alone and says so", () => {

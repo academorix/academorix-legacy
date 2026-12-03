@@ -62,6 +62,7 @@ describe("production: container logs to Better Stack through CloudWatch -> Fireh
     const up = hostBootstrap(
       loadEncoreResources(),
       "123.dkr.ecr.me-central-1.amazonaws.com/x",
+      "me-central-1",
     ).join("\n");
     assert.ok(!/betterstack-logs-token|logs-token|logs-endpoint/.test(up));
   });
@@ -70,6 +71,7 @@ describe("production: container logs to Better Stack through CloudWatch -> Fireh
     const up = hostBootstrap(
       loadEncoreResources(),
       "123.dkr.ecr.me-central-1.amazonaws.com/x",
+      "me-central-1",
     ).join("\n");
     for (const stream of ["app", "tunnel", "scheduler"])
       assert.ok(up.includes(`--log-opt awslogs-stream=${stream}`), stream);

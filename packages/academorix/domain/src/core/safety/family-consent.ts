@@ -17,6 +17,11 @@
  * Pure rules only: no I/O. The words live in the apps' catalogues (15 languages), under the keys
  * of `FAMILY_CONSENT_WORDING_KEYS`; the server stores and compares versions.
  */
+import {
+  LEGAL_VERSIONS,
+  materialVersionOf,
+  type LegalVersionInfo,
+} from "../platform/legal-acceptance";
 import { LEGAL_VERSION } from "../platform/requirements";
 
 /** The consent ledger kind. Not a Consent Centre toggle: it has its own step and endpoints. */
@@ -24,10 +29,13 @@ export const FAMILY_CONSENT_KIND = "data_processing";
 export type FamilyConsentKind = typeof FAMILY_CONSENT_KIND;
 
 /**
- * The version of the family consent: the legal documents' version and the wording's date. Bump it
- * whenever the words, the processing locations or the legal documents change: every guardian is
- * then asked again on their next open and the gated features pause until they answer (legal v1.1
- * later is such a bump). The apps carry the words in their catalogues and send THIS bundled value
+ * The version of the family consent: the newest MATERIAL legal version and the wording's date
+ * (`familyConsentVersionFor`). Bump the date whenever the words or the processing locations change;
+ * a material legal version moves the legal part on its own. Either way every guardian is then asked
+ * again on their next open and the gated features pause until they answer. A non-material legal
+ * version (a correction that changes no right or duty, `material: false` in `LEGAL_VERSIONS`)
+ * leaves it unchanged and asks nobody again (CTO ruling of 3 Dec 2026, ACA-3953): with v1.0.4 in
+ * force it stays `1.0.3+2026-11-29.1`. The apps carry the words in their catalogues and send THIS bundled value
  * with a yes, never the version the server reports (see `familyConsentAnswerMode`), so the ledger
  * only ever records a yes to the words the guardian was shown.
  * 2026-11-27.4 (CTO ruling of 27 Nov 2026, Idris; replaces .3): the storage point says the data is
@@ -48,7 +56,23 @@ export type FamilyConsentKind = typeof FAMILY_CONSENT_KIND;
  * places stay. The ledger records no language, so it cannot tell which guardians agreed to a
  * machine draft: every yes to 2026-11-28.1 asks again.
  */
-export const FAMILY_CONSENT_VERSION = `${LEGAL_VERSION}+2026-11-29.1`;
+export const FAMILY_CONSENT_WORDING_VERSION = "2026-11-29.1";
+
+/**
+ * The family consent version while `legalVersion` is in force: the material version it rests on
+ * (`materialVersionOf`), then the wording's date. A non-material legal version gives the same value
+ * as the version it corrects; a material one gives a new value.
+ */
+export function familyConsentVersionFor(
+  legalVersion: string,
+  versions: readonly LegalVersionInfo[] = LEGAL_VERSIONS,
+  wording: string = FAMILY_CONSENT_WORDING_VERSION,
+): string {
+  return `${materialVersionOf(legalVersion, versions)}+${wording}`;
+}
+
+/** The family consent version this release asks for (see above): `1.0.3+2026-11-29.1` under v1.0.4. */
+export const FAMILY_CONSENT_VERSION = familyConsentVersionFor(LEGAL_VERSION);
 
 /**
  * What the consent step offers, comparing the version the server asks for with the version of the

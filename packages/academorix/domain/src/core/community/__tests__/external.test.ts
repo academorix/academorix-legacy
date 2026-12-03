@@ -168,11 +168,13 @@ describe("communityExternalRefusals", () => {
 });
 
 describe("withdrawal after a post went out", () => {
-  it("photo and marketing always apply; video only to a post that carried a clip", () => {
+  it("photo and marketing always apply; community video only to a post that carried a clip", () => {
     expect(communityExternalWithdrawalApplies("photo", { hadClip: false })).toBe(true);
     expect(communityExternalWithdrawalApplies("marketing", { hadClip: false })).toBe(true);
-    expect(communityExternalWithdrawalApplies("video", { hadClip: false })).toBe(false);
-    expect(communityExternalWithdrawalApplies("video", { hadClip: true })).toBe(true);
+    expect(communityExternalWithdrawalApplies("community_video", { hadClip: false })).toBe(false);
+    expect(communityExternalWithdrawalApplies("community_video", { hadClip: true })).toBe(true);
+    // ACA-3163: the coaching video consent no longer decides community clips.
+    expect(communityExternalWithdrawalApplies("video", { hadClip: true })).toBe(false);
     expect(communityExternalWithdrawalApplies("medical_sharing", { hadClip: true })).toBe(false);
   });
   it("a record still out is sending, sent or unconfirmed; a refused one never left", () => {

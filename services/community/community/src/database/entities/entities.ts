@@ -317,9 +317,21 @@ export const AthleteFactRow = defineEntity({
     ccPhoto: p.boolean().nullable().fieldName("cc_photo"),
     ccPhotoAt: ts().nullable().fieldName("cc_photo_at"),
     ccPhotoResolvedAt: ts().nullable().fieldName("cc_photo_resolved_at"),
+    /**
+     * The coaching `video` answer as it stood until ACA-3163. No longer written or read: community
+     * live, clips and replays follow `community_video` (below). Kept, never migrated over.
+     */
     ccVideo: p.boolean().nullable().fieldName("cc_video"),
     ccVideoAt: ts().nullable().fieldName("cc_video_at"),
     ccVideoResolvedAt: ts().nullable().fieldName("cc_video_resolved_at"),
+    /**
+     * ACA-3163 (CTO ruling 2 Dec, FIG-88): the Consent Centre's `community_video` answer IN FORCE
+     * (its own wording version; a yes to older words reads as no until it is answered again). Null
+     * = none: every family is asked fresh, nothing is carried over from the coaching video answer.
+     */
+    ccCommunityVideo: p.boolean().nullable().fieldName("cc_community_video"),
+    ccCommunityVideoAt: ts().nullable().fieldName("cc_community_video_at"),
+    ccCommunityVideoResolvedAt: ts().nullable().fieldName("cc_community_video_resolved_at"),
     /** The Consent Centre's Marketing answer: website and social channels (CD-22); null = none. */
     ccMarketing: p.boolean().nullable().fieldName("cc_marketing"),
     ccMarketingAt: ts().nullable().fieldName("cc_marketing_at"),

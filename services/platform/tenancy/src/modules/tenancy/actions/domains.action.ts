@@ -4,6 +4,7 @@ import { promises as dns } from "node:dns";
 import { fromPublicId, toPublicId, uuidv7, withGlobal, withTenant } from "@academorix/db";
 import {
   ACADEMY_PLANS,
+  isPlatformHost,
   PLAN_FEATURE_FIELD,
   planHasFeature,
   plansWithFeature,
@@ -62,8 +63,6 @@ import { callerName } from "./caller-name";
 
 export const MAX_DOMAINS = 5;
 const LABEL = /^(?!-)[a-z0-9-]{1,63}(?<!-)$/;
-/** Hosts that are ours: an academy can't claim them (figentra.com is not served by us). */
-const OWN_SUFFIXES = ["academorix.com", "academorix.app", "academorix.dev"];
 /** How often, and for how long, a domain that isn't live yet is re-checked in the background. */
 export const CHECK_EVERY_MINUTES = 5;
 export const WATCH_DAYS = 14;
@@ -308,7 +307,9 @@ export function normaliseHostname(input: string): string | null {
   const labels = h.split(".");
   if (labels.length < 2 || !labels.every((l) => LABEL.test(l))) return null;
   if (/^\d+$/.test(labels.at(-1)!)) return null;
-  if (OWN_SUFFIXES.some((s) => h === s || h.endsWith(`.${s}`))) return null;
+  // Ours (any platform suffix, `@academorix/domain` platform-hosts.ts, ACA-3137 FLAG 9): an academy
+  // can't claim it. figentra.com is not served by us, so it is the academy's to use.
+  if (isPlatformHost(h)) return null;
   return h;
 }
 

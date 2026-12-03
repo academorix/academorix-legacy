@@ -6392,6 +6392,50 @@
    "source": "services/academorix/assistant/src/modules/guides/actions/guides-platform.action.ts"
   },
   {
+   "key": "assistant.pollAssistantEmail",
+   "service": "assistant",
+   "name": "pollAssistantEmail",
+   "endpoint": {
+    "method": "POST",
+    "path": "/internal/assistant/channels/email/poll",
+    "kind": "typed",
+    "expose": false,
+    "auth": false
+   },
+   "write": true,
+   "actors": [
+    "service"
+   ],
+   "permission": [],
+   "permissionSource": "none",
+   "permissionChecks": [],
+   "guards": [],
+   "roleGates": [],
+   "risk": "L4",
+   "riskSource": "unknown",
+   "idempotency": "none",
+   "audit": [],
+   "resource": null,
+   "invalidates": [],
+   "app": null,
+   "live": false,
+   "sensitive": true,
+   "tool": {
+    "name": "assistant_poll_assistant_email",
+    "default": false
+   },
+   "input": {
+    "type": null,
+    "fields": 0,
+    "hash": "4f53cda18c2b"
+   },
+   "output": {
+    "type": "AssistantEmailPollResult",
+    "hash": "935ef06ce6e2"
+   },
+   "source": "services/academorix/assistant/src/modules/ai_consent/functions/channels/email.ts"
+  },
+  {
    "key": "assistant.publicHelp",
    "service": "assistant",
    "name": "publicHelp",
@@ -7406,50 +7450,6 @@
     "hash": "1a394e1dfa49"
    },
    "source": "services/academorix/assistant/src/database/seeders/demo-purge.seeder.ts"
-  },
-  {
-   "key": "assistant.receiveAssistantEmail",
-   "service": "assistant",
-   "name": "receiveAssistantEmail",
-   "endpoint": {
-    "method": "POST",
-    "path": "/internal/assistant/channels/email/inbound",
-    "kind": "typed",
-    "expose": false,
-    "auth": false
-   },
-   "write": true,
-   "actors": [
-    "service"
-   ],
-   "permission": [],
-   "permissionSource": "none",
-   "permissionChecks": [],
-   "guards": [],
-   "roleGates": [],
-   "risk": "L4",
-   "riskSource": "unknown",
-   "idempotency": "none",
-   "audit": [],
-   "resource": null,
-   "invalidates": [],
-   "app": null,
-   "live": false,
-   "sensitive": true,
-   "tool": {
-    "name": "assistant_receive_assistant_email",
-    "default": false
-   },
-   "input": {
-    "type": "AssistantEmailInbound",
-    "fields": 1,
-    "hash": "639629ebe903"
-   },
-   "output": {
-    "type": "AssistantEmailInboundResult",
-    "hash": "53fb18ad6b90"
-   },
-   "source": "services/academorix/assistant/src/modules/ai_consent/functions/channels/email.ts"
   },
   {
    "key": "assistant.recordAiChannelProvider",
@@ -76574,7 +76574,7 @@
    },
    "output": {
     "type": null,
-    "hash": "5bd98ee94c95"
+    "hash": "b26c9493aa12"
    },
    "source": "services/academorix/messaging/src/modules/messaging/actions/api.action.ts"
   },
@@ -96732,7 +96732,7 @@
    },
    "output": {
     "type": "ConsentCenterWire",
-    "hash": "1be6088a3478"
+    "hash": "df176b9019d6"
    },
    "source": "services/care/safety/src/modules/family_safety/actions/family.action.ts"
   },
@@ -96780,7 +96780,7 @@
    },
    "output": {
     "type": "ConsentReportWire",
-    "hash": "42dc6879de2a"
+    "hash": "8df8a0e7a53c"
    },
    "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts"
   },
@@ -99086,7 +99086,7 @@
    },
    "output": {
     "type": "PaperFormRecordedWire",
-    "hash": "af9a7bea6b03"
+    "hash": "08e4a9edefe2"
    },
    "source": "services/care/safety/src/modules/safety/actions/paper-forms.ts"
   },
@@ -100425,7 +100425,7 @@
    },
    "output": {
     "type": "ConsentCenterWire",
-    "hash": "1be6088a3478"
+    "hash": "df176b9019d6"
    },
    "source": "services/care/safety/src/modules/family_safety/actions/family.action.ts"
   },

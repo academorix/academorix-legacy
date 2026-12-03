@@ -31,7 +31,7 @@ export const STRINGS: Record<string, string> = {
   "Explore Coach Studio": "استكشف استوديو المدرّب",
   "See the whole platform": "شاهد المنصة كاملة",
   // Product menu: Oversight
-  "Academorix Oversight": "Academorix Oversight",
+  "Academorix Oversight": "أكاديموريكس Oversight",
   "For sports authorities and federations: every academy's licence, standards and inspections, as one national picture.":
     "للهيئات والاتحادات الرياضية: ترخيص كل أكاديمية ومعاييرها وزيارات التفتيش في صورة وطنية واحدة.",
   "Beta · by invitation": "تجريبي · بدعوة",
@@ -103,7 +103,7 @@ export const STRINGS: Record<string, string> = {
   "Staff and workforce": "الموظفون والقوى العاملة",
   "Roles, credentials, photos": "الأدوار والمؤهلات والصور",
   "Money and growth": "المال والنمو",
-  "Academorix Pay": "Academorix Pay",
+  "Academorix Pay": "أكاديموريكس Pay",
   "Memberships and invoices": "الاشتراكات والفواتير",
   "Payroll, WPS file, expenses": "الرواتب وملف WPS والمصروفات",
   "Guardians copied on threads": "أولياء الأمور في نسخة من كل محادثة",

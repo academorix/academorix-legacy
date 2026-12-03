@@ -3,7 +3,7 @@
 // Boundary: no secret value in the template (generated secrets are CloudFormation-generated, SecureStrings are set by a person by name); nothing here is reachable from the internet.
 // Runtime: node (CDK synth)
 // Governing contract: infra/selfhost/RUNBOOK-PROD.md
-import { CfnResource, Duration, RemovalPolicy, Stack, Tags, type StackProps } from "aws-cdk-lib";
+import { Duration, RemovalPolicy, Stack, Tags, type StackProps } from "aws-cdk-lib";
 import * as ec2 from "aws-cdk-lib/aws-ec2";
 import * as elasticache from "aws-cdk-lib/aws-elasticache";
 import * as iam from "aws-cdk-lib/aws-iam";
@@ -23,11 +23,12 @@ import {
   generatedSecretNames,
   LOG_GROUPS,
   NAME_PREFIX,
-  RESTRICT_DEFAULT_SG_FUNCTION,
   ssmPaths,
   type SelfhostConfig,
 } from "./config.ts";
+import { AssistantMailIngress } from "./mail-ingress.ts";
 import type { EncoreResources } from "./resources.ts";
+import { removalUnlessTeardown } from "./teardown.ts";
 
 /** Props of {@link SelfhostDataStack}. */
 export interface SelfhostDataStackProps extends StackProps {
@@ -36,12 +37,18 @@ export interface SelfhostDataStackProps extends StackProps {
 }
 
 /**
- * PostgreSQL 18, major version only: RDS applies minor upgrades in the maintenance window. The
- * parameter group family follows the major (`postgres18`). Staging compose runs the same major
- * (pgvector/pgvector:*-pg18) and the psql clients are 18 (`Dockerfile.migrate`, `PSQL_IMAGE`).
+ * The RDS engine of a PostgreSQL major (`-c pgMajor=`, default 18 in config.ts
+ * `DEFAULT_POSTGRES_MAJOR`), major version only: RDS applies minor upgrades in the maintenance
+ * window. The parameter group family follows the major (`postgres<major>`).
  */
-export const POSTGRES_MAJOR = "18";
-const POSTGRES = rds.PostgresEngineVersion.of(POSTGRES_MAJOR, POSTGRES_MAJOR);
+const postgresVersion = (major: string) => rds.PostgresEngineVersion.of(major, major);
+
+/**
+ * `log_connections` for a major: PostgreSQL 18 made it a list, not a boolean ("1" is refused there):
+ * log the connection receipt, authentication and authorization steps. Before 18 it is a boolean.
+ */
+export const logConnections = (major: string) =>
+  Number(major) >= 18 ? "receipt,authentication,authorization" : "1";
 
 /** Tags every selfhost resource carries (cost allocation + ownership). */
 export function tagSelfhost(scope: Construct, component: string) {
@@ -84,10 +91,16 @@ export class SelfhostDataStack extends Stack {
   readonly edgeReaderPolicies: iam.Policy[] = [];
   /** Plain-String endpoint parameters (db host, one per cache) read by the infra-config generator. */
   readonly endpointParams: ssm.StringParameter[] = [];
+  /**
+   * The assistant's inbound mail (ACA-3137): SES Mail Manager → private bucket, both in the stack's region. Built only when
+   * `mailInboundAddress` is in context (empty = off).
+   */
+  readonly mail: AssistantMailIngress | undefined;
 
   constructor(scope: Construct, id: string, props: SelfhostDataStackProps) {
     super(scope, id, props);
     const c = props.config;
+    const postgres = postgresVersion(c.pgMajor);
     tagSelfhost(this, "selfhost-data");
 
     // --- keys ------------------------------------------------------------------------------------
@@ -151,9 +164,12 @@ export class SelfhostDataStack extends Stack {
         { name: "data", subnetType: ec2.SubnetType.PRIVATE_ISOLATED, cidrMask: 24 },
       ],
       gatewayEndpoints: { S3: { service: ec2.GatewayVpcEndpointAwsService.S3 } },
-      restrictDefaultSecurityGroup: true,
+      // No restrict-default-SG custom resource: it is a CDK deploy-time Lambda, and the KS account
+      // blocks Lambda account-wide (ListFunctions AccessDenied even for admin, every region; 3 Dec
+      // 2026, the Milan Data stack rolled back on it). The default security group stays unused:
+      // every resource attaches one of our own groups (asserted in no-lambda.test.ts).
+      restrictDefaultSecurityGroup: false,
     });
-    this.scopeRestrictDefaultSgProvider();
     const flowLogGroup = new logs.LogGroup(this, "FlowLogs", {
       logGroupName: LOG_GROUPS.vpcFlow,
       retention: c.logRetentionDays as logs.RetentionDays,
@@ -193,7 +209,7 @@ export class SelfhostDataStack extends Stack {
       removalPolicy: RemovalPolicy.RETAIN,
     });
     const parameterGroup = new rds.ParameterGroup(this, "DbParams", {
-      engine: rds.DatabaseInstanceEngine.postgres({ version: POSTGRES }),
+      engine: rds.DatabaseInstanceEngine.postgres({ version: postgres }),
       description: "Academorix selfhost: TLS only; slow queries logged without parameters",
       parameters: {
         "rds.force_ssl": "1",
@@ -201,9 +217,9 @@ export class SelfhostDataStack extends Stack {
         // Statement text only, never bound values: no personal data in the database log.
         log_parameter_max_length: "0",
         log_parameter_max_length_on_error: "0",
-        // PostgreSQL 18 made log_connections a list, not a boolean ("1" is refused): log the
-        // connection receipt, authentication and authorization steps. log_disconnections stays a boolean.
-        log_connections: "receipt,authentication,authorization",
+        // A list from PostgreSQL 18 on, a boolean before (`logConnections`). log_disconnections
+        // stays a boolean.
+        log_connections: logConnections(c.pgMajor),
         log_disconnections: "1",
       },
     });
@@ -217,7 +233,7 @@ export class SelfhostDataStack extends Stack {
     const monitoringRole = this.dbMonitoringRole();
     this.db = new rds.DatabaseInstance(this, "Db", {
       instanceIdentifier,
-      engine: rds.DatabaseInstanceEngine.postgres({ version: POSTGRES }),
+      engine: rds.DatabaseInstanceEngine.postgres({ version: postgres }),
       instanceType: new ec2.InstanceType(c.rdsInstanceType),
       vpc: this.vpc,
       vpcSubnets: { subnetType: ec2.SubnetType.PRIVATE_ISOLATED },
@@ -233,7 +249,7 @@ export class SelfhostDataStack extends Stack {
       maxAllocatedStorage: c.rdsAllocatedGb * 4,
       // Automated backups = point-in-time recovery over this window.
       backupRetention: Duration.days(c.backupDays),
-      preferredBackupWindow: "22:00-23:00", // 02:00-03:00 UAE
+      preferredBackupWindow: "22:00-23:00", // UTC: 02:00-03:00 UAE, 01:00-02:00 Bahrain
       preferredMaintenanceWindow: "fri:23:30-sat:00:30",
       copyTagsToSnapshot: true,
       deletionProtection: true,
@@ -331,7 +347,9 @@ export class SelfhostDataStack extends Stack {
           abortIncompleteMultipartUploadAfter: Duration.days(1),
         },
       ],
-      removalPolicy: RemovalPolicy.RETAIN,
+      // RETAIN, except in the move-back teardown of the EU stacks (src/teardown.ts). Never
+      // autoDeleteObjects (a Lambda custom resource): the runbook empties the bucket by name.
+      removalPolicy: removalUnlessTeardown(c, RemovalPolicy.RETAIN),
     });
     // Every Encore bucket is private here, `public: true` ones included (brand-assets): reads go
     // through signed URLs or an edge reader, never a public bucket (RUNBOOK-PROD.md §8).
@@ -357,10 +375,21 @@ export class SelfhostDataStack extends Stack {
               expiredObjectDeleteMarker: true,
             },
           ],
-          removalPolicy: RemovalPolicy.RETAIN,
-          autoDeleteObjects: false,
+          // RETAIN, except in the move-back teardown of the EU stacks; emptied by the runbook,
+          // never by autoDeleteObjects (a Lambda custom resource).
+          removalPolicy: removalUnlessTeardown(c, RemovalPolicy.RETAIN),
         }),
     );
+
+    // --- the assistant's inbound mail (ACA-3137; the stack's region only, off without an address) --
+    this.mail = c.mailInboundAddress
+      ? new AssistantMailIngress(this, "AssistantMail", {
+          address: c.mailInboundAddress,
+          dataKey: this.dataKey,
+          accessLogs: logBucket,
+          config: c,
+        })
+      : undefined;
 
     // --- edge readers (public Encore buckets stay private; the Worker reads them signed) ----------
     props.resources.buckets.forEach((b, i) => {
@@ -446,41 +475,6 @@ export class SelfhostDataStack extends Stack {
       }),
     );
     return role;
-  }
-
-  /**
-   * The VPC's `restrictDefaultSecurityGroup` custom resource is a CDK deploy-time Lambda whose role
-   * CDK gives the AWS managed AWSLambdaBasicExecutionRole (logs on `*`). Here the function gets a
-   * fixed name and its role, in place of that managed policy, writes only that function's log group.
-   * @throws when CDK no longer builds the provider under the expected ids (the scoping would be lost).
-   */
-  private scopeRestrictDefaultSgProvider(): void {
-    const provider = this.node.tryFindChild(
-      "Custom::VpcRestrictDefaultSGCustomResourceProvider",
-    ) as (Construct & { addToRolePolicy?: (statement: unknown) => void }) | undefined;
-    const role = provider?.node.tryFindChild("Role");
-    const handler = provider?.node.tryFindChild("Handler");
-    if (
-      !(role instanceof CfnResource) ||
-      !(handler instanceof CfnResource) ||
-      typeof provider?.addToRolePolicy !== "function"
-    )
-      throw new Error("restrict-default-SG provider not found: its role would keep logs on *");
-    handler.addPropertyOverride("FunctionName", RESTRICT_DEFAULT_SG_FUNCTION);
-    const group = `arn:aws:logs:${this.region}:${this.account}:log-group:/aws/lambda/${RESTRICT_DEFAULT_SG_FUNCTION}`;
-    role.addPropertyDeletionOverride("ManagedPolicyArns");
-    provider.addToRolePolicy({
-      Sid: "CreateOwnLogGroup",
-      Effect: "Allow",
-      Action: "logs:CreateLogGroup",
-      Resource: [group, `${group}:*`],
-    });
-    provider.addToRolePolicy({
-      Sid: "WriteOwnLogGroup",
-      Effect: "Allow",
-      Action: ["logs:CreateLogStream", "logs:PutLogEvents"],
-      Resource: `${group}:*`,
-    });
   }
 }
 

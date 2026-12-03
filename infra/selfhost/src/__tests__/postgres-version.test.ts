@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: pins PostgreSQL 18 everywhere the selfhost stack touches a server or a client (ACA-3137 C2, CTO 2 Dec): the synthesised RDS instance and its parameter group family, the staging compose image (dev parity), and the psql clients (migration image, care-files guard).
+// Purpose: pins PostgreSQL 18 everywhere the selfhost stack touches a server or a client (ACA-3137 C2, CTO 2 Dec): the synthesised RDS instance and its parameter group family, the staging compose image (dev parity), and the psql clients (migration image, care-files guard); `-c pgMajor=` (for a region without 18, CTO 3 Dec) moves the RDS engine and the family together.
 // Boundary: synth only, dummy account 000000000000, no AWS call; reads committed files.
 // Runtime: node --test (type stripping), from infra/selfhost: `pnpm test`
 // Governing contract: infra/selfhost/RUNBOOK-PROD.md §1
@@ -13,31 +13,37 @@ import { App } from "aws-cdk-lib";
 
 import { buildSelfhostApp } from "../app.ts";
 import { PSQL_IMAGE } from "../app-stack.ts";
-import { POSTGRES_MAJOR } from "../data-stack.ts";
+import { DEFAULT_POSTGRES_MAJOR, parsePgMajor } from "../config.ts";
 
 const ROOT = new URL("../../", import.meta.url);
 const read = (path: string) => readFileSync(new URL(path, ROOT), "utf8");
 
+/** Every resource of every stack, synthesised with the committed cdk.json context plus `extra`. */
+function synthResources(extra: Record<string, unknown> = {}) {
+  const cdkJson = JSON.parse(read("cdk.json")) as { context: Record<string, unknown> };
+  const app = new App({
+    context: { ...cdkJson.context, account: "000000000000", ...extra },
+    outdir: mkdtempSync(join(tmpdir(), "selfhost-pg-")),
+  });
+  buildSelfhostApp(app, (k) => app.node.tryGetContext(k) as unknown);
+  return app
+    .synth()
+    .stacks.flatMap((s) =>
+      Object.values(
+        (s.template as { Resources?: Record<string, { Type: string; Properties?: never }> })
+          .Resources ?? {},
+      ),
+    );
+}
+
 describe("PostgreSQL 18 (C2)", () => {
   it("is the major the code pins", () => {
-    assert.equal(POSTGRES_MAJOR, "18");
+    assert.equal(DEFAULT_POSTGRES_MAJOR, "18");
+    assert.equal(parsePgMajor(undefined), "18");
   });
 
   it("runs RDS on PostgreSQL 18 with a postgres18 parameter group", () => {
-    const cdkJson = JSON.parse(read("cdk.json")) as { context: Record<string, unknown> };
-    const app = new App({
-      context: { ...cdkJson.context, account: "000000000000" },
-      outdir: mkdtempSync(join(tmpdir(), "selfhost-pg-")),
-    });
-    buildSelfhostApp(app, (k) => app.node.tryGetContext(k) as unknown);
-    const resources = app
-      .synth()
-      .stacks.flatMap((s) =>
-        Object.values(
-          (s.template as { Resources?: Record<string, { Type: string; Properties?: never }> })
-            .Resources ?? {},
-        ),
-      );
+    const resources = synthResources();
     const dbs = resources.filter((r) => r.Type === "AWS::RDS::DBInstance");
     assert.equal(dbs.length, 1);
     const db = (dbs[0]?.Properties ?? {}) as unknown as { Engine?: string; EngineVersion?: string };
@@ -62,6 +68,24 @@ describe("PostgreSQL 18 (C2)", () => {
       );
     }
     assert.equal(params.log_disconnections, "1");
+  });
+
+  it("follows -c pgMajor=17: engine and parameter group family move together", () => {
+    const resources = synthResources({ pgMajor: "17", region: "me-south-1" });
+    const db = (resources.find((r) => r.Type === "AWS::RDS::DBInstance")?.Properties ??
+      {}) as unknown as { EngineVersion?: string };
+    assert.equal(db.EngineVersion, "17");
+    const group = (resources.find((r) => r.Type === "AWS::RDS::DBParameterGroup")?.Properties ??
+      {}) as unknown as { Family?: string; Parameters?: Record<string, string> };
+    assert.equal(group.Family, "postgres17");
+    // Before 18, log_connections is a boolean; the list form would fail the deploy.
+    assert.equal(group.Parameters?.log_connections, "1");
+    assert.equal(group.Parameters?.log_parameter_max_length, "0", "still no bound values in logs");
+  });
+
+  it("refuses a pgMajor that is not a major from 16 up", () => {
+    for (const v of ["15", "18.1", "eighteen", "8", "100"])
+      assert.throws(() => parsePgMajor(v), /pgMajor/, v);
   });
 
   it("runs staging compose on a -pg18 image, mounted the 18+ way", () => {

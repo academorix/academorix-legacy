@@ -160,14 +160,6 @@ const mustStay = (
     },
     Objects: { why: "object ARN form of the three exact buckets", resources: [/^<ref>\/\*$/] },
     ReadObjects: { why: "object ARN form of the one public bucket", resources: [/^<ref>\/\*$/] },
-    CreateOwnLogGroup: {
-      why: "log-group ARN form (`:*`) of the custom resource's own log group",
-      resources: [arn("logs", "log-group:/aws/lambda/academorix-shp-restrict-default-sg:*")],
-    },
-    WriteOwnLogGroup: {
-      why: "log-group ARN form (`:*`) of the custom resource's own log group",
-      resources: [arn("logs", "log-group:/aws/lambda/academorix-shp-restrict-default-sg:*")],
-    },
     OsMetricsLogGroup: {
       why: "log-group ARN form of RDSOSMetrics",
       resources: [arn("logs", "log-group:RDSOSMetrics:*")],

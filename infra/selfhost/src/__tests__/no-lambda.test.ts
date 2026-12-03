@@ -1,0 +1,70 @@
+// Academorix file contract:
+// Purpose: the KS account blocks Lambda account-wide (3 Dec 2026: ListFunctions AccessDenied even for admin, every region; the Milan Data stack rolled back on the VPC restrict-default-SG custom resource), so no production-selfhost stack may create a Lambda or any custom resource (logRetention, autoDeleteObjects, BucketDeployment and restrictDefaultSecurityGroup all create one), and no resource may attach the VPC's default security group.
+// Boundary: synth only, dummy account 000000000000, no AWS call.
+// Runtime: node --test (type stripping), from infra/selfhost: `pnpm test`
+// Governing contract: infra/selfhost/RUNBOOK-PROD.md
+import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, it } from "node:test";
+
+import { App } from "aws-cdk-lib";
+
+import { buildSelfhostApp } from "../app.ts";
+
+const ROOT = new URL("../../", import.meta.url);
+
+type Resource = { Type: string; Properties?: unknown };
+
+/** Every template of one synth (stack name → resources). */
+function templates(extra: Record<string, unknown>) {
+  const cdkJson = JSON.parse(readFileSync(new URL("cdk.json", ROOT), "utf8")) as {
+    context: Record<string, unknown>;
+  };
+  const app = new App({
+    context: { ...cdkJson.context, account: "000000000000", ...extra },
+    outdir: mkdtempSync(join(tmpdir(), "selfhost-nolambda-")),
+  });
+  buildSelfhostApp(app, (k) => app.node.tryGetContext(k) as unknown);
+  return app.synth().stacks.map((s) => ({
+    name: s.stackName,
+    resources: (s.template as { Resources?: Record<string, Resource> }).Resources ?? {},
+  }));
+}
+
+const SYNTHS: [string, Record<string, unknown>][] = [
+  ["default (me-central-1)", {}],
+  ["me-south-1", { region: "me-south-1" }],
+  ["eu-south-1 interim", { region: "eu-south-1", interimEu: true }],
+  ["eu-west-3 interim", { region: "eu-west-3", interimEu: true }],
+];
+
+describe("production-selfhost: no Lambda, no custom resource, no default SG", () => {
+  for (const [label, ctx] of SYNTHS) {
+    it(`${label}: no AWS::Lambda::* and no custom resource in any stack`, () => {
+      const stacks = templates(ctx);
+      assert.ok(stacks.length > 0, "the app builds stacks");
+      const bad = stacks.flatMap((s) =>
+        Object.entries(s.resources)
+          .filter(
+            ([, r]) =>
+              r.Type.startsWith("AWS::Lambda::") ||
+              r.Type.startsWith("Custom::") ||
+              r.Type === "AWS::CloudFormation::CustomResource",
+          )
+          .map(([id, r]) => `${s.name}/${id} (${r.Type})`),
+      );
+      assert.deepEqual(bad, [], "the KS account blocks Lambda: no stack may create one");
+    });
+
+    it(`${label}: no resource attaches the VPC default security group`, () => {
+      const offenders = templates(ctx).flatMap((s) =>
+        Object.entries(s.resources)
+          .filter(([, r]) => JSON.stringify(r.Properties ?? {}).includes("DefaultSecurityGroup"))
+          .map(([id]) => `${s.name}/${id}`),
+      );
+      assert.deepEqual(offenders, [], "every resource must use one of our own security groups");
+    });
+  }
+});

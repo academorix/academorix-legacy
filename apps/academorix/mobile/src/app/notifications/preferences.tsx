@@ -77,7 +77,6 @@ function Editor({ view }: { view: PreferencesView }) {
   }
 
   const channels = view.channels.filter((c) => c.available);
-  const later = view.channels.filter((c) => !c.available).map((c) => c.label);
 
   const commit = async (patch: PreferencePatch, optimistic: Preference) => {
     const before = pref;
@@ -291,13 +290,6 @@ function Editor({ view }: { view: PreferencesView }) {
               </Rise>
             );
           })}
-        {later.length ? (
-          <Text className="px-1 font-body text-xs text-muted">
-            {t("mobile.notifications.prefs.comingLater", {
-              channels: later.join(t("mobile.notifications.prefs.listAnd")),
-            })}
-          </Text>
-        ) : null}
       </Rise>
 
       {!child ? (

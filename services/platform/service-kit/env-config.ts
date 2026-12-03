@@ -325,7 +325,9 @@ export interface EnvConfig {
      * OPEN ingress point whose traffic policy admits that address only) and its rule set's one
      * action writes the raw message to the private bucket NAMED `bucket` under `prefix`
      * (infra/selfhost/src/mail-ingress.ts); the assistant polls that prefix and deletes each object
-     * after its parse, in the region `academorix-up` hands the app (`AWS_REGION`; unset = off). Any "" = off (no mail
+     * after its parse, in the ACTIVE self-host region (`activeSelfHostRegion`: the host's
+     * `ACADEMORIX_SELFHOST_REGION`, `AWS_REGION` only as a check that must agree, ACA-3982; unset,
+     * unknown or disagreeing = off). Any "" = off (no mail
      * is read; the assistant answers none). Names only, not secrets.
      */
     readonly assistantInbound: {

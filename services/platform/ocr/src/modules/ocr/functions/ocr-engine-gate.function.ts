@@ -67,7 +67,8 @@ export function ocrNotConfiguredReason(
 ): string {
   if (!selfHosted) return NOT_CONFIGURED;
   const region = g.region ?? null;
-  if (region === null) return `${OCR_OFF_ON_SELFHOST}: no configured self-host region (AWS_REGION)`;
+  if (region === null)
+    return `${OCR_OFF_ON_SELFHOST}: no active self-host region (ACADEMORIX_SELFHOST_REGION unset, unknown or not agreeing with AWS_REGION)`;
   if (!textractOfferedIn(region))
     return `${OCR_OFF_ON_SELFHOST}: Amazon Textract is not offered in the configured self-host region (${region})`;
   if (!g.allowed) return `${OCR_OFF_ON_SELFHOST}: the flag documents.ocr.textract is off`;

@@ -9,7 +9,7 @@ import {
   runtimeCredentials,
   SELFHOST_REGION_ENV,
   SELFHOST_REGIONS,
-  selfHostRegion,
+  activeSelfHostRegion,
   type CredentialsFetch,
 } from "../aws-runtime-credentials";
 
@@ -201,14 +201,79 @@ describe("runningSelfHosted", () => {
   });
 });
 
-describe("selfHostRegion", () => {
-  it("is the configured self-host region from AWS_REGION, any of the four", () => {
-    for (const r of SELFHOST_REGIONS) expect(selfHostRegion({ [SELFHOST_REGION_ENV]: r })).toBe(r);
-    expect(selfHostRegion({ AWS_REGION: " eu-south-1\n" })).toBe("eu-south-1");
+describe("activeSelfHostRegion (ACA-3982 r3): the ACTIVE region, never AWS_REGION alone", () => {
+  const HOST = "ACADEMORIX_SELFHOST_REGION";
+  const marked = { ACADEMORIX_SELFHOST: "1" };
+
+  it("is the host's active region on a self-host, any of the four, AWS_REGION unset or agreeing", () => {
+    for (const r of SELFHOST_REGIONS)
+      for (const name of ["production-selfhost", "staging-selfhost"]) {
+        if (name === "staging-selfhost" && r.startsWith("eu-")) continue; // staging's own rule
+        expect(activeSelfHostRegion({ ...marked, [HOST]: r }, name), `${name} ${r}`).toBe(r);
+        expect(
+          activeSelfHostRegion({ ...marked, [HOST]: r, [SELFHOST_REGION_ENV]: r }, name),
+          `${name} ${r} + AWS_REGION`,
+        ).toBe(r);
+      }
+    expect(
+      activeSelfHostRegion(
+        { ...marked, [HOST]: " EU-SOUTH-1\n", AWS_REGION: "eu-south-1" },
+        "production-selfhost",
+      ),
+    ).toBe("eu-south-1");
   });
 
-  it("is null when unset or not a self-host region (the caller refuses, never a default)", () => {
-    for (const v of [undefined, "", "eu-west-1", "us-east-1", "eu-north-1", "ME-CENTRAL-1"])
-      expect(selfHostRegion({ AWS_REGION: v })).toBeNull();
+  it("production-selfhost + eu-south-1 is eu-south-1; the GCC pair still resolves when it is active", () => {
+    expect(activeSelfHostRegion({ ...marked, [HOST]: "eu-south-1" }, "production-selfhost")).toBe(
+      "eu-south-1",
+    );
+    expect(activeSelfHostRegion({ ...marked, [HOST]: "me-central-1" }, "production-selfhost")).toBe(
+      "me-central-1",
+    );
+  });
+
+  it("never reads AWS_REGION alone: no host region is null whatever AWS_REGION says", () => {
+    for (const r of [...SELFHOST_REGIONS, "eu-west-1"])
+      for (const name of ["production-selfhost", "staging-selfhost"])
+        expect(activeSelfHostRegion({ ...marked, AWS_REGION: r }, name), `${name} ${r}`).toBeNull();
+  });
+
+  it("is null when the host region is unknown or AWS_REGION disagrees (fail closed)", () => {
+    for (const v of [
+      "",
+      " ",
+      "us-east-1",
+      "eu-west-1",
+      "eu-south-1x",
+      "eu-south-1; rm",
+      "me-central-2",
+    ])
+      expect(activeSelfHostRegion({ ...marked, [HOST]: v }, "production-selfhost"), v).toBeNull();
+    expect(
+      activeSelfHostRegion(
+        { ...marked, [HOST]: "eu-south-1", AWS_REGION: "eu-west-3" },
+        "production-selfhost",
+      ),
+    ).toBeNull();
+    expect(
+      activeSelfHostRegion(
+        { ...marked, [HOST]: "eu-south-1", AWS_REGION: "me-central-1" },
+        "production-selfhost",
+      ),
+    ).toBeNull();
+  });
+
+  it("is null for staging's own place (not a self-host region of the CDK app)", () => {
+    expect(
+      activeSelfHostRegion({ ...marked, [HOST]: "eu-north-1" }, "staging-selfhost"),
+    ).toBeNull();
+  });
+
+  it("is null off a self-host (Encore Cloud, local, a lookalike without the marker)", () => {
+    for (const name of ["production", "production-aws", "staging-aws", "local", "selfhost-dev"])
+      expect(
+        activeSelfHostRegion({ [HOST]: "eu-south-1", AWS_REGION: "eu-south-1" }, name),
+        name,
+      ).toBeNull();
   });
 });

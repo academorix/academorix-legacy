@@ -86,7 +86,7 @@ describe("ocrNotConfiguredReason", () => {
       expect(r).toContain(`not offered in the configured self-host region (${region})`);
     }
     expect(ocrNotConfiguredReason(true, { region: null })).toMatch(
-      /no configured self-host region/,
+      /no active self-host region \(ACADEMORIX_SELFHOST_REGION unset, unknown or not agreeing with AWS_REGION\)/,
     );
     expect(ocrNotConfiguredReason(true, { region: "eu-west-3", allowed: false })).toMatch(
       /documents\.ocr\.textract is off/,

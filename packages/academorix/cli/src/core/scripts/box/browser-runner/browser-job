@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# browser-job: the one shared browser runner on this box (CTO 29 Nov; restored 2 Dec after the box rebuild).
+#   browser-job submit <spec.json>   queue a job, print its id, start the drainer
+#   browser-job status [id]          queue / running / done
+#   browser-job result <id>          print the job's verdict.json
+#   browser-job wait <id>            block until the job has a verdict, then print it
+# Results: /work/state/browser-runs/<id>/ (screenshots, trace.zip, console.json, verdict.json)
+set -euo pipefail
+export PATH=$HOME/.local/share/mise/shims:$PATH MISE_NODE_VERSION=24.22.0   # rebuilt box: no global node in mise
+R=/work/browser-runner
+Q=/work/state/browser-jobs
+RUNS=/work/state/browser-runs
+mkdir -p "$Q/queue" "$Q/running" "$Q/done" "$RUNS"
+cmd=${1:-}; shift || true
+case "$cmd" in
+  submit)
+    spec=${1:?spec.json}
+    node -e 'JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"))' "$spec"
+    name=$(node -e 'const s=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));process.stdout.write(String(s.name||"job").replace(/[^a-z0-9-]/gi,"-").slice(0,40))' "$spec")
+    id="$(date -u +%Y%m%dT%H%M%SZ)-$name-$RANDOM"
+    cp "$spec" "$Q/queue/$id.json"
+    echo "$id"
+    nohup "$R/drain.sh" >/dev/null 2>&1 </dev/null &
+    ;;
+  status)
+    if [ -n "${1:-}" ]; then
+      for s in queue running done; do [ -e "$Q/$s/$1.json" ] && echo "$s"; done
+    else
+      for s in queue running done; do echo "$s: $(ls "$Q/$s" | wc -l)"; done
+      ls -t "$Q/done" | head -5
+    fi ;;
+  result) cat "$RUNS/${1:?id}/verdict.json" ;;
+  wait)
+    id=${1:?id}; for _ in $(seq 1 130); do [ -e "$RUNS/$id/verdict.json" ] && { cat "$RUNS/$id/verdict.json"; exit 0; }; sleep 5; done
+    echo "still not done: $id" >&2; exit 1 ;;
+  *) sed -n 2,8p "$0"; exit 2 ;;
+esac

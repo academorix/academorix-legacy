@@ -144,8 +144,10 @@ export type StepUpBaselineAnswer =
  * onboarding, the payout OAuth link, the payroll bank file), read before the policy flag, so it
  * holds with `security.stepUpPolicy` off as with it on: an academy API key (`refuse_api_key`), a
  * delegated member with no session (`refuse_no_session`) and a support session, an operator acting
- * for a member (`refuse_support_session`, p2: an operator never proves the member's factor, so it
- * is refused as a delegated caller is, rather than passing while the flag is off) are refused.
+ * for a member (`refuse_support_session`, p2: an operator never proves the member's factor) are
+ * refused. For a support session this is defence in depth: the three endpoints are tagged
+ * `financial`, so the impersonation guard (impersonation.ts) already refuses it before the handler
+ * runs (`support_session_financial_refused`); this answer holds if a tag or the guard goes missing.
  * `supportSession` is whether the caller carries `actingFor`. null: the act goes on to its usual
  * checks (the enrolment rule, then the policy), as a member's own session does. Server-built
  * AuthData goes on too: it never comes from a request (synthetic-auth.ts), as for the enrolment

@@ -25,7 +25,8 @@
  * - Payout and payroll (`STEP_UP_SESSION_ONLY_ACTIONS`, ACA-3978) refuse an API key, a delegated
  *   member with no session and a support session (an operator acting for a member) BEFORE the
  *   flag is read: a baseline, so the flag off (today's enrolment rule skips every caller with no
- *   session of their own) never lets them through.
+ *   session of their own) never lets them through. For a support session it is defence in depth:
+ *   the endpoints are tagged `financial` and the impersonation guard refuses it first.
  * - The academy's rows are read only for an optional act; a read that fails asks (fail closed).
  * - Each kind of change has its own window (board: "Deleting a team in that time would still
  *   ask"): after the fresh check, identity's ledger (`claim`, identity.claimStepUpProof) must say the

@@ -1738,7 +1738,8 @@ export const exportPayRun = api(
       await requireEnrolledSecondFactor(a, () => identity.secondFactorEnrolled());
       // ACA-3565: the payroll bank file is always asked (a passkey or app code, again after 10 min).
       // ACA-3978: an API key, a delegated caller (chat write, OAuth app) or a support session is
-      // refused, flag or not.
+      // refused, flag or not (a support session is refused first by the impersonation guard: the
+      // endpoint is tagged financial; this is defence in depth).
       await requireStepUpFor(a, "payrollBankFile", stepUpReaders(a.tenantID));
       fromPublicId("payRun", req.id);
       if (req.format !== "bank_csv" && req.format !== "wps_sif")

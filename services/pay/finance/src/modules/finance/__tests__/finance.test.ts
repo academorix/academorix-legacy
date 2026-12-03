@@ -410,7 +410,11 @@ describe("payroll", () => {
         ).toBe("step_up_required");
   });
 
-  it("refuses a support session the payroll export, flag or not (ACA-3978 p2)", async () => {
+  it("refuses a support session the payroll export at the guard; nothing is written (ACA-3978 p2)", async () => {
+    // finance mounts impersonationGuard and exportPayRun is tagged `financial`: a support session
+    // is refused there, before the handler runs, with or without security.stepUpPolicy. The
+    // handler's own refusal (requireStepUpFor, defence in depth) is proven in service-kit
+    // step-up-policy.test.ts.
     const run = await finance.preparePayRun(
       { idempotencyKey: idem(), month: "2026-09", currency: "AED" },
       { authData: W.finance },
@@ -423,7 +427,12 @@ describe("payroll", () => {
           finance.exportPayRun({ idempotencyKey: idem(), id: run.id, format }, { authData }),
         ),
         format,
-      ).toBe("step_up_required");
+      ).toBe("support_session_financial_refused");
+    // Nothing was written: no export job was queued, so the run is still approved, not exported.
+    const after = (await finance.payRuns({ authData: W.finance })).runs.find(
+      (r) => r.id === run.id,
+    );
+    expect(after?.status).toBe("approved");
   });
 
   it("the preparer can't approve their own run (four eyes)", async () => {

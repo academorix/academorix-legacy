@@ -92,16 +92,33 @@ describe("Stripe Connect onboarding", () => {
     }
   });
 
-  it("refuses a support session onboarding and the OAuth link, flag or not (ACA-3978 p2)", async () => {
-    const authData = supportSession(A.owner);
+  it("refuses a support session onboarding and the OAuth link at the guard; nothing is written (ACA-3978 p2)", async () => {
+    // commerce mounts impersonationGuard and both endpoints are tagged `financial`: a support
+    // session is refused there, before the handler runs, with or without security.stepUpPolicy.
+    // The handler's own refusal (requireStepUpFor, defence in depth) is proven in
+    // service-kit step-up-policy.test.ts.
+    const C = await makeWorld("cnss");
+    const authData = supportSession(C.owner);
     expect(
       await outcomeOf(
         commerce.startConnectOnboarding({ idempotencyKey: idem(), ...urls }, { authData }),
       ),
-    ).toBe("step_up_required");
+    ).toBe("support_session_financial_refused");
     expect(
       await outcomeOf(commerce.startConnectOAuth({ redirectUri: urls.returnUrl }, { authData })),
-    ).toBe("step_up_required");
+    ).toBe("support_session_financial_refused");
+    // Nothing was written: no connected account and no OAuth state for the academy.
+    const rows = await withTenant(await getOrm(), C.owner, (em) =>
+      em.execute<{ n: string }[]>(
+        `SELECT ((SELECT COUNT(*) FROM connect_accounts) +
+                 (SELECT COUNT(*) FROM connect_oauth_states))::text AS n`,
+      ),
+    );
+    expect(rows[0]!.n).toBe("0");
+    expect(await commerce.connectStatus({ authData: C.finance })).toMatchObject({
+      connected: false,
+      state: "not_started",
+    });
   });
 
   it("refuses a non-https return URL and non-finance roles", async () => {

@@ -153,7 +153,8 @@ export const isStepUpAlwaysAction = (a: StepUpAction): a is StepUpAlwaysAction =
  * payroll bank file. A baseline, not part of the policy flag: a delegated member (a chat's approved
  * write, an outside app over OAuth, a job acting as the member), an academy API key and a support
  * session (an operator acting for a member, p2) are refused them with the flag off as with it on.
- * The services apply it (`requireStepUpFor`).
+ * The services apply it (`requireStepUpFor`); for a support session it is defence in depth, as the
+ * services' impersonation guard already refuses their `financial`-tagged endpoints.
  */
 export type StepUpSessionOnlyAction = "payoutBank" | "payrollBankFile";
 

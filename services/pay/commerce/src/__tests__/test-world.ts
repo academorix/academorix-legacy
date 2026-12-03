@@ -123,7 +123,9 @@ export function noSessionCallers(base: AuthData): Record<string, AuthData> {
 
 /**
  * `base` in a support session (ACA-3978 p2): an operator acting for the member on the member's
- * signed-in session. An operator never proves the member's factor.
+ * signed-in session. An operator never proves the member's factor. The grant and session ids are
+ * well-formed (`sag_…`, `ims_…`), so the impersonation guard can record the call through the
+ * Support Service (its columns are uuids) and answer its own refusal, not `unavailable`.
  */
 export function supportSession(base: AuthData): AuthData {
   return {
@@ -132,9 +134,9 @@ export function supportSession(base: AuthData): AuthData {
     sessionRef: `sr_${newPublicId("event")}`,
     actingFor: {
       operatorUserID: newPublicId("user"),
-      grantID: "sag_moneybaseline",
+      grantID: newPublicId("supportGrant"),
       grantScope: "academy",
-      sessionID: "ims_moneybaseline",
+      sessionID: newPublicId("impersonationSession"),
       special: false,
       expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
     },

@@ -61,6 +61,11 @@ const andList = (names: string[], word = "and"): string =>
   names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} ${word} ${names.at(-1)}`;
 
 const FREE = "Free · every plan";
+/**
+ * Stripe is free to connect, but Academorix Pay keeps a card fee on each family payment (its
+ * page's Pricing block, by plan): the card never reads "Free · every plan" (ACA-2818).
+ */
+const STRIPE_LINE = "Free to connect · card fee by plan";
 const INCLUDED = "Included";
 const TRIAL = `Start ${TRIAL_DAYS_TOKEN}-day free trial`;
 const FINE = "The trial needs no card. Prices exclude VAT; VAT is added where the law requires it.";
@@ -85,6 +90,7 @@ function offSale(e: IntegrationEntry): { id: AddOnId; name: string; href: string
  * is not on sale yet shows "Not on sale yet": no price, and never "Free".
  */
 function priceLine(e: IntegrationEntry): string {
+  if (e.slug === "stripe") return STRIPE_LINE;
   if (e.price.kind === "free") return FREE;
   if (e.price.kind === "included") return INCLUDED;
   const def = ADD_ONS[e.price.addOn];
@@ -439,9 +445,11 @@ const disconnect = (c: { stops: string; keeps: string }) => [
   { q: STOPS_Q, a: c.stops },
   { q: KEEPS_Q, a: c.keeps },
 ];
-const costs = (name: string) => ({
+const costs = (name: string, bills = true) => ({
   q: "Does it cost anything?",
-  a: `No. Connecting is free on every plan. ${name} bills you for its own service.`,
+  a: bills
+    ? `No. Connecting is free on every plan. ${name} bills you for its own service.`
+    : "No. Connecting is free on every plan, and nothing is metered.",
 });
 
 /**
@@ -827,7 +835,7 @@ function detailWords(e: IntegrationEntry): DetailWords {
       return {
         title: "Texts through your own Twilio account",
         mark: "your own Twilio account",
-        lead: "Send SMS through Twilio, on our account or yours, billed by Twilio for what you send.",
+        lead: "Send SMS through Twilio, on our account or yours. On yours, Twilio bills you for what you send.",
         does: [...CONSOLE.sms.does],
         sees: [...CONSOLE.sms.sees],
         faq: [costs(e.name), ...disconnect(CONSOLE.sms)],
@@ -839,7 +847,13 @@ function detailWords(e: IntegrationEntry): DetailWords {
         mark: "where they read",
         lead: "Reminders and announcements will reach families on WhatsApp, on your own account, billed by Meta.",
         does: [...CONSOLE.whatsapp.does],
-        faq: [costs(e.name)],
+        // Coming (ACA-2971): nothing to connect and nothing charged yet (ACA-2818).
+        faq: [
+          {
+            q: "Does it cost anything?",
+            a: "Not today. WhatsApp is not on sale yet, and nothing is charged before it opens.",
+          },
+        ],
       };
     case "resend":
       return {
@@ -861,7 +875,7 @@ function detailWords(e: IntegrationEntry): DetailWords {
         lead: "Sync sessions with coaches' Google calendars, and see their busy times on the academy agenda. Outlook follows.",
         does: [...CONSOLE.calendar.does],
         sees: [...CONSOLE.calendar.sees],
-        faq: [costs("Google"), ...disconnect(CONSOLE.calendar)],
+        faq: [costs("Google", false), ...disconnect(CONSOLE.calendar)],
         off: CONSOLE.calendar,
       };
     case "footbar":
@@ -960,8 +974,10 @@ function detailDoc(e: IntegrationEntry): PageDoc {
     ? `${minPlan && minPlan !== "starter" ? `${PLAN(minPlan)} or higher` : "Any plan"}, when it opens`
     : e.price.kind === "included"
       ? "Part of every plan"
-      : priceLine(e) === FREE
-        ? "Every plan. Free to connect and never metered"
+      : e.price.kind === "free"
+        ? e.slug === "stripe"
+          ? "Every plan. Free to connect"
+          : "Every plan. Free to connect and never metered"
         : priceLine(e);
   const aboutAddOn = addOn ? { label: `About the ${addOn.name}`, href: addOn.href } : null;
   const near = integrationNeighbours(e.slug);
@@ -986,7 +1002,15 @@ function detailDoc(e: IntegrationEntry): PageDoc {
       body: w.lead,
       chips: [
         cat.name,
-        addOn ? NOT_ON_SALE : e.price.kind === "included" ? INCLUDED : "Every plan",
+        // An add-on on sale says its price (Footbar per athlete, the API from its plan), the
+        // same line as its card: never "Every plan" beside a price (ACA-2818).
+        addOn
+          ? NOT_ON_SALE
+          : e.price.kind === "included"
+            ? INCLUDED
+            : e.price.kind === "addOn"
+              ? priceLine(e)
+              : "Every plan",
       ],
       // "Book a demo" is the page's one lime action; the trial is the outline button beside it. An
       // add-on that is not on sale offers neither: its one action is the add-on's own page.

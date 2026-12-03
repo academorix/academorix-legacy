@@ -11,8 +11,8 @@ export const STRINGS: Record<string, string> = {
   "Your price": "Ваша цена",
   "You switch on Shop in Apps.": "Вы включаете магазин в «Приложениях».",
   "How do I get it, and what will it cost?": "Как его получить и сколько он будет стоить?",
-  "Shop is Live. It is included on Business and Enterprise, and on Starter and Pro its price is shown at checkout.":
-    "Магазин уже доступен. Он входит в Business и Enterprise, а на Starter и Pro цена показывается при оформлении.",
+  "Shop is coming and is not on sale yet, so nothing is charged before it opens.":
+    "Магазин скоро появится и пока не продаётся, поэтому до его запуска ничего не списывается.",
   "Your own domain: Your academy, at your own address": "Ваш домен: Ваша академия по вашему адресу",
   "Add-on · built by Academorix": "Дополнение · разработано Academorix",
   "All add-ons": "Все дополнения",
@@ -20,6 +20,12 @@ export const STRINGS: Record<string, string> = {
   "a month on Starter": "в месяц на Starter",
   "Included on Pro, Business and Enterprise": "Входит в Pro, Business и Enterprise",
   "Needs any plan": "Подходит для любого тарифа",
+  "Lower on Pro and up: a volume price for larger academies":
+    "Дешевле на Pro и выше: цена за объём для крупных академий",
+  "Lower on Business and up: a volume price for larger academies":
+    "Дешевле на Business и выше: цена за объём для крупных академий",
+  "Lower on Enterprise and up: a volume price for larger academies":
+    "Дешевле на Enterprise и выше: цена за объём для крупных академий",
   "Tell me when it is ready": "Сообщите мне, когда будет готово",
   "Leave your email and we write to you once, the day Your own domain opens. We charge nothing before then.":
     "Оставьте адрес почты, и мы напишем вам один раз, в день запуска дополнения «Ваш домен». До этого мы ничего не списываем.",
@@ -1773,8 +1779,8 @@ export const STRINGS: Record<string, string> = {
     "Размеры тренировочной футболки: 6-7 в наличии, 8-9 в наличии, 10-11 мало, 12-13 закончился.",
   "Collection desks and what each has: Downtown Sports Park desk, 6 in size 10-11; Al Ain branch desk, 2 in size 10-11; and at the child's training for families of the academy. A desk without the size is flagged before anyone pays.":
     "Стойки выдачи и что на каждой: стойка Downtown Sports Park, 6 размера 10-11; стойка филиала Al Ain, 2 размера 10-11; и на тренировке ребёнка для семей академии. Стойка без нужного размера отмечается до оплаты.",
-  "Any plan. On Business and Enterprise it is included. On Starter and Pro its price is shown at checkout.":
-    "Любой тариф. На Business и Enterprise входит. На Starter и Pro цена показывается при оформлении.",
+  "Any plan, when it opens: it is not on sale yet, and no plan includes it until then.":
+    "Любой тариф, когда оно откроется: пока оно не продаётся, и до тех пор ни один тариф его не включает.",
   "When it is ready, you switch on Shop in Apps.":
     "Когда он будет готов, вы включите магазин в «Приложениях».",
   "Add your products": "Добавьте товары",
@@ -1947,11 +1953,11 @@ export const STRINGS: Record<string, string> = {
     "Pro или выше. {{price:addon.ads_connector.pro}} в месяц на Pro, {{amount:addon.ads_connector.business}} на Business, входит в Enterprise. Владелец добавляет его в «Приложениях».",
   "Ads connector is Live. Book a demo and we show you the set-up on a practice academy.":
     "Рекламный коннектор уже доступен. Запишитесь на демо, и мы покажем настройку на учебной академии.",
-  "Any plan. Its price is shown at checkout. It needs a guardian's yes for every child in every picture.":
-    "Любой тариф. Цена показывается при оформлении. Нужно согласие родителя каждого ребёнка на каждом изображении.",
+  "Any plan, when it opens: it is not on sale yet. It will need a guardian's yes for every child in every picture.":
+    "Любой тариф, когда она откроется: пока она не продаётся. Понадобится согласие родителя каждого ребёнка на каждом изображении.",
   "You switch on Showcase studio in Apps.": "Вы включаете студию витрины в «Приложениях».",
-  "Showcase studio is Live. It needs any plan, and the price is shown at checkout.":
-    "Студия витрины уже доступна. Нужен любой тариф, цена показывается при оформлении.",
+  "Showcase studio is coming and is not on sale yet, so nothing is charged before it opens. It will work on any plan.":
+    "Студия витрины скоро появится и пока не продаётся, поэтому до её запуска ничего не списывается. Она будет работать на любом тарифе.",
   "Book a demo to see Showcase studio on the practice academy today.":
     "Запишитесь на демо и посмотрите студию витрины на учебной академии уже сегодня.",
   "Workforce: The week, staffed": "Персонал: Неделя, смены закрыты",
@@ -1968,8 +1974,8 @@ export const STRINGS: Record<string, string> = {
     "Цена «Персонала» по тарифам, в {{currency}} в месяц",
   "The task will show Failed check and an issue will be opened.":
     "У задачи появится статус «Проверка не пройдена», и откроется проблема.",
-  "Workforce is Live. It is included on Business and Enterprise, and on Starter and Pro its price is shown at checkout.":
-    "Дополнение «Персонал» уже доступно. Оно входит в Business и Enterprise, а на Starter и Pro цена показывается при оформлении.",
+  "Workforce is coming and is not on sale yet, so nothing is charged before it opens.":
+    "Раздел «Персонал» скоро появится и пока не продаётся, поэтому до его запуска ничего не списывается.",
   Records: "Записи",
   "Ads connector: Your account, your spend": "Рекламный коннектор: ваш аккаунт, ваши расходы",
   "Your account, your spend": "Ваш аккаунт, ваши расходы",

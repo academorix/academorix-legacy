@@ -331,8 +331,8 @@ export const STRINGS: Record<string, string> = {
     "Ничего не остановится посреди месяца: мы предупредим на 80% и на 100% лимита",
   "Child safety is never counted or capped on any plan":
     "Безопасность детей не считается и не ограничивается ни в одном тарифе",
-  "Add-ons such as your own domain or payroll live in Apps, priced once":
-    "Дополнения, например свой домен или зарплаты, находятся в «Приложениях», цена указана один раз",
+  "Add-ons such as your own domain or payroll live in Apps, at one price every month":
+    "Дополнения, например свой домен или зарплаты, находятся в «Приложениях», по одной цене каждый месяц",
   "Prices exclude VAT; VAT is added where the law requires it":
     "Цены указаны без НДС; НДС добавляется там, где этого требует закон",
   "The operating system for sports academies: scheduling, attendance, player development, safeguarding and payments in one platform. A mobile app for coaches, families and athletes, and a web console for owners and admins.":

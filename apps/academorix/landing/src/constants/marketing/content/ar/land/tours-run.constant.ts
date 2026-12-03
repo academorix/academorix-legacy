@@ -225,7 +225,8 @@ export const STRINGS: Record<string, string> = {
   "Session money: liability, deferred, recognised and expiring":
     "أموال الحصص: التزامات ومؤجَّلة ومعترف بها وقريبة الانتهاء",
   "Session funding report": "تقرير تمويل الحصص",
-  "Reports in two currencies with frozen rates": "تقارير بعملتين بأسعار صرف مثبّتة",
+  "Reports in your currency, at each payment's frozen rate":
+    "تقارير بعملتك، بسعر الصرف المثبّت لكل دفعة",
   "Profit worked out after refunds, expenses and payroll":
     "الربح بعد الاستردادات والمصروفات والرواتب",
   "Spend with control": "أنفق بتحكّم",

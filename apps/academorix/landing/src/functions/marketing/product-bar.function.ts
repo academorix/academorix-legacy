@@ -144,7 +144,7 @@ export const BRIEFS: Readonly<Record<string, string>> = {
   "/sports/gymnastics": "Levels and skills signed off, apparatus by apparatus.",
   "/sports#your-sport": "A universal card and board for the sport you teach.",
   "/pricing": "Every plan, with its limits and what it includes.",
-  "/pricing/add-ons": "Everything extra, priced once and the same everywhere.",
+  "/pricing/add-ons": "Everything extra, at one price every month, the same everywhere.",
   "/founding": "{months} months free on {plan} for the first {places} academies, no card needed.",
   "/resources": "Everything we publish, in one place.",
   "/resources?type=articles": "Notes from academies and our team",

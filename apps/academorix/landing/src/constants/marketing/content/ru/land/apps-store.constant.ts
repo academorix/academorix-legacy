@@ -69,8 +69,8 @@ export const STRINGS: Record<string, string> = {
   Install: "Установите",
   "Install {name} in your console": "Установить {name} в консоли",
   "Academorix apps": "Приложения Academorix",
-  "Each app is priced once, in {{currency}}, and says what it reads and changes before you add it. Inside it, you choose the service it works with.":
-    "У каждого приложения одна цена в {{currency}}, и ещё до подключения видно, что оно читает и что меняет. Внутри вы выбираете сервис, с которым оно работает.",
+  "Each app shows its price in {{currency}} and says what it reads and changes before you add it. Inside it, you choose the service it works with.":
+    "Каждое приложение показывает свою цену в {{currency}}, и ещё до подключения видно, что оно читает и что меняет. Внутри вы выбираете сервис, с которым оно работает.",
   "Sample academy. Your console shows your own apps.":
     "Пример академии. В вашей консоли будут ваши приложения.",
   "Your apps": "Ваши приложения",

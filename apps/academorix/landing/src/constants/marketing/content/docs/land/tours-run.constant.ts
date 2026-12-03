@@ -636,7 +636,7 @@ const FINANCE: PageDoc = {
             { text: "Ledger, reconciliation and journal" },
             { text: "Session money: liability, deferred, recognised and expiring" },
             { text: "Session funding report" },
-            { text: "Reports in two currencies with frozen rates" },
+            { text: "Reports in your currency, at each payment's frozen rate" },
             { text: "Profit worked out after refunds, expenses and payroll" },
           ],
         },

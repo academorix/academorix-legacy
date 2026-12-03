@@ -65,7 +65,7 @@ const DOWNLOAD: PageDoc = {
           platform: "mac",
           name: "Mac",
           audience: "The console for academy staff",
-          requirements: "macOS 10.13 or later, on Apple silicon or Intel.",
+          requirements: "macOS 12 or later, on Apple silicon or Intel.",
         },
         {
           _key: "windows",

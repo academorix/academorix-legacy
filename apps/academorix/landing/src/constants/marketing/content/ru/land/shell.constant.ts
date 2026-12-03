@@ -321,8 +321,8 @@ export const STRINGS: Record<string, string> = {
     "Универсальная карточка и схема для вашего вида спорта.",
   "Every plan, with its limits and what it includes.":
     "Каждый тариф с его лимитами и тем, что в него входит.",
-  "Everything extra, priced once and the same everywhere.":
-    "Всё дополнительное: одна цена, одинаковая везде.",
+  "Everything extra, at one price every month, the same everywhere.":
+    "Всё дополнительное: одна цена каждый месяц, одинаковая везде.",
   "{months} months free on {plan} for the first {places} academies, no card needed.":
     "{months} месяцев {plan} бесплатно для первых {places} академий, без карты.",
   "Everything we publish, in one place.": "Всё, что мы публикуем, в одном месте.",

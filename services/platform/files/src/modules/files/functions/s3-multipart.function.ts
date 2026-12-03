@@ -16,8 +16,10 @@ import { s3Host, type S3Target } from "./s3.function";
  * of `S3Env`, so tests run these against an in-memory S3 (fake-s3.ts) and never reach AWS.
  *
  * Nothing here is wired to a bucket by itself: `S3MultipartVideoStorage` builds the `S3Env` only
- * when the video privacy assessment is signed, the environment has its bucket and both secrets
- * exist (video-bucket.ts). Errors carry the S3 status and error code only, never a body.
+ * when the video privacy assessment is signed, the environment has its bucket and credentials
+ * (video-bucket.ts: the key pair, or keyless runtime credentials whose session token is sent as
+ * `x-amz-security-token`, `X-Amz-Security-Token` in a presigned link, and never logged). Errors
+ * carry the S3 status and error code only, never a body.
  */
 
 export type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
@@ -76,6 +78,7 @@ async function call(
     ...opts.headers,
   };
   if (opts.body !== undefined) headers["content-type"] = "application/xml";
+  if (env.target.sessionToken) headers["x-amz-security-token"] = env.target.sessionToken;
   const authorization = signV4({
     method,
     path,
@@ -331,6 +334,7 @@ function presign(
     region: env.target.region,
     accessKeyId: env.target.accessKeyId,
     secretAccessKey: env.target.secretAccessKey,
+    ...(env.target.sessionToken ? { sessionToken: env.target.sessionToken } : {}),
     ...(contentLength === undefined ? {} : { contentLength }),
   });
   return `https://${host}${path}?${q}`;

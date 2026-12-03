@@ -286,6 +286,23 @@ export const CARE_FILES_GUARD = {
   stagingOverride: "ACADEMORIX_ALLOW_CARE_UPLOADS_WITHOUT_SCANNER",
 } as const;
 
+/**
+ * The assistant's inbound mail (ACA-3137, CTO ruling 2 Dec, FIG-88): SES Mail Manager in the
+ * configured self-host region (`mail-ingress.ts`; `-c region`, no region is fixed). Its rule set's one action writes the raw message under `prefix`
+ * of a private SSE-KMS bucket; the app (services/academorix/assistant channels/email.ts) polls the
+ * prefix every minute and deletes each object after its parse. `retentionDays` is the backstop: an
+ * object the app has not deleted (app down, unreadable) expires after ONE day, S3's shortest
+ * lifecycle period. `maxMessageBytes` is the app's `EMAIL_MAX_RAW` (the same number).
+ */
+export const MAIL_INGRESS = {
+  prefix: "inbound",
+  retentionDays: 1,
+  maxMessageBytes: 10 * 1024 * 1024,
+  ingressPointName: `${NAME_PREFIX}-assistant-mail`,
+  ruleSetName: `${NAME_PREFIX}-assistant-mail`,
+  trafficPolicyName: `${NAME_PREFIX}-assistant-mail`,
+} as const;
+
 /** ElastiCache replication group id of an Encore cache cluster (fixed, so alarms need no lookup; ≤ 40 chars). */
 export const cacheGroupId = (cache: string) => `${NAME_PREFIX}-${cache}`.slice(0, 40);
 /** The first (only) node of a one-node replication group: the CloudWatch `CacheClusterId` dimension. */
@@ -451,6 +468,12 @@ export interface SelfhostConfig {
   betterStackLogsTokenSecret: string;
   /** DatabaseConnections alarm threshold (t4g.large allows about 900). */
   rdsConnectionsAlarm: number;
+  /**
+   * The assistant's inbound address (`-c mailInboundAddress=<address>`, ACA-3137). Unset = no mail
+   * ingress is built (empty = off). The traffic policy admits this one recipient, and the rule set
+   * stores mail for it only.
+   */
+  mailInboundAddress: string | undefined;
 }
 
 const str = (ctx: (k: string) => unknown, k: string): string | undefined => {
@@ -500,10 +523,16 @@ export function configFromContext(ctx: (k: string) => unknown): SelfhostConfig {
     betterStackLogsTokenSecret:
       str(ctx, "betterStackLogsTokenSecret") ?? ownerSecretNames.betterStackLogsToken,
     rdsConnectionsAlarm: num(ctx, "rdsConnectionsAlarm", 700),
+    mailInboundAddress: str(ctx, "mailInboundAddress")?.trim().toLowerCase(),
   };
   if (c.backupDays < 7 || c.backupDays > 35) throw new Error("backupDays must be 7–35");
   if (c.pubsubStackBudget < 50 || c.pubsubStackBudget > 480)
     throw new Error("pubsubStackBudget must be 50–480 (CloudFormation allows 500 resources)");
+  if (
+    c.mailInboundAddress !== undefined &&
+    !/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(c.mailInboundAddress)
+  )
+    throw new Error("mailInboundAddress must be one email address");
   return c;
 }
 
@@ -527,3 +556,16 @@ export const dlqName = (topic: string, sub: string) =>
   physicalName([`${topic}--${sub}`], 76) + "-dlq";
 /** S3 bucket name of an Encore bucket (account-scoped so it is globally unique). */
 export const bucketName = (bucket: string, account: string) => physicalName([bucket, account], 63);
+
+/**
+ * The match video bucket of production-selfhost (ADR 0088 P4: S3, in the configured self-host
+ * region; the files service's `VIDEO_BUCKET_BY_ENV_NAME["production-selfhost"]`), account-scoped like the Encore
+ * buckets. These stacks do NOT create it: production's video store stays `fake` and the privacy flag
+ * off until the new consent version and its notice are out (ADR 0088 R1). When infrastructure creates
+ * it, it is private, SSE-KMS under the data key WITH a bucket key (the host's `ObjectsKey` grant
+ * names the bucket ARN as the encryption context). The host role reaches it keyless (x7, no IAM user
+ * keys): `VideoObjects` and `VideoList`, only in this account (`s3:ResourceAccount`).
+ */
+export const videoBucketName = (account: string) => physicalName(["video", account], 63);
+/** The assistant's inbound-mail bucket (account-scoped so it is globally unique). */
+export const mailBucketName = (account: string) => physicalName(["assistant-mail", account], 63);

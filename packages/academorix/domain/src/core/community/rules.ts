@@ -396,10 +396,13 @@ export function communityCheckTags(input: {
 /**
  * One athlete's effective media consent (PR 874 review, finding 1). Two records exist: people's
  * `photoConsent` (every linked guardian said yes, so one guardian refusing wins) and the Consent
- * Centre's latest explicit Photo and Video answers. The strictest wins: an explicit "no" in either
- * place is no. Video (clips, live, replays) needs photo consent AND an explicit Video "yes" in the
- * Consent Centre: no decision counts as no (PR 874 re-review, finding B; decisions.md CD-20 —
- * stricter is the default for children). An athlete with no facts, or archived, has none.
+ * Centre's answers in force. The strictest wins: an explicit "no" in either place is no. Video
+ * (clips, live, replays) needs photo consent AND a Consent Centre `community_video` yes IN FORCE
+ * (`ccCommunityVideo`: the answer safety resolves with `consentInForce`, so a yes to an older
+ * community video wording counts as no until it is answered again). ACA-3163 (CTO ruling 2 Dec,
+ * FIG-88): the coaching `video` answer never counts here; nothing was carried over from it. No
+ * decision counts as no (PR 874 re-review, finding B; decisions.md CD-20 — stricter is the default
+ * for children). An athlete with no facts, or archived, has none.
  */
 export function communityMediaConsent(
   f:
@@ -407,13 +410,13 @@ export function communityMediaConsent(
         photoConsent: boolean;
         status: string;
         ccPhoto?: boolean | null;
-        ccVideo?: boolean | null;
+        ccCommunityVideo?: boolean | null;
       }
     | undefined,
 ): { photo: boolean; video: boolean } {
   if (!f || f.status === "archived") return { photo: false, video: false };
   const photo = f.photoConsent === true && f.ccPhoto !== false;
-  return { photo, video: photo && f.ccVideo === true };
+  return { photo, video: photo && f.ccCommunityVideo === true };
 }
 
 /**
@@ -427,7 +430,7 @@ export function communityMarketingConsent(
         photoConsent: boolean;
         status: string;
         ccPhoto?: boolean | null;
-        ccVideo?: boolean | null;
+        ccCommunityVideo?: boolean | null;
         ccMarketing?: boolean | null;
       }
     | undefined,
@@ -1027,12 +1030,13 @@ export function communityNamesInText(
 }
 
 /**
- * Does a consent withdrawal reach a post already sent out? Photo and Marketing always; Video only
- * when the post carried a clip.
+ * Does a consent withdrawal reach a post already sent out? Photo and Marketing always; community
+ * video (ACA-3163: `community_video`, the consent community clips rest on) only when the post
+ * carried a clip.
  */
 export function communityExternalWithdrawalApplies(
   kind: string,
   sent: { hadClip: boolean },
 ): boolean {
-  return kind === "photo" || kind === "marketing" || (kind === "video" && sent.hadClip);
+  return kind === "photo" || kind === "marketing" || (kind === "community_video" && sent.hadClip);
 }

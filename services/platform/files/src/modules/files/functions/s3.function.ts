@@ -13,6 +13,8 @@ export interface S3Target {
   region: string;
   accessKeyId: string;
   secretAccessKey: string;
+  /** The session token of temporary (keyless, runtime role) credentials; none for a key pair. */
+  sessionToken?: string;
 }
 
 // RFC 3986 encoding S3 expects in the canonical URI (each segment; "/" kept).
@@ -46,6 +48,7 @@ async function s3(
     "x-amz-date": amzDate(new Date()),
   };
   if (opts.contentType) headers["content-type"] = opts.contentType;
+  if (t.sessionToken) headers["x-amz-security-token"] = t.sessionToken;
   const authorization = signV4({
     method,
     path,

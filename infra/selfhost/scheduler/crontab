@@ -21,6 +21,8 @@
 40 3 * * * /usr/local/bin/cron-call assistant-connector-expiry
 # assistant.purgeOldDraftsDaily (45 3 * * *)
 45 3 * * * /usr/local/bin/cron-call assistant-draft-retention
+# assistant.pollAssistantEmail (every 1m)
+* * * * * /usr/local/bin/cron-call assistant-email-inbound
 # assistant.runFamilyWeekly (0 15 * * 0)
 0 15 * * 0 /usr/local/bin/cron-call assistant-family-weekly
 # assistant.purgeOldMatchReportsDaily (57 3 * * *)

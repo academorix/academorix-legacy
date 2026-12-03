@@ -49,7 +49,8 @@ function mark(rows: ExternalPublication[], state: string, kind: string): number 
 
 /**
  * Consent went for an athlete: every record still out that carried them is marked. Photo and
- * Marketing reach every such post; Video only one that had a clip. Inside the caller's
+ * Marketing reach every such post; community video (ACA-3163: `community_video`) only one that had
+ * a clip. Inside the caller's
  * transaction.
  */
 export async function markConsentWithdrawn(

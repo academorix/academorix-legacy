@@ -241,6 +241,9 @@ method is `POST`.
 | 166 | `website-publish-due-pages` | `every 1m` | website | `publishDueWebsitePages` | `/website.publishDueWebsitePages` |
 | 167 | `workforce-handover-retention` | `35 3 * * *` | workforce | `handoverRetentionDaily` | `/internal/workforce/handover-retention` |
 | 168 | `workforce-status-sweep` | `every 10m` | workforce | `sweepStatuses` | `/internal/workforce/status-sweep` |
+| 169 | `assistant-email-inbound` | `every 1m` | assistant | `pollAssistantEmail` | `/internal/assistant/channels/email/poll` |
+
+Row 169 was added after the count above (ACA-3137 wave m1: the assistant reads its inbound mail from its bucket in the configured self-host region, RUNBOOK-PROD.md section 11); the scheduler table is generated and holds every cron.
 
 ## 4. The minimal change: one cron gateway (CTO yes 2 Dec; gateway: its own lane; scheduler: this folder)
 

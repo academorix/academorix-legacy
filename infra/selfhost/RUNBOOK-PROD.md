@@ -257,7 +257,8 @@ them.
      -c pgMajor=18 -c euTeardown=true -c moveBack=true
    # b) empty every bucket of the EU stacks: every object version and delete marker, bucket by bucket.
    #    The names come from the stacks themselves (Data: the access-log bucket last, after the Encore
-   #    buckets that log into it; Monitor: FailedLogBatches, only with betterStackLogs).
+   #    buckets and the assistant's mail bucket that log into it; Monitor: FailedLogBatches, only with
+   #    betterStackLogs).
    EU=<eu>
    for S in AcademorixSelfhostData-production AcademorixSelfhostMonitor-production; do
      aws cloudformation describe-stack-resources --region "$EU" --stack-name "$S" --output text \
@@ -265,6 +266,8 @@ them.
    done | sort -k1,1 | awk '$1 ~ /^AccessLogs/ {last = last $2 "\n"; next} {print $2} END {printf "%s", last}' \
      > eu-buckets.txt
    cat eu-buckets.txt   # check every name: academorix-shp-…, all in <eu>; stop if one is not ours
+   # with the mail ingress (§11): its bucket must be in the list, by name; stop if it is missing
+   grep -x "academorix-shp-assistant-mail-<KS account id>" eu-buckets.txt
    while read -r B; do
      [ -n "$B" ] || continue
      while [ "$(aws s3api list-object-versions --region "$EU" --bucket "${B:?}" --max-items 1000 \
@@ -283,7 +286,9 @@ them.
    ```
 
    Use the `-c` values of the EU deploy (§1a; add `-c betterStackLogs=true` and the other switches
-   if the deploy had them). The synth prints `EU TEARDOWN in <eu>` on stderr and every stack carries
+   if the deploy had them). If the EU deploy had the assistant's mail ingress (§11), a) and c) carry
+   the same `-c mailInboundAddress=<address>`: without it a) would remove the mail ingress under its
+   old `Retain` policy and leave `academorix-shp-assistant-mail-<KS account id>` behind in `<eu>`. The synth prints `EU TEARDOWN in <eu>` on stderr and every stack carries
    the CDK warning `@academorix/selfhost:eu-teardown`. What the switch changes (`src/teardown.ts`):
 
    | Resource (stack) | Outside the teardown | With `euTeardown` |
@@ -293,6 +298,7 @@ them.
    | KMS `DataKey`, `MessagingKey` (Data), `AlarmKey` (Monitor) | `Retain`, 30-day window | `Delete`: scheduled for deletion in 7 days (the minimum) |
    | S3 access-log bucket and every Encore bucket (Data) | `Retain` | `Delete`; emptied by name in b) first |
    | S3 `FailedLogBatches` (Monitor, with `betterStackLogs`) | `Delete` | `Delete`; emptied by name in b) first |
+   | S3 `academorix-shp-assistant-mail-<account>` (Data, with `mailInboundAddress`, §11) | `Retain` | `Delete`; emptied by name in b) first |
    | Secrets Manager `DbMaster`, `DbApp`, `CacheAuth*` (Data) | `Retain` | `Delete` |
    | log groups `DbLogs` (Data), `AppLogs` (App) | `Retain` | `Delete` |
    | ECR `Repository` (App) | `Retain` | `Delete` with `EmptyOnDelete` |
@@ -305,8 +311,9 @@ them.
    `EmptyOnDelete`, the KMS window and the `Delete` policies are plain CloudFormation.
    `no-lambda.test.ts` checks the teardown synths too. Secrets Manager has no recovery-window
    setting in CloudFormation or CDK; step 4 force-deletes a secret that is still pending. If a
-   bucket delete fails with `BucketNotEmpty` (a late access-log delivery), run b) for that bucket
-   again, then the destroy again.
+   bucket delete fails with `BucketNotEmpty` (a late access-log delivery, or mail Mail Manager
+   stored after b) while the ingress point still stood), run b) for that bucket again, then the
+   destroy again.
 
    Not held by CloudFormation, so not deleted by the destroy (step 4 finds and removes them): the
    SSM parameters under `/academorix/selfhost/production` in `<eu>` (the sync script wrote them),
@@ -504,12 +511,37 @@ After the move back:
      IAM's policy size quotas; synth checks every generated name against them, and the alarm
      topic and every `-dlq` queue are denied explicitly. The host has no AWS managed policy
      (AmazonSSMManagedInstanceCore would allow every SSM parameter of the account).
+   - **No IAM user keys at runtime (ACA-3137 x7, CTO 3 Dec).** The boundary forbids users and access
+     keys, so the two key-pair secrets of the old IAM users stay **absent** in SSM (= `""` = off):
+     - **Video bucket** (`VideoBucketAwsAccessKeyId` / `VideoBucketAwsSecretAccessKey`): on a
+       self-host the files service never uses a key pair. It takes this host role's credentials from
+       the instance metadata (IMDSv2; the instance pins `HttpPutResponseHopLimit` 2 so the app
+       container on the Docker bridge reaches it) and signs with the session token, in the configured
+       self-host region (`academorix-up` writes it into the app's env as `AWS_REGION`). The role's
+       `VideoObjects` (GetObject, PutObject, DeleteObject, AbortMultipartUpload,
+       ListMultipartUploadParts on `arn:aws:s3:::academorix-shp-video-<account>/*`) and `VideoList`
+       (ListBucket, ListBucketMultipartUploads on the bucket) carry `s3:ResourceAccount` = this
+       account; `ObjectsKey` names the bucket ARN as the data key's encryption context. These stacks
+       do **not** create the bucket (production's video store stays `fake`, ADR 0088 R1); whoever
+       creates it makes it private, SSE-KMS with `alias/academorix-shp-data` and a bucket key, in the
+       configured self-host region, and maps it in `VIDEO_BUCKET_BY_ENV_NAME["production-selfhost"]`.
+     - **Document scanning** (`OcrAwsAccessKeyId` / `OcrAwsSecretAccessKey`): **off on a self-host**
+       with a clear status in every region, unless the configured self-host region offers Amazon
+       Textract AND the flag `documents.ocr.textract` is on. Of the self-host regions only eu-west-3
+       offers Textract (its endpoint list, checked 3 Dec 2026: not me-central-1, me-south-1 or
+       eu-south-1); there the engine would call Textract in that region, never another. Today it stays
+       off there too: the boundary forbids the key pair the engine signs with, and the host role has
+       no `textract:` action (a keyless engine and that grant are a separate CTO decision). While off,
+       `submitJob` answers `ocr_not_available` and a queued job ends `failed` / `not_configured` with
+       the log line "document scanning is off on this self-host: …" naming the reason.
+     The assistant's mail bucket (§11): read + delete on its `inbound/` prefix only, never put.
 3. **Quotas and offerings.** The EC2 on-demand standard quota in me-central-1 is 5 vCPU, and
    m7i.xlarge uses 4. In me-south-1 check the same quota, and that the region offers m7i.xlarge,
    db.t4g.large, cache.t4g.small, RDS PostgreSQL 18 and Valkey 7.2; when one is missing, the CTO
    names the replacement and it goes in as `-c instanceType=` / `-c rdsInstanceType=` /
    `-c cacheNodeType=` / `-c pgMajor=` (§1). Also check: 1 NAT gateway with its Elastic IP, RDS,
-   ElastiCache. In the interim EU region eu-west-3 the headroom is probably 4 vCPU; in eu-south-1
+   ElastiCache, and, before `-c mailInboundAddress=` (§11), that the region offers SES Mail Manager.
+   In the interim EU region eu-west-3 the headroom is probably 4 vCPU; in eu-south-1
    (opt-in, Milan) the CTO checks it, and the offerings above, once the region is enabled. The
    host is the only EC2 instance, so m7i.xlarge (4 vCPU) fits 4 (§1a).
 4. **Pin the AMI.** After the first deploy, pin it with `-c amiId=<ami-…>`. Without a pin,
@@ -597,8 +629,11 @@ After the move back:
   is the default and is not rewritten).
 
   - `/academorix/selfhost/production/secrets/<Name>` for each Encore `secret("Name")`.
-    `encore-resources.json` → `secrets` lists all 119 names. A name left unset makes that
-    feature's `readAppSecret()` see "unset".
+    `encore-resources.json` → `secrets` lists all 119 names. **Absent = off:** SSM cannot hold
+    an empty value, so a secret whose feature is off is simply not placed. `academorix-up` gives
+    every declared name it does not find the value `""` in `SECRET_JSON` (exactly an empty Encore
+    secret), so the app boots and that feature's `readAppSecret()` sees it unset: its provider is
+    off and refuses with "not configured". Never place the text `unset` or a dummy value instead.
   - `/academorix/selfhost/production/secrets/CloudflareTunnelToken`: the token of the
     production-selfhost tunnel (**token mode**, a remotely managed tunnel; the owner places it). It
     is not an Encore secret: `academorix-up` leaves it out of `SECRET_JSON`, writes it into the tmpfs
@@ -753,7 +788,7 @@ Run in this order. Every step on the host goes through **SSM Run Command**, neve
      deploy; nothing else in this runbook writes it.
 
    **First deploy in Milan only (4a-eu, the CTO does it): store `residency.interimEu` ON in Milan.**
-   The host rule already holds the flag on there (§11: env_name `production-selfhost` AND
+   The host rule already holds the flag on there (§12: env_name `production-selfhost` AND
    `ACADEMORIX_SELFHOST_REGION=eu-south-1`); the stored row keeps it on and visible in Ops even if
    the host stops saying its region. Right after 4a, the same statement with the flag's key and
    reason, in `REGION=eu-south-1` (Paris: eu-west-3):
@@ -994,7 +1029,71 @@ A failed restore test blocks the next release.
   `/internal/cron/*` before the app rule) is set by the CTO through the Cloudflare API (§3) with the
   tunnel, before the first start; the tunnel token is in `secrets/CloudflareTunnelToken`.
 
-## 11. Interim EU hosting (eu-south-1 Milan, eu-west-3 Paris; ACA-3137)
+## 11. Assistant inbound mail (ACA-3137, in the configured self-host region)
+
+CTO ruling 2 Dec (FIG-88): the Academorix Assistant's inbound email stays **in the configured
+self-host region** (the stack's `-c region`): SES Mail Manager in that region receives it, and the
+bucket, the writer role's `kms:ViaService` and the rule-set ARN all name it; nothing is fixed to one
+region. The ACA-2738 SES receipt-rule / SNS path is dropped and its code removed. Before the first
+apply in a region the CTO checks that it offers SES Mail Manager (the interim EU package, owner-signed
+3 Dec, covers eu-south-1). Code: `src/mail-ingress.ts` (CDK), the app side in
+`services/academorix/assistant/src/modules/ai_consent/functions/channels/` (`email.ts`,
+`email-rule.ts`, `mail-store.ts`, `dmarc.ts`).
+
+**What synth builds** (Data stack, only with `-c mailInboundAddress=<address>`; without it nothing):
+
+| Piece | Setting |
+| --- | --- |
+| Ingress point `academorix-shp-assistant-mail` | OPEN (public MX), TLS REQUIRED, no archive |
+| Traffic policy | DEFAULT DENY; one ALLOW: recipient EQUALS the address; messages over 10 MB refused |
+| Rule set | one rule: recipient EQUALS the address AND SPF PASS AND DKIM PASS → its **only** action, WriteToS3 (prefix `inbound`, SSE-KMS with the data key, failure DROP). Mail matching no rule is not stored |
+| Bucket `academorix-shp-assistant-mail-<account>` | block all public access, owner-enforced, TLS only, SSE-KMS (data key + bucket key), **unversioned**, lifecycle: expire after **1 day** (S3's shortest), abort uploads after 1 day; bucket policy: only the writer role may `s3:PutObject`; RETAIN (no object-emptying custom resource), except in the move-back EU teardown (§1b step 3: `Delete`, emptied by name first) |
+| Writer role (SES) | trust: `ses.amazonaws.com`, `aws:SourceAccount` = the account, `aws:SourceArn` like `arn:aws:ses:<region>:<account>:mailmanager-rule-set/*`; `s3:PutObject` on `inbound/*`, `kms:Encrypt` + `kms:GenerateDataKey` on the data key via `s3.<region>` for this bucket only; selfhost boundary |
+| Host role | `s3:ListBucket` with `s3:prefix` = `inbound/`, `s3:GetObject` + `s3:DeleteObject` on `inbound/*`, `kms:Decrypt` via `s3.<region>` for this bucket only. Never `s3:PutObject` |
+| Host metadata | IMDSv2 required, hop limit 2 (the app container signs its S3 calls with the instance role, in the region `academorix-up` hands it as `AWS_REGION`) |
+
+No Lambda or custom resource (the KS account blocks Lambda; `no-lambda.test.ts` synthesises every
+region with the mail context too), no SNS, no new KMS key, nothing outside the stack's region. The
+boundary and the CloudFormation execution policy (both pairs) add `ses:*`, region-locked to the same
+regions as every other service there.
+
+**Retention.** The app polls `inbound/` every minute (cron `assistant-email-inbound`, through the
+cron gateway on the self-host) and deletes each object right after its parse, whatever the outcome.
+The 1-day lifecycle is the backstop for an object the app could not read. Nothing logs an address,
+subject, body or object key.
+
+**Verdicts.** The assistant answers only mail that passes SPF, DKIM **and DMARC** with no failed
+spam / virus scan. Mail Manager gives SPF and DKIM verdicts only (the rule stores only mail that
+passes both); it has **no DMARC pass result** and **no spam / virus verdict** without a paid Email
+Add-on. CTO ruling 3 Dec (ACA-3137): **DMARC is computed in the app**
+(`services/academorix/assistant/.../channels/dmarc.ts`): the Return-Path domain (SPF) or every DKIM
+`d=` (DKIM) aligned with the From domain per the `_dmarc` TXT record (organisational-domain
+fallback, relaxed / strict per `aspf` / `adkim`); no record, a DNS error or a timeout means never
+answered. **Attachments are not processed** (counted only, never decoded, stored or sent), which
+meets the scan requirement: no add-on is bought.
+
+**Owner / CTO steps (names only; nothing here is applied by an agent):**
+
+1. Choose the address on a domain or subdomain used for nothing else (for example
+   `ai@<inbound subdomain>`), and synth/deploy the Data stack with
+   `-c mailInboundAddress=<address>` (with the apply gate, §10), in the stack's region.
+2. DNS (Cloudflare, the inbound subdomain): **MX**, priority 10, target = the stack output
+   `AssistantMailIngressARecord` (the ingress point's A record). No other record points mail
+   elsewhere. Keep the existing SPF / DKIM / DMARC records of the sending domain unchanged.
+3. Set the entry of `EMAIL_ASSISTANT_INBOUND` that production-selfhost resolves to (`emailEnvKey`) in
+   `services/platform/service-kit/env-config.ts` to `{ address, bucket: <output AssistantMailBucket>, prefix: <output AssistantMailPrefix> }` (names,
+   not secrets) and deploy. Any empty value keeps the channel off (the default: inbound mail is OFF).
+4. First-apply checks (CTO): send a test mail from a mailbox that passes SPF + DKIM; confirm one
+   object appears under `inbound/` and is gone within two minutes (the poll deleted it); confirm
+   a mail to any other recipient is refused at SMTP (traffic policy); confirm the writer role was
+   assumed (CloudTrail `AssumeRole` by `ses.amazonaws.com`). Download that object once before the
+   poll deletes it (or with the poll paused) and confirm its **first header line is the
+   `Return-Path:`** Mail Manager prepends: the in-app DMARC trusts the Return-Path only there (a
+   different layout makes SPF alignment count for nothing, fail closed; DKIM alignment still works).
+5. `ai.channels.email` stays OFF in production until the residency register has the
+   `assistantInboundMail` row (ACA-3152) and the first-apply checks above pass.
+
+## 12. Interim EU hosting (eu-south-1 Milan, eu-west-3 Paris; ACA-3137)
 
 The owner chose AWS EU as an INTERIM production place (owner via the CTO, FIG-88, 3 Dec 2026): Milan
 (eu-south-1) first, Paris (eu-west-3) kept as the fallback (§1a). The owner signed the interim EU

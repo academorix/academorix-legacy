@@ -1,0 +1,168 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  AwsCredentialsError,
+  IMDS_HOST,
+  REFRESH_BEFORE_MS,
+  runningSelfHosted,
+  RuntimeCredentials,
+  runtimeCredentials,
+  SELFHOST_REGION_ENV,
+  SELFHOST_REGIONS,
+  selfHostRegion,
+  type CredentialsFetch,
+} from "../aws-runtime-credentials";
+
+/*
+ * Keyless AWS credentials (ACA-3137 x7): container credentials, IRSA, and the EC2 instance role
+ * through IMDSv2 on a self-host only. Every value here is a throwaway made for the test.
+ */
+
+const run = `${process.pid}${Date.now()}`;
+const CREDS = {
+  AccessKeyId: `ASIA-throwaway-${run}`,
+  SecretAccessKey: `secret-throwaway-${run}`,
+  Token: `session-throwaway-${run}`,
+  Expiration: "2030-01-01T00:00:00Z",
+};
+
+/** A fake IMDSv2: token PUT first, then the role name, then its credentials (token header required). */
+function fakeImds(opts: { role?: string | null; v1Only?: boolean } = {}) {
+  const calls: { url: string; method: string; headers: Record<string, string> }[] = [];
+  const token = `imds-token-${run}`;
+  const send: CredentialsFetch = async (url, init) => {
+    const headers = (init?.headers ?? {}) as Record<string, string>;
+    calls.push({ url, method: init?.method ?? "GET", headers });
+    if (url === `${IMDS_HOST}/latest/api/token`) {
+      if (opts.v1Only || init?.method !== "PUT") return new Response("", { status: 405 });
+      return new Response(token);
+    }
+    if (headers["x-aws-ec2-metadata-token"] !== token) return new Response("", { status: 401 });
+    const base = `${IMDS_HOST}/latest/meta-data/iam/security-credentials/`;
+    if (url === base)
+      return opts.role === null
+        ? new Response("", { status: 404 })
+        : new Response(`${opts.role ?? "AcademorixSelfhostApp-HostRole"}\n`);
+    if (url === `${base}${opts.role ?? "AcademorixSelfhostApp-HostRole"}`)
+      return new Response(JSON.stringify({ Code: "Success", ...CREDS }));
+    return new Response("", { status: 404 });
+  };
+  return { send, calls };
+}
+
+describe("runtimeCredentials", () => {
+  it("takes the EC2 instance role through IMDSv2 on a self-host (token first, never IMDSv1)", async () => {
+    const imds = fakeImds();
+    const c = await runtimeCredentials({
+      env: {},
+      send: imds.send,
+      region: "me-central-1",
+      imds: true,
+    });
+    expect(c).toEqual({
+      accessKeyId: CREDS.AccessKeyId,
+      secretAccessKey: CREDS.SecretAccessKey,
+      sessionToken: CREDS.Token,
+      expiresAt: Date.parse(CREDS.Expiration),
+    });
+    expect(imds.calls[0]).toMatchObject({ method: "PUT", url: `${IMDS_HOST}/latest/api/token` });
+    expect(imds.calls.slice(1).every((x) => x.headers["x-aws-ec2-metadata-token"])).toBe(true);
+  });
+
+  it("never asks IMDS off a self-host: no identity is null (the feature stays off)", async () => {
+    const imds = fakeImds();
+    expect(
+      await runtimeCredentials({ env: {}, send: imds.send, region: "me-central-1", imds: false }),
+    ).toBeNull();
+    expect(imds.calls).toHaveLength(0);
+  });
+
+  it("is null when the instance has no role, and refuses an IMDSv1-only host", async () => {
+    expect(
+      await runtimeCredentials({
+        env: {},
+        send: fakeImds({ role: null }).send,
+        region: "me-central-1",
+        imds: true,
+      }),
+    ).toBeNull();
+    await expect(
+      runtimeCredentials({
+        env: {},
+        send: fakeImds({ v1Only: true }).send,
+        region: "me-central-1",
+        imds: true,
+      }),
+    ).rejects.toBeInstanceOf(AwsCredentialsError);
+  });
+
+  it("prefers container credentials (ECS / EKS) over IMDS", async () => {
+    const seen: string[] = [];
+    const send: CredentialsFetch = async (url) => {
+      seen.push(url);
+      return new Response(JSON.stringify(CREDS));
+    };
+    const c = await runtimeCredentials({
+      env: { AWS_CONTAINER_CREDENTIALS_RELATIVE_URI: "/v2/credentials/x" },
+      send,
+      region: "me-central-1",
+      imds: true,
+    });
+    expect(c?.sessionToken).toBe(CREDS.Token);
+    expect(seen).toEqual(["http://169.254.170.2/v2/credentials/x"]);
+  });
+
+  it("errors carry the step and status, never a credential", async () => {
+    const send: CredentialsFetch = async () => new Response(CREDS.SecretAccessKey, { status: 500 });
+    const e = await runtimeCredentials({
+      env: { AWS_CONTAINER_CREDENTIALS_FULL_URI: "http://127.0.0.1:1/creds" },
+      send,
+      region: "me-central-1",
+      imds: false,
+    }).catch((x: unknown) => x as Error);
+    expect(e).toBeInstanceOf(AwsCredentialsError);
+    expect((e as Error).message).not.toContain(CREDS.SecretAccessKey);
+  });
+});
+
+describe("RuntimeCredentials (cache)", () => {
+  it("reuses credentials until they are about to expire, then loads again", async () => {
+    let now = 1_000_000;
+    let loads = 0;
+    const cache = new RuntimeCredentials(
+      async () => {
+        loads++;
+        return { accessKeyId: "a", secretAccessKey: "b", expiresAt: now + 2 * REFRESH_BEFORE_MS };
+      },
+      () => now,
+    );
+    await cache.get();
+    await cache.get();
+    expect(loads).toBe(1);
+    now += REFRESH_BEFORE_MS + 1;
+    await cache.get();
+    expect(loads).toBe(2);
+  });
+});
+
+describe("runningSelfHosted", () => {
+  it("is the marker ACADEMORIX_SELFHOST=1 or a selfhost environment name", () => {
+    expect(runningSelfHosted({ ACADEMORIX_SELFHOST: "1" }, "production")).toBe(true);
+    expect(runningSelfHosted({}, "production-selfhost")).toBe(true);
+    expect(runningSelfHosted({}, "staging-selfhost")).toBe(true);
+    expect(runningSelfHosted({ ACADEMORIX_SELFHOST: "true" }, "production-aws")).toBe(false);
+    expect(runningSelfHosted({}, "staging-aws")).toBe(false);
+  });
+});
+
+describe("selfHostRegion", () => {
+  it("is the configured self-host region from AWS_REGION, any of the four", () => {
+    for (const r of SELFHOST_REGIONS) expect(selfHostRegion({ [SELFHOST_REGION_ENV]: r })).toBe(r);
+    expect(selfHostRegion({ AWS_REGION: " eu-south-1\n" })).toBe("eu-south-1");
+  });
+
+  it("is null when unset or not a self-host region (the caller refuses, never a default)", () => {
+    for (const v of [undefined, "", "eu-west-1", "us-east-1", "eu-north-1", "ME-CENTRAL-1"])
+      expect(selfHostRegion({ AWS_REGION: v })).toBeNull();
+  });
+});

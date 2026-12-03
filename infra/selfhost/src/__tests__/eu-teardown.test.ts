@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: the EU teardown of the move back (ACA-3137, CTO go 3 Dec; RUNBOOK-PROD.md §1b step 3): `-c euTeardown=true` is accepted only with an interim EU region AND `-c moveBack=true` and refused everywhere else (every GCC region, the live interim deploy, `moveBack` alone); with both, no stack keeps termination protection, no resource keeps a Retain or Snapshot policy, RDS deletion protection is off with its automated backups deleted, the KMS keys go in the minimum window, every bucket is Delete with no auto-delete custom resource (no Lambda, not even in the teardown: the runbook empties the buckets by name before the destroy), ECR empties on delete (a plain CloudFormation property) and every role still carries the selfhost boundary. Without the flag the GCC synths and the interim synth keep every protection, and `-c euTeardown=false -c moveBack=false` synthesises the same templates as no flag.
+// Purpose: the EU teardown of the move back (ACA-3137, CTO go 3 Dec; RUNBOOK-PROD.md §1b step 3): `-c euTeardown=true` is accepted only with an interim EU region AND `-c moveBack=true` and refused everywhere else (every GCC region, the live interim deploy, `moveBack` alone); with both, no stack keeps termination protection, no resource keeps a Retain or Snapshot policy, RDS deletion protection is off with its automated backups deleted, the KMS keys go in the minimum window, every bucket is Delete with no auto-delete custom resource (no Lambda, not even in the teardown: the runbook empties the buckets by name before the destroy), ECR empties on delete (a plain CloudFormation property) and every role still carries the selfhost boundary. The teardown synth carries the assistant's mail ingress (`-c mailInboundAddress`), so its bucket `academorix-shp-assistant-mail-<account>` is Delete too (RETAIN outside the teardown) and the runbook empties it by name. Without the flag the GCC synths and the interim synth keep every protection, and `-c euTeardown=false -c moveBack=false` synthesises the same templates as no flag.
 // Boundary: synth only, dummy account 000000000000, no AWS call. The byte-for-byte check against the previous tip's synth is the lane's self-check (cdk synth of both trees, diffed), not this file.
 // Runtime: node --test (type stripping), from infra/selfhost: `pnpm test`
 // Governing contract: infra/selfhost/RUNBOOK-PROD.md §1b
@@ -12,7 +12,7 @@ import { describe, it } from "node:test";
 import { App } from "aws-cdk-lib";
 
 import { buildSelfhostApp } from "../app.ts";
-import { configFromContext, parseEuTeardown, stackIds } from "../config.ts";
+import { configFromContext, mailBucketName, parseEuTeardown, stackIds } from "../config.ts";
 import { EU_TEARDOWN_ANNOTATION_ID, TEARDOWN_KMS_PENDING_DAYS } from "../teardown.ts";
 
 const ROOT = new URL("../../", import.meta.url);
@@ -58,6 +58,17 @@ const ctx = (o: Record<string, unknown>) => (k: string) => ({ account: "00000000
 
 const KEEPING = new Set(["Retain", "RetainExceptOnCreate", "Snapshot"]);
 const EU = { interimEu: "true" };
+/** A test inbound address (never a real mailbox): the mail ingress adds its bucket to the stacks. */
+const MAIL = "ai@mail.academorix.test";
+
+/** The assistant's mail bucket of one synth (Data stack), found by its name. */
+const mailBucket = (stacks: ReturnType<typeof synth>["stacks"]) =>
+  stacks
+    .find((s) => s.name === stackIds.data)!
+    .resources.find(
+      ([, r]) =>
+        r.Type === "AWS::S3::Bucket" && r.Properties?.BucketName === mailBucketName("000000000000"),
+    )?.[1];
 
 describe("EU teardown switch: accepted only for an interim EU region at the move back", () => {
   it("accepts -c euTeardown=true -c moveBack=true in eu-south-1 and eu-west-3", () => {
@@ -167,6 +178,15 @@ describe("synths without the teardown keep every protection", () => {
       assert.ok(!plain.warned.some((w) => w.includes("EU TEARDOWN")));
     });
   }
+
+  it("interim eu-south-1 with the mail ingress: the mail bucket stays Retain", () => {
+    const bucket = mailBucket(
+      synth({ region: "eu-south-1", ...EU, mailInboundAddress: MAIL }).stacks,
+    );
+    assert.ok(bucket, "the mail bucket is synthesised");
+    assert.equal(bucket.DeletionPolicy, "Retain");
+    assert.equal(bucket.UpdateReplacePolicy, "Retain");
+  });
 });
 
 describe("the EU teardown synth (-c euTeardown=true -c moveBack=true)", () => {
@@ -177,6 +197,7 @@ describe("the EU teardown synth (-c euTeardown=true -c moveBack=true)", () => {
       euTeardown: "true",
       moveBack: "true",
       betterStackLogs: "true",
+      mailInboundAddress: MAIL,
     });
     const all = stacks.flatMap((s) => s.resources.map(([id, r]) => ({ stack: s.name, id, r })));
     const ofType = (t: string) => all.filter((x) => x.r.Type === t);
@@ -240,6 +261,18 @@ describe("the EU teardown synth (-c euTeardown=true -c moveBack=true)", () => {
       assert.equal(repos[0]!.r.Properties?.EmptyOnDelete, true);
       for (const t of ["AWS::SecretsManager::Secret", "AWS::Logs::LogGroup"])
         assert.ok(ofType(t).length > 0, t);
+    });
+
+    it(`${region}: the assistant's mail bucket is Delete too, by its name (emptied by the runbook)`, () => {
+      const bucket = mailBucket(stacks);
+      assert.ok(bucket, `${mailBucketName("000000000000")} is synthesised`);
+      assert.equal(bucket.DeletionPolicy, "Delete");
+      assert.equal(bucket.UpdateReplacePolicy, "Delete");
+      assert.equal(
+        ofType("AWS::SES::MailManagerRuleSet").length,
+        1,
+        "the mail ingress is in the synth",
+      );
     });
 
     it(`${region}: every role carries the boundary`, () => {

@@ -25,6 +25,7 @@ import {
   fakeAssistantMailer,
   handleEmailInbound,
   type EmailInboundDeps,
+  type StoredEmail,
 } from "../../modules/ai_consent/functions/channels/email-rule";
 import {
   meterReply,
@@ -171,28 +172,21 @@ const ASSISTANT = "ai@mail.academorix.test";
 const ME = "maya.k@family.example";
 let sesSeq = 0;
 
-function sesMail(body: string, opts: { from?: string; messageId?: string; headers?: string } = {}) {
+function sesMail(
+  body: string,
+  opts: { from?: string; messageId?: string; headers?: string } = {},
+): StoredEmail {
   const from = opts.from ?? ME;
   const content =
     `From: Maya K <${from}>\r\nTo: ${ASSISTANT}\r\nSubject: Question\r\n` +
     `Content-Type: text/plain; charset=utf-8\r\n${opts.headers ?? ""}\r\n${body}`;
-  const at = new Date(NOW).toISOString();
-  const verdict = { status: "PASS" };
-  return JSON.stringify({
-    notificationType: "Received",
-    mail: { timestamp: at, messageId: opts.messageId ?? `ses-${++sesSeq}`, source: from },
-    receipt: {
-      timestamp: at,
-      recipients: [ASSISTANT],
-      spfVerdict: verdict,
-      dkimVerdict: verdict,
-      dmarcVerdict: verdict,
-      spamVerdict: verdict,
-      virusVerdict: verdict,
-      action: { type: "SNS", topicArn: "arn:aws:sns:me-central-1:1:inbound", encoding: "UTF8" },
-    },
-    content,
-  });
+  return {
+    key: `inbound/${opts.messageId ?? `ses-${++sesSeq}`}`,
+    raw: Buffer.from(content, "utf8"),
+    storedAt: NOW,
+    recipients: [ASSISTANT],
+    verdicts: { spf: "PASS", dkim: "PASS", dmarc: "PASS", spam: "PASS", virus: "PASS" },
+  };
 }
 
 function emailWorld(opts: { mailerUp?: boolean; throws?: boolean } = {}) {
@@ -218,7 +212,10 @@ describe("an email (SES) reply records its cost", () => {
   it("at CHANNEL_PRICES' email price, as the linked person, once per received email", async () => {
     const x = emailWorld();
     const message = sesMail("How many sessions today?", { messageId: "ses-abc-1" });
-    expect(await handleEmailInbound(x.deps, { message })).toEqual({ outcome: "answered", sent: 1 });
+    expect(await handleEmailInbound(x.deps, { email: message })).toEqual({
+      outcome: "answered",
+      sent: 1,
+    });
     expect(x.billed).toEqual([
       {
         ...LINKED,
@@ -231,7 +228,7 @@ describe("an email (SES) reply records its cost", () => {
     expect(sendCost("email", first.send)?.costMicros).toBe(CHANNEL_PRICES.email.message);
     // The record's id is the reply's idempotency key: SNS redelivering the email adds nothing.
     expect(x.mailer.sent[0]?.key).toBe("assistant-email:ses-abc-1");
-    expect(await handleEmailInbound(x.deps, { message })).toEqual({
+    expect(await handleEmailInbound(x.deps, { email: message })).toEqual({
       outcome: "duplicate",
       sent: 0,
     });
@@ -243,7 +240,7 @@ describe("an email (SES) reply records its cost", () => {
     const message = sesMail(CLAIM_TEXT, {
       headers: `X-Academy: ${CLAIMED.tenantID}\r\nX-User: ${CLAIMED.userID}\r\n`,
     });
-    const r = await handleEmailInbound(x.deps, { message });
+    const r = await handleEmailInbound(x.deps, { email: message });
     expect(r.sent).toBe(1);
     expect(x.resolved).toEqual([ME]);
     expect(x.billed).toHaveLength(1);
@@ -255,13 +252,13 @@ describe("an email (SES) reply records its cost", () => {
 
   it("records nothing when no email went out, or for a sender with no live link", async () => {
     const down = emailWorld({ mailerUp: false });
-    const r = await handleEmailInbound(down.deps, { message: sesMail("hi") });
+    const r = await handleEmailInbound(down.deps, { email: sesMail("hi") });
     expect(r).toEqual({ outcome: "answered", sent: 0 });
     expect(down.billed).toHaveLength(0);
 
     const x = emailWorld();
     const stranger = sesMail(CLAIM_TEXT, { from: "stranger@else.example" });
-    expect(await handleEmailInbound(x.deps, { message: stranger })).toEqual({
+    expect(await handleEmailInbound(x.deps, { email: stranger })).toEqual({
       outcome: "unlinked",
       sent: 1,
     });
@@ -270,7 +267,7 @@ describe("an email (SES) reply records its cost", () => {
 
   it("a failing recorder never stops the reply", async () => {
     const x = emailWorld({ throws: true });
-    expect(await handleEmailInbound(x.deps, { message: sesMail("hi") })).toEqual({
+    expect(await handleEmailInbound(x.deps, { email: sesMail("hi") })).toEqual({
       outcome: "answered",
       sent: 1,
     });

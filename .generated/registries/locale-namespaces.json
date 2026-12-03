@@ -1264,6 +1264,185 @@
       }
     },
     {
+      "id": "academorix.mediaday",
+      "namespace": "mediaday",
+      "product": "academorix",
+      "unit": "apps/academorix/console",
+      "module": "mediaday",
+      "surfaces": [
+        "console",
+        "desktop"
+      ],
+      "visibility": "module",
+      "legal": [],
+      "movedFrom": "console.mediaday",
+      "source": "apps/academorix/console/src/modules/mediaday/mediaday.locale.ts",
+      "locales": {
+        "ar": {
+          "path": "apps/academorix/console/assets/lang/ar/mediaday.json",
+          "entries": 35,
+          "hash": "sha256:c58562bbc1b9c47ac2d5a57d7ca3ef9d5b285e54b99a0c7ec2f34739f65edf36",
+          "coverage": 1
+        },
+        "de": {
+          "path": "apps/academorix/console/assets/lang/de/mediaday.json",
+          "entries": 35,
+          "hash": "sha256:c41d30945ae2bf8a43994d5059ab49658e45d4a0f09bb05ce4407d070966bd76",
+          "coverage": 1
+        },
+        "en": {
+          "path": "apps/academorix/console/assets/lang/en/mediaday.json",
+          "entries": 35,
+          "hash": "sha256:ae73f0db3cb089649d9f6729f1846f49af004dfb1f6ffcd6add1edb2f22dd82a",
+          "coverage": 1
+        },
+        "es": {
+          "path": "apps/academorix/console/assets/lang/es/mediaday.json",
+          "entries": 35,
+          "hash": "sha256:2b43c5da202c95e63d69084b0ef1da1e1e271837386caaf98e39ef8a668f1187",
+          "coverage": 1
+        },
+        "fa": {
+          "path": "apps/academorix/console/assets/lang/fa/mediaday.json",
+          "entries": 35,
+          "hash": "sha256:df3f7da492a2365d8af34d69b1377b5edfa9e1b5022edfa815d39c503c96567c",
+          "coverage": 1
+        },
+        "fil": {
+          "path": "apps/academorix/console/assets/lang/fil/mediaday.json",
+          "entries": 35,
+          "hash": "sha256:7038dedad412f1e91eb627fdaf6cf637a730711ac5def0155b89ea899088255b",
+          "coverage": 1
+        },
+        "fr": {
+          "path": "apps/academorix/console/assets/lang/fr/mediaday.json",
+          "entries": 35,
+          "hash": "sha256:674211994ceeac6c79ad5e9243f2a1a9c6cc530fe8b9e7615fcf43334be05c03",
+          "coverage": 1
+        },
+        "hi": {
+          "path": "apps/academorix/console/assets/lang/hi/mediaday.json",
+          "entries": 35,
+          "hash": "sha256:4fe613e18707a17b2f868609dd5899c9b059b5b2832f5a5283adafb762af416f",
+          "coverage": 1
+        },
+        "pt-BR": {
+          "path": "apps/academorix/console/assets/lang/pt-BR/mediaday.json",
+          "entries": 35,
+          "hash": "sha256:078c98d531e71707aa89bac4ae31362c3c3ecccfb8a2a3125c103e93ee867bb8",
+          "coverage": 1
+        },
+        "ru": {
+          "path": "apps/academorix/console/assets/lang/ru/mediaday.json",
+          "entries": 35,
+          "hash": "sha256:68a83b645cc1acbc2d27167db34defb7756d50e8a5f33c7d7741213200c6b04e",
+          "coverage": 1
+        },
+        "tr": {
+          "path": "apps/academorix/console/assets/lang/tr/mediaday.json",
+          "entries": 35,
+          "hash": "sha256:40186d4174b793b951b5d3d9d0ea7cc76455e261ce3c431b724f19d7eac31393",
+          "coverage": 1
+        },
+        "ur": {
+          "path": "apps/academorix/console/assets/lang/ur/mediaday.json",
+          "entries": 35,
+          "hash": "sha256:4ce151e61dc661e3f913ad15448b307b6309592f5a77c53a8f551faa04fe665e",
+          "coverage": 1
+        }
+      }
+    },
+    {
+      "id": "academorix.mediaday.readiness",
+      "namespace": "mediaday.readiness",
+      "product": "academorix",
+      "unit": "packages/academorix/domain",
+      "module": "mediaday",
+      "surfaces": [
+        "console",
+        "desktop",
+        "mobile"
+      ],
+      "visibility": "module",
+      "legal": [],
+      "movedFrom": "mediaday.readiness",
+      "source": "packages/academorix/domain/src/modules/mediaday/mediaday.readiness.locale.ts",
+      "locales": {
+        "ar": {
+          "path": "packages/academorix/domain/assets/lang/ar/mediaday.readiness.json",
+          "entries": 6,
+          "hash": "sha256:6085490f4fac91ecb1fd994cc89bd56fb9c49f97285499276bbb4432ef561e38",
+          "coverage": 1
+        },
+        "de": {
+          "path": "packages/academorix/domain/assets/lang/de/mediaday.readiness.json",
+          "entries": 6,
+          "hash": "sha256:c40b79688615fad1c84d68df6a01ecfed3893e8ff66669d35846ccef990dd165",
+          "coverage": 1
+        },
+        "en": {
+          "path": "packages/academorix/domain/assets/lang/en/mediaday.readiness.json",
+          "entries": 6,
+          "hash": "sha256:5cc7f930cf7765d66a9d260820c154f76221f855171961e3924f344c4aaf9ca3",
+          "coverage": 1
+        },
+        "es": {
+          "path": "packages/academorix/domain/assets/lang/es/mediaday.readiness.json",
+          "entries": 6,
+          "hash": "sha256:3932dead4849f4b9d023d3052bd87f2b91b437f668fb287b57ba7669728d31a5",
+          "coverage": 1
+        },
+        "fa": {
+          "path": "packages/academorix/domain/assets/lang/fa/mediaday.readiness.json",
+          "entries": 6,
+          "hash": "sha256:f6f424e44c700e6d8c9b6e73843cb1545aa4f850d0e38bbc18b29ee02de8b6bb",
+          "coverage": 1
+        },
+        "fil": {
+          "path": "packages/academorix/domain/assets/lang/fil/mediaday.readiness.json",
+          "entries": 6,
+          "hash": "sha256:02a6a7990d4ecbf38807245a31e2c7876cf8120f5ea4d54e6f6756df7a54de88",
+          "coverage": 1
+        },
+        "fr": {
+          "path": "packages/academorix/domain/assets/lang/fr/mediaday.readiness.json",
+          "entries": 6,
+          "hash": "sha256:7f6b99c913910830acee69de4b6c2266743441bbc1cd3c5d1d94ebbb37b4f183",
+          "coverage": 1
+        },
+        "hi": {
+          "path": "packages/academorix/domain/assets/lang/hi/mediaday.readiness.json",
+          "entries": 6,
+          "hash": "sha256:d0c5f9c5eb7c04d8a770591b7374568b908a463126ab001cfd78f9f3245a91b0",
+          "coverage": 1
+        },
+        "pt-BR": {
+          "path": "packages/academorix/domain/assets/lang/pt-BR/mediaday.readiness.json",
+          "entries": 6,
+          "hash": "sha256:392302f5bdb08345b4637152126b0b13066677f01f647b793686e3d3afef3925",
+          "coverage": 1
+        },
+        "ru": {
+          "path": "packages/academorix/domain/assets/lang/ru/mediaday.readiness.json",
+          "entries": 6,
+          "hash": "sha256:9e8de6b77112b805cc3ea8c83d689f390f33be5676c580a6bdd6a4dbf1eb8b9d",
+          "coverage": 1
+        },
+        "tr": {
+          "path": "packages/academorix/domain/assets/lang/tr/mediaday.readiness.json",
+          "entries": 6,
+          "hash": "sha256:b1018d1a16491db63501c4b3a84ffbb7bf405f54f28173cbfc8e0149855929b7",
+          "coverage": 1
+        },
+        "ur": {
+          "path": "packages/academorix/domain/assets/lang/ur/mediaday.readiness.json",
+          "entries": 6,
+          "hash": "sha256:1e57d74069442f4e3b066782ab2172446f7b9bd25dba540111147f859bcaefdb",
+          "coverage": 1
+        }
+      }
+    },
+    {
       "id": "academorix.medical",
       "namespace": "medical",
       "product": "academorix",

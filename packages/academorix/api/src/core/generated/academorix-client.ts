@@ -24,6 +24,7 @@ import type { CoachNotesApi } from "../coaching/coach-notes";
 import type { DevelopmentApi } from "../coaching/development";
 import type { GoalsApi } from "../coaching/goals";
 import type { HighlightsApi } from "../coaching/highlights";
+import type { MediaDayApi } from "../coaching/mediaday";
 import type { PlayerCardApi } from "../coaching/player-card";
 import type { SavedClipsApi } from "../coaching/saved-clips";
 import type { SkillsApi } from "../coaching/skills";
@@ -140,6 +141,7 @@ export interface AcademorixClient
     InspectionHandshakeApi,
     MarketingApi,
     MatchApi,
+    MediaDayApi,
     MedicalApi,
     MemberRecoveryApi,
     MessagingApi,
@@ -215,7 +217,7 @@ export interface ContractMethod {
 }
 
 /** The contract interfaces the client is composed from. */
-export const CONTRACT_PARTS = ["CoreApi", "AcademyAdminApi", "AccessApi", "ActivityApi", "AppInstallApi", "ArchiveApi", "AssistantApi", "AssistantApprovalsApi", "AssistantBriefApi", "AuditApi", "CamerasApi", "CoachNotesApi", "CommerceApi", "CommunityApi", "CompetitionApi", "ConfigApi", "ConsolePagesApi", "DevelopmentApi", "DocumentsApi", "EnrollmentApi", "FacilitiesApi", "FamilyInviteeApi", "FamilyInvitesApi", "FilesApi", "FinanceApi", "FormsApi", "FrontDeskApi", "GateCredentialsApi", "GoalsApi", "GoLiveRequirementsApi", "HeldInvitesApi", "HighlightsApi", "HireApi", "HistoryImportApi", "HouseholdsApi", "InspectionHandshakeApi", "MarketingApi", "MatchApi", "MedicalApi", "MemberRecoveryApi", "MessagingApi", "MileageApi", "NotificationsApi", "OAuthApi", "OcrApi", "OnboardingApi", "OperatorRecoveryApi", "OpsWebsiteApi", "PersonLinksApi", "PlayerCardApi", "PoliciesApi", "ReportsApi", "SafeguardingLeadApi", "SafetyApi", "SavedClipsApi", "SearchApi", "SecurityApi", "SessionLockApi", "SessionUnitsApi", "SettingsApi", "SettingsFrameworkApi", "SharesApi", "ShopApi", "ShowcaseApi", "SignInRealmApi", "SignupApi", "SiteOffersApi", "SiteRevampApi", "SiteTeamsApi", "SkillsApi", "StaffStatusApi", "StaffTrainingApi", "StoriesApi", "StudioApi", "SupportApi", "TenancyApi", "ThemingApi", "TrialVideoApi", "VerificationApi", "VideoAnalysisApi", "WalletPassesApi", "WearablesClient", "WebhooksApi", "WebsiteApi", "WebsiteAsksApi", "WebsiteContentApi", "WebsiteWordsApi", "WorkflowsApi", "WorkforceApi", "WorkforceBoardApi", "WorkforceHandoverApi"] as const;
+export const CONTRACT_PARTS = ["CoreApi", "AcademyAdminApi", "AccessApi", "ActivityApi", "AppInstallApi", "ArchiveApi", "AssistantApi", "AssistantApprovalsApi", "AssistantBriefApi", "AuditApi", "CamerasApi", "CoachNotesApi", "CommerceApi", "CommunityApi", "CompetitionApi", "ConfigApi", "ConsolePagesApi", "DevelopmentApi", "DocumentsApi", "EnrollmentApi", "FacilitiesApi", "FamilyInviteeApi", "FamilyInvitesApi", "FilesApi", "FinanceApi", "FormsApi", "FrontDeskApi", "GateCredentialsApi", "GoalsApi", "GoLiveRequirementsApi", "HeldInvitesApi", "HighlightsApi", "HireApi", "HistoryImportApi", "HouseholdsApi", "InspectionHandshakeApi", "MarketingApi", "MatchApi", "MediaDayApi", "MedicalApi", "MemberRecoveryApi", "MessagingApi", "MileageApi", "NotificationsApi", "OAuthApi", "OcrApi", "OnboardingApi", "OperatorRecoveryApi", "OpsWebsiteApi", "PersonLinksApi", "PlayerCardApi", "PoliciesApi", "ReportsApi", "SafeguardingLeadApi", "SafetyApi", "SavedClipsApi", "SearchApi", "SecurityApi", "SessionLockApi", "SessionUnitsApi", "SettingsApi", "SettingsFrameworkApi", "SharesApi", "ShopApi", "ShowcaseApi", "SignInRealmApi", "SignupApi", "SiteOffersApi", "SiteRevampApi", "SiteTeamsApi", "SkillsApi", "StaffStatusApi", "StaffTrainingApi", "StoriesApi", "StudioApi", "SupportApi", "TenancyApi", "ThemingApi", "TrialVideoApi", "VerificationApi", "VideoAnalysisApi", "WalletPassesApi", "WearablesClient", "WebhooksApi", "WebsiteApi", "WebsiteAsksApi", "WebsiteContentApi", "WebsiteWordsApi", "WorkflowsApi", "WorkforceApi", "WorkforceBoardApi", "WorkforceHandoverApi"] as const;
 
 /** Adapter-local session plumbing: these never have an endpoint of their own. */
 export const SESSION_METHODS = ["signIn", "signOut", "setToken", "demoAccounts", "devSeedSignIn"] as const satisfies readonly ContractMethodName[];
@@ -508,6 +510,7 @@ export const CONTRACT_METHODS = {
   cancelPaymentPlans: { part: "CommerceApi", service: "commerce", endpoint: "POST /commerce/admin/payment-plans/cancel", encore: ["commerce.cancelPaymentPlans"], idempotent: true, resource: null, specialCategory: false },
   cancelPhoneCode: { part: "CamerasApi", service: "facilities", endpoint: "POST /facilities/phone-codes/:codeId/cancel", encore: ["facilities.cancelPhoneCode"], idempotent: true, resource: "phoneCodes", specialCategory: false },
   cancelPickupCode: { part: "SafetyApi", service: "safety", endpoint: "PUT /safety/pickup-codes/cancel", encore: ["safety.cancelPickupCode"], idempotent: true, resource: "safety", specialCategory: false },
+  cancelPortrait: { part: "MediaDayApi", service: "mediaday", endpoint: "POST /mediaday/portraits/:id/cancel", encore: ["mediaday.cancelPortrait"], idempotent: true, resource: "mediaday", specialCategory: false },
   cancelPrivateBooking: { part: "PrivateSessionsApi", service: "scheduling", endpoint: "PUT /private-sessions/bookings/:id/cancel", encore: ["scheduling.cancelPrivateBooking"], idempotent: true, resource: "privateSessions", specialCategory: false },
   cancelRecorderCode: { part: "CamerasApi", service: "facilities", endpoint: "POST /facilities/recorder-codes/:codeId/cancel", encore: ["facilities.cancelRecorderCode"], idempotent: true, resource: "recorderCodes", specialCategory: false },
   cancelSafeguardingLeadNomination: { part: "SafeguardingLeadApi", service: "iam", endpoint: "PUT /iam/safeguarding-lead/nominations/:nominationId/cancel", encore: ["iam.cancelSafeguardingLeadNomination"], idempotent: true, resource: null, specialCategory: false },
@@ -1195,6 +1198,8 @@ export const CONTRACT_METHODS = {
   playVideoMatchNote: { part: "VideoAnalysisApi", service: "video-analysis", endpoint: "POST /video/matches/:id/note/play", encore: ["video_analysis.playVideoMatchNote"], idempotent: false, resource: null, specialCategory: false },
   policies: { part: "PoliciesApi", service: "tenancy", endpoint: "GET /policies", encore: ["tenancy.policies"], idempotent: false, resource: null, specialCategory: false },
   policyVersions: { part: "PoliciesApi", service: "tenancy", endpoint: "GET /policies/:kind/versions", encore: ["tenancy.policyVersions"], idempotent: false, resource: null, specialCategory: false },
+  portrait: { part: "MediaDayApi", service: "mediaday", endpoint: "GET /mediaday/portraits/:id", encore: ["mediaday.getPortrait"], idempotent: false, resource: "mediaday", specialCategory: false },
+  portraits: { part: "MediaDayApi", service: "mediaday", endpoint: "GET /mediaday/portraits", encore: ["mediaday.listPortraits"], idempotent: false, resource: "mediaday", specialCategory: false },
   postOperatorIncidentUpdate: { part: "SupportApi", service: "support", endpoint: "POST /support/operator/incidents/:id/updates", encore: ["support.postOperatorIncidentUpdate"], idempotent: true, resource: null, specialCategory: false },
   postponeMedicalCardPrompt: { part: "SafetyApi", service: "medical", endpoint: "POST /medical/card-prompts/:athleteId/later", encore: ["medical.postponeMedicalCardPrompt"], idempotent: true, resource: "safety", specialCategory: false },
   postShopStocktake: { part: "ShopApi", service: "commerce", endpoint: "POST /commerce/admin/shop/stocktakes/:id/post", encore: ["commerce.postShopStocktake"], idempotent: true, resource: null, specialCategory: false },
@@ -1355,6 +1360,7 @@ export const CONTRACT_METHODS = {
   requestOperatorRecovery: { part: "OperatorRecoveryApi", service: "identity", endpoint: "POST /identity/me/operator-recovery", encore: ["identity.requestOperatorRecovery"], idempotent: true, resource: null, specialCategory: false },
   requestPasswordReset: { part: "SignupApi", service: "identity", endpoint: "POST /identity/password/forgot", encore: ["identity.forgotPassword"], idempotent: false, resource: null, specialCategory: false },
   requestPersonLink: { part: "PersonLinksApi", service: "person-registry", endpoint: "POST /person-registry/link-requests + GET /person-registry/overview", encore: ["person_registry.requestLink", "person_registry.linksOverview"], idempotent: true, resource: null, specialCategory: false },
+  requestPortrait: { part: "MediaDayApi", service: "mediaday", endpoint: "POST /mediaday/portraits", encore: ["mediaday.requestPortrait"], idempotent: true, resource: "mediaday", specialCategory: false },
   requestPrivateSession: { part: "PrivateSessionsApi", service: "scheduling", endpoint: "POST /private-sessions/requests", encore: ["scheduling.requestPrivateSession"], idempotent: true, resource: "privateSessions", specialCategory: false },
   requestRefund: { part: "CommerceApi", service: "commerce", endpoint: "POST /commerce/refunds/request", encore: ["commerce.requestRefund"], idempotent: true, resource: null, specialCategory: false },
   requestReturn: { part: "CommerceApi", service: "commerce", endpoint: "POST /commerce/returns", encore: ["commerce.requestReturn"], idempotent: true, resource: null, specialCategory: false },

@@ -1,0 +1,53 @@
+{
+  "portraits": {
+    "title": "Porträts vom Medientag",
+    "intro": "KI-Studioporträts Ihrer Athleten, erstellt aus einem Referenzfoto und Fotos der echten Ausrüstung.",
+    "request": "Porträt anfordern",
+    "notice": {
+      "title": "Porträts werden noch nicht angezeigt",
+      "body": "Diese Seite verfolgt jeden Porträtauftrag. Ein fertiges Porträt bleibt verborgen, bis die Einwilligung des Athleten und die Freigabe der Familie vorliegen."
+    },
+    "col": {
+      "athlete": "Athlet",
+      "status": "Status",
+      "kit": "Fotos der Ausrüstung",
+      "requested": "Angefordert",
+      "actions": "Aktionen"
+    },
+    "status": {
+      "queued": "Wartet",
+      "running": "Wird erstellt",
+      "succeeded": "Erstellt",
+      "failed": "Fehlgeschlagen",
+      "cancelled": "Abgebrochen"
+    },
+    "failure": {
+      "files": "Ein Foto fehlt oder ist nicht verwendbar.",
+      "provider": "Das Porträt konnte nicht erstellt werden.",
+      "credits": "KI ist für diese Akademie ausgeschaltet oder hat kein Guthaben mehr."
+    },
+    "cancel": {
+      "action": "Abbrechen",
+      "named": "Porträt von {athlete} abbrechen",
+      "title": "Dieses Porträt abbrechen?",
+      "body": "Das Porträt von {athlete} wird aus der Warteschlange genommen und seine Fotos werden freigegeben. Sie können ein neues anfordern.",
+      "confirm": "Porträt abbrechen",
+      "done": "Porträt abgebrochen"
+    },
+    "empty": {
+      "title": "Noch keine Porträts",
+      "body": "Fordern Sie ein Porträt an, um zu beginnen. Nur aktive Athleten können eines haben."
+    },
+    "more": "Weitere Porträts laden",
+    "unknownAthlete": "Athlet nicht in Ihrer Liste",
+    "sheet": {
+      "reference": "Referenzfoto",
+      "referenceHint": "Ein klares Foto vom Gesicht des Athleten.",
+      "kitHint": "Ein bis sechs Fotos der echten Ausrüstung.",
+      "submit": "Porträt anfordern",
+      "note": "Das Gesicht bleibt erhalten. Nur Ausrüstung, Licht und Hintergrund ändern sich. Nichts, was Sie eingeben, ändert die Methode.",
+      "done": "Porträt angefordert",
+      "checking": "Warten Sie, bis alle Fotos geprüft sind."
+    }
+  }
+}

@@ -8,12 +8,19 @@
  *   - the consent check at job time (`portraitJobConsentAt`): no portrait job may start without a
  *     photo consent in force for THAT athlete, and the AI portrait yes, read when the job starts;
  *   - what a consent withdrawal deletes (`mediadayWithdrawalPlan`) and how long a reference photo
- *     is kept after a set ends (`referencePhotoDeleteAt`, `referencePhotosDue`);
+ *     is kept (`referencePhotoDue`, `referencePhotosDue`: CTO 2 Dec, 30 days after upload unless a
+ *     scheduled or live set holds it, 30 days after its last set ended, at once when the athlete
+ *     left the academy; a scheduled set holds photos only while its start date is at most 60 days
+ *     away, or for 60 days after it was created when it has no date: `setHoldsReferencePhotos`);
+ *   - the look's status from its kit checks, the ball per sport, the set counts (slice 2);
  *   - the audit changes of both, ids and counts only (`withdrawalAuditChanges`,
  *     `retentionAuditChanges`): never a file id, a name or a photo.
- * Readiness is computed on every read (`mediadayReadiness`), never stored, so a withdrawal applies at once.
+ * Readiness is computed on every read (`mediadayReadiness`), never stored, so a withdrawal applies at once;
+ * the screens show it with an icon and a word (`MEDIADAY_READINESS_DISPLAY`, the feedback family), so a
+ * photo "no" reads as Declined and never as waiting.
  */
 import type { PortraitStatus } from "./mediaday";
+import type { SportKey } from "../sports/sports";
 import { consentInForce, type ConsentState, type UnattributedInput } from "../safety/consent";
 
 // --- closed words (Encore's parser refuses `(typeof LIST)[number]`: unions are written out) ----
@@ -136,8 +143,18 @@ export const MEDIADAY_LOOK_MIN_AGE_FLOOR = 6;
 export const MEDIADAY_LOOK_MIN_AGE_CEILING = 18;
 /** The coach's free "Try again" per member: one more. */
 export const MEDIADAY_SET_MAX_TRIES = 1;
-/** A reference photo is deleted this many days after the last set it was in ended (ruling 8). */
+/**
+ * A reference photo is deleted this many days after it was added, or after the last set it was in
+ * ended if that is later; never while a set it is attached to is scheduled or under way (CTO 2 Dec).
+ */
 export const MEDIADAY_REFERENCE_RETENTION_DAYS = 30;
+/**
+ * A scheduled (`preparing`) set holds its members' reference photos only while its start date is at
+ * most this many days away; with no date (or a date that passed without the set starting), only
+ * for this many days after the set was created. Then its photos fall under the 30-day rule
+ * (CTO 2 Dec 2026).
+ */
+export const MEDIADAY_PREPARING_HOLD_DAYS = 60;
 
 const DAY_MS = 86_400_000;
 
@@ -197,6 +214,55 @@ export function mediadayReadiness(m: MediadayReadinessInput): MediadayReadiness 
   if (!m.hasReferencePhoto) return "no_reference_photo";
   return "ready";
 }
+
+// --- how a readiness word is shown (the feedback family: icon + word, never colour alone) --------
+
+/** The feedback family status a readiness word shows with. */
+export type MediadayReadinessTone = "success" | "warning" | "danger" | "neutral";
+
+/** The icon a readiness word shows with (Gravity UI names; each app maps them to its icon set). */
+export type MediadayReadinessIcon =
+  | "circle-check"
+  | "clock"
+  | "camera"
+  | "circle-xmark"
+  | "person"
+  | "circle-minus";
+
+/** One readiness word's display: status, icon and the catalogue key of its word (en + ar first). */
+export interface MediadayReadinessDisplay {
+  tone: MediadayReadinessTone;
+  icon: MediadayReadinessIcon;
+  /** `@academorix/i18n` key, `mediaday.readiness.<word>`. */
+  labelKey: string;
+}
+
+/**
+ * Every readiness word with its icon and word. A photo "no" (`photo_consent_refused`) reads
+ * Declined with a crossed circle, never as waiting: the family answered, nobody is asked again.
+ */
+export const MEDIADAY_READINESS_DISPLAY: Readonly<
+  Record<MediadayReadiness, MediadayReadinessDisplay>
+> = {
+  ready: { tone: "success", icon: "circle-check", labelKey: "mediaday.readiness.ready" },
+  waiting_for_family: {
+    tone: "warning",
+    icon: "clock",
+    labelKey: "mediaday.readiness.waiting_for_family",
+  },
+  no_reference_photo: {
+    tone: "warning",
+    icon: "camera",
+    labelKey: "mediaday.readiness.no_reference_photo",
+  },
+  photo_consent_refused: {
+    tone: "danger",
+    icon: "circle-xmark",
+    labelKey: "mediaday.readiness.photo_consent_refused",
+  },
+  too_young: { tone: "neutral", icon: "person", labelKey: "mediaday.readiness.too_young" },
+  left_out: { tone: "neutral", icon: "circle-minus", labelKey: "mediaday.readiness.left_out" },
+};
 
 // --- the consent check at job time ------------------------------------------------------------
 
@@ -330,41 +396,196 @@ export function mediadayWithdrawalPlan(h: MediadayAthleteHoldings): MediadayWith
   };
 }
 
-// --- reference photo retention -----------------------------------------------------------------
+// --- reference photo retention (CTO 2 Dec) -----------------------------------------------------
+
+/** Why the retention sweep deletes a reference photo (a closed word; counts only in audit). */
+export type ReferencePhotoDueReason = "unattached" | "set_ended" | "athlete_left";
+export const REFERENCE_PHOTO_DUE_REASONS = [
+  "unattached",
+  "set_ended",
+  "athlete_left",
+] as const satisfies readonly ReferencePhotoDueReason[];
+
+/** One set an athlete is a member of, as the retention rule reads it. */
+export interface ReferencePhotoRetentionSet {
+  status: MediadaySetStatus;
+  /** When it ended (finished or stopped); null while live. */
+  finishedAt: string | null;
+  /** When it was created (ISO instant): the clock of a scheduled set with no start date. */
+  createdAt: string;
+  /** The day it is planned to run (`YYYY-MM-DD`), or null when none was given. */
+  startsOn: string | null;
+}
 
 export interface ReferencePhotoRetentionInput {
-  /** The sets the athlete is a member of, with when each ended (null while live). */
-  sets: readonly { status: MediadaySetStatus; finishedAt: string | null }[];
+  /** When the photo was added (ISO instant). */
+  addedAt: string;
+  /** The sets the athlete is a member of. */
+  sets: readonly ReferencePhotoRetentionSet[];
+  /**
+   * The athlete's membership with the academy ended (people answers archived, or no record).
+   * False when it could not be read: the time rule still applies, nothing is deleted on a guess.
+   */
+  membershipEnded: boolean;
+}
+
+/** A due date and why, or null while the photo is kept. */
+export interface ReferencePhotoDue {
+  at: string;
+  reason: ReferencePhotoDueReason;
+}
+
+const plusDays = (t: number) => t + MEDIADAY_REFERENCE_RETENTION_DAYS * DAY_MS;
+
+/** The start of the UTC day of `t`. */
+const utcDay = (t: number) => t - (((t % DAY_MS) + DAY_MS) % DAY_MS);
+
+/**
+ * Does this set hold its members' reference photos at `now` (CTO 2 Dec 2026)?
+ *   - under way (`making`, `in_review`, `with_families`): yes;
+ *   - scheduled (`preparing`) with a start date today or later: only while that date is at most
+ *     MEDIADAY_PREPARING_HOLD_DAYS away (a set planned further out holds nothing yet);
+ *   - scheduled with no start date, or one that passed without the set starting: only for
+ *     MEDIADAY_PREPARING_HOLD_DAYS after the set was created (an unreadable creation time holds
+ *     nothing: the cap is the point, and the photo still has its own 30 days);
+ *   - ended: no (its own path, 30 days after it ended).
+ */
+export function setHoldsReferencePhotos(set: ReferencePhotoRetentionSet, now: Date): boolean {
+  if (set.status !== "preparing") return isLiveSet(set.status);
+  const t = now.getTime();
+  const hold = MEDIADAY_PREPARING_HOLD_DAYS * DAY_MS;
+  const starts = set.startsOn === null ? Number.NaN : Date.parse(`${set.startsOn}T00:00:00Z`);
+  if (Number.isFinite(starts) && starts >= utcDay(t)) return starts - t <= hold;
+  const created = Date.parse(set.createdAt);
+  return Number.isFinite(created) && t < created + hold;
 }
 
 /**
- * When a reference photo is due for deletion: MEDIADAY_REFERENCE_RETENTION_DAYS after the last set
- * the athlete was in ended. Null while any of their sets is live, and while they were never in an
- * ended set (the family's own DELETE and a withdrawal still delete it at once).
+ * When a reference photo is due for deletion at `now` (CTO 2 Dec 2026):
+ *   - the athlete's membership with the academy ended: at once (`athlete_left`);
+ *   - attached to a set that holds it now (`setHoldsReferencePhotos`: under way, or scheduled with
+ *     a start date at most 60 days away, or scheduled without a date for 60 days after it was
+ *     created): kept, however old, so a photo added for next month's set survives until that set
+ *     runs and ends;
+ *   - otherwise MEDIADAY_REFERENCE_RETENTION_DAYS after it was added, or that many days after the
+ *     last set it was in ended, whichever is later (`unattached`, or `set_ended` when the set's
+ *     clock is the later one).
+ * A consent withdrawal, the family's own delete and the athlete's purge still delete it at once
+ * (other paths). An unreadable `addedAt` is kept (null) rather than deleted on a guess.
  */
-export function referencePhotoDeleteAt(input: ReferencePhotoRetentionInput): string | null {
-  if (input.sets.some((s) => isLiveSet(s.status))) return null;
-  let last = Number.NEGATIVE_INFINITY;
+export function referencePhotoDue(
+  input: ReferencePhotoRetentionInput,
+  now: Date,
+): ReferencePhotoDue | null {
+  const added = Date.parse(input.addedAt);
+  if (!Number.isFinite(added)) return null;
+  if (input.membershipEnded) return { at: new Date(added).toISOString(), reason: "athlete_left" };
+  if (input.sets.some((s) => setHoldsReferencePhotos(s, now))) return null;
+  let lastEnded = Number.NEGATIVE_INFINITY;
   for (const s of input.sets) {
     if (!isEndedSet(s.status) || s.finishedAt === null) continue;
     const t = Date.parse(s.finishedAt);
-    if (Number.isFinite(t) && t > last) last = t;
+    if (Number.isFinite(t) && t > lastEnded) lastEnded = t;
   }
-  if (last === Number.NEGATIVE_INFINITY) return null;
-  return new Date(last + MEDIADAY_REFERENCE_RETENTION_DAYS * DAY_MS).toISOString();
+  const byUpload = plusDays(added);
+  if (lastEnded !== Number.NEGATIVE_INFINITY && plusDays(lastEnded) > byUpload)
+    return { at: new Date(plusDays(lastEnded)).toISOString(), reason: "set_ended" };
+  return { at: new Date(byUpload).toISOString(), reason: "unattached" };
 }
 
-/** The reference photos due at `now` (ids only), for the daily sweep. */
+/** The due date alone, as read at `now` (null while kept). */
+export function referencePhotoDeleteAt(
+  input: ReferencePhotoRetentionInput,
+  now: Date,
+): string | null {
+  return referencePhotoDue(input, now)?.at ?? null;
+}
+
+/** The reference photos due at `now` (ids and the reason), for the daily sweep. */
 export function referencePhotosDue(
   photos: readonly ({ id: string } & ReferencePhotoRetentionInput)[],
   now: Date,
-): string[] {
-  const out: string[] = [];
+): { id: string; reason: ReferencePhotoDueReason }[] {
+  const out: { id: string; reason: ReferencePhotoDueReason }[] = [];
   for (const p of photos) {
-    const at = referencePhotoDeleteAt(p);
-    if (at !== null && Date.parse(at) <= now.getTime()) out.push(p.id);
+    const due = referencePhotoDue(p, now);
+    if (due !== null && Date.parse(due.at) <= now.getTime())
+      out.push({ id: p.id, reason: due.reason });
   }
   return out;
+}
+
+// --- the academy look -------------------------------------------------------------------------
+
+/**
+ * Whether a sport's portrait can hold a ball under the arm (`effectivePose`). Sport data, keyed by
+ * every sport (a new sport fails to compile until it is answered), never a branch on a key.
+ */
+export const MEDIADAY_SPORT_HOLDS_BALL: Readonly<Record<SportKey, boolean>> = {
+  football: true,
+  swimming: false,
+  tennis: false,
+  basketball: true,
+  karate: false,
+  volleyball: true,
+  handball: true,
+  padel: false,
+  athletics: false,
+  gymnastics: false,
+  generic: false,
+};
+
+/** The ball answer for a team's sport key; an unknown key holds none (the pose falls back). */
+export function sportHoldsBall(sportKey: string): boolean {
+  return (MEDIADAY_SPORT_HOLDS_BALL as Readonly<Record<string, boolean>>)[sportKey] === true;
+}
+
+/** The kit photos of one look version and their check words (null without the photo). */
+export interface MediadayLookChecks {
+  shirt: MediadayKitCheck | null;
+  crest: MediadayKitCheck | null;
+  tracksuit: MediadayKitCheck | null;
+}
+
+/**
+ * The status a new look version takes from its checks: `in_use` once the crest and a shirt or a
+ * tracksuit are sharp; `checking` while any photo waits; `refused` otherwise (a refused version
+ * never replaces the saved one).
+ */
+export function mediadayLookStatus(c: MediadayLookChecks): MediadayLookStatus {
+  const all = [c.shirt, c.crest, c.tracksuit];
+  if (all.includes("pending")) return "checking";
+  if (c.crest === "sharp" && (c.shirt === "sharp" || c.tracksuit === "sharp")) return "in_use";
+  return "refused";
+}
+
+/** The written text version of the processing terms: letters, digits, dots and dashes, 1 to 64. */
+export function isProcessingTextVersion(v: string): boolean {
+  return /^[a-z0-9][a-z0-9.-]{0,63}$/.test(v);
+}
+
+/** A wording still in draft (ends `-draft`) is never accepted, as with the consent text. */
+export const isDraftTextVersion = (v: string): boolean => v.endsWith("-draft");
+
+// --- set counts -----------------------------------------------------------------------------------
+
+/** The four counts a set shows, from its members' readiness. */
+export interface MediadaySetCounts {
+  ready: number;
+  waiting: number;
+  noPhoto: number;
+  notIncluded: number;
+}
+
+export function mediadaySetCounts(rs: readonly MediadayReadiness[]): MediadaySetCounts {
+  const c: MediadaySetCounts = { ready: 0, waiting: 0, noPhoto: 0, notIncluded: 0 };
+  for (const r of rs) {
+    if (r === "ready") c.ready += 1;
+    else if (r === "no_reference_photo") c.noPhoto += 1;
+    else if (r === "left_out") c.notIncluded += 1;
+    else c.waiting += 1;
+  }
+  return c;
 }
 
 // --- audit: ids and counts only ------------------------------------------------------------------
@@ -386,6 +607,11 @@ const n = (field: string, after: number): MediadayAuditCount => ({
 export const MEDIADAY_WITHDRAWAL_AUDIT_ACTION = "portrait.withdrawn";
 /** The audit action of the retention sweep. */
 export const MEDIADAY_RETENTION_AUDIT_ACTION = "portrait.references_expired";
+/**
+ * The audit action (and ops alert, routed to the alerts channel) when a reference photo's storage
+ * object still could not be deleted after five tries in one sweep: the photo id and counts only.
+ */
+export const MEDIADAY_REMOVAL_FAILED_AUDIT_ACTION = "media_day_reference_photo.removal_failed";
 
 /** The changes `portrait.withdrawn` records: counts only. */
 export function withdrawalAuditChanges(plan: MediadayWithdrawalPlan): MediadayAuditCount[] {
@@ -399,7 +625,15 @@ export function withdrawalAuditChanges(plan: MediadayWithdrawalPlan): MediadayAu
   ];
 }
 
-/** The changes `portrait.references_expired` records: one count. */
-export function retentionAuditChanges(dueIds: readonly string[]): MediadayAuditCount[] {
-  return [n("referencePhotosDeleted", dueIds.length)];
+/** The changes `portrait.references_expired` records: the total and one count per reason. */
+export function retentionAuditChanges(
+  due: readonly { reason: ReferencePhotoDueReason }[],
+): MediadayAuditCount[] {
+  const by = (r: ReferencePhotoDueReason) => due.filter((d) => d.reason === r).length;
+  return [
+    n("referencePhotosDeleted", due.length),
+    n("unattached", by("unattached")),
+    n("afterSetEnded", by("set_ended")),
+    n("athleteLeft", by("athlete_left")),
+  ];
 }

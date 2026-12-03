@@ -272,6 +272,43 @@
       }
     },
     {
+      "key": "mediaday",
+      "kind": "locale_namespace",
+      "product": "academorix",
+      "unit": "apps/academorix/console",
+      "ownerModule": "mediaday",
+      "source": "apps/academorix/console/src/modules/mediaday/mediaday.locale.ts",
+      "declaration": {
+        "id": "mediaday",
+        "surfaces": [
+          "console",
+          "desktop"
+        ],
+        "visibility": "module",
+        "legal": [],
+        "movedFrom": "console.mediaday"
+      }
+    },
+    {
+      "key": "mediaday.readiness",
+      "kind": "locale_namespace",
+      "product": "academorix",
+      "unit": "packages/academorix/domain",
+      "ownerModule": "mediaday",
+      "source": "packages/academorix/domain/src/modules/mediaday/mediaday.readiness.locale.ts",
+      "declaration": {
+        "id": "mediaday.readiness",
+        "surfaces": [
+          "console",
+          "desktop",
+          "mobile"
+        ],
+        "visibility": "module",
+        "legal": [],
+        "movedFrom": "mediaday.readiness"
+      }
+    },
+    {
       "key": "medical",
       "kind": "locale_namespace",
       "product": "academorix",

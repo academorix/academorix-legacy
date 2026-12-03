@@ -1,0 +1,53 @@
+{
+  "portraits": {
+    "title": "Retratos do dia de mídia",
+    "intro": "Retratos de estúdio com IA dos seus atletas, feitos com uma foto de referência e fotos do uniforme real.",
+    "request": "Solicitar um retrato",
+    "notice": {
+      "title": "Os retratos ainda não são exibidos",
+      "body": "Esta página acompanha cada pedido de retrato. Um retrato concluído fica oculto até que o consentimento do atleta e a aprovação da família estejam em vigor."
+    },
+    "col": {
+      "athlete": "Atleta",
+      "status": "Status",
+      "kit": "Fotos do uniforme",
+      "requested": "Solicitado",
+      "actions": "Ações"
+    },
+    "status": {
+      "queued": "Aguardando",
+      "running": "Em criação",
+      "succeeded": "Pronto",
+      "failed": "Falhou",
+      "cancelled": "Cancelado"
+    },
+    "failure": {
+      "files": "Falta uma foto ou ela não pode ser usada.",
+      "provider": "Não foi possível criar o retrato.",
+      "credits": "A IA está desligada ou sem créditos nesta academia."
+    },
+    "cancel": {
+      "action": "Cancelar",
+      "named": "Cancelar o retrato de {athlete}",
+      "title": "Cancelar este retrato?",
+      "body": "O retrato de {athlete} sai da fila e suas fotos são liberadas. Você pode solicitar um novo.",
+      "confirm": "Cancelar retrato",
+      "done": "Retrato cancelado"
+    },
+    "empty": {
+      "title": "Nenhum retrato ainda",
+      "body": "Solicite um retrato para começar. Só atletas ativos podem ter um."
+    },
+    "more": "Carregar mais retratos",
+    "unknownAthlete": "Atleta que não está na sua lista",
+    "sheet": {
+      "reference": "Foto de referência",
+      "referenceHint": "Uma foto nítida do rosto do atleta.",
+      "kitHint": "De uma a seis fotos do uniforme real.",
+      "submit": "Solicitar retrato",
+      "note": "O rosto é mantido. Só o uniforme, a luz e o fundo mudam. Nada do que você digitar muda o método.",
+      "done": "Retrato solicitado",
+      "checking": "Aguarde até que todas as fotos sejam verificadas."
+    }
+  }
+}

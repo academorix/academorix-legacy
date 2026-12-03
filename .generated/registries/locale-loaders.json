@@ -192,6 +192,40 @@
           }
         },
         {
+          "id": "academorix.mediaday",
+          "files": {
+            "ar": "apps/academorix/console/assets/lang/ar/mediaday.json",
+            "de": "apps/academorix/console/assets/lang/de/mediaday.json",
+            "en": "apps/academorix/console/assets/lang/en/mediaday.json",
+            "es": "apps/academorix/console/assets/lang/es/mediaday.json",
+            "fa": "apps/academorix/console/assets/lang/fa/mediaday.json",
+            "fil": "apps/academorix/console/assets/lang/fil/mediaday.json",
+            "fr": "apps/academorix/console/assets/lang/fr/mediaday.json",
+            "hi": "apps/academorix/console/assets/lang/hi/mediaday.json",
+            "pt-BR": "apps/academorix/console/assets/lang/pt-BR/mediaday.json",
+            "ru": "apps/academorix/console/assets/lang/ru/mediaday.json",
+            "tr": "apps/academorix/console/assets/lang/tr/mediaday.json",
+            "ur": "apps/academorix/console/assets/lang/ur/mediaday.json"
+          }
+        },
+        {
+          "id": "academorix.mediaday.readiness",
+          "files": {
+            "ar": "packages/academorix/domain/assets/lang/ar/mediaday.readiness.json",
+            "de": "packages/academorix/domain/assets/lang/de/mediaday.readiness.json",
+            "en": "packages/academorix/domain/assets/lang/en/mediaday.readiness.json",
+            "es": "packages/academorix/domain/assets/lang/es/mediaday.readiness.json",
+            "fa": "packages/academorix/domain/assets/lang/fa/mediaday.readiness.json",
+            "fil": "packages/academorix/domain/assets/lang/fil/mediaday.readiness.json",
+            "fr": "packages/academorix/domain/assets/lang/fr/mediaday.readiness.json",
+            "hi": "packages/academorix/domain/assets/lang/hi/mediaday.readiness.json",
+            "pt-BR": "packages/academorix/domain/assets/lang/pt-BR/mediaday.readiness.json",
+            "ru": "packages/academorix/domain/assets/lang/ru/mediaday.readiness.json",
+            "tr": "packages/academorix/domain/assets/lang/tr/mediaday.readiness.json",
+            "ur": "packages/academorix/domain/assets/lang/ur/mediaday.readiness.json"
+          }
+        },
+        {
           "id": "academorix.medical.reason",
           "files": {
             "ar": "apps/academorix/console/assets/lang/ar/medical.reason.json",
@@ -421,6 +455,23 @@
             "tr": "packages/academorix/domain/assets/lang/tr/errors.json",
             "ur": "packages/academorix/domain/assets/lang/ur/errors.json",
             "zh-Hans": "packages/academorix/domain/assets/lang/zh-Hans/errors.json"
+          }
+        },
+        {
+          "id": "academorix.mediaday.readiness",
+          "files": {
+            "ar": "packages/academorix/domain/assets/lang/ar/mediaday.readiness.json",
+            "de": "packages/academorix/domain/assets/lang/de/mediaday.readiness.json",
+            "en": "packages/academorix/domain/assets/lang/en/mediaday.readiness.json",
+            "es": "packages/academorix/domain/assets/lang/es/mediaday.readiness.json",
+            "fa": "packages/academorix/domain/assets/lang/fa/mediaday.readiness.json",
+            "fil": "packages/academorix/domain/assets/lang/fil/mediaday.readiness.json",
+            "fr": "packages/academorix/domain/assets/lang/fr/mediaday.readiness.json",
+            "hi": "packages/academorix/domain/assets/lang/hi/mediaday.readiness.json",
+            "pt-BR": "packages/academorix/domain/assets/lang/pt-BR/mediaday.readiness.json",
+            "ru": "packages/academorix/domain/assets/lang/ru/mediaday.readiness.json",
+            "tr": "packages/academorix/domain/assets/lang/tr/mediaday.readiness.json",
+            "ur": "packages/academorix/domain/assets/lang/ur/mediaday.readiness.json"
           }
         },
         {
@@ -900,6 +951,40 @@
             "tr": "packages/academorix/domain/assets/lang/tr/errors.json",
             "ur": "packages/academorix/domain/assets/lang/ur/errors.json",
             "zh-Hans": "packages/academorix/domain/assets/lang/zh-Hans/errors.json"
+          }
+        },
+        {
+          "id": "academorix.mediaday",
+          "files": {
+            "ar": "apps/academorix/console/assets/lang/ar/mediaday.json",
+            "de": "apps/academorix/console/assets/lang/de/mediaday.json",
+            "en": "apps/academorix/console/assets/lang/en/mediaday.json",
+            "es": "apps/academorix/console/assets/lang/es/mediaday.json",
+            "fa": "apps/academorix/console/assets/lang/fa/mediaday.json",
+            "fil": "apps/academorix/console/assets/lang/fil/mediaday.json",
+            "fr": "apps/academorix/console/assets/lang/fr/mediaday.json",
+            "hi": "apps/academorix/console/assets/lang/hi/mediaday.json",
+            "pt-BR": "apps/academorix/console/assets/lang/pt-BR/mediaday.json",
+            "ru": "apps/academorix/console/assets/lang/ru/mediaday.json",
+            "tr": "apps/academorix/console/assets/lang/tr/mediaday.json",
+            "ur": "apps/academorix/console/assets/lang/ur/mediaday.json"
+          }
+        },
+        {
+          "id": "academorix.mediaday.readiness",
+          "files": {
+            "ar": "packages/academorix/domain/assets/lang/ar/mediaday.readiness.json",
+            "de": "packages/academorix/domain/assets/lang/de/mediaday.readiness.json",
+            "en": "packages/academorix/domain/assets/lang/en/mediaday.readiness.json",
+            "es": "packages/academorix/domain/assets/lang/es/mediaday.readiness.json",
+            "fa": "packages/academorix/domain/assets/lang/fa/mediaday.readiness.json",
+            "fil": "packages/academorix/domain/assets/lang/fil/mediaday.readiness.json",
+            "fr": "packages/academorix/domain/assets/lang/fr/mediaday.readiness.json",
+            "hi": "packages/academorix/domain/assets/lang/hi/mediaday.readiness.json",
+            "pt-BR": "packages/academorix/domain/assets/lang/pt-BR/mediaday.readiness.json",
+            "ru": "packages/academorix/domain/assets/lang/ru/mediaday.readiness.json",
+            "tr": "packages/academorix/domain/assets/lang/tr/mediaday.readiness.json",
+            "ur": "packages/academorix/domain/assets/lang/ur/mediaday.readiness.json"
           }
         },
         {

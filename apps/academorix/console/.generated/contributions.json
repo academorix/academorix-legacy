@@ -69,6 +69,13 @@
     },
     {
       "kind": "locale_namespace",
+      "key": "mediaday",
+      "product": "academorix",
+      "module": "mediaday",
+      "source": "apps/academorix/console/src/modules/mediaday/mediaday.locale.ts"
+    },
+    {
+      "kind": "locale_namespace",
       "key": "medical.reason",
       "product": "academorix",
       "module": "medical",

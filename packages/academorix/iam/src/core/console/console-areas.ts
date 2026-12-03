@@ -169,6 +169,13 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
   },
   // Showcase (spec 059): its makers, never implied by the workspace or by `marketing.view`.
   { id: "showcase", what: "Showcase", paths: ["/marketing/showcase"], anyOf: ["showcase.edit"] },
+  // Media day portraits (ACA-867): staff holding `mediaday.manage`, never implied by marketing.view.
+  {
+    id: "mediaday",
+    what: "Media day portraits",
+    paths: ["/marketing/media-day"],
+    anyOf: ["mediaday.manage"],
+  },
   {
     id: "fixtures",
     what: "fixtures",

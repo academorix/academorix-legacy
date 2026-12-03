@@ -56,6 +56,7 @@ import { MARKETING_ROUTES } from "./routes-marketing";
 import { SITE_REVAMP_ROUTES } from "./routes-site-revamp";
 import { OPS_WEBSITE_ROUTES } from "./routes-ops-website";
 import { SITE_OFFERS_ROUTES } from "./routes-site-offers";
+import { MEDIADAY_ROUTES } from "./routes-mediaday";
 import { SITE_TEAMS_ROUTES } from "./routes-site-teams";
 import { APP_INSTALL_ROUTES } from "./routes-app-install";
 import { WEBSITE_ASKS_ROUTES } from "./routes-website-asks";
@@ -247,6 +248,9 @@ export const DEFAULT_HTTP_SERVICES: readonly string[] = [
   "structure",
   // Academy-authored forms (row 12.37): list, drafts, publish, the published renderer (routes-forms.ts).
   "forms",
+  // Media day portraits (ACA-867): list, one, request, cancel (routes-mediaday.ts). The module flag
+  // `mediaday` is off everywhere until its privacy assessment is signed; the server refuses while off.
+  "mediaday",
 ];
 
 export const HTTP_ROUTES: HttpRoutes = {
@@ -2225,6 +2229,8 @@ export const HTTP_ROUTES: HttpRoutes = {
   ...OPS_WEBSITE_ROUTES,
   ...SITE_OFFERS_ROUTES,
   ...SITE_TEAMS_ROUTES,
+  // Media day portraits (ACA-867): the jobs of services/showcase/mediaday.
+  ...MEDIADAY_ROUTES,
   ...WEBSITE_ASKS_ROUTES,
   ...APP_INSTALL_ROUTES,
   ...WEBSITE_WORDS_ROUTES,

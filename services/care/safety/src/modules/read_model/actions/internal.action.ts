@@ -928,10 +928,14 @@ export const recordDocumentAccess = api(
  * Auto stories (plan ai-full-scope §17, spec 055 "Media Consent"): of these athletes in the caller's
  * academy, the ones whose current photo consent is a yes. The assistant asks before a child is
  * tagged, named or shown in a story draft; ids in, ids out, nothing else.
+ *
+ * `declined` (ACA-867, CTO 2 Dec 2026): the ones whose latest photo decision is a "no", so Media
+ * day reads Declined instead of waiting. Everyone in neither list has no answer in force (never
+ * asked, or a yes that lapsed and must be asked again). Ids only, like `allowed`.
  */
 export const photoConsents = api(
   { expose: false, auth: true, method: "POST", path: "/internal/safety/photo-consents" },
-  async (req: { athleteIds: string[] }): Promise<{ allowed: string[] }> =>
+  async (req: { athleteIds: string[] }): Promise<{ allowed: string[]; declined: string[] }> =>
     guard(async () => {
       const a = tenantCaller();
       const ids = [...new Set(req.athleteIds)].filter((id) => tryFromPublicId("athlete", id));
@@ -940,11 +944,20 @@ export const photoConsents = api(
           "safety_500_athletes_per_call_at_most",
           "500 athletes per call at most",
         );
-      if (!ids.length) return { allowed: [] };
+      if (!ids.length) return { allowed: [], declined: [] };
       return withTenant(await getOrm(), a, async (em) => {
         const entries = await consentEntries(em, ids);
         const policy = await unversionedPhotoPolicy(a.tenantID);
-        return { allowed: ids.filter((id) => photoInForce(entries, id, policy)) };
+        const allowed = ids.filter((id) => photoInForce(entries, id, policy));
+        const yes = new Set(allowed);
+        return {
+          allowed,
+          declined: ids.filter((id) => {
+            if (yes.has(id)) return false;
+            const photo = consentSet(entries, id, undefined, policy).photo;
+            return photo.at !== null && !photo.granted;
+          }),
+        };
       });
     }),
 );

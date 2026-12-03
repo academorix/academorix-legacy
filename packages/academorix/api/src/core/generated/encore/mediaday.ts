@@ -21,10 +21,59 @@ export namespace mediaday {
 
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
+            this.acceptProcessing = this.acceptProcessing.bind(this)
+            this.askFamilies = this.askFamilies.bind(this)
             this.cancelPortrait = this.cancelPortrait.bind(this)
+            this.createSet = this.createSet.bind(this)
+            this.downloadSet = this.downloadSet.bind(this)
+            this.getLook = this.getLook.bind(this)
             this.getPortrait = this.getPortrait.bind(this)
+            this.getSet = this.getSet.bind(this)
             this.listPortraits = this.listPortraits.bind(this)
+            this.listSets = this.listSets.bind(this)
+            this.mediadayOverview = this.mediadayOverview.bind(this)
+            this.putFamilyReferencePhoto = this.putFamilyReferencePhoto.bind(this)
+            this.putVenueReferencePhoto = this.putVenueReferencePhoto.bind(this)
+            this.removeFamilyReferencePhoto = this.removeFamilyReferencePhoto.bind(this)
             this.requestPortrait = this.requestPortrait.bind(this)
+            this.saveLook = this.saveLook.bind(this)
+            this.sendSetToFamilies = this.sendSetToFamilies.bind(this)
+            this.setMemberIncluded = this.setMemberIncluded.bind(this)
+            this.startSet = this.startSet.bind(this)
+            this.stopSet = this.stopSet.bind(this)
+        }
+
+        public async acceptProcessing(params: ProcessingAcceptanceRequest): Promise<{
+    acceptedAt: string
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                textVersion: params.textVersion,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/mediaday/processing-acceptance`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    acceptedAt: string
+}
+        }
+
+        public async askFamilies(id: string, params: {
+    idempotencyKey: string
+}): Promise<AskFamiliesWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/mediaday/sets/${encodeURIComponent(id)}/ask-families`, undefined, {headers})
+            return await resp.json() as AskFamiliesWire
         }
 
         public async cancelPortrait(id: string, params: {
@@ -40,10 +89,61 @@ export namespace mediaday {
             return await resp.json() as PortraitWire
         }
 
+        public async createSet(params: {
+    idempotencyKey: string
+    teamId: string
+    /**
+     * The day the set is planned to run (`YYYY-MM-DD`, today or later). Optional: without one the
+     * set holds its members' reference photos for 60 days after it was created; with one, while
+     * the day is at most 60 days away (CTO 2 Dec 2026).
+     */
+    startsOn?: string
+}): Promise<SetWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                startsOn: params.startsOn,
+                teamId:   params.teamId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/mediaday/sets`, JSON.stringify(body), {headers})
+            return await resp.json() as SetWire
+        }
+
+        public async downloadSet(id: string, params: {
+    idempotencyKey: string
+}): Promise<DownloadWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/mediaday/sets/${encodeURIComponent(id)}/download`, undefined, {headers})
+            return await resp.json() as DownloadWire
+        }
+
+        public async getLook(): Promise<LookStateWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/mediaday/look`)
+            return await resp.json() as LookStateWire
+        }
+
         public async getPortrait(id: string): Promise<PortraitWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/mediaday/portraits/${encodeURIComponent(id)}`)
             return await resp.json() as PortraitWire
+        }
+
+        public async getSet(id: string): Promise<SetWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/mediaday/sets/${encodeURIComponent(id)}`)
+            return await resp.json() as SetWire
         }
 
         public async listPortraits(params: ListPortraitsRequest): Promise<{
@@ -66,6 +166,84 @@ export namespace mediaday {
 }
         }
 
+        public async listSets(params: ListSetsRequest): Promise<SetPageWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                cursor: params.cursor,
+                limit:  params.limit === undefined ? undefined : String(params.limit),
+                status: params.status,
+                teamId: params.teamId,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/mediaday/sets`, undefined, {query})
+            return await resp.json() as SetPageWire
+        }
+
+        public async mediadayOverview(): Promise<OverviewWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/mediaday/overview`)
+            return await resp.json() as OverviewWire
+        }
+
+        /**
+         * The family adds their child's reference photo (or an adult athlete their own).
+         */
+        public async putFamilyReferencePhoto(athleteId: string, params: PutReferenceRequest): Promise<ReferencePhotoWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                fileId: params.fileId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/mediaday/family/athletes/${encodeURIComponent(athleteId)}/reference-photo`, JSON.stringify(body), {headers})
+            return await resp.json() as ReferencePhotoWire
+        }
+
+        /**
+         * "Take Salma's photo at training": a coach adds it, only once both consents say yes.
+         */
+        public async putVenueReferencePhoto(athleteId: string, params: PutReferenceRequest): Promise<ReferencePhotoWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                fileId: params.fileId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/mediaday/athletes/${encodeURIComponent(athleteId)}/reference-photo`, JSON.stringify(body), {headers})
+            return await resp.json() as ReferencePhotoWire
+        }
+
+        /**
+         * The family removes the photo: the file is deleted at once, then the row.
+         */
+        public async removeFamilyReferencePhoto(athleteId: string, params: {
+    idempotencyKey: string
+}): Promise<{
+    removed: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/mediaday/family/athletes/${encodeURIComponent(athleteId)}/reference-photo`, undefined, {headers})
+            return await resp.json() as {
+    removed: boolean
+}
+        }
+
         public async requestPortrait(params: RequestPortraitRequest): Promise<PortraitWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -83,6 +261,83 @@ export namespace mediaday {
             const resp = await this.baseClient.callTypedAPI("POST", `/mediaday/portraits`, JSON.stringify(body), {headers})
             return await resp.json() as PortraitWire
         }
+
+        public async saveLook(params: SaveLookRequest): Promise<LookWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                crestFileId:     params.crestFileId,
+                expectedVersion: params.expectedVersion,
+                minimumAge:      params.minimumAge,
+                pose:            params.pose,
+                shirtFileId:     params.shirtFileId,
+                studioLook:      params.studioLook,
+                tracksuitFileId: params.tracksuitFileId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/mediaday/look`, JSON.stringify(body), {headers})
+            return await resp.json() as LookWire
+        }
+
+        public async sendSetToFamilies(id: string, params: {
+    idempotencyKey: string
+}): Promise<SetWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/mediaday/sets/${encodeURIComponent(id)}/send-to-families`, undefined, {headers})
+            return await resp.json() as SetWire
+        }
+
+        public async setMemberIncluded(id: string, athleteId: string, params: MemberRequest): Promise<SetWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                included: params.included,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/mediaday/sets/${encodeURIComponent(id)}/members/${encodeURIComponent(athleteId)}`, JSON.stringify(body), {headers})
+            return await resp.json() as SetWire
+        }
+
+        public async startSet(id: string, params: {
+    idempotencyKey: string
+}): Promise<SetWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/mediaday/sets/${encodeURIComponent(id)}/start`, undefined, {headers})
+            return await resp.json() as SetWire
+        }
+
+        public async stopSet(id: string, params: {
+    idempotencyKey: string
+}): Promise<SetWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/mediaday/sets/${encodeURIComponent(id)}/stop`, undefined, {headers})
+            return await resp.json() as SetWire
+        }
     }
 
     export interface ListPortraitsRequest {
@@ -94,6 +349,46 @@ export namespace mediaday {
 
         cursor?: string
         limit?: number
+    }
+
+    export interface ListSetsRequest {
+        teamId?: string
+        /**
+         * preparing | making | in_review | with_families | finished | stopped
+         */
+        status?: string
+
+        cursor?: string
+        limit?: number
+    }
+
+    export interface MemberRequest {
+        idempotencyKey: string
+        included: boolean
+    }
+
+    export interface ProcessingAcceptanceRequest {
+        idempotencyKey: string
+        /**
+         * The version of the processing text the owner read (never a `-draft`).
+         */
+        textVersion: string
+    }
+
+    export interface PutReferenceRequest {
+        idempotencyKey: string
+        /**
+         * The caller's own clean `portrait_reference` upload.
+         */
+        fileId: string
+    }
+
+    export interface PutReferenceRequest {
+        idempotencyKey: string
+        /**
+         * The caller's own clean `portrait_reference` upload.
+         */
+        fileId: string
     }
 
     export interface RequestPortraitRequest {
@@ -108,6 +403,115 @@ export namespace mediaday {
          * The real kit photos: the caller's own clean `portrait_kit` uploads, 1 to 6.
          */
         kitFileIds: string[]
+    }
+
+    export interface SaveLookRequest {
+        idempotencyKey: string
+        /**
+         * The version the screen showed (0 before the first look): a newer one is `aborted`.
+         */
+        expectedVersion: number
+
+        studioLook: coaching.MediadayStudioLook
+        pose: coaching.MediadayPose
+        minimumAge: number
+        shirtFileId: string | null
+        crestFileId: string | null
+        tracksuitFileId: string | null
+    }
+
+    export interface AskFamiliesWire {
+        asked: number
+        alreadyAsked: number
+    }
+
+    export interface DownloadLinkWire {
+        athleteId: string
+        url: string
+        expiresAt: string
+    }
+
+    export interface DownloadWire {
+        links: DownloadLinkWire[]
+    }
+
+    /**
+     * One kit photo of the look: an object, never a person. No URL in this slice.
+     */
+    export interface KitPhotoWire {
+        fileId: string | null
+        check: coaching.MediadayKitCheck | null
+    }
+
+    export interface LookStateWire {
+        /**
+         * The version in use; null before the first saved look.
+         */
+        inUse: LookWire | null
+
+        /**
+         * A newer version that is still checking or was refused (the screen says why).
+         */
+        pending: LookWire | null
+    }
+
+    export interface LookWire {
+        version: number
+        status: coaching.MediadayLookStatus
+        studioLook: coaching.MediadayStudioLook
+        pose: coaching.MediadayPose
+        minimumAge: number
+        shirt: KitPhotoWire
+        crest: KitPhotoWire
+        tracksuit: KitPhotoWire
+        createdAt: string
+        createdByName: string | null
+    }
+
+    export interface MemberWire {
+        athleteId: string
+        name: string
+        age: number | null
+        included: boolean
+        leftOutReason: coaching.MediadayLeftOutReason | null
+        photos: coaching.MediadayPhotoAnswer
+        aiPortrait: coaching.MediadayAiPortraitAnswer
+        askedAt: string | null
+        /**
+         * Who added the reference photo; never its file id or a URL.
+         */
+        referenceSource: coaching.MediadayReferenceSource | null
+
+        referenceAddedAt: string | null
+        /**
+         * Computed now, never stored.
+         */
+        readiness: coaching.MediadayReadiness
+
+        jobId: string | null
+        jobStatus: coaching.PortraitStatus | null
+        credits: number | null
+    }
+
+    export interface OverviewWire {
+        enabled: boolean
+        processing: ProcessingWire
+        /**
+         * The minimum age of the look in use; null before one is saved.
+         */
+        minimumAge: number | null
+
+        sets: SetRowWire[]
+        /**
+         * Only for `mediaday.manage`.
+         */
+        credits: {
+            used: number
+        } | null
+
+        canLook: boolean
+        canManage: boolean
+        canRun: boolean
     }
 
     /**
@@ -152,5 +556,81 @@ export namespace mediaday {
         startedAt: string | null
         finishedAt: string | null
         updatedAt: string
+    }
+
+    export interface ProcessingWire {
+        region: coaching.MediadayProcessingRegion
+        acceptedAt: string | null
+        acceptedByName: string | null
+        textVersion: string | null
+    }
+
+    export interface ReferencePhotoWire {
+        source: coaching.MediadayReferenceSource
+        addedAt: string
+    }
+
+    export interface SetCountsWire {
+        ready: number
+        waiting: number
+        noPhoto: number
+        notIncluded: number
+    }
+
+    export interface SetPageWire {
+        sets: SetRowWire[]
+        nextCursor: string | null
+    }
+
+    export interface SetRowWire {
+        id: string
+        teamId: string
+        teamName: string
+        status: coaching.MediadaySetStatus
+        startedByName: string | null
+        startedAt: string | null
+        /**
+         * The day the set is planned to run (`YYYY-MM-DD`), or null.
+         */
+        startsOn: string | null
+
+        /**
+         * Members included.
+         */
+        inUse: number
+
+        /**
+         * Portraits made.
+         */
+        made: number
+
+        credits: number
+    }
+
+    export interface SetWire {
+        id: string
+        teamId: string
+        teamName: string
+        status: coaching.MediadaySetStatus
+        lookVersion: number
+        studioLook: coaching.MediadayStudioLook
+        pose: coaching.MediadayPose
+        startedByName: string | null
+        startedAt: string | null
+        sentAt: string | null
+        finishedAt: string | null
+        /**
+         * The day the set is planned to run (`YYYY-MM-DD`), or null. It sets how long the set holds its
+         * members' reference photos (at most 60 days ahead; 60 days after creation without a date).
+         */
+        startsOn: string | null
+
+        version: number
+        members: MemberWire[]
+        counts: SetCountsWire
+        /**
+         * AI credits the set's portraits were charged (a count, MD-8).
+         */
+        credits: number
     }
 }

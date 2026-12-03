@@ -14,6 +14,7 @@ import { makeModuleGate } from "../../../../../../platform/service-kit/module-ga
  *
  *   type Caller = AuthData & { tenantID: string }
  *   managerCaller(): Caller        tenantCaller + `mediaday.manage` (staff; guardian flows are MD-5)
+ *   moduleIsOn(a): Promise<boolean>   the same gate's answer, without throwing (the overview)
  *   assertModuleOn(a): Promise<void>
  *       failed_precondition `mediaday_module_off` while the `mediaday` module is off for the
  *       caller's academy. The answer is the shared gate's (makeModuleGate, ../../lib/module-gate.ts;
@@ -65,6 +66,14 @@ export async function assertModuleOn(a: Caller): Promise<void> {
       "mediaday_module_off",
       "Media day isn't switched on for this academy",
     );
+}
+
+/**
+ * The same answer without throwing: the overview says `enabled: false` (and nothing else) while
+ * the module is off, so the console can show "In Apps before it is added".
+ */
+export async function moduleIsOn(a: Caller): Promise<boolean> {
+  return gate.moduleOn("mediaday", a.tenantID);
 }
 
 // --- audit + ids --------------------------------------------------------------------------------

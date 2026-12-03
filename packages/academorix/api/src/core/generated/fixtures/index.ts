@@ -33,6 +33,7 @@ export * from "./identity";
 export * from "./invites";
 export * from "./marketing";
 export * from "./match";
+export * from "./mediaday";
 export * from "./medical";
 export * from "./memberships";
 export * from "./messaging";

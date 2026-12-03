@@ -27,6 +27,22 @@ import { pathToFileURL } from "node:url";
 export const BOX_GATE_CONTEXT = "box-gate/green";
 
 /**
+ * The staging-only context (owner, 3 Dec 2026, in the build box session: "for STAGING only, the box may post
+ * box-gate/green on the fast build-line gate (hooks + secret scan + migrations order + deploy build + startup smoke)
+ * … production keeps the full box-gate-checks RESULT pass and my approval"). The box posts it through
+ * box-gate-verdict `staging-fast`. Only a caller whose target is exactly `staging` accepts it; every other target,
+ * production included, still needs `box-gate/green`.
+ */
+export const BOX_GATE_STAGING_FAST_CONTEXT = "box-gate/staging-fast";
+
+/** The deploy targets the guard knows. Anything else is treated as production (fail closed). */
+export const BOX_GATE_TARGETS = Object.freeze(["production", "staging"]);
+
+/** BOX_GATE_TARGET → `staging` only when it is exactly that; everything else (unset, typo) is `production`. */
+export const parseTarget = (value) =>
+  String(value ?? "").trim() === "staging" ? "staging" : "production";
+
+/**
  * The guard's decision for one commit, from GitHub's list of its statuses (GET /repos/{repo}/commits/{sha}/statuses,
  * newest first: the first match per context is the current one).
  * @param {Array<{context?: string, state?: string, description?: string | null, creator?: {login?: string} | null}>} statuses
@@ -57,6 +73,31 @@ export function boxGateVerdict(statuses, { context = BOX_GATE_CONTEXT, posters =
     ok: true,
     reason: `${context} success by ${who || "unknown"}${newest.description ? `: ${newest.description}` : ""}`,
   };
+}
+
+/**
+ * The guard's decision for a deploy target. Production (and any unknown target) reads `box-gate/green` only.
+ * Staging passes on `box-gate/green`, or else on the newest `box-gate/staging-fast` (same poster and newest-wins rules).
+ * @param {Parameters<typeof boxGateVerdict>[0]} statuses
+ * @param {{ target?: string, posters?: string[] }} [options]
+ * @returns {{ ok: boolean, reason: string }}
+ */
+export function boxGateVerdictFor(statuses, { target = "production", posters = [] } = {}) {
+  const full = boxGateVerdict(statuses, { posters });
+  if (full.ok || parseTarget(target) !== "staging") return full;
+  // A full gate that judged this commit and found it red is never overridden by the fast verdict (security review
+  // 3 Dec): only a missing or pending box-gate/green lets staging fall back.
+  const fullNewest = Array.isArray(statuses)
+    ? statuses.find((s) => s && s.context === BOX_GATE_CONTEXT)
+    : undefined;
+  if (fullNewest && (fullNewest.state === "failure" || fullNewest.state === "error"))
+    return {
+      ok: false,
+      reason: `${full.reason}; a red full gate is never overridden by the fast verdict`,
+    };
+  const fast = boxGateVerdict(statuses, { context: BOX_GATE_STAGING_FAST_CONTEXT, posters });
+  if (fast.ok) return { ok: true, reason: `staging: ${fast.reason}` };
+  return { ok: false, reason: `${full.reason}; and ${fast.reason}` };
 }
 
 /** BOX_GATE_POSTERS → a list of logins (commas or spaces). @param {string | undefined} value */
@@ -97,7 +138,9 @@ async function main() {
     console.log(`::error::box gate: GitHub answered HTTP ${res.status} for the statuses of ${sha}`);
     return 1;
   }
-  const verdict = boxGateVerdict(await res.json(), { posters });
+  const target = parseTarget(process.env.BOX_GATE_TARGET);
+  console.log(`box gate: target ${target}`);
+  const verdict = boxGateVerdictFor(await res.json(), { target, posters });
   if (!verdict.ok) {
     console.log(
       `::error::box gate refused ${sha}: ${verdict.reason}. Nothing deploys without the box's verdict on this exact commit. ` +

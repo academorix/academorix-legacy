@@ -18,6 +18,16 @@
 #      failure in the tsv refuses, whatever the log says;
 #   2. the checks: box-gate-checks.sh's record $STATE/box-gate/checks/<sha>.log ends with "RESULT pass".
 # `failure` is always written (a red gate is news the relay must post).
+#
+# STAGING ONLY (owner, 3 Dec 2026, in the build box session: "for STAGING only, the box may post box-gate/green on the
+# fast build-line gate (hooks + secret scan + migrations order + deploy build + startup smoke) … production keeps the
+# full box-gate-checks RESULT pass and my approval"):
+#   box-gate-verdict <40-hex sha> staging-fast "<description>" <label> <40-hex gated train tip>
+# writes to $STATE/box-gate-staging-status.tsv, which the relay posts as `box-gate/staging-fast`. That context is a
+# different one from `box-gate/green`, and only box-gate.yml's `target: staging` accepts it, so it can never open a
+# production deploy. The fast gate's record $STATE/box-gate/fast/<tip>.log must end with "FASTGATE GREEN <tip>". The
+# SHA must be that tip, or a merge commit whose second parent is the tip and whose tree is exactly the box's own clean
+# merge of its first parent and the tip. A refusal writes nothing.
 # BOX_STATE (default /work/state) and BOX_HUB (default /work/git/academorix.git) are for tests only.
 set -euo pipefail
 umask 022
@@ -27,6 +37,43 @@ OUT=$STATE/box-gate-status.tsv
 SHA=${1:-}; VERDICT=${2:-}; DESC=${3:-}; LABEL=${4:-box-gate}
 die() { echo "box-gate-verdict: REFUSED: $*" >&2; exit 1; }
 [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || die "need the full 40-hex SHA (got '${SHA}')"
+
+if [ "$VERDICT" = staging-fast ]; then
+  TIP=${5:-}
+  [[ "$TIP" =~ ^[0-9a-f]{40}$ ]] || die "staging-fast needs the full 40-hex gated train tip as argument 5 (got '${TIP}')"
+  [[ "$LABEL" =~ ^[A-Za-z0-9._/-]{1,60}$ ]] || die "a label is 1-60 of A-Z a-z 0-9 . _ / - (got '${LABEL}')"
+  git --git-dir="$HUB" cat-file -e "$SHA^{commit}" 2>/dev/null || die "$SHA is not a commit in the hub ($HUB)"
+  git --git-dir="$HUB" cat-file -e "$TIP^{commit}" 2>/dev/null || die "$TIP is not a commit in the hub ($HUB)"
+  fast="$STATE/box-gate/fast/$TIP.log"
+  [ -r "$fast" ] || die "no fast gate record for $TIP ($fast)"
+  [ "$(tail -n 1 "$fast")" = "FASTGATE GREEN $TIP" ] || die "the fast gate for $TIP did not end green ($(tail -n 1 "$fast"))"
+  # newest verdict for a SHA in one of the verdict files ("" when none)
+  newest() { [ -r "$2" ] && awk -F'\t' -v s="$1" '$1 == s { v = $2 } END { print v }' "$2" || true; }
+  # A full gate that judged this SHA red is never overridden by the fast verdict (security review, 3 Dec).
+  case "$(newest "$SHA" "$OUT")" in failure) die "the full box gate judged $SHA red; the fast verdict never overrides it" ;; esac
+  if [ "$SHA" != "$TIP" ]; then
+    p2=$(git --git-dir="$HUB" rev-parse -q --verify "$SHA^2" 2>/dev/null) || die "$SHA is neither the tip nor a merge commit"
+    [ "$p2" = "$TIP" ] || die "$SHA's second parent is $p2, not the gated tip $TIP"
+    p1=$(git --git-dir="$HUB" rev-parse "$SHA^1")
+    # The first parent must be gated too: inside the tip's own history, or a commit the box already passed (fast or
+    # full). Otherwise an ungated commit on the target branch would ride into staging with a gated tip (review, 3 Dec).
+    if ! git --git-dir="$HUB" merge-base --is-ancestor "$p1" "$TIP"; then
+      [ "$(newest "$p1" "$STATE/box-gate-staging-status.tsv")" = success ] || [ "$(newest "$p1" "$OUT")" = success ] ||
+        die "the first parent $p1 is neither in the tip's history nor passed by the box gate (fast or full)"
+    fi
+    want=$(git --git-dir="$HUB" merge-tree --write-tree "$p1" "$TIP" 2>/dev/null | head -n 1) && rc=0 || rc=$?
+    [ "$rc" = 0 ] || die "the merge of $p1 and $TIP does not merge clean on the box (merge-tree rc=$rc)"
+    have=$(git --git-dir="$HUB" rev-parse "$SHA^{tree}")
+    [ "$want" = "$have" ] || die "$SHA's tree $have is not the box's clean merge $want"
+  fi
+  DESC=$(printf '%s' "${DESC:-box gate staging-fast}" | tr '\t\r\n' '   ' | cut -c1-140)
+  SOUT=$STATE/box-gate-staging-status.tsv
+  exec 9>>"$SOUT.lock"
+  flock -w 60 9 || die "another verdict is being written ($SOUT.lock)"
+  printf '%s\t%s\t%s\t%s\n' "$SHA" success "$DESC" "$LABEL" >> "$SOUT"
+  echo "box-gate-verdict: $SHA staging-fast success ($LABEL, gated tip $TIP) written to $SOUT; the relay posts it as box-gate/staging-fast"
+  exit 0
+fi
 case "$VERDICT" in success | failure) ;; *) die "the verdict is success or failure (got '${VERDICT}')" ;; esac
 [[ "$LABEL" =~ ^[A-Za-z0-9._/-]{1,60}$ ]] || die "a label is 1-60 of A-Z a-z 0-9 . _ / - (got '${LABEL}')"
 git --git-dir="$HUB" cat-file -e "$SHA^{commit}" 2>/dev/null || die "$SHA is not a commit in the hub ($HUB)"

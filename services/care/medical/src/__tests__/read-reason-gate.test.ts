@@ -56,8 +56,9 @@ describe("the medical read reason (ACA-3500)", () => {
     flagOn();
     const audits = vi.spyOn(auditRecorded, "publish");
     const accessed = vi.spyOn(medicalAccessed, "publish");
+    // ACA-4042: a GET read takes the listed reasonKind only; no free-text note rides in the query.
     const v = await medical.medicalProfile(
-      { athleteId: adam, reasonKind: "pre_session_check", reason: "U10 at 16:30" },
+      { athleteId: adam, reasonKind: "pre_session_check" },
       { authData: w.medic },
     );
     expect(v.access.scope).toBe("full");
@@ -65,9 +66,7 @@ describe("the medical read reason (ACA-3500)", () => {
     const viewed = audits.mock.calls
       .map(([m]) => m)
       .filter((m) => m.action === "record.viewed" && m.actor.userId === w.medic.userID);
-    expect(viewed[0]?.reason).toBe(
-      'Medical staff · Pre-session check · note from the reader: "U10 at 16:30" (full)',
-    );
+    expect(viewed[0]?.reason).toBe("Medical staff · Pre-session check (full)");
     const msg = accessed.mock.calls.map(([m]) => m).find((m) => m.actorUserId === w.medic.userID)!;
     expect(msg.reason).toMatch(/^Medical staff · Pre-session check/);
     await onMedicalAccessed(msg);

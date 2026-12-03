@@ -29,6 +29,7 @@ import {
   Eye,
   Funnel,
   PersonPlus,
+  Printer,
 } from "@gravity-ui/icons";
 import { Button, Card, Checkbox } from "@heroui/react";
 import {
@@ -134,6 +135,7 @@ import {
   nextSessionLines,
 } from "./athletes/next-session-cell";
 import { ErrorNote, RowsSkeleton } from "./ui";
+import { printOnce } from "./reports/print-lock";
 import { useActiveScope, useAllOfLevel } from "@academorix/tenancy";
 
 /*
@@ -856,6 +858,18 @@ export function AthletesView() {
       run: () => exportAll(),
     },
     {
+      // Board ListAnatomy: "Print this list" in the More menu, beside Export. It prints the rows as
+      // the list shows them; the browser's print window can also save them as PDF.
+      id: "print",
+      label: t("console.lists.rows.print"),
+      icon: <Printer aria-hidden className="size-4" />,
+      needs: "nothing",
+      cost: "free",
+      spots: ["page"],
+      notNow: () => (total === 0 ? t("console.athletes.list.nothingToExport") : null),
+      run: () => printOnce(),
+    },
+    {
       id: "open",
       label: t("console.athletes.list.openProfile"),
       icon: <Eye aria-hidden className="size-4" />,
@@ -1140,12 +1154,20 @@ export function AthletesView() {
       cellClassName: c.align === "end" ? "type-data" : undefined,
       cell: (row: AdminAthleteRow) => {
         const shown = c.cell ? c.cell(row) : (c.value?.(row) ?? "—");
-        return c.edit ? (
+        const node = c.edit ? (
           <EditableCell edit={c.edit} row={row}>
             {shown}
           </EditableCell>
         ) : (
           shown
+        );
+        // Board ListRows: an archived athlete's row is faded; its Status column says "Archived".
+        return row.athlete.status === "archived" ? (
+          <span className="block min-w-0 opacity-60" data-archived="true">
+            {node}
+          </span>
+        ) : (
+          node
         );
       },
     }));
@@ -1681,6 +1703,8 @@ function AthleteCard({
         tile && "rounded-surface border border-separator bg-surface",
         "transition-colors hover:bg-surface-row-hover focus-within:bg-surface-row-hover",
         isSelected && "bg-surface-selected",
+        // Board ListRows: an archived athlete is faded; the status chip on the card says so.
+        row.athlete.status === "archived" && "opacity-60",
       )}
     >
       <Checkbox

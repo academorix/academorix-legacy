@@ -26,6 +26,7 @@ import type enAthletesList from "../../../assets/lang/en/athletes.list.json";
 import type enShellDrawer from "../../../assets/lang/en/shell.drawer.json";
 import type enMediaday from "../../../assets/lang/en/mediaday.json";
 import type enDevelopmentAssessment from "../../../assets/lang/en/development.assessment.json";
+import type enListsRows from "../../../assets/lang/en/lists.rows.json";
 
 /** The dotted leaf paths of a namespace file nested by path, each under `P.`. */
 export type NamespaceKeys<T, P extends string> = {
@@ -51,4 +52,5 @@ export type ConsoleMessageKey =
   | NamespaceKeys<typeof enAthletesList, "console.athletes.list">
   | NamespaceKeys<typeof enShellDrawer, "console.drawer.shell">
   | NamespaceKeys<typeof enMediaday, "console.mediaday">
-  | NamespaceKeys<typeof enDevelopmentAssessment, "console.development.assessment">;
+  | NamespaceKeys<typeof enDevelopmentAssessment, "console.development.assessment">
+  | NamespaceKeys<typeof enListsRows, "console.lists.rows">;

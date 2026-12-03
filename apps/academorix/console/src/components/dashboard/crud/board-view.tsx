@@ -1,5 +1,5 @@
 import { Kanban, useKanbanCardPlaceholder } from "@heroui-pro/react/kanban";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { isTextDropItem, useDragAndDrop, type DropItem } from "react-aria-components";
 
 import { notify } from "@/components/platform/notify";
@@ -11,6 +11,7 @@ import {
   boardColumns,
   boardIsReadOnly,
   planBoardMove,
+  planBoardUndo,
   type BoardColumnRows,
 } from "./list-layouts";
 import type { BoardLayout } from "./types";
@@ -29,7 +30,9 @@ const TONE = {
  * move as a free or reversible action (it runs the list's own action through the action runner);
  * otherwise the board is read-only: no drag handle, no drop. Keyboard: Tab to a card's handle,
  * Enter, pick the column, Enter (react-aria drag and drop). A moved card shows in its new column at
- * once (the shared optimistic overlay, row 12.22) and goes back if the action fails.
+ * once (the shared optimistic overlay, row 12.22) and goes back if the action fails. Once moved, a
+ * "Moved · Undo" toast says where it went (board ListLayouts); Undo asks the list's own move rule
+ * for the way back and runs the same action into the old column.
  */
 export function BoardView<T extends object>({
   rows,
@@ -59,6 +62,11 @@ export function BoardView<T extends object>({
     [rows, board.columns, columnOf, t],
   );
   const byId = useMemo(() => new Map(rows.map((r) => [getRowId(r), r])), [rows, getRowId]);
+  // Undo is pressed seconds after the move: it reads the row as the list has it then.
+  const latest = useRef(byId);
+  useEffect(() => {
+    latest.current = byId;
+  }, [byId]);
   const tones = useMemo(
     () => new Map(board.columns.map((c) => [c.id, c.tone ?? "default"])),
     [board.columns],
@@ -80,10 +88,47 @@ export function BoardView<T extends object>({
         );
       } else if (plan.kind === "move" && board.move) {
         const { run } = board.move;
+        const from = columnOf(row);
         // The action runner reports its own failure; anything else that throws is reported here.
-        moving.run(id, to, () => run(row, to)).catch((e: unknown) => notify.apiError(e));
+        moving
+          .run(id, to, () => run(row, to))
+          .then((done) => {
+            // `false`: the runner asked first, or the action failed and said so itself.
+            if (done !== false) movedToast(id, row, from, to);
+          })
+          .catch((e: unknown) => notify.apiError(e));
       }
     }
+  };
+
+  const labelOf = (column: string) => columns.find((c) => c.id === column)?.label ?? column;
+
+  const movedToast = (id: string, row: T, from: string, to: string) => {
+    const name = board.textValue(row);
+    notify.success(t("console.lists.rows.moved", { name, column: labelOf(to) }), {
+      undo: {
+        label: t("console.lists.rows.undoMove", { name }),
+        onUndo: () => {
+          const now = latest.current.get(id) ?? row;
+          const back = planBoardUndo(board.move, now, from, to);
+          if (back.kind === "blocked") {
+            notify.warning(t("console.lists.r134.cantMove", { name, column: labelOf(from) }), {
+              description: back.reason,
+            });
+            return;
+          }
+          if (back.kind !== "move" || !board.move) return;
+          const { run } = board.move;
+          moving
+            .run(id, from, () => run(now, from))
+            .then((done) => {
+              if (done !== false)
+                notify.info(t("console.lists.rows.movedBack", { name, column: labelOf(from) }));
+            })
+            .catch((e: unknown) => notify.apiError(e));
+        },
+      },
+    });
   };
 
   return (

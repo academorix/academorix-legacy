@@ -20,6 +20,13 @@
     },
     {
       "kind": "locale_namespace",
+      "key": "athletes.list",
+      "product": "academorix",
+      "module": "athletes",
+      "source": "apps/academorix/console/src/modules/athletes/athletes.list.locale.ts"
+    },
+    {
+      "kind": "locale_namespace",
       "key": "billing",
       "product": "academorix",
       "module": "billing",

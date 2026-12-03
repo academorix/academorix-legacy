@@ -1,0 +1,7 @@
+{
+  "nextSession": "അടുത്ത സെഷൻ",
+  "nextSessionNone": "ഒന്നും ഷെഡ്യൂൾ ചെയ്തിട്ടില്ല",
+  "nextSessionOn": "അടുത്ത സെഷൻ {when}",
+  "daysLate": "{count, plural, one {# ദിവസം വൈകി} other {# ദിവസം വൈകി}}",
+  "amountOverdue": "{amount} കുടിശ്ശിക"
+}

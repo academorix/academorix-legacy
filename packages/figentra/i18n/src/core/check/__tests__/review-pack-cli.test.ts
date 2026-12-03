@@ -89,7 +89,9 @@ describe("scripts/review-pack.mjs on the real tree", () => {
         code,
       ).toBe(true);
     }
-  });
+    // Parses every language's pack in-process (one CSV per non-native language, the whole catalogue
+    // and the landing each): over 5 s on a loaded box, so it gets the same allowance as its siblings.
+  }, 60_000);
 
   it("covers every key of the English catalogue and the landing, with a place for each", () => {
     const en: Record<string, string> = JSON.parse(

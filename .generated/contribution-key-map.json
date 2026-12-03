@@ -65,6 +65,31 @@
     },
     {
       "kind": "locale",
+      "from": "console.athletes.list.amountOverdue",
+      "to": "academorix.athletes.list::amountOverdue"
+    },
+    {
+      "kind": "locale",
+      "from": "console.athletes.list.daysLate",
+      "to": "academorix.athletes.list::daysLate"
+    },
+    {
+      "kind": "locale",
+      "from": "console.athletes.list.nextSession",
+      "to": "academorix.athletes.list::nextSession"
+    },
+    {
+      "kind": "locale",
+      "from": "console.athletes.list.nextSessionNone",
+      "to": "academorix.athletes.list::nextSessionNone"
+    },
+    {
+      "kind": "locale",
+      "from": "console.athletes.list.nextSessionOn",
+      "to": "academorix.athletes.list::nextSessionOn"
+    },
+    {
+      "kind": "locale",
       "from": "console.billing.addOns.comingFeature.video",
       "to": "academorix.billing::addOns.comingFeature.video"
     },

@@ -1,0 +1,7 @@
+{
+  "nextSession": "Nächste Einheit",
+  "nextSessionNone": "Nichts geplant",
+  "nextSessionOn": "Nächste Einheit {when}",
+  "daysLate": "{count, plural, one {# Tag überfällig} other {# Tage überfällig}}",
+  "amountOverdue": "{amount} überfällig"
+}

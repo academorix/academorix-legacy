@@ -481,11 +481,17 @@ of these endpoints can become a tool. Tests: `ai-activity-rules.test.ts` and the
   - `neverLineOf` (`security/safety-lines.ts`, ACA-2721): the same never-patterns over every answer field's name, so
     an eligible row's answer never hands over a `pickupList`, a consent, a document or a message (`safety_line`).
   - `channelWriteRefusal` (`security/safety-lines.ts`, ACA-2721): a generated write is never a tool when its handler
-    reaches the Messages service (`message_send`, read from source by `packages/academorix/cli/src/core/structure/functions/messaging-facts.mjs`; a
-    source it can't read counts as a send), or when it reaches people outside the app (`external_communication`)
+    reaches the Messages service (`message_send`, read from source by `packages/academorix/cli/src/core/structure/functions/messaging-facts.mjs`
+    over the handler's own call graph, not its file's imports, ACA-3041; a handler it can't read to the end counts
+    as a send), or when it reaches people outside the app (`external_communication`)
     and takes free text the model would write: a note, body, subject, message, title and the like (`channel_text`).
     So a plan sent to coaches with a note and a notification template's subject and body are refused, whatever the
     endpoint is called.
+  - `TOOL_DENYLIST` (`packages/academorix/cli/src/core/scripts/deploy/mcp-manifest.mjs`, ACA-3041): rows that are
+    never tools whatever the other lines say: the payroll and staff-file writes (`finance.submitExpense`,
+    `finance.saveStaffAchievement`), a write that reaches families in the same step (`scheduling.chaseRsvps`,
+    `message_send`), a clip upload with no consent check in its handler (`community.requestClipUpload`) and a file
+    status read that can reveal a care, medical or documents slot (`files.fileStatus`).
   - `argumentLines` (`security/safety-lines.ts`, ACA-2721): the never-patterns, and medical, safeguarding and custody
     words, over every input argument's name at any depth (object properties, list rows, `anyOf` branches). An
     approved act still writes the value the model chose, so a tool whose arguments take a consent, a pickup person, a

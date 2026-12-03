@@ -6,38 +6,38 @@
  "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
  "summary": {
   "catalogue": 3160,
-  "tools": 426,
-  "generated": 421,
+  "tools": 421,
+  "generated": 416,
   "hand": 5,
   "byKind": {
-   "action": 267,
-   "query": 159
+   "action": 263,
+   "query": 158
   },
   "byRisk": {
-   "L0": 104,
-   "L1": 105,
-   "L2": 217
+   "L0": 103,
+   "L1": 104,
+   "L2": 214
   },
   "inputBySource": {
    "hand": 5,
-   "wire": 421
+   "wire": 416
   },
   "descriptionBySource": {
    "declaration": 65,
    "derived": 97,
    "hand": 5,
-   "handler": 259
+   "handler": 254
   },
   "outputBySource": {
-   "derived": 421
+   "derived": 416
   },
   "outputDropped": {
    "bank": 1,
    "contact": 108,
-   "free_text": 396,
+   "free_text": 390,
    "health": 9,
-   "media": 72,
-   "person_name": 940,
+   "media": 70,
+   "person_name": 934,
    "personal": 56,
    "safety_line": 46,
    "secret": 11,
@@ -51,9 +51,10 @@
    "channel_text": 4,
    "consent": 2,
    "delete": 11,
+   "deny_list": 4,
    "document": 8,
    "export": 4,
-   "message_send": 2,
+   "message_send": 3,
    "not_member_endpoint": 1413,
    "risk_never": 544,
    "risk_unread": 530,
@@ -3180,53 +3181,6 @@
     "fields": [
      "held",
      "reported"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "approved_act"
-  },
-  {
-   "key": "community.requestClipUpload",
-   "kind": "action",
-   "source": "generated",
-   "module": "community",
-   "class": "requestClipUpload",
-   "permission": "community.view",
-   "permissions": [
-    "community.view"
-   ],
-   "risk": "L0",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "Where the device uploads a clip (direct to the video provider). Refused while no provider is configured and for anyone who can't post.",
-   "descriptionSource": "handler",
-   "input": {
-    "type": "object",
-    "properties": {},
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [],
-   "idempotency": "required",
-   "endpoint": {
-    "method": "POST",
-    "path": "/community/clips"
-   },
-   "tool": {
-    "name": "community_request_clip_upload",
-    "default": false,
-    "hints": {
-     "readOnlyHint": false,
-     "destructiveHint": false,
-     "idempotentHint": true,
-     "openWorldHint": false
-    },
-    "fields": [
-     "assetRef",
-     "expiresAt",
-     "maxSeconds"
     ],
     "outputSource": "derived"
    },
@@ -15141,66 +15095,6 @@
    "toolKind": "approved_act"
   },
   {
-   "key": "files.fileStatus",
-   "kind": "query",
-   "source": "generated",
-   "module": "files",
-   "class": "fileStatus",
-   "permission": "console.workspace",
-   "permissions": [
-    "console.workspace"
-   ],
-   "risk": "L1",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "(backlog M10): where a file stands (pending, scanning, clean, infected, unscannable) for whoever may read it, without signing a download. The console polls this while a file is checked, so a file still scanning is an answer, not an error.",
-   "descriptionSource": "handler",
-   "input": {
-    "type": "object",
-    "properties": {
-     "fileId": {
-      "type": "string"
-     }
-    },
-    "required": [
-     "fileId"
-    ],
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [],
-   "idempotency": "none",
-   "endpoint": {
-    "method": "GET",
-    "path": "/files/:fileId/status"
-   },
-   "tool": {
-    "name": "files_file_status",
-    "default": false,
-    "hints": {
-     "readOnlyHint": true,
-     "destructiveHint": false,
-     "idempotentHint": true,
-     "openWorldHint": false
-    },
-    "fields": [
-     "durationSeconds",
-     "id",
-     "mime",
-     "purpose",
-     "sha256",
-     "sizeBytes",
-     "status",
-     "storage",
-     "uploadedAt"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "read"
-  },
-  {
    "key": "finance.recurringExpenses",
    "kind": "query",
    "source": "generated",
@@ -15408,89 +15302,6 @@
    "toolKind": "approved_act"
   },
   {
-   "key": "finance.saveStaffAchievement",
-   "kind": "action",
-   "source": "generated",
-   "module": "finance",
-   "class": "saveStaffAchievement",
-   "permission": "structure.edit",
-   "permissions": [
-    "structure.edit"
-   ],
-   "risk": "L2",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "Record an achievement or milestone.",
-   "descriptionSource": "handler",
-   "input": {
-    "type": "object",
-    "properties": {
-     "staffId": {
-      "type": "string"
-     },
-     "id": {
-      "type": "string"
-     },
-     "kind": {
-      "type": "string"
-     },
-     "title": {
-      "type": "string"
-     },
-     "achievedOn": {
-      "type": "string"
-     },
-     "details": {
-      "type": "string"
-     },
-     "teamId": {
-      "type": [
-       "string",
-       "null"
-      ]
-     }
-    },
-    "required": [
-     "staffId",
-     "kind",
-     "title",
-     "achievedOn",
-     "details",
-     "teamId"
-    ],
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [
-    "financial"
-   ],
-   "idempotency": "required",
-   "endpoint": {
-    "method": "POST",
-    "path": "/finance/staff/:staffId/achievements"
-   },
-   "tool": {
-    "name": "finance_save_staff_achievement",
-    "default": false,
-    "hints": {
-     "readOnlyHint": false,
-     "destructiveHint": false,
-     "idempotentHint": true,
-     "openWorldHint": false
-    },
-    "fields": [
-     "achievedOn",
-     "id",
-     "kind",
-     "teamId"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "approved_act"
-  },
-  {
    "key": "finance.setMileagePolicy",
    "kind": "action",
    "source": "generated",
@@ -15554,205 +15365,6 @@
      "open",
      "rateMaxMinor",
      "ratePerKmMinor"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "approved_act"
-  },
-  {
-   "key": "finance.submitExpense",
-   "kind": "action",
-   "source": "generated",
-   "module": "finance",
-   "class": "submitExpense",
-   "permission": "expenses.submit",
-   "permissions": [
-    "expenses.submit",
-    "expenses.view"
-   ],
-   "risk": "L2",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "Submit a bill or a reimbursement claim (VAT split + reclaim decided now).",
-   "descriptionSource": "handler",
-   "input": {
-    "type": "object",
-    "properties": {
-     "branchScopeId": {
-      "type": "string"
-     },
-     "categoryId": {
-      "type": "string"
-     },
-     "payee": {
-      "anyOf": [
-       {
-        "type": "object",
-        "properties": {
-         "kind": {
-          "type": "string",
-          "enum": [
-           "vendor"
-          ]
-         },
-         "vendorId": {
-          "type": "string"
-         },
-         "userId": {
-          "type": [
-           "string",
-           "null"
-          ]
-         }
-        },
-        "required": [
-         "kind",
-         "vendorId"
-        ]
-       },
-       {
-        "type": "object",
-        "properties": {
-         "kind": {
-          "type": "string",
-          "enum": [
-           "staff"
-          ]
-         },
-         "staffId": {
-          "type": "string"
-         },
-         "userId": {
-          "type": [
-           "string",
-           "null"
-          ]
-         }
-        },
-        "required": [
-         "kind",
-         "staffId"
-        ]
-       }
-      ]
-     },
-     "description": {
-      "type": "string"
-     },
-     "incurredOn": {
-      "type": "string"
-     },
-     "totalMinor": {
-      "type": "number"
-     },
-     "vatRateBps": {
-      "type": "number"
-     },
-     "receipt": {
-      "type": [
-       "object",
-       "null"
-      ],
-      "properties": {
-       "fileId": {
-        "type": "string"
-       },
-       "name": {
-        "type": "string"
-       },
-       "contentType": {
-        "type": [
-         "string",
-         "null"
-        ]
-       },
-       "sizeBytes": {
-        "type": [
-         "number",
-         "null"
-        ]
-       }
-      },
-      "required": [
-       "fileId",
-       "name",
-       "contentType",
-       "sizeBytes"
-      ]
-     },
-     "currency": {
-      "type": "string"
-     },
-     "taxInvoice": {
-      "type": "boolean"
-     }
-    },
-    "required": [
-     "branchScopeId",
-     "categoryId",
-     "payee",
-     "description",
-     "incurredOn",
-     "totalMinor",
-     "vatRateBps",
-     "receipt"
-    ],
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [
-    "financial"
-   ],
-   "idempotency": "required",
-   "endpoint": {
-    "method": "POST",
-    "path": "/finance/expenses"
-   },
-   "tool": {
-    "name": "finance_submit_expense",
-    "default": false,
-    "hints": {
-     "readOnlyHint": false,
-     "destructiveHint": false,
-     "idempotentHint": true,
-     "openWorldHint": false
-    },
-    "fields": [
-     "branch.id",
-     "branch.name",
-     "can.blocker",
-     "can.decide",
-     "can.pay",
-     "category.code",
-     "category.id",
-     "category.name",
-     "decidedAt",
-     "id",
-     "incurredOn",
-     "mine",
-     "net.amountMinor",
-     "net.currency",
-     "number",
-     "overThreshold",
-     "paidAt",
-     "payee.kind",
-     "payee.staffId",
-     "payee.vendorId",
-     "receipt.contentType",
-     "receipt.fileId",
-     "receipt.sizeBytes",
-     "recurringId",
-     "status",
-     "submittedAt",
-     "submittedById",
-     "total.amountMinor",
-     "total.currency",
-     "vat.amountMinor",
-     "vat.currency",
-     "vatRateBps",
-     "vatReclaimable"
     ],
     "outputSource": "derived"
    },
@@ -22869,58 +22481,6 @@
      "waitingForPayment.attended",
      "waitingForPayment.currency",
      "waitingForPayment.invoiceId"
-    ],
-    "outputSource": "derived"
-   },
-   "toolKind": "approved_act"
-  },
-  {
-   "key": "scheduling.chaseRsvps",
-   "kind": "action",
-   "source": "generated",
-   "module": "scheduling",
-   "class": "chaseRsvps",
-   "permission": "rsvp.chase",
-   "permissions": [
-    "rsvp.chase"
-   ],
-   "risk": "L2",
-   "riskSource": "permission",
-   "actors": [
-    "user"
-   ],
-   "description": "Remind families with a pending invitation (once per 24h). `rsvp.chase` on the team.",
-   "descriptionSource": "handler",
-   "input": {
-    "type": "object",
-    "properties": {
-     "id": {
-      "type": "string"
-     }
-    },
-    "required": [
-     "id"
-    ],
-    "additionalProperties": false
-   },
-   "inputSource": "wire",
-   "effects": [],
-   "idempotency": "required",
-   "endpoint": {
-    "method": "POST",
-    "path": "/events/:id/chase"
-   },
-   "tool": {
-    "name": "scheduling_chase_rsvps",
-    "default": false,
-    "hints": {
-     "readOnlyHint": false,
-     "destructiveHint": false,
-     "idempotentHint": true,
-     "openWorldHint": false
-    },
-    "fields": [
-     "chased"
     ],
     "outputSource": "derived"
    },

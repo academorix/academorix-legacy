@@ -9,10 +9,12 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { toolRowRefusal } from "../../../../../services/academorix/assistant/src/modules/ai_consent/functions/security/safety-lines.ts";
 import { CATALOGUE_PATH } from "../../src/core/scripts/api/action-catalogue.script.mjs";
 import { loadTypeScript } from "../../src/core/api/functions/handler-facts.function.mjs";
+import { createMessagingReader } from "../../src/core/structure/functions/messaging-facts.mjs";
 import {
   buildFromDisk,
   buildManifest,
   cleanDoc,
+  denyListRefusal,
   deriveEffects,
   derivedDescription,
   docAtLine,
@@ -31,6 +33,7 @@ import {
   refusedRows,
   render,
   tenantInputPaths,
+  TOOL_DENYLIST,
   toolHints,
   unknownEffects,
   wireInputSchema,
@@ -997,6 +1000,158 @@ test("buildManifest: a channel write is refused, never a tool (message sends and
     errors.map((e) => [e.key, e.rule]),
     [["facilities.publishNews", "denylist"]],
   );
+});
+
+// ---- ACA-3041: handler-level message_send, the deny list ---------------------------------------
+
+/** An approved write (L2, Idempotency-Key) of `service.name`. */
+const writeRow = (service, name) =>
+  row({
+    service,
+    name,
+    write: true,
+    risk: "L2",
+    idempotency: "required",
+    permission: [`${service}.manage`],
+    endpoint: { method: "POST", path: `/${service}/${name}` },
+    source: `services/x/${service}/api.action.ts`,
+  });
+
+test("buildManifest: the deny list refuses its rows whatever the handler does; handler-level sends decide the rest", () => {
+  // One action file per service: it imports a helper that sends, but only `remind` calls it.
+  const files = {
+    "/repo/services/x/finance/api.action.ts": `import { api } from "encore.dev/api";
+import { notifyStaff } from "./notify";
+import { saveRow } from "./rows";
+import { gone } from "./missing";
+export const saveCategory = api({ method: "POST" }, async () => saveRow());
+export const submitExpense = api({ method: "POST" }, async () => saveRow());
+export const saveStaffAchievement = api({ method: "POST" }, async () => saveRow());
+export const remind = api({ method: "POST" }, async () => notifyStaff());
+export const undecided = api({ method: "POST" }, async () => gone());
+`,
+    "/repo/services/x/finance/notify.ts": `import { messaging } from "~encore/clients";
+export async function notifyStaff() { return messaging.startGroup({}); }
+`,
+    "/repo/services/x/finance/rows.ts": `export async function saveRow() { return { ok: true }; }
+`,
+    "/repo/services/x/people/api.action.ts": `import { api } from "encore.dev/api";
+import { notifyStaff } from "../finance/notify";
+import { gone } from "./missing";
+export const archiveAthletes = api({ method: "POST" }, async () => ({ archived: 1 }));
+export const resend = api({ method: "POST" }, async () => gone());
+`,
+  };
+  const reader = createMessagingReader(ts, { root: "/repo", read: (p) => files[p] });
+  const finance = (name, line) => [writeRow("finance", name), line];
+  const rows = [
+    finance("saveCategory", 5),
+    finance("submitExpense", 6),
+    finance("saveStaffAchievement", 7),
+    finance("remind", 8),
+    finance("undecided", 9),
+    [writeRow("people", "archiveAthletes"), 4],
+    [writeRow("people", "resend"), 5],
+  ];
+  const { doc, errors } = build(
+    rows.map(([r]) => r),
+    {
+      wires: rows.map(([r, line]) => wireOf(r, [], null, `${r.source}:${line}`)),
+      sendsMessages: (wire) => reader(wire?.source ?? ""),
+    },
+  );
+  assert.deepEqual(errors, []);
+  // Generated: the two writes whose own handlers don't reach Messages (their file's imports don't
+  // count). Each is a write: it runs only after the person approves it.
+  assert.deepEqual(
+    doc.actions.map((a) => [a.key, a.kind, a.tool.default]),
+    [
+      ["finance.saveCategory", "action", false],
+      ["people.archiveAthletes", "action", false],
+    ],
+  );
+  // Refused: the two payroll / staff-file writes by the deny list (their handlers send nothing),
+  // the handler that sends, and the two the reader can't decide (fail closed).
+  assert.equal(doc.summary.refused.deny_list, 2);
+  assert.equal(doc.summary.refused.message_send, 3);
+  assert.equal(reader.decide("services/x/finance/api.action.ts:6").verdict, "none");
+  assert.equal(reader.decide("services/x/finance/api.action.ts:8").verdict, "send");
+  assert.equal(reader.decide("services/x/finance/api.action.ts:9").verdict, "undecided");
+  assert.equal(reader.decide("services/x/people/api.action.ts:5").verdict, "undecided");
+});
+
+test("buildManifest: a declared tool on a deny-listed row stops the generation", () => {
+  const r = {
+    ...writeRow("finance", "submitExpense"),
+    tool: { name: "finance_submit_expense", default: false, description: "Submit an expense." },
+  };
+  const { doc, errors } = build([r], { sendsMessages: () => false });
+  assert.deepEqual(doc.actions, []);
+  assert.deepEqual(
+    errors.map((e) => [e.key, e.rule]),
+    [["finance.submitExpense", "denylist"]],
+  );
+});
+
+test("TOOL_DENYLIST holds the CTO's 2 Dec rulings, each with a known refusal and a reason", () => {
+  assert.deepEqual(Object.keys(TOOL_DENYLIST).sort(), [
+    "community.requestClipUpload",
+    "files.fileStatus",
+    "finance.saveStaffAchievement",
+    "finance.submitExpense",
+    "scheduling.chaseRsvps",
+  ]);
+  for (const [key, entry] of Object.entries(TOOL_DENYLIST)) {
+    assert.ok(["deny_list", "message_send"].includes(entry.refusal), key);
+    assert.ok(typeof entry.why === "string" && entry.why.length > 10, key);
+    assert.equal(denyListRefusal(key), entry.refusal);
+  }
+  // A family send in the same step counts as a message send.
+  assert.equal(denyListRefusal("scheduling.chaseRsvps"), "message_send");
+  assert.equal(denyListRefusal("finance.saveCategory"), null);
+  assert.equal(denyListRefusal("toString"), null);
+});
+
+test("refusedRows catches a hand-added deny-listed row", () => {
+  const r = writeRow("finance", "submitExpense");
+  const fake = {
+    actions: [
+      {
+        key: r.key,
+        source: "generated",
+        input: { type: "object", properties: {} },
+        tool: { name: "finance_submit_expense", default: false, fields: [] },
+      },
+    ],
+  };
+  assert.deepEqual(refusedRows(fake, { actions: [r] }), [
+    { key: "finance.submitExpense", refusal: "deny_list" },
+  ]);
+});
+
+test("the repository's manifest: the deny list is out, the CTO's come-back writes are in", () => {
+  const committed = JSON.parse(readFileSync(join(root, MANIFEST_PATH), "utf8"));
+  const keys = new Set(committed.actions.map((a) => a.key));
+  for (const key of Object.keys(TOOL_DENYLIST)) assert.equal(keys.has(key), false, key);
+  // ACA-3041 and the CTO's 2 Dec comments: back as writes behind approval (none sends to a family
+  // in its own handler; the model never approves its own write).
+  for (const key of [
+    "finance.saveCategory",
+    "people.archiveAthletes",
+    "people.createTrialSlot",
+    "people.decideTrialCandidate",
+    "people.convertTrialCandidate",
+    "people.recordTrialAttendance",
+    "people.inviteTrialCandidate",
+    "scheduling.assignSessionCoach",
+    "scheduling.saveResource",
+    "scheduling.respondRsvp",
+  ]) {
+    const a = committed.actions.find((x) => x.key === key);
+    assert.ok(a, `${key} is a tool`);
+    assert.equal(a.kind, "action", key);
+    assert.equal(a.tool.default, false, key);
+  }
 });
 
 test("buildManifest: a declared allow-list may narrow the derived one, never widen it", () => {

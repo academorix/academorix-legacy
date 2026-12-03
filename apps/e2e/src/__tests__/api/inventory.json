@@ -306578,7 +306578,7 @@
      "messages"
     ]
    },
-   "source": "services/academorix/messaging/src/modules/messaging/actions/api.action.ts:2401"
+   "source": "services/academorix/messaging/src/modules/messaging/actions/api.action.ts:2466"
   },
   {
    "service": "messaging",
@@ -306752,7 +306752,7 @@
      "counts"
     ]
    },
-   "source": "services/academorix/messaging/src/modules/messaging/actions/api.action.ts:2434"
+   "source": "services/academorix/messaging/src/modules/messaging/actions/api.action.ts:2499"
   },
   {
    "service": "messaging",
@@ -306802,7 +306802,7 @@
      "hidden"
     ]
    },
-   "source": "services/academorix/messaging/src/modules/messaging/actions/api.action.ts:1804"
+   "source": "services/academorix/messaging/src/modules/messaging/actions/api.action.ts:1869"
   },
   {
    "service": "messaging",
@@ -306897,7 +306897,7 @@
      "reactions"
     ]
    },
-   "source": "services/academorix/messaging/src/modules/messaging/actions/api.action.ts:2021"
+   "source": "services/academorix/messaging/src/modules/messaging/actions/api.action.ts:2086"
   },
   {
    "service": "messaging",
@@ -306971,7 +306971,7 @@
      "message"
     ]
    },
-   "source": "services/academorix/messaging/src/modules/messaging/actions/api.action.ts:1860"
+   "source": "services/academorix/messaging/src/modules/messaging/actions/api.action.ts:1925"
   },
   {
    "service": "messaging",
@@ -307312,7 +307312,7 @@
     ],
     "name": "MessageWire"
    },
-   "source": "services/academorix/messaging/src/modules/messaging/actions/api.action.ts:2097"
+   "source": "services/academorix/messaging/src/modules/messaging/actions/api.action.ts:2162"
   },
   {
    "service": "messaging",
@@ -307900,7 +307900,7 @@
     ],
     "name": "ThreadDetailWire"
    },
-   "source": "services/academorix/messaging/src/modules/messaging/actions/api.action.ts:1527"
+   "source": "services/academorix/messaging/src/modules/messaging/actions/api.action.ts:1593"
   },
   {
    "service": "messaging",
@@ -307956,6 +307956,13 @@
         },
         "minor": {
          "type": "boolean"
+        },
+        "noGuardianOnRecord": {
+         "type": "boolean"
+        },
+        "blockedReason": {
+         "type": "string",
+         "nullable": true
         }
        },
        "required": [
@@ -307964,7 +307971,9 @@
         "kind",
         "detail",
         "athleteIds",
-        "minor"
+        "minor",
+        "noGuardianOnRecord",
+        "blockedReason"
        ],
        "name": "ContactWire"
       }
@@ -307974,7 +307983,7 @@
      "contacts"
     ]
    },
-   "source": "services/academorix/messaging/src/modules/messaging/actions/api.action.ts:1200"
+   "source": "services/academorix/messaging/src/modules/messaging/actions/api.action.ts:1266"
   },
   {
    "service": "messaging",
@@ -308077,7 +308086,7 @@
      "threads"
     ]
    },
-   "source": "services/academorix/messaging/src/modules/messaging/actions/api.action.ts:1155"
+   "source": "services/academorix/messaging/src/modules/messaging/actions/api.action.ts:1221"
   },
   {
    "service": "messaging",
@@ -308700,7 +308709,7 @@
     ],
     "name": "ThreadDetailWire"
    },
-   "source": "services/academorix/messaging/src/modules/messaging/actions/api.action.ts:1439"
+   "source": "services/academorix/messaging/src/modules/messaging/actions/api.action.ts:1505"
   },
   {
    "service": "messaging",
@@ -308901,7 +308910,7 @@
      "members"
     ]
    },
-   "source": "services/academorix/messaging/src/modules/messaging/actions/api.action.ts:1212"
+   "source": "services/academorix/messaging/src/modules/messaging/actions/api.action.ts:1278"
   },
   {
    "service": "messaging",
@@ -309138,7 +309147,7 @@
     ],
     "name": "MessageSearchResponse"
    },
-   "source": "services/academorix/messaging/src/modules/messaging/actions/api.action.ts:2246"
+   "source": "services/academorix/messaging/src/modules/messaging/actions/api.action.ts:2311"
   },
   {
    "service": "messaging",
@@ -309197,7 +309206,7 @@
      "on"
     ]
    },
-   "source": "services/academorix/messaging/src/modules/messaging/actions/api.action.ts:2214"
+   "source": "services/academorix/messaging/src/modules/messaging/actions/api.action.ts:2279"
   },
   {
    "service": "messaging",
@@ -309572,7 +309581,7 @@
     ],
     "name": "MessageWire"
    },
-   "source": "services/academorix/messaging/src/modules/messaging/actions/api.action.ts:1565"
+   "source": "services/academorix/messaging/src/modules/messaging/actions/api.action.ts:1631"
   },
   {
    "service": "messaging",
@@ -309636,7 +309645,7 @@
      "mutedUntil"
     ]
    },
-   "source": "services/academorix/messaging/src/modules/messaging/actions/api.action.ts:1756"
+   "source": "services/academorix/messaging/src/modules/messaging/actions/api.action.ts:1821"
   },
   {
    "service": "messaging",
@@ -309695,7 +309704,7 @@
      "on"
     ]
    },
-   "source": "services/academorix/messaging/src/modules/messaging/actions/api.action.ts:2195"
+   "source": "services/academorix/messaging/src/modules/messaging/actions/api.action.ts:2260"
   },
   {
    "service": "messaging",
@@ -309736,7 +309745,7 @@
      "unread"
     ]
    },
-   "source": "services/academorix/messaging/src/modules/messaging/actions/api.action.ts:1723"
+   "source": "services/academorix/messaging/src/modules/messaging/actions/api.action.ts:1788"
   },
   {
    "service": "messaging",
@@ -310295,7 +310304,7 @@
     ],
     "name": "ThreadDetailWire"
    },
-   "source": "services/academorix/messaging/src/modules/messaging/actions/api.action.ts:1655"
+   "source": "services/academorix/messaging/src/modules/messaging/actions/api.action.ts:1721"
   },
   {
    "service": "messaging",
@@ -310836,7 +310845,7 @@
     ],
     "name": "ThreadDetailWire"
    },
-   "source": "services/academorix/messaging/src/modules/messaging/actions/api.action.ts:1178"
+   "source": "services/academorix/messaging/src/modules/messaging/actions/api.action.ts:1244"
   },
   {
    "service": "messaging",
@@ -311439,7 +311448,7 @@
     ],
     "name": "ThreadDetailWire"
    },
-   "source": "services/academorix/messaging/src/modules/messaging/actions/api.action.ts:1249"
+   "source": "services/academorix/messaging/src/modules/messaging/actions/api.action.ts:1315"
   },
   {
    "service": "messaging",
@@ -311749,7 +311758,7 @@
     ],
     "name": "InboxWire"
    },
-   "source": "services/academorix/messaging/src/modules/messaging/actions/api.action.ts:1063"
+   "source": "services/academorix/messaging/src/modules/messaging/actions/api.action.ts:1129"
   },
   {
    "service": "messaging",
@@ -356438,7 +356447,7 @@
     ],
     "name": "RosterTeamWire"
    },
-   "source": "services/academorix/people/src/modules/enrollment/actions/rosters.action.ts:431"
+   "source": "services/academorix/people/src/modules/enrollment/actions/rosters.action.ts:432"
   },
   {
    "service": "people",
@@ -356635,7 +356644,7 @@
     ],
     "name": "RosterTeamWire"
    },
-   "source": "services/academorix/people/src/modules/enrollment/actions/rosters.action.ts:361"
+   "source": "services/academorix/people/src/modules/enrollment/actions/rosters.action.ts:362"
   },
   {
    "service": "people",
@@ -356839,7 +356848,7 @@
     ],
     "name": "RosterTeamWire"
    },
-   "source": "services/academorix/people/src/modules/enrollment/actions/rosters.action.ts:301"
+   "source": "services/academorix/people/src/modules/enrollment/actions/rosters.action.ts:302"
   },
   {
    "service": "people",
@@ -357047,7 +357056,7 @@
      "can"
     ]
    },
-   "source": "services/academorix/people/src/modules/enrollment/actions/rosters.action.ts:212"
+   "source": "services/academorix/people/src/modules/enrollment/actions/rosters.action.ts:213"
   },
   {
    "service": "people",
@@ -357226,7 +357235,9 @@
    "auth": true,
    "expose": true,
    "raw": false,
-   "tags": [],
+   "tags": [
+    "safety-read"
+   ],
    "sensitive": true,
    "pathParams": [
     "teamId"
@@ -357461,7 +357472,7 @@
      "entries"
     ]
    },
-   "source": "services/academorix/people/src/modules/enrollment/actions/rosters.action.ts:468"
+   "source": "services/academorix/people/src/modules/enrollment/actions/rosters.action.ts:473"
   },
   {
    "service": "people",
@@ -398130,7 +398141,7 @@
      "chased"
     ]
    },
-   "source": "services/academorix/scheduling/src/modules/scheduling/actions/api.action.ts:1241"
+   "source": "services/academorix/scheduling/src/modules/scheduling/actions/api.action.ts:1274"
   },
   {
    "service": "scheduling",
@@ -398342,7 +398353,7 @@
     ],
     "name": "RsvpWire"
    },
-   "source": "services/academorix/scheduling/src/modules/scheduling/actions/api.action.ts:1128"
+   "source": "services/academorix/scheduling/src/modules/scheduling/actions/api.action.ts:1161"
   },
   {
    "service": "scheduling",
@@ -398562,7 +398573,9 @@
    "auth": true,
    "expose": true,
    "raw": false,
-   "tags": [],
+   "tags": [
+    "safety-read"
+   ],
    "sensitive": true,
    "pathParams": [
     "id"
@@ -399064,7 +399077,7 @@
     ],
     "name": "EventDetailWire"
    },
-   "source": "services/academorix/scheduling/src/modules/scheduling/actions/api.action.ts:1047"
+   "source": "services/academorix/scheduling/src/modules/scheduling/actions/api.action.ts:1071"
   },
   {
    "service": "scheduling",
@@ -399077,7 +399090,9 @@
    "auth": true,
    "expose": true,
    "raw": false,
-   "tags": [],
+   "tags": [
+    "safety-read"
+   ],
    "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
@@ -399439,7 +399454,7 @@
      "items"
     ]
    },
-   "source": "services/academorix/scheduling/src/modules/scheduling/actions/api.action.ts:925"
+   "source": "services/academorix/scheduling/src/modules/scheduling/actions/api.action.ts:938"
   },
   {
    "service": "scheduling",
@@ -406974,7 +406989,7 @@
     ],
     "name": "ScheduleBoardWire"
    },
-   "source": "services/academorix/scheduling/src/modules/scheduling/actions/api.action.ts:237"
+   "source": "services/academorix/scheduling/src/modules/scheduling/actions/api.action.ts:242"
   },
   {
    "service": "scheduling",
@@ -407069,7 +407084,7 @@
      "season"
     ]
    },
-   "source": "services/academorix/scheduling/src/modules/scheduling/actions/api.action.ts:1483"
+   "source": "services/academorix/scheduling/src/modules/scheduling/actions/api.action.ts:1516"
   },
   {
    "service": "scheduling",
@@ -407255,7 +407270,7 @@
      "season"
     ]
    },
-   "source": "services/academorix/scheduling/src/modules/scheduling/actions/api.action.ts:1495"
+   "source": "services/academorix/scheduling/src/modules/scheduling/actions/api.action.ts:1528"
   },
   {
    "service": "scheduling",
@@ -407343,7 +407358,7 @@
     ],
     "name": "SessionMoveResultWire"
    },
-   "source": "services/academorix/scheduling/src/modules/scheduling/actions/api.action.ts:583"
+   "source": "services/academorix/scheduling/src/modules/scheduling/actions/api.action.ts:588"
   },
   {
    "service": "scheduling",
@@ -407452,7 +407467,7 @@
      "free"
     ]
    },
-   "source": "services/academorix/scheduling/src/modules/scheduling/actions/api.action.ts:1564"
+   "source": "services/academorix/scheduling/src/modules/scheduling/actions/api.action.ts:1597"
   },
   {
    "service": "scheduling",
@@ -407629,7 +407644,7 @@
     ],
     "name": "SessionMovePreviewWire"
    },
-   "source": "services/academorix/scheduling/src/modules/scheduling/actions/api.action.ts:424"
+   "source": "services/academorix/scheduling/src/modules/scheduling/actions/api.action.ts:429"
   },
   {
    "service": "scheduling",
@@ -407768,7 +407783,7 @@
     ],
     "name": "SessionMoveResultWire"
    },
-   "source": "services/academorix/scheduling/src/modules/scheduling/actions/api.action.ts:452"
+   "source": "services/academorix/scheduling/src/modules/scheduling/actions/api.action.ts:457"
   },
   {
    "service": "scheduling",
@@ -407976,7 +407991,7 @@
      "items"
     ]
    },
-   "source": "services/academorix/scheduling/src/modules/scheduling/actions/api.action.ts:1298"
+   "source": "services/academorix/scheduling/src/modules/scheduling/actions/api.action.ts:1331"
   },
   {
    "service": "scheduling",
@@ -408193,7 +408208,7 @@
     ],
     "name": "ResourceWire"
    },
-   "source": "services/academorix/scheduling/src/modules/scheduling/actions/api.action.ts:1336"
+   "source": "services/academorix/scheduling/src/modules/scheduling/actions/api.action.ts:1369"
   },
   {
    "service": "scheduling",
@@ -408345,7 +408360,7 @@
     ],
     "name": "AssignSessionCoachResult"
    },
-   "source": "services/academorix/scheduling/src/modules/scheduling/actions/api.action.ts:824"
+   "source": "services/academorix/scheduling/src/modules/scheduling/actions/api.action.ts:829"
   },
   {
    "service": "scheduling",
@@ -408818,7 +408833,7 @@
     ],
     "name": "SessionDraftPreviewWire"
    },
-   "source": "services/academorix/scheduling/src/modules/scheduling/actions/api.action.ts:645"
+   "source": "services/academorix/scheduling/src/modules/scheduling/actions/api.action.ts:650"
   },
   {
    "service": "scheduling",
@@ -409058,7 +409073,7 @@
     ],
     "name": "SessionCreateResultWire"
    },
-   "source": "services/academorix/scheduling/src/modules/scheduling/actions/api.action.ts:685"
+   "source": "services/academorix/scheduling/src/modules/scheduling/actions/api.action.ts:690"
   },
   {
    "service": "scheduling",
@@ -463417,7 +463432,7 @@
      "staffId"
     ]
    },
-   "source": "services/platform/tenancy/src/modules/tenancy/actions/console.action.ts:2820"
+   "source": "services/platform/tenancy/src/modules/tenancy/actions/console.action.ts:2845"
   },
   {
    "service": "tenancy",
@@ -475931,7 +475946,7 @@
     ],
     "name": "RegionsBoardWire"
    },
-   "source": "services/platform/tenancy/src/modules/tenancy/actions/console.action.ts:1747"
+   "source": "services/platform/tenancy/src/modules/tenancy/actions/console.action.ts:1748"
   },
   {
    "service": "tenancy",
@@ -478023,7 +478038,7 @@
     ],
     "name": "BranchNotesWire"
    },
-   "source": "services/platform/tenancy/src/modules/tenancy/actions/console.action.ts:2529"
+   "source": "services/platform/tenancy/src/modules/tenancy/actions/console.action.ts:2530"
   },
   {
    "service": "tenancy",
@@ -478133,7 +478148,7 @@
     ],
     "name": "BranchStaffWire"
    },
-   "source": "services/platform/tenancy/src/modules/tenancy/actions/console.action.ts:2482"
+   "source": "services/platform/tenancy/src/modules/tenancy/actions/console.action.ts:2483"
   },
   {
    "service": "tenancy",
@@ -478317,7 +478332,7 @@
     ],
     "name": "BranchWire"
    },
-   "source": "services/platform/tenancy/src/modules/tenancy/actions/console.action.ts:1307"
+   "source": "services/platform/tenancy/src/modules/tenancy/actions/console.action.ts:1308"
   },
   {
    "service": "tenancy",
@@ -480382,7 +480397,9 @@
    "auth": true,
    "expose": true,
    "raw": false,
-   "tags": [],
+   "tags": [
+    "safety-read"
+   ],
    "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
@@ -480474,7 +480491,7 @@
      "teams"
     ]
    },
-   "source": "services/platform/tenancy/src/modules/tenancy/actions/console.action.ts:2671"
+   "source": "services/platform/tenancy/src/modules/tenancy/actions/console.action.ts:2680"
   },
   {
    "service": "tenancy",
@@ -480847,7 +480864,7 @@
     ],
     "name": "OnboardingStructureResult"
    },
-   "source": "services/platform/tenancy/src/modules/tenancy/actions/console.action.ts:2133"
+   "source": "services/platform/tenancy/src/modules/tenancy/actions/console.action.ts:2134"
   },
   {
    "service": "tenancy",
@@ -481784,7 +481801,7 @@
     ],
     "name": "ScopeNodeWire"
    },
-   "source": "services/platform/tenancy/src/modules/tenancy/actions/console.action.ts:1669"
+   "source": "services/platform/tenancy/src/modules/tenancy/actions/console.action.ts:1670"
   },
   {
    "service": "tenancy",
@@ -482001,7 +482018,7 @@
     ],
     "name": "RegionRowWire"
    },
-   "source": "services/platform/tenancy/src/modules/tenancy/actions/console.action.ts:1538"
+   "source": "services/platform/tenancy/src/modules/tenancy/actions/console.action.ts:1539"
   },
   {
    "service": "tenancy",
@@ -482364,7 +482381,7 @@
     ],
     "name": "RegionsBoardWire"
    },
-   "source": "services/platform/tenancy/src/modules/tenancy/actions/console.action.ts:1482"
+   "source": "services/platform/tenancy/src/modules/tenancy/actions/console.action.ts:1483"
   },
   {
    "service": "tenancy",
@@ -482698,7 +482715,7 @@
     ],
     "name": "RegionsBoardWire"
    },
-   "source": "services/platform/tenancy/src/modules/tenancy/actions/console.action.ts:1470"
+   "source": "services/platform/tenancy/src/modules/tenancy/actions/console.action.ts:1471"
   },
   {
    "service": "tenancy",
@@ -485149,7 +485166,7 @@
      "items"
     ]
    },
-   "source": "services/platform/tenancy/src/modules/tenancy/actions/console.action.ts:2412"
+   "source": "services/platform/tenancy/src/modules/tenancy/actions/console.action.ts:2413"
   },
   {
    "service": "tenancy",
@@ -485524,7 +485541,7 @@
      "canManage"
     ]
    },
-   "source": "services/platform/tenancy/src/modules/tenancy/actions/console.action.ts:664"
+   "source": "services/platform/tenancy/src/modules/tenancy/actions/console.action.ts:665"
   },
   {
    "service": "tenancy",
@@ -485736,7 +485753,7 @@
     ],
     "name": "SeasonWire"
    },
-   "source": "services/platform/tenancy/src/modules/tenancy/actions/console.action.ts:828"
+   "source": "services/platform/tenancy/src/modules/tenancy/actions/console.action.ts:829"
   },
   {
    "service": "tenancy",
@@ -486132,7 +486149,7 @@
      "canManage"
     ]
    },
-   "source": "services/platform/tenancy/src/modules/tenancy/actions/console.action.ts:623"
+   "source": "services/platform/tenancy/src/modules/tenancy/actions/console.action.ts:624"
   },
   {
    "service": "tenancy",
@@ -486251,7 +486268,7 @@
     ],
     "name": "SeasonWire"
    },
-   "source": "services/platform/tenancy/src/modules/tenancy/actions/console.action.ts:807"
+   "source": "services/platform/tenancy/src/modules/tenancy/actions/console.action.ts:808"
   },
   {
    "service": "tenancy",
@@ -486366,7 +486383,7 @@
     ],
     "name": "TenantSport"
    },
-   "source": "services/platform/tenancy/src/modules/tenancy/actions/console.action.ts:1110"
+   "source": "services/platform/tenancy/src/modules/tenancy/actions/console.action.ts:1111"
   },
   {
    "service": "tenancy",
@@ -486478,7 +486495,7 @@
     ],
     "name": "TenantSport"
    },
-   "source": "services/platform/tenancy/src/modules/tenancy/actions/console.action.ts:974"
+   "source": "services/platform/tenancy/src/modules/tenancy/actions/console.action.ts:975"
   },
   {
    "service": "tenancy",
@@ -486593,7 +486610,7 @@
     ],
     "name": "TenantSport"
    },
-   "source": "services/platform/tenancy/src/modules/tenancy/actions/console.action.ts:1041"
+   "source": "services/platform/tenancy/src/modules/tenancy/actions/console.action.ts:1042"
   },
   {
    "service": "tenancy",
@@ -486796,7 +486813,7 @@
      "canManage"
     ]
    },
-   "source": "services/platform/tenancy/src/modules/tenancy/actions/console.action.ts:916"
+   "source": "services/platform/tenancy/src/modules/tenancy/actions/console.action.ts:917"
   },
   {
    "service": "tenancy",
@@ -488570,7 +488587,7 @@
     ],
     "name": "StaffWire"
    },
-   "source": "services/platform/tenancy/src/modules/tenancy/actions/console.action.ts:2596"
+   "source": "services/platform/tenancy/src/modules/tenancy/actions/console.action.ts:2597"
   },
   {
    "service": "tenancy",
@@ -489665,7 +489682,7 @@
      "staff"
     ]
    },
-   "source": "services/platform/tenancy/src/modules/tenancy/actions/console.action.ts:2308"
+   "source": "services/platform/tenancy/src/modules/tenancy/actions/console.action.ts:2309"
   },
   {
    "service": "tenancy",
@@ -490010,7 +490027,7 @@
      "canManage"
     ]
    },
-   "source": "services/platform/tenancy/src/modules/tenancy/actions/console.action.ts:492"
+   "source": "services/platform/tenancy/src/modules/tenancy/actions/console.action.ts:493"
   },
   {
    "service": "tenancy",
@@ -490023,7 +490040,9 @@
    "auth": true,
    "expose": true,
    "raw": false,
-   "tags": [],
+   "tags": [
+    "safety-read"
+   ],
    "sensitive": true,
    "pathParams": [
     "teamId"
@@ -490164,7 +490183,7 @@
      "canManage"
     ]
    },
-   "source": "services/platform/tenancy/src/modules/tenancy/actions/console.action.ts:2721"
+   "source": "services/platform/tenancy/src/modules/tenancy/actions/console.action.ts:2738"
   },
   {
    "service": "tenancy",
@@ -490643,7 +490662,7 @@
      "teams"
     ]
    },
-   "source": "services/platform/tenancy/src/modules/tenancy/actions/console.action.ts:1863"
+   "source": "services/platform/tenancy/src/modules/tenancy/actions/console.action.ts:1864"
   },
   {
    "service": "tenancy",
@@ -490851,7 +490870,7 @@
     ],
     "name": "TeamWire"
    },
-   "source": "services/platform/tenancy/src/modules/tenancy/actions/console.action.ts:1901"
+   "source": "services/platform/tenancy/src/modules/tenancy/actions/console.action.ts:1902"
   },
   {
    "service": "tenancy",

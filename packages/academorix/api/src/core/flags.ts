@@ -2440,6 +2440,22 @@ export const CAPABILITY_FLAGS = {
    */
   "safety.staffStanding": onInStagingOnly("Safety: staff under 18 and volunteers", true),
   /**
+   * ACA-3482 (owner decision 2026-11-14: a suspended academy keeps its children safe): the
+   * register's reads outside the safety services (the session `GET /events/:id`, the session list
+   * `GET /events` kept to the register window, the team, its roster and the coach's teams) answer a
+   * SUSPENDED academy. Off, unreadable or a catalogue default: refused with `academy_suspended`, as
+   * before (fails closed; services/platform/service-kit/suspended-register-reads-rule.ts). Child
+   * safety, so off in production until the staging run. Global only.
+   */
+  "safety.suspendedRegisterReads": {
+    label: "Safety: a suspended academy's register still opens",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
    * F2 (ACA-1507): mileage claims from the staff app: venue to venue (or a named place) and back,
    * at the academy's rate a km, worked out by the server in integer minor units; a claim is an
    * ordinary reimbursement after that (approval, payment, ledger). Needs the `expenses` module

@@ -5,7 +5,7 @@
 # Runtime: bash (a person with admin credentials for the KS account; the CTO, after the owner's yes)
 # Governing contract: infra/selfhost/RUNBOOK-PROD.md
 #
-#   OWNER_YES_FIG88=<entry> ACCOUNT=<KS account id> bash infra/selfhost/bootstrap/bootstrap.sh [region] [--interim-eu]
+#   OWNER_YES_FIG88=<entry> ACCOUNT=<KS account id> bash infra/selfhost/bootstrap/bootstrap.sh [region] [--interim-eu | --move-back]
 #
 # The region is the first argument, else SELFHOST_REGION, else me-central-1. A GCC region is
 # accepted (me-central-1 or me-south-1; residency rule). eu-south-1 (Milan, the owner's choice) and
@@ -26,12 +26,20 @@
 #     cdk-execution-policy-eu-interim.json, which allow the two GCC regions plus eu-south-1 and
 #     eu-west-3.
 # The last run wins for every region: a GCC run re-applies the GCC-only documents and so takes the
-# EU regions out of the boundary again (step 1 of the move back, RUNBOOK-PROD.md §1b). While a
-# stack still runs in an EU region, a GCC run cuts it off; run the GCC bootstrap only when the
-# move back starts.
+# EU regions out of the boundary again. While a stack still runs in an EU region, a GCC run cuts it
+# off, so the GCC re-apply is the LAST step of the move back (RUNBOOK-PROD.md §1b).
+#
+# EU guard (CTO, 3 Dec): a GCC run (no --interim-eu) first checks eu-south-1 and eu-west-3 with
+# read-only CloudFormation calls (describe-stacks) and is REFUSED while either region still holds
+# the selfhost CDK toolkit stack (qualifier `acashp`) or any AcademorixSelfhost* stack. It fails
+# closed: when the check cannot run (no credentials, a region error, a timeout) the run is refused.
+# Only --move-back (a GCC region, never with --interim-eu) skips the toolkit part: it is the last
+# step of the move back and is itself refused while any AcademorixSelfhost* app stack still exists
+# in either EU region (destroy them first, §1b step 3); a toolkit stack left there is allowed. The
+# --interim-eu path runs no guard.
 #
 # It:
-#   1. checks the credentials are for ACCOUNT;
+#   1. checks the credentials are for ACCOUNT, then (GCC runs) the EU guard above;
 #   2. creates / updates the IAM policy `academorix-selfhost-boundary` from selfhost-boundary.json
 #      (or selfhost-boundary-eu-interim.json with --interim-eu):
 #      the ceiling of the CloudFormation execution role and of every role the stacks create (the
@@ -55,20 +63,26 @@ set -euo pipefail
 : "${ACCOUNT:?set ACCOUNT to the KS account id (12 digits)}"
 [[ "$ACCOUNT" =~ ^[0-9]{12}$ ]] || { echo "ACCOUNT must be 12 digits." >&2; exit 1; }
 INTERIM="${INTERIM_EU:-}"
+MOVE_BACK=""
 POSITIONAL=()
 for arg in "$@"; do
   case "$arg" in
     --interim-eu) INTERIM=1 ;;
+    --move-back) MOVE_BACK=1 ;;
     -*)
-      echo "refused: unknown option '$arg' (usage: bootstrap.sh [region] [--interim-eu])" >&2
+      echo "refused: unknown option '$arg' (usage: bootstrap.sh [region] [--interim-eu | --move-back])" >&2
       exit 2
       ;;
     *) POSITIONAL+=("$arg") ;;
   esac
 done
-[ "${#POSITIONAL[@]}" -le 1 ] || { echo "refused: one region at most (usage: bootstrap.sh [region] [--interim-eu])" >&2; exit 2; }
+[ "${#POSITIONAL[@]}" -le 1 ] || { echo "refused: one region at most (usage: bootstrap.sh [region] [--interim-eu | --move-back])" >&2; exit 2; }
 REGION="${POSITIONAL[0]:-${SELFHOST_REGION:-me-central-1}}"
 case "$INTERIM" in "" | 0) INTERIM="" ;; 1) ;; *) echo "refused: INTERIM_EU must be 1 or unset" >&2; exit 2 ;; esac
+if [ -n "$MOVE_BACK" ] && [ -n "$INTERIM" ]; then
+  echo "refused: --move-back re-applies the GCC-only pair in a GCC region (me-central-1 or me-south-1); it never goes with --interim-eu / INTERIM_EU=1." >&2
+  exit 2
+fi
 CTX_INTERIM=()
 # The DEFAULT (GCC-only) document pair; the EU-interim pair replaces it below only with the flag.
 BOUNDARY_DOC=bootstrap/selfhost-boundary.json
@@ -109,6 +123,50 @@ cd "$(dirname "$0")/.."
 
 caller="$(aws sts get-caller-identity --query Account --output text)"
 [ "$caller" = "$ACCOUNT" ] || { echo "These credentials are for account $caller, not $ACCOUNT." >&2; exit 1; }
+
+# The EU guard (CTO, 3 Dec; header above). Read-only: one describe-stacks per EU region.
+EU_REGIONS=(eu-south-1 eu-west-3)
+APP_STACK_PREFIX=AcademorixSelfhost
+# Prints "<stack name><TAB><Qualifier parameter, or None>" for every live stack in region $1, and
+# fails when the check cannot run (credentials, region, network, timeout).
+eu_stacks() {
+  aws cloudformation describe-stacks --region "$1" \
+    --cli-connect-timeout 20 --cli-read-timeout 60 \
+    --query "Stacks[].[StackName, Parameters[?ParameterKey=='Qualifier'].ParameterValue | [0]]" \
+    --output text
+}
+if [ -z "$INTERIM" ]; then
+  # Space-separated "<region>/<stack>" lists (strings, not arrays: bash 3.2 and set -u).
+  EU_TOOLKITS=""
+  EU_APPS=""
+  for eu in "${EU_REGIONS[@]}"; do
+    if ! listing="$(eu_stacks "$eu")"; then
+      echo "refused: the EU guard could not check $eu for selfhost stacks (credentials, region error or timeout). It fails closed: a GCC run would re-apply the GCC-only pair and cut off any stack still running there. Fix the check and run again (RUNBOOK-PROD.md §1b)." >&2
+      exit 3
+    fi
+    while IFS=$'\t' read -r name qualifier; do
+      [ -n "$name" ] || continue
+      if [ "$qualifier" = "$QUALIFIER" ] || [ "$name" = "$TOOLKIT" ]; then
+        EU_TOOLKITS="${EU_TOOLKITS:+$EU_TOOLKITS }$eu/$name"
+      elif [[ "$name" == "$APP_STACK_PREFIX"* ]]; then
+        EU_APPS="${EU_APPS:+$EU_APPS }$eu/$name"
+      fi
+    done <<<"$listing"
+  done
+  if [ -n "$MOVE_BACK" ]; then
+    if [ -n "$EU_APPS" ]; then
+      echo "refused: --move-back while selfhost app stacks still exist in the EU: $EU_APPS. Restore the data into the GCC stacks, cut over, then cdk destroy the EU stacks and confirm the deletion first (RUNBOOK-PROD.md §1b steps 1-4); --move-back is the last step." >&2
+      exit 3
+    fi
+    echo "== EU guard (--move-back): no selfhost app stack in ${EU_REGIONS[*]}${EU_TOOLKITS:+; toolkit left: $EU_TOOLKITS}"
+  else
+    if [ -n "$EU_TOOLKITS$EU_APPS" ]; then
+      echo "refused: the interim EU bootstrap is still in place: ${EU_TOOLKITS}${EU_TOOLKITS:+${EU_APPS:+ }}${EU_APPS}. A GCC run re-applies the GCC-only pair and cuts those stacks off. Follow the move back (RUNBOOK-PROD.md §1b): its last step is 'bootstrap.sh <gcc> --move-back'." >&2
+      exit 3
+    fi
+    echo "== EU guard: no selfhost stack in ${EU_REGIONS[*]}"
+  fi
+fi
 
 # Creates the policy from the document file $3, or adds a version (keeping at most 5) when it exists.
 upsert_policy() {

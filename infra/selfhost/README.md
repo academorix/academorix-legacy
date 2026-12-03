@@ -67,7 +67,7 @@ both. Staging alone (test data only; CTO, 3 Dec) may keep its SSM parameters in 
 region: `SSM_REGION=eu-north-1` with `INTERIM_EU=1` in `.env`, and `sync-to-selfhost-ssm.sh --stage staging --region
 eu-north-1 --interim-eu`; production is refused eu-north-1 in every combination (RUNBOOK.md Provision 4). The bootstrap IAM policies come in two pairs: the default pair (`bootstrap/selfhost-boundary.json`,
 `bootstrap/cdk-execution-policy.json`) allows the GCC regions only; `bootstrap.sh <eu> --interim-eu` applies the
-EU-interim pair (`*-eu-interim.json`), which adds the two EU regions. The gap, the opt-in and vCPU notes: RUNBOOK-PROD.md §1a; the move back to GCC (step 1 re-applies the default pair): §1b.
+EU-interim pair (`*-eu-interim.json`), which adds the two EU regions. The gap, the opt-in and vCPU notes: RUNBOOK-PROD.md §1a; the move back to GCC (data first, EU teardown through the bootstrap roles, `bootstrap.sh <gcc> --move-back` last; a GCC bootstrap is refused while the EU bootstrap is in place): §1b.
 
 No value is ever written into this folder: `.env` (infra values) and `app.env` (non-secret config) stay on the
 host (git-ignored); the Encore secrets are read by NAME from SSM into `SECRET_JSON` on tmpfs on both hosts; the tunnel

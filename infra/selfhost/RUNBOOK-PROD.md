@@ -147,8 +147,9 @@ each, for every region. So the bootstrap keeps two document pairs and the interi
 
 The two pairs differ only in those region lists (`iam.test.ts` checks it). The last bootstrap run
 sets the documents for every region: a GCC run re-applies the default pair and takes the EU regions
-out of IAM again. So while the interim stack runs in an EU region, do not bootstrap a GCC region
-until the move back starts (§1b), or the EU stack loses its rights. The EU regions are allowed in
+out of IAM again. So while the interim stack runs in an EU region, a GCC bootstrap would cut it off:
+`bootstrap.sh` refuses a GCC run while the EU bootstrap is in place (the EU guard, §1b), and the GCC
+re-apply is the last step of the move back (`bootstrap.sh <gcc> --move-back`). The EU regions are allowed in
 IAM only while the EU-interim pair is applied; the interim gate is in the tools above and in that
 choice of pair.
 
@@ -209,41 +210,84 @@ SELFHOST_REGION=eu-south-1 INTERIM_EU=1 infra/selfhost/build-image.sh --ecr-tags
 
 ## 1b. Move back to GCC: checklist
 
-The move back is a new deploy, never a copy (§8 point 1). Start it when me-south-1 answers again, or
-me-central-1 recovers, and the owner gives his word. `<gcc>` below is that region. Work the steps in
-this order (CTO ruling, 3 Dec):
+Start the move back when me-south-1 answers again, or me-central-1 recovers, and the owner gives his
+word. `<gcc>` below is that region. The order needs **no administrator rights** (CTO ruling, 3 Dec):
+everything runs through the bootstrap roles while the EU-interim pair is still applied, because that
+pair allows the GCC regions **and** the EU regions. The default (GCC-only) pair goes back on **last**.
 
-1. **Re-apply the default (GCC-only) bootstrap policy pair.** This is always the first step. Run the
-   bootstrap for the GCC region **without** `--interim-eu` (and with no `INTERIM_EU` in the
-   environment):
+1. **Restore the data into the Gulf stacks while the EU-interim pair is still applied** (it covers
+   both). Leave the EU-interim pair in place: do not run the bootstrap yet.
+   - The Gulf region needs its CDK toolkit stack. Check it, read-only:
+     `aws cloudformation describe-stacks --region <gcc> --stack-name CDKToolkit-AcademorixSelfhost`.
+     If it is missing, stop and ask the CTO: a GCC bootstrap run is refused while the EU bootstrap is in
+     place (the EU guard below).
+   - Sync the production secrets to the GCC region (`sync-to-selfhost-ssm.sh --stage production
+     --region <gcc>`, then `--check`). Build the image and push it to that region's ECR
+     (`SELFHOST_REGION=<gcc> infra/selfhost/build-image.sh --ecr-tags <sha>`, no `INTERIM_EU`).
+   - Deploy the stacks there with `-c region=<gcc>` and no `interimEu` (§1, §10).
+   - Restore the data into the Gulf database. Moving data between regions needs the owner's word
+     (§8 point 1), and snapshots and backups are never copied or shared to another region. Until the
+     owner signs the interim wording the EU stack holds test data only, and the Gulf stacks start
+     empty.
+2. **Cut traffic over and verify.** Move the tunnel to the Gulf host, then run the smoke of §4 step 7
+   against it and check the monitoring hooks of §7.
+3. **Destroy the EU stacks through the bootstrap roles.** The EU-interim pair is still applied, so
+   the CDK roles may still act in the EU region. Run `cdk destroy` for every `AcademorixSelfhost*`
+   stack with the EU region's context, the same `-c` values as its deploy (§1a):
 
    ```bash
-   OWNER_YES_FIG88=<entry> ACCOUNT=<KS account id> bash infra/selfhost/bootstrap/bootstrap.sh <gcc>
+   pnpm --filter @academorix/infra-selfhost exec cdk destroy --all \
+     -c account=<KS account id> -c region=<eu> -c interimEu=true -c azs=a,b,c
    ```
 
-   It applies the default pair, `bootstrap/selfhost-boundary.json` (`academorix-selfhost-boundary`)
-   and `bootstrap/cdk-execution-policy.json` (`academorix-selfhost-cdk-execution`). Their
-   `aws:RequestedRegion` lists only me-central-1 and me-south-1, without eu-south-1 and eu-west-3. It
-   comes first because those two IAM policies are **global**. While the EU-interim pair is applied,
-   every role under the boundary may act in the EU regions, whatever any interim flag says (§1a, "Two
-   bootstrap policy pairs"). Check it: the bootstrap prints `== IAM policies … (bootstrap/selfhost-boundary.json)
-   + … (bootstrap/cdk-execution-policy.json): …`, and the default version of each policy
-   (`aws iam get-policy` then `aws iam get-policy-version`, read-only) names no `eu-` region.
-2. Sync the production secrets to the GCC region (`sync-to-selfhost-ssm.sh --stage production --region
-   <gcc>`, then `--check`). Build the image and push it to that region's ECR
-   (`SELFHOST_REGION=<gcc> infra/selfhost/build-image.sh --ecr-tags <sha>`, no `INTERIM_EU`).
-3. Deploy the stacks there with `-c region=<gcc>` and no `interimEu` (§1, §10).
-4. Move the tunnel to the new host. Then destroy the interim EU stacks. Turn off deletion protection
-   and termination protection only for that teardown. Delete the interim region's snapshots, SSM
-   parameters and ECR images, so that no personal data stays outside the GCC. Step 1 has already
-   taken the EU regions out of the CDK roles' rights, so this teardown cannot run as a `cdk destroy`
-   through the bootstrap roles: the CTO decides how it runs, with administrator rights.
-5. Staging, if it moved its SSM to eu-north-1 (RUNBOOK.md Provision 4): set `SSM_REGION` back to a GCC
-   region, remove `INTERIM_EU` from the staging `.env`, and delete the eu-north-1 staging parameters.
-6. Record the move and the teardown in FIG-88.
+   What the code holds today, and the teardown has to undo for the EU stacks only:
+   - every stack has termination protection (`src/app.ts`), and the database has deletion
+     protection with a final snapshot on delete (`src/data-stack.ts`); both protections come off
+     for this teardown only;
+   - the KMS keys, the buckets, the Secrets Manager secrets, the log groups and the ECR repository
+     are kept on delete (`RETAIN`), so `cdk destroy` leaves them behind.
 
-If the owner has signed the interim wording and real data went into an EU region, moving that data is
-a separate owner decision and gets its own runbook. Until then nothing is copied between regions.
+   The EU copies are deleted, backups included: the stacks, the database's final snapshot and
+   automated backups, every resource the destroy left behind (KMS keys scheduled for deletion), the
+   SSM parameters (the sync script wrote them, not CDK) and the ECR images. All of it must be done
+   within the **90 days** the signed interim text promises.
+4. **Confirm the deletion**, read-only, in the EU region, and record the result in FIG-88:
+   - `aws cloudformation describe-stacks --region <eu>` lists no `AcademorixSelfhost*` stack;
+   - `aws rds describe-db-snapshots` and `aws rds describe-db-instance-automated-backups` list no
+     snapshot or backup of our database (the final snapshot included);
+   - `aws s3api list-buckets`, `aws secretsmanager list-secrets`, `aws logs describe-log-groups`,
+     `aws ecr describe-repositories` and `aws ssm get-parameters-by-path --path /academorix/selfhost/production`
+     find nothing of ours in the region, and `aws kms list-aliases` shows our keys pending deletion
+     or gone.
+5. **LAST: re-apply the default (GCC-only) bootstrap pair** with `--move-back`:
+
+   ```bash
+   OWNER_YES_FIG88=<entry> ACCOUNT=<KS account id> bash infra/selfhost/bootstrap/bootstrap.sh <gcc> --move-back
+   ```
+
+   It applies `bootstrap/selfhost-boundary.json` (`academorix-selfhost-boundary`) and
+   `bootstrap/cdk-execution-policy.json` (`academorix-selfhost-cdk-execution`). Their
+   `aws:RequestedRegion` lists only me-central-1 and me-south-1. Those two IAM policies are
+   **global**, so this takes the EU regions out of every role under the boundary. Check it: the
+   bootstrap prints `== IAM policies … (bootstrap/selfhost-boundary.json) + …
+   (bootstrap/cdk-execution-policy.json): …`, and the default version of each policy
+   (`aws iam get-policy` then `aws iam get-policy-version`, read-only) names no `eu-` region.
+
+**The EU guard in `bootstrap.sh`.** Without `--interim-eu`, the bootstrap first checks eu-south-1 and
+eu-west-3, read-only (`cloudformation describe-stacks`). It refuses to run while either region still
+holds the selfhost CDK toolkit stack (qualifier `acashp`) or any `AcademorixSelfhost*` stack. It fails
+closed: when the check cannot run (no credentials, a region error, a timeout) the run is refused too.
+Only `--move-back` (a GCC region, never with `--interim-eu`) skips the toolkit part of the check, and
+`--move-back` itself is refused while any `AcademorixSelfhost*` app stack is left in either EU
+region. A toolkit stack left in an EU region does not stop `--move-back`; every later GCC run without
+it is refused until that toolkit stack is gone. The `--interim-eu` path runs no guard.
+(`iam.test.ts`, "EU guard".)
+
+After the move back:
+
+- Staging, if it moved its SSM to eu-north-1 (RUNBOOK.md Provision 4): set `SSM_REGION` back to a GCC
+  region, remove `INTERIM_EU` from the staging `.env`, and delete the eu-north-1 staging parameters.
+- Record the move, the teardown and the deletion check in FIG-88.
 
 ## 2. Before the first apply (CTO)
 

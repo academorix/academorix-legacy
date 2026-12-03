@@ -752,7 +752,7 @@ Run in this order. Every step on the host goes through **SSM Run Command**, neve
    - It must print `INSERT 0 1` the first time. From then on the row holds across every restart and
      deploy; nothing else in this runbook writes it.
 
-   **First deploy in Milan only (4b, the CTO does it): store `residency.interimEu` ON in Milan.**
+   **First deploy in Milan only (4a-eu, the CTO does it): store `residency.interimEu` ON in Milan.**
    The host rule already holds the flag on there (§11: env_name `production-selfhost` AND
    `ACADEMORIX_SELFHOST_REGION=eu-south-1`); the stored row keeps it on and visible in Ops even if
    the host stops saying its region. Right after 4a, the same statement with the flag's key and

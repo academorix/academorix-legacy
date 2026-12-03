@@ -12,11 +12,13 @@ import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import type enAccount from "../../../assets/lang/en/account.json";
 import type enAssistant from "../../../assets/lang/en/assistant.json";
 import type enBilling from "../../../assets/lang/en/billing.json";
+import type enDocuments from "../../../assets/lang/en/documents.json";
 import type enPeople from "../../../assets/lang/en/people.json";
 import type enVideo from "../../../assets/lang/en/video.json";
 import type enCommunity from "../../../assets/lang/en/community.json";
 import type enOrganizationSso from "../../../assets/lang/en/organization.sso.json";
 import type enSecurityConfirm from "../../../assets/lang/en/security.confirm.json";
+import type enCareSuspended from "../../../assets/lang/en/care.suspended.json";
 
 /** The dotted leaf paths of a namespace file nested by path, each under `P.`. */
 export type NamespaceKeys<T, P extends string> = {
@@ -29,8 +31,10 @@ export type ConsoleMessageKey =
   | NamespaceKeys<typeof enAccount, "auth.account">
   | NamespaceKeys<typeof enAssistant, "console.assistant">
   | NamespaceKeys<typeof enBilling, "console.billing">
+  | NamespaceKeys<typeof enDocuments, "console.documents">
   | NamespaceKeys<typeof enPeople, "console.people">
   | NamespaceKeys<typeof enVideo, "console.video">
   | NamespaceKeys<typeof enCommunity, "console.community">
   | NamespaceKeys<typeof enOrganizationSso, "console.settings.organization.ssoSetup">
-  | NamespaceKeys<typeof enSecurityConfirm, "console.settings.stepUp">;
+  | NamespaceKeys<typeof enSecurityConfirm, "console.settings.stepUp">
+  | NamespaceKeys<typeof enCareSuspended, "console.care.suspended">;

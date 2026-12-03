@@ -73,7 +73,7 @@ export function buildSelfhostApp(
     resources,
     terminationProtection: true,
     description: interim
-      ? `Academorix production-selfhost (Plan B, ACA-3137): VPC, RDS, caches, buckets, keys. Holds personal data: ${region} only. INTERIM EU, OUTSIDE THE GCC: no real academy data until the owner signs the interim wording.`
+      ? `Academorix production-selfhost (Plan B, ACA-3137): VPC, RDS, caches, buckets, keys. Holds personal data: ${region} only. Interim EU hosting (${region}) under the owner-signed interim package (FIG-88, 3 Dec).`
       : `Academorix production-selfhost (Plan B, ACA-3137): VPC, RDS, caches, buckets, keys. Holds personal data: ${region} only.`,
   });
 

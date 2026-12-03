@@ -161,11 +161,24 @@ export const workspaceSlugAvailability = api(
 /** The flag that shows the data-region step at sign-up (ADR 0046 Phase 0; off by default). */
 export const REGION_PICKER_FLAG = "tenancy.signup.regionPicker";
 
+/**
+ * The interim EU entry a cell runs in, on the wire (ACA-3137): written out for Encore's parser, the
+ * same members as the domain's `InterimRegionKey`. The handler returns the domain key into it, so a
+ * new interim entry fails the typecheck until the wire names it too.
+ */
+export type CellInterimWire = "eu-milan" | "eu-paris";
+
 export interface SignupDataRegionsWire {
   /** This cell's region: the only one an academy created here can live in. */
   cellRegion: string;
   /** Show the "where should your data be stored?" choice (flag `tenancy.signup.regionPicker`). */
   pickerEnabled: boolean;
+  /**
+   * The interim EU entry this cell runs in (ACA-3137: `eu-milan` Milan eu-south-1, `eu-paris` Paris
+   * eu-west-3), or null. The console shows where `cellRegion`'s data is hosted from it
+   * (`hostedDataRegion`), so an EU cell never reads as Doha.
+   */
+  cellInterim?: CellInterimWire | null;
 }
 
 /**
@@ -179,7 +192,8 @@ export const signupDataRegions = api(
     guard(async () => {
       caller();
       const { on } = await config.capabilityFlag({ key: REGION_PICKER_FLAG });
-      return { cellRegion: currentRegion().id, pickerEnabled: on };
+      const cell = currentRegion();
+      return { cellRegion: cell.id, pickerEnabled: on, cellInterim: cell.interim?.key ?? null };
     }),
 );
 

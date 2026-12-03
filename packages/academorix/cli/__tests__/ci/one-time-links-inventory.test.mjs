@@ -143,6 +143,10 @@ const PUBLIC_GET = {
     "LEGACY invite preview for older app builds (ACA-2952 R1: the body form is POST /people/invites/preview); SERVES the preview until 2026-12-15 while identity.appLinksInFragment is OFF in production (CTO ruling, 0% trace sampling), the redirect hint only once it is ON; accepting is PUT with a session",
   ],
   "GET /people/public/:tenantId/registration-options": ["READ", "public registration form options"],
+  "GET /platform/residency": [
+    "READ",
+    "where academy data is served from now (ACA-3137 h3): region keys only, public and cacheable, no person, no tenant",
+  ],
   "GET /public/authority/invitations/:token": [
     "READ",
     "LEGACY invitation lookup (ACA-2952 u5, f2; the body form is POST /public/authority/invitations/lookup): answers only `unknown` until it is deleted after 2026-12-15; accepting is POST with a session",

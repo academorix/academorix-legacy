@@ -8272,6 +8272,15 @@
             }
           ]
         },
+        "tenancy.academySuspension": {
+          "hooks": [
+            {
+              "name": "useAcademySuspension",
+              "gate": true,
+              "key": ["academyPlan", "suspension"]
+            }
+          ]
+        },
         "tenancy.choosePlan": {
           "hooks": [
             {
@@ -9192,6 +9201,15 @@
                 "name": "eventId"
               },
               "key": ["attendance", "attendance"]
+            }
+          ]
+        },
+        "attendance.myRegistersToday": {
+          "hooks": [
+            {
+              "name": "useMyRegistersToday",
+              "gate": true,
+              "key": ["attendance", "today"]
             }
           ]
         },

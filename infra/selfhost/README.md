@@ -61,8 +61,8 @@ impaired, so production goes to **eu-south-1 (Milan)**, the owner's choice, for 
 as the fallback. Both are outside the GCC, and every tool refuses either without an explicit flag:
 `-c interimEu=true` (CDK), `bootstrap.sh eu-south-1 --interim-eu`, `sync-to-selfhost-ssm.sh --region eu-south-1
 --interim-eu`, `build-image.sh` with `INTERIM_EU=1`, and the edge reader's `INTERIM_EU` var (Paris: the same with
-eu-west-3). With the flag, each tool warns loudly, naming the region. No real academy data goes in until the owner
-signs interim wording. eu-south-1 is an opt-in region, enabled for the account first. `up.sh` (staging) refuses
+eu-west-3). With the flag, each tool warns loudly, naming the region. The owner signed the interim EU package
+(FIG-88, 3 Dec): personal data is served from the EU under it. eu-south-1 is an opt-in region, enabled for the account first. `up.sh` (staging) refuses
 both. Staging alone (test data only; CTO, 3 Dec) may keep its SSM parameters in eu-north-1, the staging box's
 region: `SSM_REGION=eu-north-1` with `INTERIM_EU=1` in `.env`, and `sync-to-selfhost-ssm.sh --stage staging --region
 eu-north-1 --interim-eu`; production is refused eu-north-1 in every combination (RUNBOOK.md Provision 4). The bootstrap IAM policies come in two pairs: the default pair (`bootstrap/selfhost-boundary.json`,

@@ -9,7 +9,10 @@ import {
   requirePermission,
   tenantCaller,
 } from "../../../../../../../platform/service-kit/authz";
-import { currentRegion } from "../../../../../../../platform/service-kit/env-config";
+import {
+  currentRegion,
+  currentRegistry,
+} from "../../../../../../../platform/service-kit/env-config";
 import { coded, guard } from "../../../../../../../platform/service-kit/errors";
 import {
   idempotent,
@@ -206,12 +209,17 @@ async function view(a: TenantCaller): Promise<AiDataFlowView> {
     ),
   ]);
   return {
-    ...aiDataFlow({
-      academyRegion: region,
-      servedRegion: currentRegion().id,
-      records,
-      academySwitchOn: on,
-    }),
+    ...aiDataFlow(
+      {
+        academyRegion: region,
+        servedRegion: currentRegion().id,
+        records,
+        academySwitchOn: on,
+      },
+      // ACA-3137: the cell's own region as it reports itself, so an interim EU cell's storage place
+      // reads Milan or Paris, never Doha (the registry itself on every other cell).
+      { registry: currentRegistry() },
+    ),
     canEdit: can(a, "settings.tenant.edit", rootOf(a)),
   };
 }

@@ -1,8 +1,10 @@
 import {
   DATA_REGION_REGISTRY,
   ERROR_CODES,
+  hostedRegistry,
   LEGAL_VERSION,
   PROCESSOR_CATALOGUE,
+  regionForEncoreEnv,
   type DataRegion,
   type ProcessorEntry,
 } from "@academorix/domain";
@@ -159,11 +161,21 @@ describe("inference (rule 4): approved providers in approved Regions only", () =
   });
 
   it("an unknown or malformed legal version stops every surface that runs our model", () => {
-    for (const legalVersion of ["9.9.9", "1.0.3", "", null, "v1"])
+    for (const legalVersion of ["9.9.9", "1.0.9", "", null, "v1"])
       for (const surface of OWN_INFERENCE_SURFACES)
         expect(reasonOf(aiResidencyVerdict({ surface, ...base }, { legalVersion }))).toBe(
           "legal_version_unknown",
         );
+  });
+
+  it("1.0.3, which 1.0.4 supersedes, is still accepted (ACA-3953)", () => {
+    for (const surface of OWN_INFERENCE_SURFACES) {
+      const reason = reasonOf(aiResidencyVerdict({ surface, ...base }, { legalVersion: "1.0.3" }));
+      expect(reason).not.toBe("legal_version_unknown");
+      expect(reason).toBe(
+        reasonOf(aiResidencyVerdict({ surface, ...base }, { legalVersion: LEGAL_VERSION })),
+      );
+    }
   });
 
   it("a region whose policy turns every AI provider off has no approved provider", () => {
@@ -363,6 +375,35 @@ describe("where AI data goes (the admin view)", () => {
     expect(flow.children).toEqual({ academySwitchOn: true, guardianConsentRequired: true });
     expect(flow.chat).toEqual({ allowed: true, refusal: null });
     expect(flow.legalVersion).toBe(LEGAL_VERSION);
+  });
+
+  it("an interim EU cell (ACA-3137) shows its own storage place, Milan or Paris, never Doha", () => {
+    const home = aiDataFlow({
+      academyRegion: "uae",
+      servedRegion: "uae",
+      records: [],
+      academySwitchOn: true,
+    });
+    for (const [host, country, place] of [
+      ["eu-south-1", "IT", "Milan, Italy"],
+      ["eu-west-3", "FR", "Paris, France"],
+    ] as const) {
+      const cell = regionForEncoreEnv("production-selfhost", DATA_REGION_REGISTRY, host);
+      const flow = aiDataFlow(
+        { academyRegion: "uae", servedRegion: cell.id, records: [], academySwitchOn: true },
+        { registry: hostedRegistry(cell) },
+      );
+      expect(flow.storage).toEqual({ country, name: cell.hosting!.name });
+      expect(flow.storage?.name.en).toBe(place);
+      expect(JSON.stringify(flow.storage)).not.toMatch(/Doha|Qatar/);
+      // the same answer otherwise: region, routes, channels and the chat verdict
+      expect(flow.region).toEqual(home.region);
+      expect(flow.inference).toEqual(home.inference);
+      expect(flow.chat).toEqual(home.chat);
+      expect(flow.channels).toEqual(home.channels);
+    }
+    // not interim: the registry itself, object for object
+    expect(hostedRegistry(DATA_REGION_REGISTRY[0]!)).toBe(DATA_REGION_REGISTRY);
   });
 
   it("a recorded, confirmed WhatsApp shows as allowed with its record time", () => {

@@ -8,6 +8,7 @@ import {
   closeNeedsReached,
   handoffState,
   isSafetyPath,
+  isSafetySettingsPath,
   notDelivered,
   notDeliveredReasonKey,
   rollCallGroups,
@@ -184,6 +185,25 @@ describe("rollCallGroups, handoffState, isSafetyPath", () => {
     assert.equal(isSafetyPath("/finance"), false);
     assert.equal(isSafetyPath("/health/consents"), true);
     assert.equal(isSafetyPath("/health/access-log"), true);
+  });
+  it("keeps registers, check-in, the desk and the visitor log reachable (ACA-3186)", () => {
+    assert.equal(isSafetyPath("/attendance/registers"), true);
+    assert.equal(isSafetyPath("/attendance/check-in"), true);
+    assert.equal(isSafetyPath("/front-desk"), true);
+    assert.equal(isSafetyPath("/front-desk/visitors"), true);
+    assert.equal(isSafetyPath("/front-desk/visitors/new"), true);
+    // Set-up, money and the rest of the desk stay paused.
+    assert.equal(isSafetyPath("/front-desk/visitors/day-pass"), false);
+    assert.equal(isSafetyPath("/front-desk/approvals"), false);
+    assert.equal(isSafetyPath("/front-desk/kiosk"), false);
+    assert.equal(isSafetyPath("/attendance/analytics"), false);
+    assert.equal(isSafetyPath("/health/credentials"), false);
+  });
+  it("closes safety settings while suspended, without closing the safety screens", () => {
+    assert.equal(isSafetyPath("/health/pickup"), false);
+    assert.equal(isSafetySettingsPath("/health/pickup"), true);
+    assert.equal(isSafetySettingsPath("/health/pickupx"), false);
+    assert.equal(isSafetySettingsPath("/health/emergency"), false);
   });
 });
 

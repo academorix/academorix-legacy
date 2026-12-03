@@ -1,4 +1,5 @@
-import { dataRegion, dataRegionHosting, dataRegionName } from "@academorix/domain";
+import { useOperatorFlags } from "@academorix/api/react";
+import { dataRegionHosting, dataRegionName, hostedDataRegion } from "@academorix/domain";
 import { Tooltip } from "@heroui/react";
 import { AE, BH, SA } from "country-flag-icons/react/3x2";
 
@@ -10,13 +11,14 @@ import { useI18n } from "@/components/i18n/i18n";
  * An id the registry does not hold is shown as the id itself, so nothing is hidden from ops.
  * Its label and tooltip say where the academy operates and where its data is stored, as the
  * console's region chip does ("Academy region: United Arab Emirates · data stored in Qatar",
- * ACA-2543 r4).
+ * ACA-2543 r4). On interim EU hosting (ACA-3137) "stored" follows the region the backend runs in
+ * (the server's `interimRegion`, `hostedDataRegion`): "data stored in Italy", never Qatar.
  */
 const FLAGS: Record<string, typeof AE> = { AE, BH, SA };
 
 export function DataRegionName({ id }: { id: string }) {
   const { t, locale } = useI18n();
-  const region = dataRegion(id);
+  const region = hostedDataRegion(id, useOperatorFlags().data?.interimRegion);
   if (!region) return <span dir="ltr">{id}</span>;
   const Art = FLAGS[region.country];
   const hosting = dataRegionHosting(region, locale);

@@ -20457,12 +20457,12 @@
   },
   {
    "service": "assistant",
-   "endpoint": "receiveAssistantEmail",
+   "endpoint": "pollAssistantEmail",
    "kind": "typed",
    "methods": [
     "POST"
    ],
-   "path": "/internal/assistant/channels/email/inbound",
+   "path": "/internal/assistant/channels/email/poll",
    "auth": false,
    "expose": false,
    "raw": false,
@@ -20470,50 +20470,24 @@
    "sensitive": true,
    "pathParams": [],
    "idempotencyKey": false,
-   "fields": [
-    {
-     "name": "message",
-     "wireName": "message",
-     "in": "body",
-     "required": true,
-     "schema": {
-      "type": "string"
-     }
-    }
-   ],
+   "fields": [],
    "response": {
     "type": "object",
     "properties": {
-     "outcome": {
-      "type": "string",
-      "enum": [
-       "answered",
-       "automated",
-       "cancelled",
-       "control",
-       "duplicate",
-       "failed",
-       "ignored",
-       "linked",
-       "no_sender",
-       "not_addressed",
-       "not_an_email",
-       "not_configured",
-       "paused",
-       "refused",
-       "stale",
-       "step_up",
-       "unauthenticated",
-       "unlinked"
-      ]
+     "read": {
+      "type": "number"
+     },
+     "deleted": {
+      "type": "number"
      }
     },
     "required": [
-     "outcome"
+     "read",
+     "deleted"
     ],
-    "name": "AssistantEmailInboundResult"
+    "name": "AssistantEmailPollResult"
    },
-   "source": "services/academorix/assistant/src/modules/ai_consent/functions/channels/email.ts:148"
+   "source": "services/academorix/assistant/src/modules/ai_consent/functions/channels/email.ts:201"
   },
   {
    "service": "assistant",
@@ -321609,7 +321583,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/platform/notifications/src/modules/notifications/actions/ses-webhook.action.ts:431"
+   "source": "services/platform/notifications/src/modules/notifications/actions/ses-webhook.action.ts:382"
   },
   {
    "service": "notifications",

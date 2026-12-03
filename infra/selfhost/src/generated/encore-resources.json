@@ -4249,6 +4249,17 @@
       "declaredIn": "services/academorix/assistant/src/infra/cron.ts"
     },
     {
+      "name": "assistant-email-inbound",
+      "title": "Academorix AI: read the assistant's inbound email from its bucket (off until configured)",
+      "schedule": "every 1m",
+      "service": "assistant",
+      "endpoint": "pollAssistantEmail",
+      "path": "/internal/assistant/channels/email/poll",
+      "expose": false,
+      "auth": false,
+      "declaredIn": "services/academorix/assistant/src/infra/cron.ts"
+    },
+    {
       "name": "assistant-family-weekly",
       "title": "Academorix AI: family weekly summary (opted-in guardians, flag off by default)",
       "schedule": "0 15 * * 0",

@@ -32,7 +32,8 @@ export const EU_TEARDOWN_ANNOTATION_ID = "@academorix/selfhost:eu-teardown";
  *   automated backups deleted with the instance;
  * - Data: DbMaster, DbApp, CacheAuth* (Secrets Manager, RETAIN) -> DESTROY;
  * - Data: DbLogs; App: AppLogs (log groups, RETAIN) -> DESTROY;
- * - Data: AccessLogs and every Encore bucket (S3, RETAIN) -> DESTROY; no autoDeleteObjects (CDK
+ * - Data: AccessLogs, every Encore bucket and, with `-c mailInboundAddress`, the assistant's mail
+ *   bucket (mail-ingress.ts) (S3, RETAIN) -> DESTROY; no autoDeleteObjects (CDK
  *   makes it a Lambda custom resource, and the KS account allows no Lambda, not even here): the
  *   runbook empties every bucket by name before `cdk destroy`;
  * - Data: Cache* (ElastiCache, CloudFormation's own default) -> explicit Delete, no final snapshot;

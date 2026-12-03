@@ -293,6 +293,24 @@
       }
     },
     {
+      "key": "settings.video",
+      "kind": "locale_namespace",
+      "product": "academorix",
+      "unit": "apps/academorix/console",
+      "ownerModule": "settings",
+      "source": "apps/academorix/console/src/modules/settings/settings.video.locale.ts",
+      "declaration": {
+        "id": "settings.video",
+        "surfaces": [
+          "console",
+          "desktop"
+        ],
+        "visibility": "module",
+        "legal": [],
+        "movedFrom": "setting.video.metering"
+      }
+    },
+    {
       "key": "video",
       "kind": "locale_namespace",
       "product": "academorix",
@@ -308,6 +326,40 @@
         "visibility": "module",
         "legal": [],
         "movedFrom": "console.video"
+      }
+    },
+    {
+      "key": "video.ops",
+      "kind": "locale_namespace",
+      "product": "academorix",
+      "unit": "apps/academorix/ops",
+      "ownerModule": "video",
+      "source": "apps/academorix/ops/src/modules/video/video.ops.locale.ts",
+      "declaration": {
+        "id": "video.ops",
+        "surfaces": [
+          "ops"
+        ],
+        "visibility": "module",
+        "legal": [],
+        "movedFrom": "ops.video"
+      }
+    },
+    {
+      "key": "video.phone",
+      "kind": "locale_namespace",
+      "product": "academorix",
+      "unit": "apps/academorix/mobile",
+      "ownerModule": "video",
+      "source": "apps/academorix/mobile/src/modules/video/video.phone.locale.ts",
+      "declaration": {
+        "id": "video.phone",
+        "surfaces": [
+          "mobile"
+        ],
+        "visibility": "module",
+        "legal": [],
+        "movedFrom": "mobile.video"
       }
     }
   ]

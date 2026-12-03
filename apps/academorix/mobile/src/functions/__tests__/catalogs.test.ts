@@ -6,13 +6,15 @@ import { ACADEMORIX_CATALOGS } from "@academorix/i18n/definitions";
 import { ACADEMORIX_LOCALES } from "@academorix/i18n/definitions/locales";
 
 import { loadedCatalogs, MOBILE_CATALOGS } from "../catalogs.function";
+import { withPhoneWords } from "../phone-namespaces.function";
 
 // ACA-2070: the phone builds English at start-up and every other catalogue only when it is read.
 describe("per-language catalogues on the phone", () => {
   it("offers every catalogue of the package, English built up front", () => {
     expect(Object.keys(MOBILE_CATALOGS).sort()).toEqual(Object.keys(ACADEMORIX_CATALOGS).sort());
     expect([...loadedCatalogs]).toEqual(["en"]);
-    expect(MOBILE_CATALOGS.en).toEqual(ACADEMORIX_CATALOGS.en);
+    // The package's text plus the phone's own module namespaces under their old keys (ACA-3070).
+    expect(MOBILE_CATALOGS.en).toEqual(withPhoneWords("en", ACADEMORIX_CATALOGS.en));
   });
 
   it("builds a language on its first read, once, with the package's text", () => {
@@ -20,7 +22,7 @@ describe("per-language catalogues on the phone", () => {
     const hi = MOBILE_CATALOGS.hi;
     expect(loadedCatalogs.has("hi")).toBe(true);
     expect(MOBILE_CATALOGS.hi).toBe(hi);
-    expect(hi).toEqual(ACADEMORIX_CATALOGS.hi);
+    expect(hi).toEqual(withPhoneWords("hi", ACADEMORIX_CATALOGS.hi));
     // reading Hindi built nothing else
     expect([...loadedCatalogs].sort()).toEqual(["en", "hi"]);
   });

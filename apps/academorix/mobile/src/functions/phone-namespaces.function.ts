@@ -2,6 +2,18 @@ import { flattenUnder } from "@academorix/i18n/definitions/public";
 
 import communityPhoneAr from "../../assets/lang/ar/community.phone.json";
 import communityPhoneEn from "../../assets/lang/en/community.phone.json";
+import videoPhoneAr from "../../assets/lang/ar/video.phone.json";
+import videoPhoneDe from "../../assets/lang/de/video.phone.json";
+import videoPhoneEn from "../../assets/lang/en/video.phone.json";
+import videoPhoneEs from "../../assets/lang/es/video.phone.json";
+import videoPhoneFa from "../../assets/lang/fa/video.phone.json";
+import videoPhoneFil from "../../assets/lang/fil/video.phone.json";
+import videoPhoneFr from "../../assets/lang/fr/video.phone.json";
+import videoPhoneHi from "../../assets/lang/hi/video.phone.json";
+import videoPhonePtBr from "../../assets/lang/pt-BR/video.phone.json";
+import videoPhoneRu from "../../assets/lang/ru/video.phone.json";
+import videoPhoneTr from "../../assets/lang/tr/video.phone.json";
+import videoPhoneUr from "../../assets/lang/ur/video.phone.json";
 
 /*
  * The phone's own module locale namespaces (ACA-3070; ADR 0084 section 10), under their old dotted keys.
@@ -25,10 +37,30 @@ interface PhoneNamespace {
 /** Every phone module namespace; keep in step with the `*.locale.ts` declarations under src/modules. */
 export const PHONE_NAMESPACES: readonly PhoneNamespace[] = [
   { movedFrom: "mobile.community", words: { en: communityPhoneEn, ar: communityPhoneAr } },
+  // ACA-3996: the video entry's "waiting for processing capacity" words.
+  {
+    movedFrom: "mobile.video",
+    words: {
+      en: videoPhoneEn,
+      ar: videoPhoneAr,
+      de: videoPhoneDe,
+      es: videoPhoneEs,
+      fa: videoPhoneFa,
+      fil: videoPhoneFil,
+      fr: videoPhoneFr,
+      hi: videoPhoneHi,
+      "pt-BR": videoPhonePtBr,
+      ru: videoPhoneRu,
+      tr: videoPhoneTr,
+      ur: videoPhoneUr,
+    },
+  },
 ];
 
 /** The phone namespaces' English files, typed: `MobileMessageKey` is built from them. */
 export type CommunityPhoneWords = typeof communityPhoneEn;
+/** The `video.phone` namespace's English file, typed (ACA-3996). */
+export type VideoPhoneWords = typeof videoPhoneEn;
 
 /**
  * A language's catalogue with the phone's module namespaces' words added under their old dotted keys.

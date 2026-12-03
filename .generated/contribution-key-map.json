@@ -730,8 +730,48 @@
     },
     {
       "kind": "locale",
+      "from": "setting.video.metering.cloudRunMicrosPerHour.description",
+      "to": "academorix.settings.video::cloudRunMicrosPerHour.description"
+    },
+    {
+      "kind": "locale",
       "from": "console.video.upload.unavailable",
       "to": "academorix.video::upload.unavailable"
+    },
+    {
+      "kind": "locale",
+      "from": "console.video.waiting.body",
+      "to": "academorix.video::waiting.body"
+    },
+    {
+      "kind": "locale",
+      "from": "console.video.waiting.title",
+      "to": "academorix.video::waiting.title"
+    },
+    {
+      "kind": "locale",
+      "from": "ops.video.runs.kind.blur",
+      "to": "academorix.video.ops::runs.kind.blur"
+    },
+    {
+      "kind": "locale",
+      "from": "ops.video.runs.runner.waiting",
+      "to": "academorix.video.ops::runs.runner.waiting"
+    },
+    {
+      "kind": "locale",
+      "from": "ops.video.runs.workerNote",
+      "to": "academorix.video.ops::runs.workerNote"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.video.entry.waitingBody",
+      "to": "academorix.video.phone::entry.waitingBody"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.video.entry.waitingTitle",
+      "to": "academorix.video.phone::entry.waitingTitle"
     },
     {
       "kind": "locale",

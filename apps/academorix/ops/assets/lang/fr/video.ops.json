@@ -1,0 +1,11 @@
+{
+  "runs": {
+    "kind": {
+      "blur": "Floutage des visages"
+    },
+    "runner": {
+      "waiting": "Milan, en attente de capacité"
+    },
+    "workerNote": "Traitement vidéo : Milan, en attente de capacité. Les demandes sont mises en file d'attente, et rien n'est envoyé au traitement tant qu'il n'est pas prêt."
+  }
+}

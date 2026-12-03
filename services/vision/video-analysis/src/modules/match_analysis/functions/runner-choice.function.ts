@@ -42,6 +42,8 @@
  * no runner outside Doha may read an original (the Doha blur rule, owner ruling 28 Nov 2026).
  */
 
+import { waitsForCapacity } from "../../cloudrun/functions/worker-target.function";
+
 export const VIDEO_RUNNER_KINDS = ["match", "highlights", "skills", "trialDay"] as const;
 export type VideoRunnerKind = (typeof VIDEO_RUNNER_KINDS)[number];
 
@@ -197,6 +199,25 @@ export function cloudRunRefusal(
   if (!cloudRunReady)
     return `${who} ${v === CLOUDRUN_GPU ? GPU_UNAVAILABLE : CLOUDRUN_UNAVAILABLE}`;
   return null;
+}
+
+/**
+ * Whether a choice waits for processing capacity instead of running or being refused (ACA-3996):
+ * a Cloud Run value whose every gate passed (the signed assessment and, for the GPU, the transfer
+ * assessment: `cloudRunRefusal` with the job taken as wired answers null) while nothing can be
+ * dispatched (`dispatchReady` false: no worker target). A gate that fails is still a refusal; any
+ * other value never waits.
+ */
+export function choiceWaitsForCapacity(
+  choice: Pick<RunnerChoice, "kind" | "value" | "assessmentSigned" | "gpuTransferAssessed">,
+  dispatchReady: boolean,
+): boolean {
+  const remote = isCloudRunRunner(choice.value.trim());
+  return waitsForCapacity({
+    remote,
+    gatesPassed: remote && cloudRunRefusal(choice, true) === null,
+    dispatchReady,
+  });
 }
 
 /**

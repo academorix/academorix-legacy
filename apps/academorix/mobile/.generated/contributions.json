@@ -10,6 +10,13 @@
       "product": "academorix",
       "module": "community",
       "source": "apps/academorix/mobile/src/modules/community/community.phone.locale.ts"
+    },
+    {
+      "kind": "locale_namespace",
+      "key": "video.phone",
+      "product": "academorix",
+      "module": "video",
+      "source": "apps/academorix/mobile/src/modules/video/video.phone.locale.ts"
     }
   ]
 }

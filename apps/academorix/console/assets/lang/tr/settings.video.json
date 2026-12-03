@@ -1,0 +1,5 @@
+{
+  "cloudRunMicrosPerHour": {
+    "description": "Video CPU işinin bir saatinin maliyeti (8 vCPU, 32 GiB). Milano, kapasite bekleniyor: henüz hiçbir CPU işi çalışmıyor. Bir ücret okunana kadar boş: o zamana kadar CPU çalıştırmaları fiyatlandırılmaz."
+  }
+}

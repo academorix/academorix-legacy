@@ -424,6 +424,11 @@ const EMAIL_ASSISTANT_INBOUND: Record<
  * number is academorix-staging's, confirmed in GCP 28 Nov (CTO, `gcloud projects describe`); it is also the
  * numeric prefix of its OAuth client ids below (Google names a client `<project number>-…`). Production
  * stays EMPTY until its DPIA and the EU / US processing addendum are signed.
+ *
+ * ACA-3996 (CTO ruling 3 Dec 2026): EMPTY in every environment. No video job, frame, clip or URL goes
+ * to Google Cloud; the `staging-gcp` entry was removed, and the video service refuses any entry put
+ * back here (`cloudRunDispatchTarget`, worker-target.function.ts) until the Milan video lane lands its
+ * own target.
  */
 export interface VideoGpuJobIds {
   /** The GCP project id. */
@@ -433,13 +438,7 @@ export interface VideoGpuJobIds {
   /** The Cloud Run job's name (`academorix-vision-gpu`). */
   job: string;
 }
-export const VIDEO_GPU_JOBS_BY_ENV_NAME: Readonly<Record<string, VideoGpuJobIds>> = {
-  "staging-gcp": {
-    project: "academorix-staging",
-    projectNumber: "689451457252",
-    job: "academorix-vision-gpu",
-  },
-};
+export const VIDEO_GPU_JOBS_BY_ENV_NAME: Readonly<Record<string, VideoGpuJobIds>> = {};
 
 /**
  * Google sign-in OAuth client ids (public), per environment: staging from GCP project

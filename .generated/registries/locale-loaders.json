@@ -232,6 +232,23 @@
           }
         },
         {
+          "id": "academorix.settings.video",
+          "files": {
+            "ar": "apps/academorix/console/assets/lang/ar/settings.video.json",
+            "de": "apps/academorix/console/assets/lang/de/settings.video.json",
+            "en": "apps/academorix/console/assets/lang/en/settings.video.json",
+            "es": "apps/academorix/console/assets/lang/es/settings.video.json",
+            "fa": "apps/academorix/console/assets/lang/fa/settings.video.json",
+            "fil": "apps/academorix/console/assets/lang/fil/settings.video.json",
+            "fr": "apps/academorix/console/assets/lang/fr/settings.video.json",
+            "hi": "apps/academorix/console/assets/lang/hi/settings.video.json",
+            "pt-BR": "apps/academorix/console/assets/lang/pt-BR/settings.video.json",
+            "ru": "apps/academorix/console/assets/lang/ru/settings.video.json",
+            "tr": "apps/academorix/console/assets/lang/tr/settings.video.json",
+            "ur": "apps/academorix/console/assets/lang/ur/settings.video.json"
+          }
+        },
+        {
           "id": "academorix.video",
           "files": {
             "ar": "apps/academorix/console/assets/lang/ar/video.json",
@@ -314,6 +331,23 @@
             "tr": "packages/academorix/domain/assets/lang/tr/errors.json",
             "ur": "packages/academorix/domain/assets/lang/ur/errors.json",
             "zh-Hans": "packages/academorix/domain/assets/lang/zh-Hans/errors.json"
+          }
+        },
+        {
+          "id": "academorix.video.phone",
+          "files": {
+            "ar": "apps/academorix/mobile/assets/lang/ar/video.phone.json",
+            "de": "apps/academorix/mobile/assets/lang/de/video.phone.json",
+            "en": "apps/academorix/mobile/assets/lang/en/video.phone.json",
+            "es": "apps/academorix/mobile/assets/lang/es/video.phone.json",
+            "fa": "apps/academorix/mobile/assets/lang/fa/video.phone.json",
+            "fil": "apps/academorix/mobile/assets/lang/fil/video.phone.json",
+            "fr": "apps/academorix/mobile/assets/lang/fr/video.phone.json",
+            "hi": "apps/academorix/mobile/assets/lang/hi/video.phone.json",
+            "pt-BR": "apps/academorix/mobile/assets/lang/pt-BR/video.phone.json",
+            "ru": "apps/academorix/mobile/assets/lang/ru/video.phone.json",
+            "tr": "apps/academorix/mobile/assets/lang/tr/video.phone.json",
+            "ur": "apps/academorix/mobile/assets/lang/ur/video.phone.json"
           }
         },
         {
@@ -402,6 +436,26 @@
           "files": {
             "ar": "packages/academorix/domain/assets/lang/ar/residency.json",
             "en": "packages/academorix/domain/assets/lang/en/residency.json"
+          }
+        },
+        {
+          "id": "academorix.video.ops",
+          "files": {
+            "ar": "apps/academorix/ops/assets/lang/ar/video.ops.json",
+            "bn": "apps/academorix/ops/assets/lang/bn/video.ops.json",
+            "de": "apps/academorix/ops/assets/lang/de/video.ops.json",
+            "en": "apps/academorix/ops/assets/lang/en/video.ops.json",
+            "es": "apps/academorix/ops/assets/lang/es/video.ops.json",
+            "fa": "apps/academorix/ops/assets/lang/fa/video.ops.json",
+            "fil": "apps/academorix/ops/assets/lang/fil/video.ops.json",
+            "fr": "apps/academorix/ops/assets/lang/fr/video.ops.json",
+            "hi": "apps/academorix/ops/assets/lang/hi/video.ops.json",
+            "ml": "apps/academorix/ops/assets/lang/ml/video.ops.json",
+            "pt-BR": "apps/academorix/ops/assets/lang/pt-BR/video.ops.json",
+            "ru": "apps/academorix/ops/assets/lang/ru/video.ops.json",
+            "tr": "apps/academorix/ops/assets/lang/tr/video.ops.json",
+            "ur": "apps/academorix/ops/assets/lang/ur/video.ops.json",
+            "zh-Hans": "apps/academorix/ops/assets/lang/zh-Hans/video.ops.json"
           }
         },
         {
@@ -731,6 +785,23 @@
             "tr": "apps/academorix/console/assets/lang/tr/settings.groups.json",
             "ur": "apps/academorix/console/assets/lang/ur/settings.groups.json",
             "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/settings.groups.json"
+          }
+        },
+        {
+          "id": "academorix.settings.video",
+          "files": {
+            "ar": "apps/academorix/console/assets/lang/ar/settings.video.json",
+            "de": "apps/academorix/console/assets/lang/de/settings.video.json",
+            "en": "apps/academorix/console/assets/lang/en/settings.video.json",
+            "es": "apps/academorix/console/assets/lang/es/settings.video.json",
+            "fa": "apps/academorix/console/assets/lang/fa/settings.video.json",
+            "fil": "apps/academorix/console/assets/lang/fil/settings.video.json",
+            "fr": "apps/academorix/console/assets/lang/fr/settings.video.json",
+            "hi": "apps/academorix/console/assets/lang/hi/settings.video.json",
+            "pt-BR": "apps/academorix/console/assets/lang/pt-BR/settings.video.json",
+            "ru": "apps/academorix/console/assets/lang/ru/settings.video.json",
+            "tr": "apps/academorix/console/assets/lang/tr/settings.video.json",
+            "ur": "apps/academorix/console/assets/lang/ur/settings.video.json"
           }
         },
         {

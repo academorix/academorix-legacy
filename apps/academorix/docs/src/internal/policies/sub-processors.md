@@ -104,3 +104,9 @@ link and records the date read before this list is published.
    academy that has explicitly chosen it, never under the platform default. The Pilot cells of both rows now say the
    pilot keeps AI off (Schedule 2). The location and terms cells are unchanged. Annex C and Privacy section 8 of legal
    v1.0.3 (a material version, re-accepted through the existing flow) say the same.
+11. Interim EU hosting, 3 Dec 2026 (ACA-3137; the owner-signed interim EU hosting package, FIG-88). Annex C and Privacy
+   section 8 of legal v1.0.5 (a material version) replace the Google Cloud line and the "planned hosting" Amazon Web
+   Services line with one line: Amazon Web Services, application hosting, databases, file storage and backups, in the
+   locations and with the status set out in DPA section 8 (Milan, Italy, eu-south-1: active, temporary; the UAE,
+   Bahrain and Saudi Arabia: paused due to current circumstances). Where the table below names Doha, Qatar or a planned
+   UAE region as where Customer Personal Data is hosted, read that.

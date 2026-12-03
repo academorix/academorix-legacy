@@ -382,6 +382,14 @@ Changed by the signed addition of 3 Dec 2026 (end of this note).
 Changed by the signed addition of 3 Dec 2026 (end of this note): the owner accepts video outside the
 UAE on Cloudflare Stream.
 
+Interim EU hosting (3 Dec 2026, ACA-3137; the owner-signed interim EU hosting package, part 4 row 10,
+asks for this same change here): the Academorix backend that holds the community's posts, photos,
+comments, reports, the moderation trail and the athlete facts copy is hosted on AWS in Milan, Italy
+(eu-south-1), for now, while the Gulf locations (the UAE, Bahrain and Saudi Arabia) are paused due to
+current circumstances; it returns to the Gulf when service there resumes. Where this risk says the
+backend is in me-central-1, read: in the active location (Milan, Italy, for now). This risk is not
+signed (sign-off below, blank).
+
 - **Likelihood:** high, if video is switched on. **Impact:** medium to high (children's video held
   outside the region the academy was promised).
 - **What can happen:** the owner wants all data kept in the UAE: the Encore environments
@@ -504,8 +512,10 @@ so the controls tied to them are marked "to confirm" below.
 - **Now:** the owner accepts (2 Dec 2026, as passed to me; the FIG-88 entry is to confirm) that
   Cloudflare Stream may store, process and serve children's live video and recordings from
   Cloudflare's global network, outside the UAE.
-- Everything else in the community stays in the Academorix backend: posts, photos, comments,
-  reports, the moderation trail and the athlete facts copy (community DPIA, risk 11).
+- Everything else in the community stays in the Academorix backend, which is hosted on AWS in
+  Milan, Italy, for now: posts, photos, comments, reports, the moderation trail and the athlete
+  facts copy (community DPIA, risk 11). (Location words from the owner-signed interim EU hosting
+  package of 3 Dec 2026, part 4 row 10, FIG-88, ACA-3137.)
 
 ### 2. The processing
 

@@ -15,7 +15,7 @@ adds: rendering new images of children from photos the academy already holds.
 | Subjects | Athletes (many under 18) shown in the photos; staff on their official photo. |
 | Lawful basis | The academy's legitimate interest in its community, bounded by the families' consents: photo consent for everyone shown (people's every-guardian answer and the Consent Centre's; an explicit no wins); an explicit Video yes for video formats; an explicit Marketing yes for any public destination (none is on). |
 | Recipients | The academy community audience the Publisher chooses, never wider than each photo's own audience. Never social channels, Buffer, email, push or third parties. |
-| Processors | None new. Rendering runs inside Academorix on our own workers in the academy's data region (ADR 0082). Video runs the same way: our self-hosted renderer (sharp + ffmpeg) on our own workers in-region, no third party; no render cloud. |
+| Processors | None new. Rendering runs inside Academorix on our own workers in the academy's data region (ADR 0082). Video runs the same way: our self-hosted renderer (sharp + ffmpeg) on our own workers, where the platform is hosted (Milan, Italy, for now), no third party; no render cloud (location words: the owner-signed interim EU hosting package of 3 Dec 2026, part 4 row 14, FIG-88, ACA-3137). |
 | Storage | Outputs in the private bucket as `showcase_output` files, signed for 5 minutes after the checks. No public link. |
 | Retention | Unpublished outputs 30 days; drafts 180 days untouched; published outputs for the life of their community post; taken-down files deleted after the files retention window (30 days), kept hidden while under safeguarding review. |
 

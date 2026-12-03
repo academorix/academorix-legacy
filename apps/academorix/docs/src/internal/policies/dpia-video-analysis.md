@@ -15,6 +15,16 @@
 > "no fallback region", read section 17a: it describes the second runner, its safeguards and what the
 > owner and counsel must assess before it may be switched on (`video.privacy.gpuTransferAssessed`).
 > Storage in Doha only is unchanged.
+>
+> **Interim EU hosting (3 Dec 2026; the owner-signed interim EU hosting package, part 4 row 9, FIG-88,
+> ACA-3137).** It amends the signed F5 video rows (the AWS UAE amendment of 3 Dec 2026, FIG-88 F5) with
+> the location word changed: children's video, clips, results, weights, worker images and logs of
+> record are stored in Amazon Web Services eu-south-1 (Milan, Italy) while the Gulf locations are
+> paused, and in a Gulf location once service resumes; one location at a time, in a private S3
+> bucket. Wherever this assessment or the F5 amendment names Google Cloud me-central1 (Doha) or AWS
+> me-central-1 (UAE) as the place video is stored, read that. Where analysis runs (the F5 variant A or
+> B) is still the CTO's choice, and production's video runner stays `fake` until then. The DPIA itself
+> stays a draft, not signed.
 
 Status: **draft, ready for counsel and the privacy contact (DPO); not signed** (finished 26 Nov 2026,
 ACA-866, from the code and the PII tables). Sections 1 to 11 were written before the build; sections

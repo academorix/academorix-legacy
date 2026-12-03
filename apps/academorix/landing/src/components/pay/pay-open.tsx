@@ -8,6 +8,7 @@ import { BrandIllustration } from "@/src/components/site/spot-illustration";
 import { dropHeldToken, heldFragmentToken } from "@/src/functions/fragment-token.function";
 import type { Locale } from "@/src/functions/i18n/locale.function";
 import {
+  payEndArt,
   payState,
   redirectStatusOf,
   type PayLinkDisplay,
@@ -143,27 +144,21 @@ export function PayOpen({
     year: "numeric",
     timeZone: "UTC",
   });
-  const ended =
-    state === "paid" || state === "processing" || state === "gone" || state === "error" || !display;
+  // The link's end states replace the form: each carries its brand illustration above the board's
+  // tinted strip (ACA-3885: ui.md's full-page-state rule wins over the board's strip-only frame; the
+  // choice and its reasons live in `payEndArt`). Decorative; the strip's words carry the meaning.
+  const art = payEndArt(state, display !== null);
   return (
     <>
       {display ? <AcademyRow academy={display.academy} /> : null}
       {head}
-      {ended ? (
-        // The link's end states replace the form: each carries its brand illustration (ui.md,
-        // "Full-page states always carry a brand illustration"); the words carry the meaning.
-        <div aria-hidden="true" className="pointer-events-none w-full max-w-[200px] select-none">
-          <BrandIllustration
-            name={
-              state === "paid"
-                ? "pennant-win"
-                : state === "processing"
-                  ? "payment"
-                  : state === "gone" || !display
-                    ? "error"
-                    : "payment"
-            }
-          />
+      {art ? (
+        <div
+          aria-hidden="true"
+          className="pay-art pointer-events-none w-full max-w-[200px] select-none"
+          data-art={art}
+        >
+          <BrandIllustration name={art} />
         </div>
       ) : null}
       {state === "paid" ? (

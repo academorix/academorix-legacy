@@ -3,6 +3,15 @@
 Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the ADR, ADR 0042 and
 `apps/academorix/docs/src/internal/policies/dpia-video-analysis.md` (DRAFT) before changing anything here.
 
+- **No dispatch target until the Milan video lane lands (ACA-3996, CTO ruling 3 Dec 2026).** The Cloud Run
+  jobs (Doha CPU, EU / US GPU) are Google Cloud and retired as dispatch targets: `cloudRunRuntime()` and
+  `gpuRuntime()` answer null outside tests whatever a config map holds (`cloudRunDispatchTarget`,
+  `modules/cloudrun/functions/worker-target.function.ts`; env-config `VIDEO_GPU_JOBS_BY_ENV_NAME` is empty).
+  A match upload or retry whose Cloud Run choice passed its gates queues one job row, `queued`, runner
+  `waiting` (`queueWaitingJob`: no spec, no allowance, no worker protocol, no poll) and the match reads
+  `waitingForCapacity: true` ("Waiting for processing capacity"); Ops reads "Milan, waiting for capacity".
+  Highlights, skills clips and trial days keep their refusal. `VIDEO_WORKER_TARGET` takes only an explicit
+  Milan https endpoint, never a default. The sections below describe the retired Cloud Run design.
 - **Behind flags, on in staging, off in production until a real runner exists.** `video.analysis` (tenant): off → every endpoint is `not_found`
   and no workflow starts. `video.analysis.runner` (text, global default with a one-academy override
   for the pilot): `"fake"` everywhere; `"rfdetr"` only on a developer machine; `"batch"` is refused

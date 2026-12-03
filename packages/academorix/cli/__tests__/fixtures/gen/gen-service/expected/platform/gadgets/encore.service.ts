@@ -6,8 +6,11 @@ import { Service } from "encore.dev/service";
 import { principalGuard } from "#lib/principal-guard";
 import { retryAfterHeader } from "#lib/rate-limit";
 import { humanOnly } from "#lib/read-only";
+import { assertSelfhostBoot } from "#lib/selfhost-boot";
 
 import { noStore } from "./src/modules/gadgets/functions/no-store.function";
+
+assertSelfhostBoot("gadgets");
 
 /**
  * gadgets — the second fixture: another middleware list, the short audit variant, hand erasure.

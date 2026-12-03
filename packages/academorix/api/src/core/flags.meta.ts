@@ -475,6 +475,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
       "owner rank guards (ACA-2894): on in development and staging, off in production until the staging run; then on everywhere and the flag removed",
     removal: "services/platform/iam/AGENTS.md (Owner rank)",
   },
+  "reports.exportGuard": {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason:
+      "ACA-3228 report export reason step, passkey and 10,000-row stop, an access gate (ACA-4005): guarded by default in every environment, production included; a stored global OFF is the only kill switch; removed once the reason step has run in production without one",
+    removal: "ACA-3228",
+  },
   "iam.dslRefusalReplay": {
     owner: "platform",
     expires: "2027-03-31",
@@ -502,6 +509,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     reason:
       "safety checks people's birth date before a guardian's consent decision stands, and a guest visit keeps no guardian photo or medical answer once handed to the Consent Centre (ACA-3017): on in development and staging, off in production until its staging run; then on for good and removed",
     removal: "services/care/safety/README.md (Consent owner at 18)",
+  },
+  "care.medicalReadReason": {
+    owner: "safety",
+    expires: "2027-03-31",
+    reason:
+      "a medical staff read of someone else's child names a listed reason before the profile opens (ACA-3500): an access gate, guarded by default in every environment (ACA-4005), a stored global OFF the only kill switch; the phone and the console (ACA-3465) ask for the reason; then on for good and removed",
+    removal: "services/care/medical/README.md (Read reasons)",
   },
   "wearables.footbarConsentFromEighteen": {
     owner: "coaching",

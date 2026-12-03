@@ -1,9 +1,16 @@
-import type { Id, ReportFilters, ReportScheduleId, TermReviewFormat } from "@academorix/domain";
-import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
+import type {
+  Id,
+  ReportExportReason,
+  ReportFilters,
+  ReportScheduleId,
+  TermReviewFormat,
+} from "@academorix/domain";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { AnalyticsQuery } from "../insights/analytics";
 import type {
   AttendanceAnalyticsQuery,
+  ExportReportInput,
   RunReportInput,
   TermReviewQuery,
 } from "../insights/reports";
@@ -32,6 +39,8 @@ import { endpointKeys } from "../generated/query-keys";
  *   - `useExportTermReview`: an audited export taken on a press, which answers the file (or the
  *     review to print) at once. `useExportReport` is the generated write; the report export is a
  *     background job, so it also follows the job in the notification centre.
+ *   - `useRecordReportPrint` (ACA-3228): records a Print / save as PDF before the console opens the
+ *     print window; it answers at once and refreshes the audit log (the export history).
  */
 
 export const reportKeys = {
@@ -171,6 +180,8 @@ export const useExportTermReview = () => {
       input: TermReviewQuery & {
         athleteId: Id<"athlete">;
         format: TermReviewFormat;
+        /** ACA-3228: why the member needs a copy that names the athlete. */
+        reason?: ReportExportReason;
         idempotencyKey?: string;
       },
     ) =>
@@ -178,5 +189,25 @@ export const useExportTermReview = () => {
         ...input,
         idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
       }),
+  });
+};
+
+/**
+ * Print / save as PDF of a report (ACA-3228): the server checks the reason step and records the
+ * print (`report.exported`, format `print`); the console opens the print window only on success.
+ * Refreshes the audit log, so the export history beside the report shows the print.
+ */
+export const useRecordReportPrint = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: ExportReportInput & { idempotencyKey?: string }) =>
+      api.recordReportPrint({
+        ...input,
+        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["audit"] });
+    },
   });
 };

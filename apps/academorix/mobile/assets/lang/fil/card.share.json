@@ -1,0 +1,15 @@
+{
+  "sheet": {
+    "title": "Ibahagi ang card ni {name}",
+    "body": "Isang larawang maise-save o maipapadala mo. Ikaw ang magpapasya kung ibabahagi.",
+    "bodyText": "Isang mensaheng maipapadala mo. Ikaw ang magpapasya kung ibabahagi.",
+    "shareImage": "Ibahagi ang larawan",
+    "shareMessage": "Ibahagi ang mensahe",
+    "previewA11y": "Ang larawang lalabas sa iyong phone: ang card ni {name}, may iginuhit na karakter."
+  },
+  "checks": {
+    "firstName": "Unang pangalan lang. Walang pangalan ng team o akademya.",
+    "drawn": "Iginuhit na karakter, hindi litrato.",
+    "link": "Isang pampublikong link na kusang hihinto."
+  }
+}

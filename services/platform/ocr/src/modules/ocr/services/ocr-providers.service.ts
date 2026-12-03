@@ -7,7 +7,7 @@ import type { DocumentExtractionProvider } from "@academorix/domain";
 import { appMeta } from "encore.dev";
 import { config } from "~encore/clients";
 
-import { runningSelfHosted, selfHostRegion } from "#lib/aws-runtime-credentials";
+import { activeSelfHostRegion, runningSelfHosted } from "#lib/aws-runtime-credentials";
 import { readAppSecret } from "#lib/secrets";
 import { textractProvider } from "../drivers/textract.driver";
 import {
@@ -35,7 +35,8 @@ import {
  * is made even when both secrets are set. `submitJob` refuses up front with the same gate.
  *
  * On a self-host (ACA-3137 x7, ocr-engine-gate.function.ts) the engine is off with a clear status
- * unless the configured self-host region offers Textract AND the flag is on; where the region does
+ * unless the ACTIVE self-host region (ACA-3982 r3, `activeSelfHostRegion`) offers Textract AND the
+ * flag is on; where the region does
  * not offer it, no flag is asked and no secret is even read. The engine then calls that region only.
  */
 export { NOT_CONFIGURED } from "../functions/ocr-engine-gate.function";
@@ -45,9 +46,13 @@ const runtimeEnv = () => process.env as Record<string, string | undefined>;
 /** Whether this process runs self-hosted (the marker `ACADEMORIX_SELFHOST=1` or the env name). */
 export const ocrSelfHosted = () => runningSelfHosted(runtimeEnv(), appMeta().environment.name);
 
-/** The configured self-host region (AWS_REGION from academorix-up); null off a self-host or unset. */
+/**
+ * The ACTIVE self-host region (ACA-3982 wave r3: the region model's `activeCloudRegion` from the host's
+ * `ACADEMORIX_SELFHOST_REGION`, `AWS_REGION` only as a check that must agree); null off a self-host and
+ * on one whose region is unset, unknown or disagreeing (fail closed: no engine).
+ */
 const ocrSelfHostRegion = (): OcrSelfhostRegion | null =>
-  ocrSelfHosted() ? selfHostRegion(runtimeEnv()) : null;
+  activeSelfHostRegion(runtimeEnv(), appMeta().environment.name);
 
 /** Whether the engine could run here at all before the flag: off a self-host, or a Textract region. */
 const engineRegionOk = () => !ocrSelfHosted() || textractOfferedIn(ocrSelfHostRegion());

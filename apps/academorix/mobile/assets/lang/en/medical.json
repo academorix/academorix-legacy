@@ -1,0 +1,6 @@
+{
+  "callA11y": "Call {name}, {relationship}",
+  "notKept": "Not kept on this phone. It closes when you leave it.",
+  "onDutyUntil": "On duty until {time}.",
+  "viewRecorded": "Every view is recorded, and {first}'s guardians see that you opened this card."
+}

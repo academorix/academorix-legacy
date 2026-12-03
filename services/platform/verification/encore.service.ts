@@ -10,6 +10,9 @@ import {
   readOnlyAuthInternal,
   suspendedGuard,
 } from "#lib/read-only";
+import { assertSelfhostBoot } from "#lib/selfhost-boot";
+
+assertSelfhostBoot("verification");
 
 /**
  * verification — provider-neutral identity verification orchestration (backlog 17, KYC first):

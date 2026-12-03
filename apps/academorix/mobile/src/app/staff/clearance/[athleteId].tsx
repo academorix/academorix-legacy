@@ -18,6 +18,8 @@ import { CLEARANCE_WORD, INJURY_WORD, STATUS_TONE } from "@/src/components/care/
 import { FilterChip } from "@/src/components/coach/filter-chip";
 import { toastFailure } from "@/src/components/commerce/feedback";
 import { splitName } from "@/src/components/safety/labels";
+import { MedicalReadReasonPrompt } from "@/src/components/safety/medical-read-reason";
+import { needsReadReason, takeReadReason } from "@/src/components/safety/medical-read-reason-model";
 import { Icon } from "@/src/components/ui/icon";
 import { Pill } from "@/src/components/ui/pill";
 import { QueryState, Screen } from "@/src/components/ui/screen";
@@ -54,7 +56,10 @@ const localToday = () => new Date().toLocaleDateString("en-CA");
 export default function RecordClearanceScreen() {
   const { t } = useI18n();
   const { athleteId } = useLocalSearchParams<{ athleteId: Id<"athlete"> }>();
-  const q = useMedicalProfile(athleteId);
+  // ACA-3500: the reason picked on the profile comes along inside the app (`takeReadReason`), never
+  // from the URL (a link's `?reason=` is ignored); asked here only if the server wants one.
+  const [reasonCode, setReasonCode] = useState(() => takeReadReason(athleteId));
+  const q = useMedicalProfile(athleteId, reasonCode ? { reasonCode } : {});
   return (
     <>
       <Stack.Screen
@@ -66,45 +71,49 @@ export default function RecordClearanceScreen() {
         }}
       />
       <Screen onRefresh={() => q.refetch()}>
-        <QueryState query={q} title={t("mobile.queryState.title.clearance")}>
-          {(p) => (
-            <>
-              <View className="flex-row items-center gap-3">
-                <Face kind="athlete" size="lg" {...splitName(p.athleteName)} seed={p.athleteId} />
-                <View className="min-w-0 flex-1 gap-2">
-                  <Text
-                    accessibilityRole="header"
-                    className="font-heading-semibold text-xl text-foreground"
-                  >
-                    {p.athleteName}
-                  </Text>
-                  <View className="flex-row flex-wrap gap-2">
-                    <Pill
-                      rowHeight
-                      label={t(INJURY_WORD[p.status.status])}
-                      tone={STATUS_TONE[p.status.status]}
-                    />
-                    <Pill
-                      rowHeight
-                      label={t(CLEARANCE_WORD[p.clearance].labelKey)}
-                      tone={CLEARANCE_WORD[p.clearance].tone}
-                    />
+        {needsReadReason(q.error) ? (
+          <MedicalReadReasonPrompt onOpen={setReasonCode} onCancel={() => router.back()} />
+        ) : (
+          <QueryState query={q} title={t("mobile.queryState.title.clearance")}>
+            {(p) => (
+              <>
+                <View className="flex-row items-center gap-3">
+                  <Face kind="athlete" size="lg" {...splitName(p.athleteName)} seed={p.athleteId} />
+                  <View className="min-w-0 flex-1 gap-2">
+                    <Text
+                      accessibilityRole="header"
+                      className="font-heading-semibold text-xl text-foreground"
+                    >
+                      {p.athleteName}
+                    </Text>
+                    <View className="flex-row flex-wrap gap-2">
+                      <Pill
+                        rowHeight
+                        label={t(INJURY_WORD[p.status.status])}
+                        tone={STATUS_TONE[p.status.status]}
+                      />
+                      <Pill
+                        rowHeight
+                        label={t(CLEARANCE_WORD[p.clearance].labelKey)}
+                        tone={CLEARANCE_WORD[p.clearance].tone}
+                      />
+                    </View>
                   </View>
                 </View>
-              </View>
-              {p.canManageClearances ? (
-                <ClearanceForm p={p} />
-              ) : (
-                <View className="flex-row items-start gap-2 rounded-md border border-border bg-surface p-3">
-                  <Icon as={Lock} size={16} color="muted" />
-                  <Text className="flex-1 font-body text-sm text-foreground">
-                    {t("mobile.staff.clearance.medicalOnly")}
-                  </Text>
-                </View>
-              )}
-            </>
-          )}
-        </QueryState>
+                {p.canManageClearances ? (
+                  <ClearanceForm p={p} />
+                ) : (
+                  <View className="flex-row items-start gap-2 rounded-md border border-border bg-surface p-3">
+                    <Icon as={Lock} size={16} color="muted" />
+                    <Text className="flex-1 font-body text-sm text-foreground">
+                      {t("mobile.staff.clearance.medicalOnly")}
+                    </Text>
+                  </View>
+                )}
+              </>
+            )}
+          </QueryState>
+        )}
       </Screen>
     </>
   );

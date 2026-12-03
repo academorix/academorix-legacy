@@ -211,7 +211,7 @@
   `email.assistantInbound.bucket` under `email.assistantInbound.prefix` (lib/env-config.ts, any "" = off;
   infra/selfhost/src/mail-ingress.ts). The cron `assistant-email-inbound` (every minute) runs
   `POST /internal/assistant/channels/email/poll` (`pollAssistantEmail`, internal, sensitive): it lists the prefix
-  (`channels/mail-store.ts`, SigV4 with the instance role, in the configured self-host region from `AWS_REGION`; unset = off), reads each object once and deletes it
+  (`channels/mail-store.ts`, SigV4 with the instance role, in the ACTIVE self-host region: service-kit `activeSelfHostRegion` from `ACADEMORIX_SELFHOST_REGION`, `AWS_REGION` only as a check that must agree, ACA-3982; unset, unknown or disagreeing = off), reads each object once and deletes it
   after its parse, whatever the outcome (1-day lifecycle as the backstop). Mail Manager gives SPF + DKIM only and no
   DMARC pass result, so **DMARC is computed in the app** (ACA-3137, CTO ruling 3 Dec; `channels/dmarc.ts`
   `evaluateDmarc`, wired by `EmailInboundDeps.dmarcLookup` = `dnsTxtLookup`): pass = (SPF PASS and the MAIL FROM

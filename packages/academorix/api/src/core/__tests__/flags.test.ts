@@ -1222,6 +1222,39 @@ describe("care.consentDataMinimum (ACA-3017, HIGH)", () => {
   });
 });
 
+describe("care.medicalReadReason (ACA-3500, HIGH)", () => {
+  // ACA-4005 (CTO 3 Dec): an access gate is guarded by default in every environment, production
+  // included; a stored global OFF is the only kill switch.
+  it("is guarded by default in every environment; a stored global OFF is the only kill switch", () => {
+    for (const env of APP_ENVS)
+      expect([env, defaultFlags(env)["care.medicalReadReason"]]).toEqual([env, true]);
+    expect(overrideRefusal(FLAG_CATALOGUE, "care.medicalReadReason", "global", false)).toBeNull();
+    expect(overrideRefusal(FLAG_CATALOGUE, "care.medicalReadReason", "global", true)).toBeNull();
+    expect(overrideRefusal(FLAG_CATALOGUE, "care.medicalReadReason", "tenant", true)).toBe(
+      "not_overridable",
+    );
+    expect(overrideRefusal(FLAG_CATALOGUE, "care.medicalReadReason", "user", true)).toBe(
+      "not_overridable",
+    );
+    expect(FLAG_META["care.medicalReadReason"]?.owner).toBe("safety");
+  });
+
+  it("per environment: no stored row is guarded, a stored OFF row turns it off, no academy can", () => {
+    const KEY = "care.medicalReadReason";
+    for (const env of APP_ENVS) {
+      expect([env, layerFlags(FLAG_CATALOGUE, env)[KEY]]).toEqual([env, true]);
+      expect([env, layerFlags(FLAG_CATALOGUE, env, { global: { [KEY]: false } })[KEY]]).toEqual([
+        env,
+        false,
+      ]);
+      expect([env, layerFlags(FLAG_CATALOGUE, env, { tenant: { [KEY]: false } })[KEY]]).toEqual([
+        env,
+        true,
+      ]);
+    }
+  });
+});
+
 describe("support.ai.redaction (ACA-2896, HIGH)", () => {
   const KEY = "support.ai.redaction";
 

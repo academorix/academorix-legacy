@@ -40,7 +40,8 @@ describe("generated community hooks", () => {
 
   it("a write refreshes the community reads, the inbox and the audit log", () => {
     const writes = Object.values(E).filter((s) => s.method !== "GET");
-    expect(writes.length).toBe(12);
+    // 12 + the post pin (community.setPostPin), stale since e2bfa14615 added it to the registry
+    expect(writes.length).toBe(13);
     for (const w of writes)
       expect(invalidationKeys(w)).toEqual(
         expect.arrayContaining([["community"], ["notifications"], ["audit"]]),
@@ -60,7 +61,7 @@ describe("generated community hooks", () => {
   });
 
   it("the hand file keeps the audience calls and the story view, each with a reason", () => {
-    const src = read("community.tsx");
+    const src = read("../community.tsx");
     expect(src).toContain("Stays here, with its reason");
     for (const name of ["useCommunityFeed", "useCreatePost", "useSetFollow", "useViewStory"])
       expect(src).toContain(`export const ${name}`);

@@ -76,6 +76,41 @@
       }
     },
     {
+      "key": "card.share",
+      "kind": "locale_namespace",
+      "product": "academorix",
+      "unit": "apps/academorix/mobile",
+      "ownerModule": "card",
+      "source": "apps/academorix/mobile/src/modules/card/card.share.locale.ts",
+      "declaration": {
+        "id": "card.share",
+        "surfaces": [
+          "mobile"
+        ],
+        "visibility": "module",
+        "legal": [],
+        "movedFrom": "mobile.cardShare"
+      }
+    },
+    {
+      "key": "care.medical",
+      "kind": "locale_namespace",
+      "product": "academorix",
+      "unit": "apps/academorix/console",
+      "ownerModule": "care",
+      "source": "apps/academorix/console/src/modules/care/care.medical.locale.ts",
+      "declaration": {
+        "id": "care.medical",
+        "surfaces": [
+          "console",
+          "desktop"
+        ],
+        "visibility": "module",
+        "legal": [],
+        "movedFrom": "console.care.medicalAccess"
+      }
+    },
+    {
       "key": "care.safety",
       "kind": "locale_namespace",
       "product": "academorix",
@@ -220,6 +255,58 @@
       }
     },
     {
+      "key": "medical",
+      "kind": "locale_namespace",
+      "product": "academorix",
+      "unit": "apps/academorix/mobile",
+      "ownerModule": "medical",
+      "source": "apps/academorix/mobile/src/modules/medical/medical.locale.ts",
+      "declaration": {
+        "id": "medical",
+        "surfaces": [
+          "mobile"
+        ],
+        "visibility": "module",
+        "legal": [],
+        "movedFrom": "mobile.medicalCard"
+      }
+    },
+    {
+      "key": "medical.access",
+      "kind": "locale_namespace",
+      "product": "academorix",
+      "unit": "apps/academorix/mobile",
+      "ownerModule": "medical",
+      "source": "apps/academorix/mobile/src/modules/medical/medical.access.locale.ts",
+      "declaration": {
+        "id": "medical.access",
+        "surfaces": [
+          "mobile"
+        ],
+        "visibility": "module",
+        "legal": [],
+        "movedFrom": "mobile.medicalAccess"
+      }
+    },
+    {
+      "key": "medical.reason",
+      "kind": "locale_namespace",
+      "product": "academorix",
+      "unit": "apps/academorix/console",
+      "ownerModule": "medical",
+      "source": "apps/academorix/console/src/modules/medical/medical.reason.locale.ts",
+      "declaration": {
+        "id": "medical.reason",
+        "surfaces": [
+          "console",
+          "desktop"
+        ],
+        "visibility": "module",
+        "legal": [],
+        "movedFrom": "console.medicalReason"
+      }
+    },
+    {
       "key": "organization.sso",
       "kind": "locale_namespace",
       "product": "academorix",
@@ -253,6 +340,24 @@
         "visibility": "module",
         "legal": [],
         "movedFrom": "console.people"
+      }
+    },
+    {
+      "key": "reports.export",
+      "kind": "locale_namespace",
+      "product": "academorix",
+      "unit": "apps/academorix/console",
+      "ownerModule": "reports",
+      "source": "apps/academorix/console/src/modules/reports/reports.export.locale.ts",
+      "declaration": {
+        "id": "reports.export",
+        "surfaces": [
+          "console",
+          "desktop"
+        ],
+        "visibility": "module",
+        "legal": [],
+        "movedFrom": "console.reportsExport"
       }
     },
     {
@@ -311,6 +416,23 @@
       }
     },
     {
+      "key": "settings.video",
+      "kind": "locale_namespace",
+      "product": "academorix",
+      "unit": "apps/academorix/ops",
+      "ownerModule": "settings",
+      "source": "apps/academorix/ops/src/modules/settings/settings.video.locale.ts",
+      "declaration": {
+        "id": "settings.video",
+        "surfaces": [
+          "ops"
+        ],
+        "visibility": "module",
+        "legal": [],
+        "movedFrom": "setting.video.metering"
+      }
+    },
+    {
       "key": "video",
       "kind": "locale_namespace",
       "product": "academorix",
@@ -326,6 +448,40 @@
         "visibility": "module",
         "legal": [],
         "movedFrom": "console.video"
+      }
+    },
+    {
+      "key": "video.ops",
+      "kind": "locale_namespace",
+      "product": "academorix",
+      "unit": "apps/academorix/ops",
+      "ownerModule": "video",
+      "source": "apps/academorix/ops/src/modules/video/video.ops.locale.ts",
+      "declaration": {
+        "id": "video.ops",
+        "surfaces": [
+          "ops"
+        ],
+        "visibility": "module",
+        "legal": [],
+        "movedFrom": "ops.video"
+      }
+    },
+    {
+      "key": "video.phone",
+      "kind": "locale_namespace",
+      "product": "academorix",
+      "unit": "apps/academorix/mobile",
+      "ownerModule": "video",
+      "source": "apps/academorix/mobile/src/modules/video/video.phone.locale.ts",
+      "declaration": {
+        "id": "video.phone",
+        "surfaces": [
+          "mobile"
+        ],
+        "visibility": "module",
+        "legal": [],
+        "movedFrom": "mobile.video"
       }
     }
   ]

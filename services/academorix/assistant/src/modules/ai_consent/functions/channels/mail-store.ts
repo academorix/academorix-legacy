@@ -11,9 +11,10 @@ import {
  * ACA-3137 — the assistant's inbound-mail bucket, read over S3's REST API with SigV4 (no SDK, the
  * signer in platform/service-kit/sigv4.ts). The bucket is SES Mail Manager's private, SSE-KMS
  * bucket in the configured self-host region (infra/selfhost/src/mail-ingress.ts, the stack's
- * `-c region`). The caller passes that region (service-kit `selfHostRegion`: the `AWS_REGION`
- * academorix-up hands the app); nothing here defaults to a region, so the raw mail is read only
- * through the endpoint of the region it was stored in.
+ * `-c region`). The caller passes that region (service-kit `activeSelfHostRegion`, ACA-3982 wave r3:
+ * the active region from the host's `ACADEMORIX_SELFHOST_REGION`, with the `AWS_REGION` academorix-up
+ * hands the app only as a check that must agree); nothing here defaults to a region, so the raw mail
+ * is read only through the endpoint of the region it was stored in.
  *
  * Credentials are the production-selfhost host's instance role, read from the instance metadata
  * service (IMDSv2: a session token first, then the role's temporary keys; the host allows two hops

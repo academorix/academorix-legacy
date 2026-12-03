@@ -1,10 +1,25 @@
 import { PLAN_STATUS_FIELD, READ_ONLY_REASON } from "@academorix/domain";
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { medical, notifications } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { idem } from "#lib/testing";
 import { careWorld, code, type CareWorld } from "../../../safety/src/__tests__/test-world";
+import { medicalReadReasonGate } from "../modules/medical/services/read-reason-flag.service";
+
+/*
+ * ACA-4005: `care.medicalReadReason` is guarded by default in every environment. This suite reads
+ * as medical staff without a picked reason because it tests access and records, not the reason
+ * gate, so it runs as an operator's stored OFF (the kill switch) would; read-reason-gate.test.ts
+ * pins the guarded default and the reason itself.
+ */
+const realReadReasonFlag = medicalReadReasonGate.flag;
+beforeAll(() => {
+  medicalReadReasonGate.flag = async () => false;
+});
+afterAll(() => {
+  medicalReadReasonGate.flag = realReadReasonFlag;
+});
 
 /*
  * Owner rule (November 2026): medical is child safety and never locked by a plan or by billing.
@@ -58,17 +73,18 @@ describe("read-only academy: medical care keeps working", () => {
         },
         clinicalNotes: "",
         expectedVersion: 0,
+        reasonCode: "emergency",
       },
       ro(w.medic),
     );
-    expect(p.profile?.emergencyPlan?.summary).toMatch(/adrenaline/);
+    expect(p.view?.profile?.emergencyPlan?.summary).toMatch(/adrenaline/);
 
     const hurt = await medical.recordInjury(
       { idempotencyKey: idem(), athleteId: adam, label: "Ankle", occurredOn: day(-1) },
       ro(w.medic),
     );
     expect(hurt.status.status).toBe("injured");
-    const injuryId = hurt.injuries.find((i) => i.label === "Ankle")!.id;
+    const injuryId = hurt.recordId!;
     expect(
       (await notifications.notifications({}, { authData: w.guardian })).items.some(
         (n) => n.kind === "injury_status" && n.athleteId === adam,
@@ -82,10 +98,11 @@ describe("read-only academy: medical care keeps working", () => {
         kind: "restriction",
         body: "No contact drills",
         enteredOn: day(0),
+        reasonCode: "injury_follow_up",
       },
       ro(w.medic),
     );
-    expect(r.injuryEntries.map((e) => e.kind)).toContain("restriction");
+    expect(r.view?.injuryEntries.map((e) => e.kind)).toContain("restriction");
 
     const back = await medical.recordClearance(
       {

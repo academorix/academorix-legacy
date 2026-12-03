@@ -377,17 +377,15 @@ describe("where AI data goes (the admin view)", () => {
     expect(flow.legalVersion).toBe(LEGAL_VERSION);
   });
 
-  it("an interim EU cell (ACA-3137) shows its own storage place, Milan or Paris, never Doha", () => {
+  it("an interim EU cell (ACA-3137) shows its own storage place, Milan, never Doha", () => {
     const home = aiDataFlow({
       academyRegion: "uae",
       servedRegion: "uae",
       records: [],
       academySwitchOn: true,
     });
-    for (const [host, country, place] of [
-      ["eu-south-1", "IT", "Milan, Italy"],
-      ["eu-west-3", "FR", "Paris, France"],
-    ] as const) {
+    // ACA-3982 wave r6: eu-west-3 (unsigned) is no interim cell: never Paris (see the test below)
+    for (const [host, country, place] of [["eu-south-1", "IT", "Milan, Italy"]] as const) {
       const cell = regionForEncoreEnv("production-selfhost", DATA_REGION_REGISTRY, host);
       const flow = aiDataFlow(
         { academyRegion: "uae", servedRegion: cell.id, records: [], academySwitchOn: true },
@@ -404,6 +402,18 @@ describe("where AI data goes (the admin view)", () => {
     }
     // not interim: the registry itself, object for object
     expect(hostedRegistry(DATA_REGION_REGISTRY[0]!)).toBe(DATA_REGION_REGISTRY);
+  });
+
+  it("ACA-3982 wave r6: a cell in eu-west-3 (unsigned) is no interim cell and never names Paris", () => {
+    const cell = regionForEncoreEnv("production-selfhost", DATA_REGION_REGISTRY, "eu-west-3");
+    expect(cell.interim).toBeUndefined();
+    expect(cell.hosting).toBeNull();
+    expect(cell.cloudRegion).toBeNull();
+    const flow = aiDataFlow(
+      { academyRegion: "uae", servedRegion: cell.id, records: [], academySwitchOn: true },
+      { registry: hostedRegistry(cell) },
+    );
+    expect(JSON.stringify(flow.storage)).not.toMatch(/Paris|France/);
   });
 
   it("a recorded, confirmed WhatsApp shows as allowed with its record time", () => {

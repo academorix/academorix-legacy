@@ -52,8 +52,9 @@ describe("API key request log", () => {
   });
 
   beforeAll(async () => {
-    A = await supportWorld("aklA");
-    B = await supportWorld("aklB");
+    // A tenant slug is lower case (tenancy provisionTenant: /^[a-z0-9][a-z0-9-]{1,40}$/), so the prefixes are too.
+    A = await supportWorld("akla");
+    B = await supportWorld("aklb");
     keyA = newPublicId("apiKey");
     keyB = newPublicId("apiKey");
     const record = (w: SupportWorld, key: string, route: string, status: number) =>

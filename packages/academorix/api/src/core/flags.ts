@@ -1159,6 +1159,28 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * Report export guard (ACA-3228, `services/academorix/reports/src/modules/reports/functions/export-guard-flag.function.ts`,
+   * the rule in `@academorix/domain` reports/export-guard.ts): an export whose rows name people
+   * (arrears, coach utilisation, attendance by athlete or coach) needs a reason, kept on its
+   * `report.exported` audit record, and a passkey or app code proved in the last 10 minutes; a
+   * report run or export past 10,000 rows stops with "narrow the filters". Read per request and fail
+   * closed: only an OFF the flag store answers turns it off; an unreadable store or a failed read
+   * applies the guard. Off: today's export (enrolment only, no reason, no row stop).
+   * An access gate (CTO ruling 3 Dec, ACA-4005): GUARDED by default in every environment,
+   * production and every self-hosted environment included (each maps to one of the three columns
+   * below). No stored row means guarded; a stored global OFF, written by a Platform Operator, is the
+   * only kill switch. Pinned per environment in __tests__/report-export-guard-flag.test.ts. Global
+   * only.
+   */
+  "reports.exportGuard": {
+    label: "Report exports that name people ask why, and reports stop at 10,000 rows",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: true },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
    * Idempotent refusal replay (ACA-2911, `services/platform/iam/src/modules/grants/actions/dsl-refusal-flag.ts`):
    * a refused safeguarding lead grant whose confirmation request is already waiting for an owner
    * (the same request retried, same Idempotency-Key or not) does not send the owners a second
@@ -1235,6 +1257,26 @@ export const CAPABILITY_FLAGS = {
     kind: "capability",
     type: "boolean",
     default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * Medical read reason (ACA-3500, HIGH: medical data; `services/care/medical/src/modules/medical/services/read-reason-flag.service.ts`,
+   * `@academorix/domain` read-reason.ts). With it on, a medical staff read of someone else's child
+   * (`GET /medical/profiles/:athleteId`) is refused with `medical_read_reason_required` until the reader
+   * picks a listed reason (`reasonCode`); the audit log and the family's Who viewed then carry the
+   * server's words for it after the basis ("Medical staff · Pre-session check"). The phone asks on that
+   * refusal (board MobileSafetyMedical frame 10), the console on its reason prompt (ACA-3465). An access
+   * gate (ACA-4005, CTO 3 Dec): GUARDED by default in every environment, production included. No stored
+   * row asks for the reason, and so does a store that cannot be read (fail closed); a stored global OFF
+   * is the only kill switch (a read without a reason is then answered as before, and a picked reason is
+   * still logged). Global only.
+   */
+  "care.medicalReadReason": {
+    label: "Medical read reason: staff pick why they open a child's medical profile",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: true },
     tenantOverridable: false,
     userOverridable: false,
   },

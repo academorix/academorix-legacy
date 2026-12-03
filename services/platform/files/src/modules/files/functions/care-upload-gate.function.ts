@@ -15,19 +15,15 @@
  * too. The caller reads the scanner state, the flag, the Encore environment and the two process
  * variables (`actions/scan.action.ts`).
  * Runtime: node (services).
- * Governing contract: Linear ACA-3142 (Refs ACA-3137, ACA-3076);
+ * Governing contract: Linear ACA-3142 (Refs ACA-3137, ACA-3076), ACA-3973 (exact self-host names);
  * packages/academorix/api/src/core/flags.ts (`files.careFiles.requireScanner`).
  */
+import { isSelfhostEnvName, isSelfhostMarker } from "@academorix/domain";
+
 import { isProduction } from "#lib/seed/policy";
 
 /** The platform flag: ON refuses every care-files write. OFF by default in every environment. */
 export const CARE_FILES_REQUIRE_SCANNER_FLAG = "files.careFiles.requireScanner";
-
-/**
- * The approved self-host marker (ACA-3137): the self-host compose file runs the app container with
- * `ACADEMORIX_SELFHOST=1` (infra/selfhost/docker-compose.yml). Encore Cloud never sets it.
- */
-export const SELFHOST_MARKER_ENV = "ACADEMORIX_SELFHOST";
 
 /**
  * The staging self-host override (CTO ruling 2 Dec): with exactly `staging` as its value, a
@@ -49,12 +45,16 @@ export const CARE_UPLOADS_WITHOUT_SCANNER_VALUE = "staging";
  * - `selfhost_requires_scanner`: the store holds the flag OFF on a self-hosted environment the
  *   guard holds (production, or staging without the override): refused, the guard behaves as if
  *   the flag were ON.
+ * - `region_unknown` (ACA-3982): the cell has no active region (a self-host whose
+ *   `ACADEMORIX_SELFHOST_REGION` is unset or not a region the model knows): refused, never written
+ *   to a bucket in a default region.
  */
 export type CareUploadRefusal =
   | "scanner_missing"
   | "refused_by_flag"
   | "flag_unreadable_selfhost"
-  | "selfhost_requires_scanner";
+  | "selfhost_requires_scanner"
+  | "region_unknown";
 
 /**
  * One read of the flag: the store's answer, or a read that failed. `source: "defaults"` means config
@@ -104,30 +104,29 @@ export interface CareSelfHostGuard {
 }
 
 /**
- * Whether an Encore environment name is a self-hosted one (ACA-3137 Plan B: `staging-selfhost`,
- * `production-selfhost`): the name contains `selfhost` (or `self-host`), in any case and anywhere
- * in the name. Encore Cloud environment names never carry it. Deliberately broad: a false "yes"
- * only refuses care-files writes, which is the safe side.
+ * Whether an Encore environment name is a self-hosted one: exactly `production-selfhost` or
+ * `staging-selfhost` (ACA-3973, CTO 3 Dec). The ONE shared rule, `isSelfhostEnvName` in
+ * `@academorix/domain` (ACA-3137 h5), never a pattern: a lookalike (`selfhost-dev`, `my-selfhost`,
+ * `production-selfhost-x`, `PRODUCTION-SELFHOST`, `staging-self-host`), an empty name and an unset
+ * one are not self-hosted by name, so they never take the self-host path for special-category care
+ * files. The marker `ACADEMORIX_SELFHOST=1` is the other, independent signal (`isSelfHosted`).
  */
-export function isSelfHostEnv(encoreEnvName: string): boolean {
-  return /self-?host/i.test(encoreEnvName);
-}
-
-/** Whether the self-host marker is set: `ACADEMORIX_SELFHOST=1` exactly (anything else is unset). */
-export function isSelfHostMarker(value: string | undefined): boolean {
-  return value?.trim() === "1";
+export function isSelfHostEnv(encoreEnvName: string | null | undefined): boolean {
+  return isSelfhostEnvName(encoreEnvName);
 }
 
 /**
  * Whether this process runs self-hosted. Two independent signals, either one is enough:
- * - the marker `ACADEMORIX_SELFHOST=1` (the approved one: the self-host compose file sets it on the
+ * - the marker, exactly `ACADEMORIX_SELFHOST=1` (`isSelfhostMarker`, the region model's one marker
+ *   helper, ACA-3982 r2; the approved one: the self-host compose file sets it on the
  *   app container, so it holds even if an environment is named without `selfhost`);
- * - the Encore environment name contains `selfhost` (holds even if a container is started without
- *   the compose file's environment, e.g. the production host's `academorix-up`, or a one-off run).
+ * - the Encore environment name is exactly `production-selfhost` or `staging-selfhost`
+ *   (`isSelfHostEnv`; holds even if a container is started without the compose file's environment,
+ *   e.g. the production host's `academorix-up`, or a one-off run). A lookalike name is not one.
  * Both are kept because each covers the other's miss.
  */
 export function isSelfHosted(input: { encoreEnvName: string; selfHostMarker?: string }): boolean {
-  return isSelfHostMarker(input.selfHostMarker) || isSelfHostEnv(input.encoreEnvName);
+  return isSelfhostMarker(input.selfHostMarker) || isSelfHostEnv(input.encoreEnvName);
 }
 
 /** Whether the staging override is set: exactly `staging` (no trimming, no other value). */
@@ -165,6 +164,9 @@ export function careSelfHostGuard(env: CareGateEnvironment): CareSelfHostGuard {
 /**
  * The decision, in this order:
  * 1. No scanner here: refused (`scanner_missing`), whatever the flag says (ACA-2192, unchanged).
+ * 1a. No active region (ACA-3982, `activeRegion` empty or absent: the caller passes
+ *    `activeRegionFor` the environment): refused (`region_unknown`), everywhere. Fail closed: an
+ *    absent value refuses too.
  * 2. The store answered ON: refused (`refused_by_flag`), everywhere.
  * 3. Encore Cloud: the store's OFF is open, and an unreadable flag is open too (the catalogue
  *    default, OFF), so a config outage there, where step 1 already fails closed, does not stop
@@ -177,8 +179,11 @@ export function careUploadDecision(input: {
   scanner: boolean;
   flag: CareFlagRead;
   env: CareGateEnvironment;
+  /** The cell's active cloud region (ACA-3982); null or absent = unknown = refused. */
+  activeRegion?: string | null;
 }): CareUploadDecision {
   if (!input.scanner) return { open: false, reason: "scanner_missing" };
+  if (!input.activeRegion) return { open: false, reason: "region_unknown" };
   const f = input.flag;
   const answered = f.ok && f.source === "store";
   if (answered && f.on) return { open: false, reason: "refused_by_flag" };

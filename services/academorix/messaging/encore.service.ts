@@ -1,5 +1,7 @@
 import { Service } from "encore.dev/service";
 
+import { assertSelfhostBoot } from "#lib/selfhost-boot";
+
 import { impersonationGuard } from "#lib/impersonation";
 import {
   humanOnly,
@@ -9,6 +11,8 @@ import {
 } from "#lib/read-only";
 import { supportRecorder } from "./src/modules/messaging/functions/support-recorder.function";
 import { principalGuard } from "#lib/principal-guard";
+
+assertSelfhostBoot("messaging");
 
 /**
  * messaging — threads between staff and families under the safeguarding rules (guardian copied

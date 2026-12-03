@@ -1,0 +1,11 @@
+{
+  "runs": {
+    "kind": {
+      "blur": "Difuminado de caras"
+    },
+    "runner": {
+      "waiting": "Milán, esperando capacidad"
+    },
+    "workerNote": "Procesador de vídeo: Milán, esperando capacidad. Las solicitudes quedan en cola y no se envía nada a ningún procesador hasta que esté listo."
+  }
+}

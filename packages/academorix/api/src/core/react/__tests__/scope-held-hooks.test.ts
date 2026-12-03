@@ -40,7 +40,7 @@ describe("generated audit, access and settings hooks", () => {
   });
 
   it("the session lock state is never stale and locking refreshes it", () => {
-    const gen = read("../../generated/hooks/session-lock.ts");
+    const gen = read("../generated/hooks/session-lock.ts");
     expect(gen).toContain("staleTime: 0");
     expect(invalidationKeys(endpointSpecs.sessionLock.lockSession)).toEqual([["session-lock"]]);
     expect(invalidationKeys(endpointSpecs.identity.confirmSecondFactorWithPasskey)).toEqual([

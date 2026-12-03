@@ -2,6 +2,7 @@ import { errorCodeOf } from "@academorix/domain";
 import { describe, expect, it, vi } from "vitest";
 import { identity, notifications, support } from "~encore/clients";
 
+import type { AuthData } from "#lib/auth-data";
 import { authAs } from "../../../service-kit/synthetic-auth";
 import { withGlobal } from "@academorix/db";
 import { OperatorTenantLogRow } from "../database/entities/entities";
@@ -181,9 +182,16 @@ async function rosteredOperator(fresh: boolean) {
     capabilities: ["platform_config"],
     reason: "test track: the revoked-before check pause",
   });
-  const auth = {
+  // A whole OperatorSessionInfo, as the authHandler builds it: Encore parses AuthData on every call, and
+  // a partial one (`{ state }` alone, hidden from tsc by a cast) is refused before the endpoint runs
+  // ("unable to parse request: invalid auth data").
+  const auth: AuthData = {
     ...operatorAuth(u.userId, fresh),
-    operatorSession: { state: "active" },
-  } as unknown as ReturnType<typeof authAs>;
+    operatorSession: {
+      state: "active",
+      expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
+      idleMinutes: 30,
+    },
+  };
   return { auth, userId: u.userId, email };
 }

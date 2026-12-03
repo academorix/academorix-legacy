@@ -274,6 +274,9 @@ describe("kill switches answer their fixed words within one request (MCP)", () =
 });
 
 describe("rate limits per grant, academy and client (MCP)", () => {
+  // 62 MCP calls take 26-30 s on a test box, at the 30 s default: a timed-out body keeps running and
+  // re-pins `now` to its next minute inside the following test (which then never reaches its limit).
+  // Its own budget, so it finishes inside its own test.
   it("the 61st call of a minute is refused with the seconds to wait, and is not counted", async () => {
     const at = freshMinute();
     for (let i = 0; i < 60; i++) expect(answered(await balances(A.guardian))).toBe(true);
@@ -290,7 +293,7 @@ describe("rate limits per grant, academy and client (MCP)", () => {
     // The next minute takes calls again.
     vi.spyOn(limitsDeps, "now").mockReturnValue(at + 60_000);
     expect(answered(await balances(A.guardian))).toBe(true);
-  });
+  }, 120_000);
 
   it("the academy's policy lowers the numbers for its grants", async () => {
     freshMinute();
@@ -320,7 +323,8 @@ describe("rate limits per grant, academy and client (MCP)", () => {
     freshMinute();
     const keys: string[] = [];
     vi.spyOn(limitsDeps.store, "increment").mockImplementation(async (key, window) => {
-      if (window === "minute") keys.push(String(key));
+      // The key is an AiLimitKey object (193a075fc9): compare it whole, never as "[object Object]".
+      if (window === "minute") keys.push(JSON.stringify(key));
       return 1;
     });
     const a = { ...A.guardian, tenantID: A.tenantId, userID: A.guardian.userID };

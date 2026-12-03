@@ -1,0 +1,11 @@
+{
+  "runs": {
+    "kind": {
+      "blur": "Desfoque de rostos"
+    },
+    "runner": {
+      "waiting": "Milão, aguardando capacidade"
+    },
+    "workerNote": "Processamento de vídeo: Milão, aguardando capacidade. As solicitações ficam na fila, e nada é enviado ao processamento até que esteja pronto."
+  }
+}

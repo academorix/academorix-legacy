@@ -13,6 +13,13 @@ import {
   type FootageMinutePrice,
 } from "../../video_analysis/functions/metering-rules.function";
 import type { VideoRunsAcademyWire, VideoRunsKindWire } from "./operator-runs-wire.function";
+import { isWaitingRunner } from "../../cloudrun/functions/worker-target.function";
+
+/**
+ * A runner that holds no machine and no allowance: the fake, and a request waiting for a video worker
+ * target (ACA-3996, `WAITING_RUNNER`), which ran nowhere. Never a cost, never a video held or used.
+ */
+const holdsNothing = (runner: string) => runner === "fake" || isWaitingRunner(runner);
 
 /**
  * One `GROUP BY status, runner, error_code, kind` row of `video_jobs` (numbers arrive as text). A
@@ -41,7 +48,7 @@ export function runnerMicrosPerHour(
   gpuMicrosPerHour: number,
   cloudRunMicrosPerHour: number | null = null,
 ): number | null {
-  if (runner === "fake") return 0;
+  if (holdsNothing(runner)) return 0;
   if (runner === "cloudrun") return cloudRunMicrosPerHour;
   // The EU GPU job (ADR 0073 addendum) has no rate yet: not priced, never at another runner's price.
   if (runner === "cloudrun-gpu") return null;
@@ -64,7 +71,7 @@ export function runCostMicros(
  * own rate; the Cloud Run GPU job is not priced until it has one).
  */
 const gpuCosts = (runner: string) =>
-  runner !== "fake" && runner !== "cloudrun" && runner !== "cloudrun-gpu";
+  !holdsNothing(runner) && runner !== "cloudrun" && runner !== "cloudrun-gpu";
 
 /**
  * Seconds as money at each runner's rate: the GPU runners' seconds at the GPU price, the CPU
@@ -143,9 +150,9 @@ export function academyRow(
     // clip or a trial day's clips reserve no video (kind-jobs-rules.ts).
     videosUsed: sum(
       groups,
-      (g) => g.runner !== "fake" && paidInVideos(g) && g.status === "succeeded",
+      (g) => !holdsNothing(g.runner) && paidInVideos(g) && g.status === "succeeded",
     ),
-    videosHeld: sum(groups, (g) => g.runner !== "fake" && paidInVideos(g) && isOpen(g)),
+    videosHeld: sum(groups, (g) => !holdsNothing(g.runner) && paidInVideos(g) && isOpen(g)),
     // The fake runner holds no machine: its seconds are not costs. A runner without a rate (the CPU
     // job until an operator sets one) is left out of the estimate and counted in `unpricedRuns`.
     estimatedCostMicros: costOfSeconds(

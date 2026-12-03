@@ -246,14 +246,13 @@ describe(
     const ok = (env: string, extraEnv: Record<string, string> = {}) =>
       runUp(stagingParams(), ["app"], false, { ".env": env }, extraEnv);
 
-    it("reads me-central-1 by default and me-south-1 from SSM_REGION, every call in that region", () => {
+    it("reads me-central-1 by default and from SSM_REGION, every call in that region", () => {
       for (const [env, want] of [
         ["APP_SHA=abc\n", "me-central-1"],
         ["APP_SHA=abc\nSSM_REGION=\n", "me-central-1"],
         ["APP_SHA=abc\nSSM_REGION=me-central-1\n", "me-central-1"],
-        ["APP_SHA=abc\nSSM_REGION=me-south-1\n", "me-south-1"],
-        ["SSM_REGION=me-central-1\nSSM_REGION=me-south-1\n", "me-south-1"],
-        ["INTERIM_EU=0\nSSM_REGION=me-south-1\n", "me-south-1"],
+        ["SSM_REGION=me-south-1\nSSM_REGION=me-central-1\n", "me-central-1"],
+        ["INTERIM_EU=0\nSSM_REGION=me-central-1\n", "me-central-1"],
       ] as const) {
         const r = ok(env);
         assert.equal(r.status, 0, `${env}: ${r.stderr}`);
@@ -280,9 +279,13 @@ describe(
     });
 
     it("SELFHOST_SSM_REGION in the environment overrides .env for one run, under the same rule", () => {
+      const central = ok("SSM_REGION=eu-north-1\n", { SELFHOST_SSM_REGION: "me-central-1" });
+      assert.equal(central.status, 0, central.stderr);
+      assert.deepEqual(new Set(regionsOf(central.aws)), new Set(["me-central-1"]));
       const south = ok("SSM_REGION=me-central-1\n", { SELFHOST_SSM_REGION: "me-south-1" });
-      assert.equal(south.status, 0, south.stderr);
-      assert.deepEqual(new Set(regionsOf(south.aws)), new Set(["me-south-1"]));
+      assert.equal(south.status, 1);
+      assert.match(south.stderr, /me-south-1 is refused: it needs a new owner signature/);
+      assert.deepEqual(south.aws, []);
       const north = ok("SSM_REGION=eu-north-1\nINTERIM_EU=1\n", {
         SELFHOST_SSM_REGION: "eu-north-1",
       });
@@ -301,9 +304,12 @@ describe(
         ["SSM_REGION=eu-north-1\nINTERIM_EU=\n", /only with INTERIM_EU=1/],
         ["INTERIM_EU=1\n", /is a GCC region \(remove INTERIM_EU/],
         ["SSM_REGION=me-central-1\nINTERIM_EU=1\n", /is a GCC region \(remove INTERIM_EU/],
-        ["SSM_REGION=me-south-1\nINTERIM_EU=1\n", /is a GCC region \(remove INTERIM_EU/],
+        ["SSM_REGION=me-south-1\n", /me-south-1 is refused: it needs a new owner signature/],
+        ["SSM_REGION=me-south-1\nINTERIM_EU=1\n", /me-south-1 is refused: it needs a new owner/],
+        ["SSM_REGION=me-central-1\nSSM_REGION=me-south-1\n", /me-south-1 is refused/],
         ["SSM_REGION=eu-south-1\nINTERIM_EU=1\n", /'eu-south-1' is not a GCC region/],
-        ["SSM_REGION=eu-west-3\nINTERIM_EU=1\n", /'eu-west-3' is not a GCC region/],
+        ["SSM_REGION=eu-west-3\n", /eu-west-3 is refused: it needs a new owner signature/],
+        ["SSM_REGION=eu-west-3\nINTERIM_EU=1\n", /eu-west-3 is refused: it needs a new owner/],
         ["SSM_REGION=eu-west-1\n", /'eu-west-1' is not a GCC region/],
         ["SSM_REGION=us-east-1\n", /'us-east-1' is not a GCC region/],
         ["SSM_REGION=eu north 1\nINTERIM_EU=1\n", /not a GCC region/],

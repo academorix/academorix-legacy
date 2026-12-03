@@ -170,13 +170,16 @@ export namespace documents {
          * * access log) in an order that decides whether a link is returned at all.
          * *
          * * The order is fail-closed:
-         * *   1. the caller may see the document (its child's guardian or the child, or `documents.manage`
-         * *      at the document's node; anyone else gets not_found, as if it did not exist), the reason is
-         * *      one of the closed list (and "other" carries a few words), the document has a file;
+         * *   1. the caller may see the document (its child's guardian, or `documents.manage` at the
+         * *      document's node; anyone else gets not_found, as if it did not exist), the reason is one of
+         * *      the closed list (and "other" carries a few words), the document has a file. The athlete's
+         * *      own login is not a reader, at any age: the file's readers are the guardians only
+         * *      (`attachDocumentFile`), as the PII table says (the child's guardians and `documents.manage`
+         * *      staff), and an open by the child would leave the guardians no access-log line;
          * *   2. the link is signed (`ownedFileUrl`: this document's own clean file, five minutes), which
          * *      has no side effect;
          * *   3. the family's access log gets its line (safety `recordDocumentAccess`; none when the reader
-         * *      is the child's guardian or the child), then the audit chain its `record.viewed`. If either
+         * *      is the child's guardian), then the audit chain its `record.viewed`. If either
          * *      write fails, the call fails and the signed link is dropped: a file never shows unlogged.
          * *
          * * A GET, like the medical card's reasoned read: it is a read, so a read-only academy may still
@@ -402,7 +405,7 @@ export namespace documents {
         expiresAt: string
 
         /**
-         * Whether the family's access log got a line (not when the reader is the child's guardian or the child).
+         * Whether the family's access log got a line (not when the reader is the child's guardian).
          */
         loggedForFamily: boolean
     }

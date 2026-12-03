@@ -120448,7 +120448,7 @@
     ],
     "name": "OpenedDocumentWire"
    },
-   "source": "services/care/documents/src/modules/documents/actions/open.action.ts:41"
+   "source": "services/care/documents/src/modules/documents/actions/open.action.ts:44"
   },
   {
    "service": "documents",

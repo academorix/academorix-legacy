@@ -133,6 +133,6 @@ export interface OpenedDocumentWire {
   url: string;
   /** When the link stops working (five minutes after the open). */
   expiresAt: string;
-  /** Whether the family's access log got a line (not when the reader is the child's guardian or the child). */
+  /** Whether the family's access log got a line (not when the reader is the child's guardian). */
   loggedForFamily: boolean;
 }

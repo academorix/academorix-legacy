@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { documents, files, people, safety } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
-import { idem } from "#lib/testing";
+import { authAs, grant, idem } from "#lib/testing";
 import { careFiles } from "../../../../../../../platform/files/src/infra/buckets";
 import { onFileUploaded } from "../../../../../../../platform/files/src/modules/files/actions/scan.action";
 import {
@@ -520,7 +520,7 @@ describe("documents isolation", () => {
  * after the family's access log has its line; another family's document is not_found; the
  * child's guardian opens without a family line; with `documents.openWithReason` on (development
  * and staging default) the generic signed download refuses the document to staff and still
- * answers the guardian who uploaded it.
+ * answers the guardian who uploaded it. The athlete's own login is not a reader (not_found).
  */
 
 describe("documents.openDocument (ACA-3225)", () => {
@@ -623,6 +623,44 @@ describe("documents.openDocument (ACA-3225)", () => {
         (e as { details?: { fields?: { field: string; message: string }[] } }).details?.fields,
       ).toContainEqual({ field: "code", message: "files_document_opens_from_its_record" });
       expect(await code(files.downloadUrl({ fileId }, { authData: w.guardian }))).toBe("ok");
+    });
+
+    // Fix round 1: the athlete's own login is no reader of their documents, at any age. The
+    // file's readers are the guardians (attachDocumentFile) and the PII table names the child's
+    // guardians and documents.manage staff only; an open by the child would leave no family line.
+    it("the athlete's own login gets not_found, under 18 and over", async () => {
+      const born = (years: number) => `${new Date().getUTCFullYear() - years}-01-01`;
+      for (const years of [15, 19]) {
+        const login = authAs({
+          tenantID: w.W.tenantId,
+          grants: [grant("athlete", w.W.rootPath)],
+          name: `Own ${years}`,
+        });
+        await safety.syncAthlete(
+          {
+            athleteId: w.athleteId,
+            scopePath: w.W.teams.u10.scopePath,
+            firstName: "Tariq",
+            lastName: "Own",
+            dateOfBirth: born(years),
+            athleteUserId: login.userID,
+            guardians: [{ userId: w.guardian.userID, name: "Mona Nasser", isPrimary: true }],
+            teams: [
+              { teamId: w.W.teams.u10.id, teamName: "U10 Boys", teamPath: w.W.teams.u10.scopePath },
+            ],
+          },
+          { authData: w.W.owner },
+        );
+        expect(
+          await code(
+            documents.openDocument(
+              { documentId: w.documentId, reason: "family_asked" },
+              { authData: login },
+            ),
+          ),
+        ).toBe("not_found");
+      }
+      expect(await familyLines()).toHaveLength(1);
     });
   });
 });

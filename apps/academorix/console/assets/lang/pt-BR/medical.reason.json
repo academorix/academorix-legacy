@@ -1,0 +1,19 @@
+{
+  "reason": {
+    "title": "Por que abrir esta ficha?",
+    "body": "Isso fica registrado com o seu nome. Os responsáveis pela criança veem em Quem viu.",
+    "label": "Motivo",
+    "pickFirst": "Escolha um motivo para abrir a ficha.",
+    "open": "Abrir a ficha"
+  },
+  "reasons": {
+    "preSessionCheck": "Checagem antes da sessão",
+    "injuryFollowUp": "Acompanhamento de lesão",
+    "clearanceReview": "Revisão da liberação",
+    "emergency": "Emergência",
+    "familyRequest": "A família pediu"
+  },
+  "logged": {
+    "reason": "Motivo: {reason}. Aparece para a família em Quem viu."
+  }
+}

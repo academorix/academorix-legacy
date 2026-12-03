@@ -1,0 +1,6 @@
+{
+  "callA11y": "Llamar a {name}, {relationship}",
+  "notKept": "No se guarda en este teléfono. Se cierra cuando sales de ella.",
+  "onDutyUntil": "De guardia hasta las {time}.",
+  "viewRecorded": "Cada consulta queda registrada, y los tutores legales de {first} ven que abriste esta ficha."
+}

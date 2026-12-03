@@ -34,8 +34,12 @@ describe("generated commerce reads", () => {
     const src = read("../commerce.tsx");
     expect(src).toContain('export * from "../generated/hooks/commerce"');
     expect(src).toMatch(/refreshReportsAfterMoney\(qc\)/);
-    // the only hand-written query left is the POST draft quote
-    expect(src.match(/useQuery\(/g)?.length).toBe(1);
+    // The POST draft quote, plus the school split quote (a POST read) and five reads whose
+    // endpoints have no registry entry yet: terminal status, billing accounts and their athletes,
+    // school purchase orders and invoices. The count was stale since the structure transplant
+    // b7bd9e3c13 merged development's hooks into this file; each is in
+    // hand-written-hooks.registry.ts with its group and reason.
+    expect(src.match(/useQuery\(/g)?.length).toBe(7);
   });
 
   it("an invoice change pushed live reaches every commerce read", () => {

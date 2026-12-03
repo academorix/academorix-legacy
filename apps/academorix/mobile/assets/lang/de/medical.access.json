@@ -1,0 +1,30 @@
+{
+  "reason": {
+    "title": "Warum öffnest du diese Karte?",
+    "body": "Das wird mit deinem Namen protokolliert. Die Erziehungsberechtigten des Kindes sehen es unter „Wer hat es angesehen“.",
+    "label": "Grund",
+    "placeholder": "Grund auswählen",
+    "pickFirst": "Wähle einen Grund, um die Karte zu öffnen.",
+    "open": "Karte öffnen",
+    "cancel": "Abbrechen"
+  },
+  "reasons": {
+    "preSessionCheck": "Check vor dem Training",
+    "injuryFollowUp": "Verletzungs-Nachsorge",
+    "clearanceReview": "Freigabe prüfen",
+    "emergency": "Notfall",
+    "familyRequest": "Die Familie hat darum gebeten"
+  },
+  "logged": {
+    "openedAt": "Geöffnet um {time}",
+    "reason": "Grund: {reason}. Wird der Familie unter „Wer hat es angesehen“ angezeigt."
+  },
+  "team": {
+    "subtitle": "Nur Status. Details öffnen sich Karte für Karte.",
+    "filter": "Nach Status filtern",
+    "any": "Jeder Status",
+    "injured": "Verletzt",
+    "expired": "Abgelaufen",
+    "noMatch": "Niemand mit diesem Status."
+  }
+}

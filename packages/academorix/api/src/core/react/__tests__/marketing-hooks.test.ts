@@ -70,7 +70,10 @@ describe("generated marketing hooks", () => {
 
   it("the hand file keeps only the hooks that cannot be generated, each with a reason", () => {
     expect(src).toContain("Stays here, with its reason");
-    expect(src.match(/useQuery\(/g)?.length).toBe(2);
+    // + the Meta Ads connection and the three boost reads: no endpoint registry entry yet (G7 in
+    // hand-written-hooks.registry.ts);
+    // stale since the structure transplant b7bd9e3c13 merged development's hooks
+    expect(src.match(/useQuery\(/g)?.length).toBe(6);
     expect(src.match(/useMutation\(/g)?.length).toBe(1);
   });
 });

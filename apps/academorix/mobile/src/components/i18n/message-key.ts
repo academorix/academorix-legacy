@@ -8,7 +8,12 @@
  */
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 
-import type { CommunityPhoneWords } from "../../functions/phone-namespaces.function";
+import type {
+  CardShareWords,
+  CommunityPhoneWords,
+  MedicalAccessWords,
+  MedicalWords,
+} from "../../functions/phone-namespaces.function";
 
 /** The dotted leaf paths of a namespace file nested by path, each under `P.`. */
 export type NamespaceKeys<T, P extends string> = {
@@ -18,4 +23,7 @@ export type NamespaceKeys<T, P extends string> = {
 /** Every key the phone's `t()` accepts: the shared catalogue's and the phone module namespaces'. */
 export type MobileMessageKey =
   | AcademorixMessageKey
-  | NamespaceKeys<CommunityPhoneWords, "mobile.community">;
+  | NamespaceKeys<CommunityPhoneWords, "mobile.community">
+  | NamespaceKeys<MedicalWords, "mobile.medicalCard">
+  | NamespaceKeys<MedicalAccessWords, "mobile.medicalAccess">
+  | NamespaceKeys<CardShareWords, "mobile.cardShare">;

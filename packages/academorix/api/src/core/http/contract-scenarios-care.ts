@@ -1,3 +1,5 @@
+import type { Id } from "@academorix/domain";
+
 import { newIdempotencyKey } from "../idempotency";
 import type { Scenario } from "./contract-scenarios";
 
@@ -157,7 +159,8 @@ export const CARE_SCENARIOS: readonly Scenario[] = [
         label,
         occurredOn: isoDay(clock.now - 2 * DAY),
       });
-      const open = injured.injuries.find((i) => i.status === "open" && i.label === label);
+      // ACA-3500: a write answers an acknowledgement; its `recordId` is the injury it made.
+      const open = injured.recordId ? { id: injured.recordId as Id<"injury"> } : null;
       return {
         medicalProfile: profile,
         ...(saved ? { updateMedicalProfile: saved } : {}),

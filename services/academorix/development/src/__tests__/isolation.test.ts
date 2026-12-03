@@ -311,8 +311,9 @@ describe("development isolation", () => {
         ),
       ),
     ).toBe("not_found");
+    // A card share: the first name alone (ACA-3607).
     expect((await development.publicShare({ token: shareTokenA })).snapshot?.displayName).toBe(
-      "Kid1 F.",
+      "Kid1",
     );
   });
 

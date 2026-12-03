@@ -36,3 +36,32 @@ describe("Media day audit actions (MD-14)", () => {
     expect(AUDIT_ACTIONS["portrait.withdrawn"].verb).toBe("delete");
   });
 });
+
+describe("Media day set actions (ACA-867 slice 2)", () => {
+  it("catalogues the look, the set steps, reference photos and the processing yes", () => {
+    for (const action of [
+      "media_day_look.changed",
+      "media_day_processing.accepted",
+      "media_day_set.created",
+      "media_day_set.member_changed",
+      "media_day_set.families_asked",
+      "media_day_set.started",
+      "media_day_set.stopped",
+      "media_day_set.sent",
+      "media_day_set.downloaded",
+      "media_day_reference_photo.added",
+      "media_day_reference_photo.removed",
+    ] as const)
+      expect(AUDIT_ACTIONS[action].module).toBe("development");
+    expect(AUDIT_TARGET_LABELS.media_day_set).toBe("Media day team set");
+    expect(AUDIT_ACTIONS["media_day_set.downloaded"].verb).toBe("export");
+    expect(AUDIT_ACTIONS["media_day_reference_photo.removed"].verb).toBe("delete");
+  });
+
+  it("catalogues the stuck removal alert of the retention sweep (CTO 2 Dec)", () => {
+    const spec = AUDIT_ACTIONS["media_day_reference_photo.removal_failed"];
+    expect(spec.target).toBe("media_day_reference_photo");
+    expect(spec.module).toBe("development");
+    expect(spec.verb).toBe("delete");
+  });
+});

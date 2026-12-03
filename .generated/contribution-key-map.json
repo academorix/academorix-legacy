@@ -745,6 +745,36 @@
     },
     {
       "kind": "locale",
+      "from": "mediaday.readiness.left_out",
+      "to": "academorix.mediaday.readiness::left_out"
+    },
+    {
+      "kind": "locale",
+      "from": "mediaday.readiness.no_reference_photo",
+      "to": "academorix.mediaday.readiness::no_reference_photo"
+    },
+    {
+      "kind": "locale",
+      "from": "mediaday.readiness.photo_consent_refused",
+      "to": "academorix.mediaday.readiness::photo_consent_refused"
+    },
+    {
+      "kind": "locale",
+      "from": "mediaday.readiness.ready",
+      "to": "academorix.mediaday.readiness::ready"
+    },
+    {
+      "kind": "locale",
+      "from": "mediaday.readiness.too_young",
+      "to": "academorix.mediaday.readiness::too_young"
+    },
+    {
+      "kind": "locale",
+      "from": "mediaday.readiness.waiting_for_family",
+      "to": "academorix.mediaday.readiness::waiting_for_family"
+    },
+    {
+      "kind": "locale",
       "from": "console.settings.organization.ssoSetup.body",
       "to": "academorix.organization.sso::body"
     },

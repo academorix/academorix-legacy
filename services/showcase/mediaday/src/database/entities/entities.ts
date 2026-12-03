@@ -118,6 +118,12 @@ export const TeamSetRow = defineEntity({
     sentAt: ts().nullable(),
     /** When the set ended (finished or stopped): the reference photos' retention runs from it. */
     finishedAt: ts().nullable(),
+    /**
+     * The day the set is planned to run (`YYYY-MM-DD`), or null. A scheduled set holds its members'
+     * reference photos only while this is at most 60 days away, or for 60 days after it was created
+     * when there is none (`setHoldsReferencePhotos`, CTO 2 Dec 2026).
+     */
+    startsOn: p.date().nullable(),
     createdAt: ts(),
     updatedAt: ts(),
     version: p.integer(),

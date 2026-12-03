@@ -238,6 +238,25 @@
       }
     },
     {
+      "key": "mediaday.readiness",
+      "kind": "locale_namespace",
+      "product": "academorix",
+      "unit": "packages/academorix/domain",
+      "ownerModule": "mediaday",
+      "source": "packages/academorix/domain/src/modules/mediaday/mediaday.readiness.locale.ts",
+      "declaration": {
+        "id": "mediaday.readiness",
+        "surfaces": [
+          "console",
+          "desktop",
+          "mobile"
+        ],
+        "visibility": "module",
+        "legal": [],
+        "movedFrom": "mediaday.readiness"
+      }
+    },
+    {
       "key": "organization.sso",
       "kind": "locale_namespace",
       "product": "academorix",

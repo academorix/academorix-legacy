@@ -1087,6 +1087,12 @@ const STRICT_REMOVAL_PURPOSES: ReadonlySet<string> = new Set([
   // A match's tracking file holds children's positions: a rewrite after a consent withdrawal must
   // leave no old copy, so its removal is retried until the object is gone (ADR 0080).
   VIDEO_TRACKING_PURPOSE,
+  // Media day (ACA-867, CTO 2 Dec 2026): a child's reference photo and the academy's kit photos.
+  // The retention sweep, the family's delete and a consent withdrawal must leave no object behind:
+  // a failed delete keeps the row (`removing`) until the object is really gone, and mediaday's
+  // sweep retries it with backoff and raises an ops alert after five failed tries.
+  "portrait_reference",
+  "portrait_kit",
 ]);
 
 /**

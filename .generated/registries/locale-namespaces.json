@@ -1112,6 +1112,96 @@
       }
     },
     {
+      "id": "academorix.mediaday.readiness",
+      "namespace": "mediaday.readiness",
+      "product": "academorix",
+      "unit": "packages/academorix/domain",
+      "module": "mediaday",
+      "surfaces": [
+        "console",
+        "desktop",
+        "mobile"
+      ],
+      "visibility": "module",
+      "legal": [],
+      "movedFrom": "mediaday.readiness",
+      "source": "packages/academorix/domain/src/modules/mediaday/mediaday.readiness.locale.ts",
+      "locales": {
+        "ar": {
+          "path": "packages/academorix/domain/assets/lang/ar/mediaday.readiness.json",
+          "entries": 6,
+          "hash": "sha256:6085490f4fac91ecb1fd994cc89bd56fb9c49f97285499276bbb4432ef561e38",
+          "coverage": 1
+        },
+        "de": {
+          "path": "packages/academorix/domain/assets/lang/de/mediaday.readiness.json",
+          "entries": 6,
+          "hash": "sha256:c40b79688615fad1c84d68df6a01ecfed3893e8ff66669d35846ccef990dd165",
+          "coverage": 1
+        },
+        "en": {
+          "path": "packages/academorix/domain/assets/lang/en/mediaday.readiness.json",
+          "entries": 6,
+          "hash": "sha256:5cc7f930cf7765d66a9d260820c154f76221f855171961e3924f344c4aaf9ca3",
+          "coverage": 1
+        },
+        "es": {
+          "path": "packages/academorix/domain/assets/lang/es/mediaday.readiness.json",
+          "entries": 6,
+          "hash": "sha256:3932dead4849f4b9d023d3052bd87f2b91b437f668fb287b57ba7669728d31a5",
+          "coverage": 1
+        },
+        "fa": {
+          "path": "packages/academorix/domain/assets/lang/fa/mediaday.readiness.json",
+          "entries": 6,
+          "hash": "sha256:f6f424e44c700e6d8c9b6e73843cb1545aa4f850d0e38bbc18b29ee02de8b6bb",
+          "coverage": 1
+        },
+        "fil": {
+          "path": "packages/academorix/domain/assets/lang/fil/mediaday.readiness.json",
+          "entries": 6,
+          "hash": "sha256:02a6a7990d4ecbf38807245a31e2c7876cf8120f5ea4d54e6f6756df7a54de88",
+          "coverage": 1
+        },
+        "fr": {
+          "path": "packages/academorix/domain/assets/lang/fr/mediaday.readiness.json",
+          "entries": 6,
+          "hash": "sha256:7f6b99c913910830acee69de4b6c2266743441bbc1cd3c5d1d94ebbb37b4f183",
+          "coverage": 1
+        },
+        "hi": {
+          "path": "packages/academorix/domain/assets/lang/hi/mediaday.readiness.json",
+          "entries": 6,
+          "hash": "sha256:d0c5f9c5eb7c04d8a770591b7374568b908a463126ab001cfd78f9f3245a91b0",
+          "coverage": 1
+        },
+        "pt-BR": {
+          "path": "packages/academorix/domain/assets/lang/pt-BR/mediaday.readiness.json",
+          "entries": 6,
+          "hash": "sha256:392302f5bdb08345b4637152126b0b13066677f01f647b793686e3d3afef3925",
+          "coverage": 1
+        },
+        "ru": {
+          "path": "packages/academorix/domain/assets/lang/ru/mediaday.readiness.json",
+          "entries": 6,
+          "hash": "sha256:9e8de6b77112b805cc3ea8c83d689f390f33be5676c580a6bdd6a4dbf1eb8b9d",
+          "coverage": 1
+        },
+        "tr": {
+          "path": "packages/academorix/domain/assets/lang/tr/mediaday.readiness.json",
+          "entries": 6,
+          "hash": "sha256:b1018d1a16491db63501c4b3a84ffbb7bf405f54f28173cbfc8e0149855929b7",
+          "coverage": 1
+        },
+        "ur": {
+          "path": "packages/academorix/domain/assets/lang/ur/mediaday.readiness.json",
+          "entries": 6,
+          "hash": "sha256:1e57d74069442f4e3b066782ab2172446f7b9bd25dba540111147f859bcaefdb",
+          "coverage": 1
+        }
+      }
+    },
+    {
       "id": "academorix.organization.sso",
       "namespace": "organization.sso",
       "product": "academorix",

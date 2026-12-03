@@ -167,3 +167,18 @@
   .hx-row[style*="surface-secondary"] {
   background: none !important;
 }
+
+/* /product/staff, "staff-photos-2": the athlete row put the name ("grow", which may shrink to nothing)
+   and a long caption on one line, so the name was drawn over the caption. The caption takes its own
+   line under the name (ACA-2823, item 5). */
+[data-shot="modules/staff-photos-2"] .axl .ms-sh .row:has(> .ms-av) {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+[data-shot="modules/staff-photos-2"] .axl .ms-sh .row:has(> .ms-av) > .grow {
+  flex: 1 1 auto;
+}
+[data-shot="modules/staff-photos-2"] .axl .ms-sh .row:has(> .ms-av) > .cap {
+  flex-basis: 100%;
+  padding-inline-start: 36px;
+}

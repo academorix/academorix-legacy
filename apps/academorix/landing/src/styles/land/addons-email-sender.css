@@ -159,9 +159,37 @@
     min-inline-size: 0;
   }
   .ao-em-who b {
+    overflow: hidden;
     font-weight: 500;
     white-space: nowrap;
+    text-overflow: ellipsis;
     color: var(--muted);
+  }
+  /* a sender's name never runs into the time: it ends in an ellipsis and the tick keeps its room
+     (ACA-2823) */
+  .ao-em-flip {
+    min-inline-size: 0;
+  }
+  .ao-em-fa b,
+  .ao-em-fb b,
+  .ao-em-fa small,
+  .ao-em-fb small {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+  .ao-em-fa small,
+  .ao-em-fb small,
+  .ao-em-fa b,
+  .ao-em-nm {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ao-em-nm {
+    min-inline-size: 0;
+    white-space: nowrap;
+  }
+  .ao-em-tick {
+    flex: none;
   }
   .ao-em-what {
     display: block;

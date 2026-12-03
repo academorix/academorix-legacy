@@ -350,7 +350,8 @@ export function GrowCards({ section, site }: SectionProps<GrowCardsSection>) {
                 <p className="ld-small text-muted">{it.body}</p>
               </div>
               {it.code ? (
-                <pre aria-label={it.codeLabel} className="tg-code">
+                // scrolls inside its card on a phone: a keyboard stop with a name (ACA-2823)
+                <pre aria-label={it.codeLabel} className="tg-code" role="region" tabIndex={0}>
                   <code>{it.code}</code>
                 </pre>
               ) : null}

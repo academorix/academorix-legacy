@@ -42,3 +42,69 @@
     visibility: visible;
   }
 }
+
+/* ── a readable crop on a phone (ACA-2823) ─────────────────────────────────────────────────────────
+   A live screen is never drawn below a readable scale on a phone (LIVE_SHOT_READABLE_SCALE, kit/live-shot):
+   where the floor holds the board above its fitted size, `useFitScale` marks the box `data-fit-crop`.
+   The box then stops reserving the board's aspect ratio (an inline style, hence !important), takes the
+   scaled board's height up to a cap, and scrolls sideways inside itself (never the page). The far
+   edge fades so a reader sees there is more; the foot fades where the cap cuts the board. The box
+   is a keyboard stop while it scrolls (tabindex set by the same hook). */
+[data-fit][data-fit-crop] {
+  aspect-ratio: auto !important;
+  block-size: min(calc(var(--fit-h, 600px) * var(--shot-scale, 1)), 34rem) !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  clip-path: none !important;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+  mask-image:
+    linear-gradient(to right, #000 calc(100% - 36px), transparent),
+    linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+  mask-composite: intersect;
+}
+[data-fit][data-fit-crop][dir="rtl"] {
+  mask-image:
+    linear-gradient(to left, #000 calc(100% - 36px), transparent),
+    linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+}
+[data-fit][data-fit-crop]:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ── a table that scrolls sideways shows that it does (ACA-2823) ──────────────────────────────────
+   `.ld-scroll-cue` on a table's scrolling card: a soft shadow at an edge while more of the table is
+   past it, gone at the end of the scroll (the covers scroll with the content, the shadows stay with
+   the box). Background images only, so the card's own background colour (`bg-surface`) still applies;
+   `--ld-cue-bg` is the colour of the card (the page ground for a card without a surface). */
+.ld-scroll-cue {
+  --ld-cue-bg: var(--surface);
+  --ld-cue-shade: color-mix(in oklch, var(--ink, #000) 22%, transparent);
+  background-image:
+    linear-gradient(to right, var(--ld-cue-bg) 30%, transparent),
+    linear-gradient(to left, var(--ld-cue-bg) 30%, transparent),
+    radial-gradient(farthest-side at 0 50%, var(--ld-cue-shade), transparent),
+    radial-gradient(farthest-side at 100% 50%, var(--ld-cue-shade), transparent);
+  background-position:
+    left center,
+    right center,
+    left center,
+    right center;
+  background-size:
+    40px 100%,
+    40px 100%,
+    14px 100%,
+    14px 100%;
+  background-repeat: no-repeat;
+  background-attachment: local, local, scroll, scroll;
+  overscroll-behavior-x: contain;
+}
+.ld-scroll-cue.is-ground {
+  --ld-cue-bg: var(--background);
+}
+.ld-scroll-cue:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}

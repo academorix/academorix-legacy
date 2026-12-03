@@ -110,7 +110,7 @@ export function WaHero({ section: s, site }: SectionProps<AoWaHeroSection>) {
               </span>
               <span className="ao-wa-pn">
                 <b>
-                  {p.name}
+                  <span className="ao-wa-nm">{p.name}</span>
                   <span className="ao-wa-bt">
                     <Check aria-hidden="true" />
                   </span>

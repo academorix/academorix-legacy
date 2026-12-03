@@ -13,6 +13,13 @@
     },
     {
       "kind": "locale_namespace",
+      "key": "settings.video",
+      "product": "academorix",
+      "module": "settings",
+      "source": "apps/academorix/ops/src/modules/settings/settings.video.locale.ts"
+    },
+    {
+      "kind": "locale_namespace",
       "key": "video.ops",
       "product": "academorix",
       "module": "video",

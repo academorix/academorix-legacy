@@ -296,14 +296,13 @@
       "key": "settings.video",
       "kind": "locale_namespace",
       "product": "academorix",
-      "unit": "apps/academorix/console",
+      "unit": "apps/academorix/ops",
       "ownerModule": "settings",
-      "source": "apps/academorix/console/src/modules/settings/settings.video.locale.ts",
+      "source": "apps/academorix/ops/src/modules/settings/settings.video.locale.ts",
       "declaration": {
         "id": "settings.video",
         "surfaces": [
-          "console",
-          "desktop"
+          "ops"
         ],
         "visibility": "module",
         "legal": [],

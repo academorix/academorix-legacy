@@ -238,7 +238,7 @@ describe("the operator lines (ops console strings)", () => {
     };
   const metering = (lang: string) =>
     (
-      JSON.parse(read(`apps/academorix/console/assets/lang/${lang}/settings.video.json`)) as {
+      JSON.parse(read(`apps/academorix/ops/assets/lang/${lang}/settings.video.json`)) as {
         cloudRunMicrosPerHour: { description: string };
       }
     ).cloudRunMicrosPerHour.description;

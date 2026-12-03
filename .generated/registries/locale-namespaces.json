@@ -1377,85 +1377,84 @@
       "id": "academorix.settings.video",
       "namespace": "settings.video",
       "product": "academorix",
-      "unit": "apps/academorix/console",
+      "unit": "apps/academorix/ops",
       "module": "settings",
       "surfaces": [
-        "console",
-        "desktop"
+        "ops"
       ],
       "visibility": "module",
       "legal": [],
       "movedFrom": "setting.video.metering",
-      "source": "apps/academorix/console/src/modules/settings/settings.video.locale.ts",
+      "source": "apps/academorix/ops/src/modules/settings/settings.video.locale.ts",
       "locales": {
         "ar": {
-          "path": "apps/academorix/console/assets/lang/ar/settings.video.json",
+          "path": "apps/academorix/ops/assets/lang/ar/settings.video.json",
           "entries": 1,
           "hash": "sha256:7333e00b2882d215f91b4bda93f8ee30133cec6658e1fc91e542d7b20e8138f6",
           "coverage": 1
         },
         "de": {
-          "path": "apps/academorix/console/assets/lang/de/settings.video.json",
+          "path": "apps/academorix/ops/assets/lang/de/settings.video.json",
           "entries": 1,
           "hash": "sha256:8bc44fdf5fb7756ae72277658a0b3131b1172f6e32fc4ea6d88cf219856385a3",
           "coverage": 1
         },
         "en": {
-          "path": "apps/academorix/console/assets/lang/en/settings.video.json",
+          "path": "apps/academorix/ops/assets/lang/en/settings.video.json",
           "entries": 1,
           "hash": "sha256:e32eb7c3a54182b90e382f3fd80c13dbd33fbde25b12cbb8e190e36c6fb6a3da",
           "coverage": 1
         },
         "es": {
-          "path": "apps/academorix/console/assets/lang/es/settings.video.json",
+          "path": "apps/academorix/ops/assets/lang/es/settings.video.json",
           "entries": 1,
           "hash": "sha256:4f1bf1d484841fb2d5f25c590903d173fea33af86b5767a58c6e1f036e0e0c73",
           "coverage": 1
         },
         "fa": {
-          "path": "apps/academorix/console/assets/lang/fa/settings.video.json",
+          "path": "apps/academorix/ops/assets/lang/fa/settings.video.json",
           "entries": 1,
           "hash": "sha256:8dbd92c943c0ff01231df1d3379faa73246c10155d0b8c043b007ca3cec8e0ae",
           "coverage": 1
         },
         "fil": {
-          "path": "apps/academorix/console/assets/lang/fil/settings.video.json",
+          "path": "apps/academorix/ops/assets/lang/fil/settings.video.json",
           "entries": 1,
           "hash": "sha256:15d016f6aae37374f5b316422af908e446fc5c7d495bd84acda345ec9fe710ee",
           "coverage": 1
         },
         "fr": {
-          "path": "apps/academorix/console/assets/lang/fr/settings.video.json",
+          "path": "apps/academorix/ops/assets/lang/fr/settings.video.json",
           "entries": 1,
           "hash": "sha256:d4c27b7d4abfabde77619adf1d58c197c895fa92543df969abf4b06022b837e8",
           "coverage": 1
         },
         "hi": {
-          "path": "apps/academorix/console/assets/lang/hi/settings.video.json",
+          "path": "apps/academorix/ops/assets/lang/hi/settings.video.json",
           "entries": 1,
           "hash": "sha256:a7a24febfa9b268fc983999dc2ee0137ddd26eb6b048be97b4bac61253df8425",
           "coverage": 1
         },
         "pt-BR": {
-          "path": "apps/academorix/console/assets/lang/pt-BR/settings.video.json",
+          "path": "apps/academorix/ops/assets/lang/pt-BR/settings.video.json",
           "entries": 1,
           "hash": "sha256:1e5ea26b1762fe4d00452ed1efa5230a62e1d97ea03cc0e6e0eb04df90241b80",
           "coverage": 1
         },
         "ru": {
-          "path": "apps/academorix/console/assets/lang/ru/settings.video.json",
+          "path": "apps/academorix/ops/assets/lang/ru/settings.video.json",
           "entries": 1,
           "hash": "sha256:47a11e086c1e1bb0bdad663e683130fa2f76cd147bfb5e2797308f2d47ba91da",
           "coverage": 1
         },
         "tr": {
-          "path": "apps/academorix/console/assets/lang/tr/settings.video.json",
+          "path": "apps/academorix/ops/assets/lang/tr/settings.video.json",
           "entries": 1,
           "hash": "sha256:dedf233ac772e5d72ebfab72b4e71484badab04c658a51612b7b24dbd0e9e6d7",
           "coverage": 1
         },
         "ur": {
-          "path": "apps/academorix/console/assets/lang/ur/settings.video.json",
+          "path": "apps/academorix/ops/assets/lang/ur/settings.video.json",
           "entries": 1,
           "hash": "sha256:72f58b7e60715b7e825ac868ddb719d3b0277d1344843ecf427c5c1501d05332",
           "coverage": 1

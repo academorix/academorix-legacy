@@ -165,11 +165,15 @@ describe("processedAbroad (the place a screen discloses)", () => {
 
 describe("the disclosure's words", () => {
   /**
-   * The metering text moved to the console's `settings.video` namespace (ACA-3996), read back under its
-   * old dotted key the way the console's catalogue loader does; a language without the file has none.
+   * The metering text moved to the ops console's `settings.video` namespace (ACA-3996: an operator-only
+   * setting, drawn only on the ops platform settings screen), read back under its old dotted key the
+   * way the ops catalogue loader does; a language without the file has none.
    */
   const settingsVideo = (lang: string): Record<string, string> => {
-    const file = new URL(`../../../../../assets/lang/${lang}/settings.video.json`, import.meta.url);
+    const file = new URL(
+      `../../../../../../ops/assets/lang/${lang}/settings.video.json`,
+      import.meta.url,
+    );
     if (!existsSync(file)) return {};
     const words = JSON.parse(readFileSync(file, "utf8")) as {
       cloudRunMicrosPerHour?: { description?: string };

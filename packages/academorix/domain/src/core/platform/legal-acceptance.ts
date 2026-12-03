@@ -9,6 +9,11 @@
  * non-material correction of v1.0.3, `apps/academorix/docs/src/internal/policies/legal/v1.0.4/CHANGES.md`), and an acceptance of that version (or of anything it in turn
  * superseded without a material change) still satisfies the current one: nobody is asked again. The founding agreement's versions are
  * platform settings, not in this list: only its exact current version counts.
+ *
+ * Only a MATERIAL version asks anyone again (CTO ruling of 3 Dec 2026, ACA-3953): the academy
+ * re-acceptance (`renewal_due`, through `satisfyingVersions`) and the first-use family consent
+ * version (`FAMILY_CONSENT_VERSION`, built from `materialVersionOf`) both follow the newest material
+ * version the current one rests on, never the current version itself. Every row declares `material`.
  */
 
 /** One version of the in-repository legal documents (terms, DPA, privacy notice). */
@@ -47,6 +52,24 @@ export function satisfyingVersions(
     info = versions.find((v) => v.version === prev);
   }
   return out;
+}
+
+/**
+ * The material version `current` rests on: `current` itself when it is material, else the version
+ * its chain of non-material corrections starts from (v1.0.4 rests on v1.0.3, v1.0.2 on v1.0). It is
+ * the key every re-ask follows (ACA-3953): a non-material version leaves it unchanged, so nobody is
+ * asked again; a material one moves it. A version not in `versions` rests on itself.
+ */
+export function materialVersionOf(
+  current: string,
+  versions: readonly LegalVersionInfo[] = LEGAL_VERSIONS,
+): string {
+  const chain = satisfyingVersions(current, versions);
+  return (
+    chain.find((v) => versions.find((info) => info.version === v)?.material === true) ??
+    chain[chain.length - 1] ??
+    current
+  );
 }
 
 /**

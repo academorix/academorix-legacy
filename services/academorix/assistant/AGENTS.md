@@ -126,8 +126,8 @@
   Meta, Telegram, the Apple messaging service provider and the inbound mail provider, the DPA and Terms lines for outside
   assistants and staff connections, and one consent text per channel. `security/legal-wording.test.ts` keeps them drafts
   and ties them to the code. A new channel gets its consent text and its provider row there before its flag is switched
-  on anywhere; never mark them approved, and never move `LEGAL_VERSION` without deciding the family consent re-ask
-  (`FAMILY_CONSENT_VERSION` is built from it).
+  on anywhere; never mark them approved, and never add a legal version without declaring it `material: true|false`
+  (`FAMILY_CONSENT_VERSION` and the academy re-acceptance follow the newest material version only, ACA-3953).
 - AI data residency (ACA-2747, `residency.ts`, threat RS): `aiResidencyVerdict` is the ONE decision for every AI
   call. It lives in `services/platform/ai/src/modules/ai/functions/residency-rule.ts` (re-exported by `residency.ts`; never copy it here),
   because the engine also asks it on every model call made for an academy (`platform/ai/residency-gate.ts` in

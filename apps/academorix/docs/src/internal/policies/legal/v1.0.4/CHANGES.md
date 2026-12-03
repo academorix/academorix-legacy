@@ -24,8 +24,10 @@ published record and is never edited, so the change is a new version, 1.0.4.
   DPA version a founding academy records is "v1.0.4" (`DPA_VERSION`). The AI route gate keeps the same list for
   v1.0.4 as for v1.0.3 (`LEGAL_AI_ROUTES` in
   `services/platform/ai/src/modules/ai/functions/bedrock-route-gate.function.ts`).
-- **Family consent.** The family consent version follows `LEGAL_VERSION` (`FAMILY_CONSENT_VERSION`), so it reads
-  `1.0.4+2026-11-29.1`; its words are unchanged.
+- **Family consent.** v1.0.4 is non-material, so no guardian is asked again: the family consent version follows the
+  newest material legal version only (`FAMILY_CONSENT_VERSION`, built from `materialVersionOf(LEGAL_VERSION)`; CTO
+  ruling of 3 December 2026, ACA-3953), so it stays `1.0.3+2026-11-29.1` and a yes given under v1.0.3 still counts;
+  its words are unchanged.
 - **Pins:** `SHA256SUMS` in this folder; the website's generated modules come from this folder
   (`node packages/academorix/cli/bin/academorix.mjs gen legal`), and `--check` also proves that v1.0, v1.0.1, v1.0.2
   and v1.0.3 still render to the modules they were generated as.

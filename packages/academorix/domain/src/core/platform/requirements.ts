@@ -13,7 +13,12 @@
  * owner says yes; until then every `review` item is decided by a person.
  */
 
-import { acceptanceSatisfies, LEGAL_VERSIONS, type LegalVersionInfo } from "./legal-acceptance";
+import {
+  acceptanceSatisfies,
+  LEGAL_VERSIONS,
+  materialVersionOf,
+  type LegalVersionInfo,
+} from "./legal-acceptance";
 
 /*
  * The key unions are written out (not `(typeof LIST)[number]`): Encore's parser reads these types
@@ -349,6 +354,14 @@ export const maskedLast4 = (last4: string): string => `•••• ${last4.slic
  */
 /** The version an academy accepts now (the last of `LEGAL_VERSIONS`; the site serves it alone). */
 export const LEGAL_VERSION = "1.0.4";
+/**
+ * The newest material version the version in force rests on (ACA-3953, CTO ruling of 3 Dec 2026):
+ * "1.0.3" while v1.0.4, a non-material correction of it, is in force. The keys that ask someone
+ * again follow it, never `LEGAL_VERSION`: the first-use family consent version
+ * (`FAMILY_CONSENT_VERSION`) and the academy re-acceptance (`renewal_due`, `agreementStanding`).
+ * What a page shows as "the version in force" and what a new acceptance records stay `LEGAL_VERSION`.
+ */
+export const LEGAL_MATERIAL_VERSION = materialVersionOf(LEGAL_VERSION);
 export type LegalLocale = "en" | "ar";
 export const LEGAL_LOCALES: readonly LegalLocale[] = ["en", "ar"];
 export const isLegalLocale = (l: string): l is LegalLocale =>

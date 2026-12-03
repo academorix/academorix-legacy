@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   acceptanceSatisfies,
   LEGAL_VERSIONS,
+  materialVersionOf,
   satisfyingAcceptance,
   satisfyingVersions,
   type LegalVersionInfo,
@@ -18,6 +19,7 @@ import {
   isAcceptanceAuthority,
   isAcceptanceMethod,
   LEGAL_DOCUMENTS,
+  LEGAL_MATERIAL_VERSION,
   LEGAL_REGISTRY,
   LEGAL_VERSION,
   legalDocument,
@@ -556,5 +558,58 @@ describe("v1.0.2 is not material: no re-accept prompt (ACA-2753)", () => {
       standing: "renewal_due",
       previous: { version: "1.0.2", acceptedAt: "2026-12-03T10:00:00.000Z" },
     });
+  });
+});
+
+/*
+ * Only a material version asks again (CTO ruling of 3 Dec 2026, ACA-3953): every row declares
+ * `material`, and the academy re-acceptance key (the material version the one in force rests on)
+ * moves only on a material version.
+ */
+describe("only a material legal version asks academies again (ACA-3953)", () => {
+  it("every LEGAL_VERSIONS row declares material, and every non-first row names what it supersedes", () => {
+    for (const [i, v] of LEGAL_VERSIONS.entries()) {
+      expect(Object.keys(v).sort(), v.version).toEqual(["material", "supersedes", "version"]);
+      expect(typeof v.material, v.version).toBe("boolean");
+      if (i === 0) expect(v.supersedes).toBeNull();
+      else expect(v.supersedes, v.version).toBe(LEGAL_VERSIONS[i - 1]?.version);
+    }
+  });
+
+  it("with the real table the key is v1.0.3, the newest material version, while v1.0.4 is in force", () => {
+    expect(LEGAL_VERSION).toBe("1.0.4");
+    expect(materialVersionOf(LEGAL_VERSION)).toBe("1.0.3");
+    expect(LEGAL_MATERIAL_VERSION).toBe("1.0.3");
+    const newestMaterial = [...LEGAL_VERSIONS].reverse().find((v) => v.material)?.version;
+    expect(LEGAL_MATERIAL_VERSION).toBe(newestMaterial);
+    expect(materialVersionOf("1.0.3")).toBe("1.0.3");
+    expect(materialVersionOf("1.0.2")).toBe("1.0");
+    expect(materialVersionOf("1.0.1")).toBe("1.0");
+    expect(materialVersionOf("1.0")).toBe("1.0");
+    expect(materialVersionOf("9.9")).toBe("9.9");
+  });
+
+  it("a non-material bump keeps the key and asks no academy again", () => {
+    const table = withVersions({ version: "1.0.5", material: false, supersedes: LEGAL_VERSION });
+    expect(materialVersionOf("1.0.5", table)).toBe(LEGAL_MATERIAL_VERSION);
+    for (const accepted of ["1.0.3", "1.0.4"])
+      expect(
+        agreementStanding("dpa", "1.0.5", [acc("dpa", accepted, "2026-12-02T10:00:00Z")], table),
+        accepted,
+      ).toEqual({ standing: "accepted", previous: null });
+  });
+
+  it("a material bump moves the key and asks every academy again", () => {
+    const table = withVersions({ version: "1.1", material: true, supersedes: LEGAL_VERSION });
+    expect(materialVersionOf("1.1", table)).toBe("1.1");
+    expect(materialVersionOf("1.1", table)).not.toBe(LEGAL_MATERIAL_VERSION);
+    for (const accepted of ["1.0.3", "1.0.4"])
+      expect(
+        agreementStanding("dpa", "1.1", [acc("dpa", accepted, "2026-12-02T10:00:00Z")], table),
+        accepted,
+      ).toEqual({
+        standing: "renewal_due",
+        previous: { version: accepted, acceptedAt: "2026-12-02T10:00:00Z" },
+      });
   });
 });

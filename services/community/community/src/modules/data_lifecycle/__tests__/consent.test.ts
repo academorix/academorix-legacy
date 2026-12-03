@@ -570,9 +570,18 @@ describe("the Consent Centre's resolved answer (ACA-2584 D-A)", () => {
     for (const kind of ["community_video", "marketing"]) {
       await decide(W.guardian, kind, false);
       const v = await decide(W.otherGuardian, kind, true);
-      const yes = v.history.find((h) => h.kind === kind && h.by === W.otherGuardian.userID);
-      if (!yes) throw new Error(`no ${kind} yes from the second guardian`);
-      stale.push({ kind, at: yes.at });
+      // ACA-3163: the second guardian's yes is read from the resolved answer, not the history. The
+      // history lists only the kinds the academy shows, and community video is shown only where
+      // `community.video.available` is on (off here, as everywhere until Cloudflare is confirmed);
+      // the yes is still recorded and resolved the same way. `decisionsThrough` is the newest
+      // decision on record (that yes, newer than the standing no), so the stale yes delivered below
+      // is still the newest raw row at its own time and the rule under test is unchanged: the first
+      // guardian's no stands and no stale yes can stay.
+      const cur = v.current[kind as "community_video" | "marketing"];
+      expect(cur.granted).toBe(false);
+      if (!cur.at || !cur.decisionsThrough || !(cur.decisionsThrough > cur.at))
+        throw new Error(`no ${kind} yes from the second guardian after the first one's no`);
+      stale.push({ kind, at: cur.decisionsThrough });
     }
     // The old reading: the newest raw row (the second guardian's yes) at its own time.
     const deliverStale = async () => {

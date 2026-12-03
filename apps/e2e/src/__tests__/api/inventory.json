@@ -142080,7 +142080,7 @@
     ],
     "name": "StoredFileWire"
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:694"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:695"
   },
   {
    "service": "files",
@@ -142193,7 +142193,7 @@
      "file"
     ]
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:937"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:939"
   },
   {
    "service": "files",
@@ -142283,7 +142283,7 @@
     ],
     "name": "StoredFileWire"
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1005"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1007"
   },
   {
    "service": "files",
@@ -142731,7 +142731,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:508"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:509"
   },
   {
    "service": "files",
@@ -143057,7 +143057,7 @@
      "files"
     ]
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1133"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1135"
   },
   {
    "service": "files",
@@ -143108,7 +143108,7 @@
      "base64"
     ]
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1368"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1370"
   },
   {
    "service": "files",
@@ -143900,7 +143900,7 @@
      "file"
     ]
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1432"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1434"
   },
   {
    "service": "files",
@@ -143999,7 +143999,7 @@
      "files"
     ]
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1324"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1326"
   },
   {
    "service": "files",
@@ -144443,7 +144443,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1607"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1609"
   },
   {
    "service": "files",
@@ -144540,7 +144540,7 @@
      "urls"
     ]
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1680"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1682"
   },
   {
    "service": "files",
@@ -144597,7 +144597,7 @@
      "owners"
     ]
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1342"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1344"
   },
   {
    "service": "files",
@@ -144695,7 +144695,7 @@
      "files"
     ]
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1229"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1231"
   },
   {
    "service": "files",
@@ -145167,7 +145167,7 @@
      "removed"
     ]
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1258"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1260"
   },
   {
    "service": "files",
@@ -146989,7 +146989,7 @@
      "file"
     ]
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1551"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1553"
   },
   {
    "service": "files",
@@ -302443,7 +302443,7 @@
      "athletes"
     ]
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1435"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1467"
   },
   {
    "service": "medical",
@@ -302792,7 +302792,7 @@
     ],
     "name": "MedicalCardViewWire"
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:508"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:517"
   },
   {
    "service": "medical",
@@ -303131,7 +303131,7 @@
     ],
     "name": "MedicalCardViewWire"
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:663"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:672"
   },
   {
    "service": "medical",
@@ -303689,6 +303689,10 @@
           },
           "recordedAt": {
            "type": "string"
+          },
+          "mediaUrl": {
+           "type": "string",
+           "nullable": true
           }
          },
          "required": [
@@ -303699,7 +303703,8 @@
           "fileId",
           "enteredOn",
           "recordedBy",
-          "recordedAt"
+          "recordedAt",
+          "mediaUrl"
          ],
          "name": "InjuryEntryWire"
         }
@@ -303748,7 +303753,7 @@
     ],
     "name": "MedicalWriteAckWire"
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1040"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1069"
   },
   {
    "service": "medical",
@@ -304278,6 +304283,10 @@
           },
           "recordedAt": {
            "type": "string"
+          },
+          "mediaUrl": {
+           "type": "string",
+           "nullable": true
           }
          },
          "required": [
@@ -304288,7 +304297,8 @@
           "fileId",
           "enteredOn",
           "recordedBy",
-          "recordedAt"
+          "recordedAt",
+          "mediaUrl"
          ],
          "name": "InjuryEntryWire"
         }
@@ -304337,7 +304347,7 @@
     ],
     "name": "MedicalWriteAckWire"
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1214"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1243"
   },
   {
    "service": "medical",
@@ -304856,6 +304866,10 @@
           },
           "recordedAt": {
            "type": "string"
+          },
+          "mediaUrl": {
+           "type": "string",
+           "nullable": true
           }
          },
          "required": [
@@ -304866,7 +304880,8 @@
           "fileId",
           "enteredOn",
           "recordedBy",
-          "recordedAt"
+          "recordedAt",
+          "mediaUrl"
          ],
          "name": "InjuryEntryWire"
         }
@@ -304915,7 +304930,7 @@
     ],
     "name": "MedicalWriteAckWire"
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1136"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1165"
   },
   {
    "service": "medical",
@@ -305387,6 +305402,10 @@
         },
         "recordedAt": {
          "type": "string"
+        },
+        "mediaUrl": {
+         "type": "string",
+         "nullable": true
         }
        },
        "required": [
@@ -305397,7 +305416,8 @@
         "fileId",
         "enteredOn",
         "recordedBy",
-        "recordedAt"
+        "recordedAt",
+        "mediaUrl"
        ],
        "name": "InjuryEntryWire"
       }
@@ -305435,7 +305455,7 @@
     ],
     "name": "MedicalProfileViewWire"
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:876"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:905"
   },
   {
    "service": "medical",
@@ -306108,6 +306128,10 @@
           },
           "recordedAt": {
            "type": "string"
+          },
+          "mediaUrl": {
+           "type": "string",
+           "nullable": true
           }
          },
          "required": [
@@ -306118,7 +306142,8 @@
           "fileId",
           "enteredOn",
           "recordedBy",
-          "recordedAt"
+          "recordedAt",
+          "mediaUrl"
          ],
          "name": "InjuryEntryWire"
         }
@@ -306167,7 +306192,7 @@
     ],
     "name": "MedicalWriteAckWire"
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:905"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:934"
   },
   {
    "service": "medical",
@@ -306302,7 +306327,7 @@
     ],
     "name": "MedicalRosterWire"
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1308"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1337"
   },
   {
    "service": "medical",
@@ -306383,7 +306408,7 @@
      "athletes"
     ]
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1382"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1411"
   },
   {
    "service": "messaging",
@@ -418648,7 +418673,7 @@
      "session"
     ]
    },
-   "source": "services/studio/studio/src/modules/planning/actions/sessions.action.ts:227"
+   "source": "services/studio/studio/src/modules/planning/actions/sessions.action.ts:228"
   },
   {
    "service": "studio",
@@ -422754,7 +422779,7 @@
      "archived"
     ]
    },
-   "source": "services/studio/studio/src/modules/planning/actions/sessions.action.ts:68"
+   "source": "services/studio/studio/src/modules/planning/actions/sessions.action.ts:69"
   },
   {
    "service": "studio",
@@ -424243,7 +424268,7 @@
     ],
     "name": "MyRoleViewWire"
    },
-   "source": "services/studio/studio/src/modules/planning/actions/sessions.action.ts:384"
+   "source": "services/studio/studio/src/modules/planning/actions/sessions.action.ts:385"
   },
   {
    "service": "studio",
@@ -424348,7 +424373,7 @@
      "roles"
     ]
    },
-   "source": "services/studio/studio/src/modules/planning/actions/sessions.action.ts:323"
+   "source": "services/studio/studio/src/modules/planning/actions/sessions.action.ts:324"
   },
   {
    "service": "studio",
@@ -425971,7 +425996,7 @@
     ],
     "name": "SessionStudioWire"
    },
-   "source": "services/studio/studio/src/modules/planning/actions/sessions.action.ts:216"
+   "source": "services/studio/studio/src/modules/planning/actions/sessions.action.ts:217"
   },
   {
    "service": "studio",

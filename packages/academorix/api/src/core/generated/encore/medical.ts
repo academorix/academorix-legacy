@@ -450,6 +450,13 @@ export namespace medical {
         enteredOn: string
         recordedBy: string
         recordedAt: string
+        /**
+         * ACA-3992: a `media` entry's scan / photo, signed by medical inside this read (reason-gated and
+         * audited like the profile) for the clinical reader only, short-lived; null for every other
+         * entry and reader, and while the file can't be signed. The files service never signs an
+         * attached `medical_media` file through its own route.
+         */
+        mediaUrl: string | null
     }
 
     export interface InjuryWire {

@@ -72,6 +72,7 @@ import {
   DOCUMENT_PURPOSE,
   type DocumentOpenFlagRead,
 } from "../functions/document-open-gate.function";
+import { signedOnlyByItsOwner } from "../functions/owner-signed.function";
 import {
   hasPdfMagic,
   needsPdfMagic,
@@ -876,9 +877,6 @@ function mayRead(a: AuthData, f: FileEntity): boolean {
     // category: the safety service grants no wider reader).
     ((f.purpose === "staff_credential" || f.purpose === "incident_attachment") &&
       can(a, "safety.manage", null)) ||
-    // An injury scan / photo, once medical attached it to a timeline entry: medical staff
-    // only (restricted `medical.profile.read`, never implied by owner / admin).
-    (f.purpose === "medical_media" && f.ownerId !== null && can(a, "medical.profile.read", null)) ||
     // Activity attachments, once on a comment, are read by whoever reads the activity
     // (`console.workspace` at the academy root, as services/platform/activity requires).
     (f.purpose === "activity_attachment" &&
@@ -916,6 +914,10 @@ function mayRead(a: AuthData, f: FileEntity): boolean {
     // (`ownedFileUrl`), after it checked the coach and the match; never by the generic route, not
     // even for its uploader. A coach may say a child's name in it.
     f.purpose === MATCH_NOTE_PURPOSE ||
+    // An injury scan / photo, once medical attached it to a timeline entry (ACA-3992): signed
+    // only inside medical's profile read (read reason, `record.viewed`, the family's Who viewed),
+    // never here, not even for medical staff or its uploader.
+    signedOnlyByItsOwner(f) ||
     // A media item taken down (ACA-893: staff with media.manage, or a consent withdrawal) is
     // signed for nobody, its uploader included, from the moment it is hidden.
     f.hiddenAt != null ||

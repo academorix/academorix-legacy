@@ -91,6 +91,17 @@ export interface ClearanceView extends Clearance {
   inForce: boolean;
 }
 
+/** A recovery-timeline entry as a profile read answers it (ACA-3992). */
+export interface InjuryEntryView extends InjuryEntry {
+  /**
+   * A `media` entry's scan / photo, signed by medical inside this read (reason-gated, audited,
+   * in the family's Who viewed) for the clinical reader only; short-lived, so open it from a fresh
+   * read. Null for every other entry and reader, and while the file can't be signed. The generic
+   * file download never signs an attached scan.
+   */
+  mediaUrl: string | null;
+}
+
 export interface MedicalProfileView {
   athleteId: Id<"athlete">;
   athleteName: string;
@@ -108,7 +119,7 @@ export interface MedicalProfileView {
   clearances: readonly ClearanceView[];
   injuries: readonly Injury[];
   /** Recovery timeline (row 12.5), oldest first; clinical kinds only for clinical viewers. */
-  injuryEntries: readonly InjuryEntry[];
+  injuryEntries: readonly InjuryEntryView[];
   canEditProfile: boolean;
   canManageClearances: boolean;
   /** The date the server's clearance word is decided from (pre-participation), or null. */

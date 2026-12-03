@@ -90,6 +90,12 @@ import type {
 import { gate } from "../functions/gate.function";
 import { cardPartFor } from "../functions/card-answer.function";
 import { listStatus, rosterRow, teamStatusRow } from "../functions/roster.function";
+import {
+  diagnosisPartsFor,
+  entriesWithMedia,
+  publishedStatus,
+  seesDiagnosis,
+} from "../functions/status-view.function";
 import { callerName } from "./caller-name";
 
 /*
@@ -327,13 +333,16 @@ export async function publishStatus(
     plan: (await em.findOne(ProfileRow, { athleteId: athleteId as never }))?.emergencyPlan ?? null,
   }));
   const s = statusOf(rec, day);
+  // ACA-3992: every subscriber (Studio's board roster, people, scheduling, safety) shows these
+  // words to coaches: the status words and a coach-safe restriction, never the injury's label.
+  const words = publishedStatus(s.status);
   await medicalStatusChanged.publish({
     version: 1,
     dedupeKey: newPublicId("event"),
     tenantId,
     athleteId,
-    status: s.status.status,
-    statusNote: s.status.note,
+    status: words.status,
+    statusNote: words.note,
     clearance: s.clearance,
     clearanceExpiresOn: s.expiresOn,
     // ACA-2151 (D6): emergency information only — never a condition or medication.
@@ -727,7 +736,7 @@ async function profileView(
 ): Promise<MedicalProfileViewWire> {
   // Legal v2.2 T02 / L04: while the clinical gate is closed nothing clinical is read back.
   const clinical = access.clinical && (await legalGate("legal.gates.clinicalNotes"));
-  return withTenant(await getOrm(), a, async (em) => {
+  const read = await withTenant(await getOrm(), a, async (em) => {
     const rec = (await load(em, [x.id])).get(x.id)!;
     let profile: MedicalProfile | null = null;
     if (access.scope === "full" || access.scope === "emergency") {
@@ -762,7 +771,7 @@ async function profileView(
     const day = today();
     const s = statusOf(rec, day);
     const standing = clearanceStandings(rec.clearances, day);
-    return {
+    const view: Omit<MedicalProfileViewWire, "injuryEntries"> = {
       athleteId: x.id,
       athleteName: nameOf(x),
       access: { ...accessWire(access), scope: access.scope, clinical },
@@ -792,7 +801,6 @@ async function profileView(
           }))
         : [],
       injuries: showHistory ? rec.injuries.map((i) => ({ ...i })) : [],
-      injuryEntries: injuryEntries.map((e) => ({ ...e })),
       canEditProfile: can(a, "medical.profile.edit", x.scopePath),
       canManageClearances: can(a, "medical.clearance.manage", x.scopePath),
       // Only for viewers who also get the clearance history (an emergency-scope viewer gets neither).
@@ -800,7 +808,28 @@ async function profileView(
       // ACA-3500: only the profile read sets it (the reason it logged); a write's answer has none.
       readReason: null,
     };
+    return { view, entries: injuryEntries.map((e) => ({ ...e })) };
   });
+  // ACA-3992: a status-only reader (coach, console staff, the on-duty coach) never reads an
+  // injury's label: status words, neutral injury rows, no clearance naming its injury.
+  const parts = diagnosisPartsFor(
+    { status: read.view.status, injuries: read.view.injuries, clearances: read.view.clearances },
+    seesDiagnosis(access.scope),
+  );
+  // A scan / photo is signed here, inside this reason-gated, audited read, for the clinical reader
+  // only (after the transaction: no database work waits on the files service).
+  const injuryEntries = await entriesWithMedia(read.entries, clinical, signMedicalMedia);
+  return { ...read.view, ...parts, injuryEntries };
+}
+
+/** A timeline entry's `medical_media` file, signed through its owner (files `ownedFileUrl`). */
+async function signMedicalMedia(f: { fileId: string; entryId: string }): Promise<string> {
+  const signed = await files.ownedFileUrl({
+    fileId: f.fileId,
+    ownerId: f.entryId,
+    purpose: "medical_media",
+  });
+  return signed.url;
 }
 
 /**
@@ -1431,7 +1460,10 @@ export const teamMedicalStatus = api(
     }),
 );
 
-/** Internal: status words + the eligibility input for athletes (people, Studio, scheduling). */
+/**
+ * Internal: status words + the eligibility input for athletes (people, Studio, scheduling,
+ * commerce). ACA-3992: the words never name the injury (`publishedStatus`), whoever the caller is.
+ */
 export const statusFor = api(
   { expose: false, auth: true, method: "POST", path: "/internal/medical/status" },
   async (req: {
@@ -1445,7 +1477,7 @@ export const statusFor = api(
         return {
           athletes: [...recs].map(([athleteId, r]) => {
             const s = statusOf(r);
-            return { athleteId, status: s.status, clearance: s.clearance };
+            return { athleteId, status: publishedStatus(s.status), clearance: s.clearance };
           }),
         };
       });

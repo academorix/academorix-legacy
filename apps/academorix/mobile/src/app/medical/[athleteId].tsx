@@ -1,5 +1,5 @@
 import type { MedicalProfileView } from "@academorix/api";
-import { useEvent, useFileDownloadUrl, useMedicalProfile } from "@academorix/api/react";
+import { useEvent, useMedicalProfile } from "@academorix/api/react";
 import type { ClearanceKind, ClearanceOutcome, Id, InjuryEntryKind } from "@academorix/domain";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
@@ -300,7 +300,7 @@ function InjuryRow({
                 </Text>
                 {e.body ? ` — ${e.body}` : ""}
               </Text>
-              {e.fileId ? <InjuryMediaButton fileId={e.fileId} /> : null}
+              {e.mediaUrl ? <InjuryMediaButton url={e.mediaUrl} /> : null}
             </View>
           ))}
         </View>
@@ -310,18 +310,11 @@ function InjuryRow({
 }
 
 /**
- * Opens a scan / photo through a short-lived signed URL. Only medical staff ever receive media
- * entries (server-filtered), and the URL is signed only for `medical.profile.read`.
+ * Opens a scan / photo through the short-lived link medical signed inside this profile read
+ * (ACA-3992: only the clinical reader gets one; reason-gated and audited by the server).
  */
-function InjuryMediaButton({
-  fileId,
-}: {
-  fileId: MedicalProfileView["injuryEntries"][number]["fileId"];
-}) {
+function InjuryMediaButton({ url }: { url: string }) {
   const { t } = useI18n();
-  const u = useFileDownloadUrl(fileId);
-  if (!u.data) return null;
-  const url = u.data.url;
   return (
     <Button
       accessibilityLabel={t("mobile.medical.viewMedia")}

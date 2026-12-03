@@ -388,7 +388,11 @@ export const CLEARED_BADGE_DAYS = 14;
 
 export interface InjuryStatusView {
   status: InjuryStatus;
-  /** Coach-safe words: the injury label or the RTP restrictions. Never clinical detail. */
+  /**
+   * The injury's label (a diagnosis: medical staff and the family only) or the RTP restrictions.
+   * Every status-only wire replaces the label with "Not cleared to play" (medical `listStatus`,
+   * ACA-3992); never clinical detail.
+   */
   note: string | null;
 }
 

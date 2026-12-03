@@ -87,6 +87,7 @@ export const medicalProfileFixture: Res<medical.ServiceClient, "medicalProfile">
       enteredOn: "enteredOn",
       recordedBy: "recordedBy",
       recordedAt: "recordedAt",
+      mediaUrl: null,
     },
   ],
   canEditProfile: false,

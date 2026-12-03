@@ -695,16 +695,52 @@ describe("profile, clinical notes and clearances", () => {
     const g = await medical.medicalProfile({ athleteId: adam }, { authData: w.guardian });
     expect(g.injuryEntries.some((e) => e.kind === "media")).toBe(false);
 
-    // Another medic (not the uploader) reads it through the restricted permission; owner can't.
+    // ACA-3992: once attached, the scan is signed only inside medical's own profile read (reason
+    // gate, record.viewed, the family's Who viewed): never by the files service's generic route,
+    // for another medic, the owner or the uploading medic.
     const otherMedic = authAs({
       tenantID: w.tenantId,
       grants: [grant("medical", w.rootPath)],
       name: "Omar Medic",
     });
-    expect((await files.downloadUrl({ fileId: scan }, { authData: otherMedic })).url).toBeTruthy();
-    expect(await code(files.downloadUrl({ fileId: scan }, { authData: w.owner }))).toBe(
-      "not_found",
+    for (const who of [otherMedic, w.owner, w.medic])
+      expect(await code(files.downloadUrl({ fileId: scan }, { authData: who }))).toBe("not_found");
+    const read = await medical.medicalProfile(
+      { athleteId: adam, reasonCode: "injury_follow_up" },
+      { authData: otherMedic },
     );
+    expect(read.readReason).toBe("injury_follow_up");
+    expect(read.injuryEntries.find((e) => e.kind === "media")?.mediaUrl).toBeTruthy();
+    // The owner (status scope) gets no media entry and no link, and no injury label.
+    const owner = await medical.medicalProfile({ athleteId: adam }, { authData: w.owner });
+    expect(owner.injuryEntries.some((e) => e.kind === "media" || e.mediaUrl !== null)).toBe(false);
+    expect(JSON.stringify(owner)).not.toMatch(/wrist/i);
+  });
+
+  it("ACA-3992: a status-only reader's profile, the status words and the event carry no diagnosis", async () => {
+    const m = { authData: w.medic };
+    await medical.recordInjury(
+      { idempotencyKey: idem(), athleteId: adam, label: "Fractured clavicle", occurredOn: day(-1) },
+      m,
+    );
+    // Coaches and console staff (status scope): status words, neutral injury rows, no label.
+    for (const who of [w.owner, w.headCoach]) {
+      const v = await medical.medicalProfile({ athleteId: adam }, { authData: who });
+      expect(v.status).toEqual({ status: "injured", note: "Not cleared to play" });
+      expect(v.injuries.length).toBeGreaterThan(0);
+      expect(JSON.stringify(v)).not.toMatch(/clavicle/i);
+    }
+    // The internal status words (Studio, rosters, scheduling, commerce) never name it either.
+    const internal = await medical.statusFor({ athleteIds: [adam] }, { authData: w.owner });
+    expect(JSON.stringify(internal)).not.toMatch(/clavicle/i);
+    // Medical staff (with a reason) and the family still read the label.
+    const medic = await medical.medicalProfile(
+      { athleteId: adam, reasonCode: "injury_follow_up" },
+      m,
+    );
+    expect(medic.injuries.some((i) => i.label === "Fractured clavicle")).toBe(true);
+    const g = await medical.medicalProfile({ athleteId: adam }, { authData: w.guardian });
+    expect(g.injuries.some((i) => i.label === "Fractured clavicle")).toBe(true);
   });
 
   it("rosters (R1): status words only, medical staff included; a coach sees only their teams", async () => {

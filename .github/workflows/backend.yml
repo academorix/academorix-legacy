@@ -625,6 +625,8 @@ jobs:
       statuses: read
     with:
       sha: ${{ inputs.sha || github.sha }}
+      # Staging only may pass on the box's fast build-line verdict (owner, 3 Dec 2026); dev and prod stay strict.
+      target: ${{ (inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging')) == 'staging' && 'staging' || 'production' }}
 
   deploy:
     name: deploy ${{ inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging') }} (Encore, skip_tests)
@@ -683,6 +685,14 @@ jobs:
                   echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0 ;;
               staging|staging-aws|staging-gcp|prod|production-aws|production|production-gcp)
                   echo "::error::DEV_ENCORE_ENV=$DEV_ENCORE_ENV: dev must be its own Encore environment."; exit 1 ;;
+            esac
+          fi
+          # Staging may pass the box gate on the fast build-line verdict (owner, 3 Dec 2026), so it must never be
+          # pointed at a production Encore environment, whatever STAGING_ENCORE_ENV says.
+          if [ "$DEPLOY_TARGET" = staging ]; then
+            case "$ENCORE_ENV" in
+              prod|prod-*|production|production-*)
+                  echo "::error::STAGING_ENCORE_ENV=$ENCORE_ENV: staging is never a production Encore environment."; exit 1 ;;
             esac
           fi
           # Production is `production-aws` or `production-gcp` only (ACA-2013, ACA-2101): never the Encore Cloud `prod` fallback.

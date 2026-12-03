@@ -29,6 +29,14 @@ on:
         description: The full commit SHA the caller deploys (a rollback's target, or github.sha)
         type: string
         required: true
+      target:
+        description: >-
+          Where the caller deploys: `staging` or `production` (the default). Only exactly `staging` also accepts the
+          box's fast build-line verdict `box-gate/staging-fast` (owner, 3 Dec 2026: staging only); anything else needs
+          `box-gate/green` from the full box-gate-checks.
+        type: string
+        required: false
+        default: production
     outputs:
       deploy-runner:
         description: The runner label every deploy job runs on (the one line in the job's outputs below)
@@ -60,5 +68,6 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           SHA: ${{ inputs.sha }}
+          BOX_GATE_TARGET: ${{ inputs.target }}
           BOX_GATE_POSTERS: ${{ vars.BOX_GATE_POSTERS }}
         run: node packages/academorix/cli/src/core/scripts/ci/box-gate-status.script.mjs "$SHA"

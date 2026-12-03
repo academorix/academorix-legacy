@@ -75,7 +75,7 @@ import {
   loadSettings,
   type notify,
   publishAlert,
-  recordAccess,
+  recordMedicalAccess,
   rememberTenant,
   renameGuardianPickupRows,
   selfAthleteOf,
@@ -1453,20 +1453,22 @@ export async function onMedicalStatus(msg: MedicalStatusChangedV1): Promise<void
   });
 }
 
-/** Every medical read lands in the family's "who viewed" log. */
+/**
+ * Each medical opening lands in the family's "who viewed" log (ACA-3500): medical publishes one
+ * line per opening and has already sealed `record.viewed` on the chain, so a line with another
+ * reason is kept even minutes after the last one; only a repeat of the same line is dropped.
+ */
 export async function onMedicalAccessed(msg: MedicalAccessedV1): Promise<void> {
   await withTenant(await getOrm(), { tenantID: msg.tenantId }, async (em) => {
     const x = await em.findOne(AthleteRow, { id: msg.athleteId as never });
     if (!x) return;
-    await recordAccess(
+    await recordMedicalAccess(
       em,
       { userId: msg.actorUserId, name: msg.actorName, role: msg.actorRole },
       msg.tenantId,
       x,
-      "medical_card",
       msg.reason,
       msg.eventId,
-      null, // medical already sealed record.viewed on the chain
     );
   });
 }

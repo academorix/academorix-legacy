@@ -1,6 +1,6 @@
 import type {
   AuditAction,
-  AuditEventView,
+  AuditEventWireView,
   AuditModule,
   AuditTargetType,
   ChainBreak,
@@ -17,6 +17,13 @@ import type { Iso } from "@academorix/domain";
  * `audit.reveal_pii` / `audit.reveal_special` — the server redacts, the client never
  * holds the raw value. Revealing an event is itself an audited read.
  */
+
+/**
+ * One event as the client receives it. ACA-4009: no `hash`, `prevHash` or `contentDigest` (each is
+ * a hash over what a redacted view withholds). The chain is verified by the server (`chain`,
+ * `verifyAuditChain`), never by the client.
+ */
+export type AuditEventView = AuditEventWireView;
 
 export interface AuditLogFilter {
   actorUserId?: string;
@@ -44,8 +51,7 @@ export interface AuditChainStatus {
   /** Events checked (the whole tenant chain, not just this page). */
   count: number;
   headSeq: number | null;
-  /** Short head hash, for display ("a3f9…"). */
-  headHash: string | null;
+  // ACA-4009: no head hash (not even a prefix); the server verifies the chain.
   checkedAt: Iso;
   broken: { seq: number; eventId: string; reason: ChainBreak } | null;
 }
@@ -221,4 +227,4 @@ export interface AuditApi {
   exportAiActivity(input: ExportAiActivityInput): Promise<AiActivityExport>;
 }
 
-export type { AuditEventView, FieldClass };
+export type { FieldClass };

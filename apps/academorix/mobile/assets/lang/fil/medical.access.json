@@ -1,0 +1,30 @@
+{
+  "reason": {
+    "title": "Bakit mo bubuksan ang card na ito?",
+    "body": "Itinatala ito kasama ang pangalan mo. Nakikita ito ng mga guardian ng bata sa Sino ang tumingin.",
+    "label": "Dahilan",
+    "placeholder": "Pumili ng dahilan",
+    "pickFirst": "Pumili ng dahilan para buksan ang card.",
+    "open": "Buksan ang card",
+    "cancel": "Kanselahin"
+  },
+  "reasons": {
+    "preSessionCheck": "Tsek bago ang session",
+    "injuryFollowUp": "Follow-up sa pinsala",
+    "clearanceReview": "Pagsusuri ng clearance",
+    "emergency": "Emerhensiya",
+    "familyRequest": "Hiniling ng pamilya"
+  },
+  "logged": {
+    "openedAt": "Binuksan nang {time}",
+    "reason": "Dahilan: {reason}. Ipinapakita sa Sino ang tumingin ng pamilya."
+  },
+  "team": {
+    "subtitle": "Mga status lang. Isang card lang ang nabubuksan bawat beses.",
+    "filter": "I-filter ayon sa status",
+    "any": "Anumang status",
+    "injured": "May pinsala",
+    "expired": "Paso na",
+    "noMatch": "Walang may ganitong status."
+  }
+}

@@ -130,8 +130,11 @@ export interface VideoRun {
   jobId: string;
   tenantId: string;
   name: string;
-  /** "batch" is the retired AWS Batch runner (ADR 0045); "cloudrun-gpu" the EU GPU job (ADR 0073). */
-  runner: "fake" | "rfdetr" | "batch" | "cloudrun" | "cloudrun-gpu";
+  /**
+   * "batch" is the retired AWS Batch runner (ADR 0045); "cloudrun-gpu" the EU GPU job (ADR 0073);
+   * "waiting" a request queued with no video worker target (ACA-3996), which ran nowhere.
+   */
+  runner: "fake" | "rfdetr" | "batch" | "cloudrun" | "cloudrun-gpu" | "waiting";
   kind: VideoRunKind;
   /** Footage minutes the run is metered for (0 for the fake and for work on metered footage). */
   footageMinutes: number;
@@ -300,6 +303,11 @@ export interface VideoMatchView {
   sample: boolean;
   /** Server-set: where the result was analysed. Show `ProcessedInNotice`. */
   processedIn: VideoProcessedIn;
+  /**
+   * Server-set (ACA-3996): the analysis is queued with no video worker yet. Screens say "Waiting for
+   * processing capacity" (never an error, never an ETA); absent on older servers = false.
+   */
+  waitingForCapacity?: boolean;
 }
 
 export interface VideoMetricView {

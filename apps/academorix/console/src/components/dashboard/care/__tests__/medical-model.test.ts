@@ -5,7 +5,6 @@ import {
   cardDetailRows,
   clearanceReading,
   clearanceRowState,
-  clinicalShown,
   daysBetween,
   endsSoon,
   profileAlerts,
@@ -18,8 +17,6 @@ const row = (over: Partial<RosterAlertFacts> = {}): RosterAlertFacts => ({
   status: { status: "available" },
   clearance: "valid",
   clearanceExpiresOn: "2027-06-01",
-  severeAllergy: null,
-  immunisationsDue: null,
   ...over,
 });
 
@@ -58,37 +55,16 @@ describe("clearanceRowState (N6-3: the server's replacedBy and inForce decide; X
   });
 });
 
-describe("clinicalShown (Y1: withheld is not none)", () => {
-  it("is false when the server left both clinical columns null for this person", () => {
-    assert.equal(clinicalShown({ severeAllergy: null, immunisationsDue: null }), false);
-  });
-  it("is true when the server sent them, even with nothing to report", () => {
-    assert.equal(clinicalShown({ severeAllergy: false, immunisationsDue: 0 }), true);
-  });
-});
-
-describe("rosterAlerts", () => {
+describe("rosterAlerts (R1: status words only)", () => {
   it("raises nothing for an available, cleared athlete", () => {
     assert.deepEqual(rosterAlerts(row(), TODAY), []);
   });
-  it("never invents a clinical alert from a field the server left null", () => {
-    assert.equal(
-      rosterAlerts(row({ severeAllergy: null, immunisationsDue: null }), TODAY).length,
-      0,
-    );
-  });
-  it("orders the urgent first", () => {
+  it("orders the urgent first, and never raises a clinical alert", () => {
     const ids = rosterAlerts(
-      row({
-        status: { status: "injured" },
-        severeAllergy: true,
-        clearance: "unknown",
-        clearanceExpiresOn: null,
-        immunisationsDue: 2,
-      }),
+      row({ status: { status: "injured" }, clearance: "unknown", clearanceExpiresOn: null }),
       TODAY,
     ).map((a) => a.id);
-    assert.deepEqual(ids, ["injured", "severe_allergy", "no_clearance", "immunisations_due"]);
+    assert.deepEqual(ids, ["injured", "no_clearance"]);
   });
 });
 

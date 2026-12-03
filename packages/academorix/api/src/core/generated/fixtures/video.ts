@@ -136,6 +136,7 @@ export const approveMatchFixture: Res<video_analysis.ServiceClient, "approveMatc
   confidenceThreshold: 1,
   sample: false,
   processedIn: null,
+  waitingForCapacity: false,
 };
 
 /** `POST /video/matches/:id/cancel` (video_analysis.cancelMatchAnalysis) */
@@ -165,6 +166,7 @@ export const cancelMatchAnalysisFixture: Res<video_analysis.ServiceClient, "canc
   confidenceThreshold: 1,
   sample: false,
   processedIn: null,
+  waitingForCapacity: false,
 };
 
 /** `POST /video/matches` (video_analysis.createVideoMatch) */
@@ -194,6 +196,7 @@ export const createVideoMatchFixture: Res<video_analysis.ServiceClient, "createV
   confidenceThreshold: 1,
   sample: false,
   processedIn: null,
+  waitingForCapacity: false,
 };
 
 /** `DELETE /video/matches/:id` (video_analysis.deleteVideoMatch) */
@@ -376,6 +379,7 @@ export const retryMatchAnalysisFixture: Res<video_analysis.ServiceClient, "retry
   confidenceThreshold: 1,
   sample: false,
   processedIn: null,
+  waitingForCapacity: false,
 };
 
 /** `PUT /video/matches/:id/calibration` (video_analysis.setMatchCalibration) */
@@ -543,6 +547,7 @@ export const videoMatchFixture: Res<video_analysis.ServiceClient, "videoMatch"> 
   confidenceThreshold: 1,
   sample: false,
   processedIn: null,
+  waitingForCapacity: false,
 };
 
 /** `GET /video/matches` (video_analysis.videoMatches) */
@@ -574,6 +579,7 @@ export const videoMatchesFixture: Res<video_analysis.ServiceClient, "videoMatche
       confidenceThreshold: 1,
       sample: false,
       processedIn: null,
+      waitingForCapacity: false,
     },
   ],
 };

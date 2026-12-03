@@ -1,5 +1,9 @@
 {
   "upload": {
     "unavailable": "Hindi pa available ang mga upload, kaya hindi maipapadala ang video. Subukan muli mamaya."
+  },
+  "waiting": {
+    "title": "Naghihintay ng kapasidad sa pagproseso",
+    "body": "Nakaimbak ang video. Magsisimula ang pagsusuri kapag may bakanteng kapasidad sa pagproseso; puwede mong iwan ang pahinang ito."
   }
 }

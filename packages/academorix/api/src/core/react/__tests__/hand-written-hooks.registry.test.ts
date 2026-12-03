@@ -152,11 +152,12 @@ describe("hand-written hooks registry", () => {
     );
   });
 
-  it("marks G2, G4 and G6 pending a Window C generator option, each with its issue", () => {
+  it("marks G2, G4, G6 and G7 pending a Window C generator option, each with its issue", () => {
     const issues: Readonly<Record<string, string>> = {
       G2: "STA-2942",
       G4: "STA-2943",
       G6: "STA-2944",
+      G7: "ACA-4007",
     };
     for (const [group, issue] of Object.entries(issues)) {
       const entries = HAND_WRITTEN_HOOKS.filter((e) => e.group === group);

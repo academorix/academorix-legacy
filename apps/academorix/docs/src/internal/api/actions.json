@@ -11279,7 +11279,7 @@
    },
    "output": {
     "type": "AuditLogPageWire",
-    "hash": "2223c86cbb5c"
+    "hash": "55c900650444"
    },
    "source": "services/platform/audit/src/modules/audit/actions/api.action.ts"
   },
@@ -11697,7 +11697,7 @@
    },
    "output": {
     "type": "RecordHistoryWire",
-    "hash": "322bef267dbd"
+    "hash": "f1cefd517e86"
    },
    "source": "services/platform/audit/src/modules/audit/actions/api.action.ts"
   },
@@ -11793,7 +11793,7 @@
    },
    "output": {
     "type": "AuditEventViewWire",
-    "hash": "c95b44e2042b"
+    "hash": "a811743dafa1"
    },
    "source": "services/platform/audit/src/modules/audit/actions/api.action.ts"
   },
@@ -11839,7 +11839,7 @@
    },
    "output": {
     "type": "AuditChainStatusWire",
-    "hash": "061a598b1b0b"
+    "hash": "1444f820a1af"
    },
    "source": "services/platform/audit/src/modules/audit/actions/api.action.ts"
   },
@@ -43450,7 +43450,6 @@
     "disputes.manage",
     "documents.manage",
     "expenses.view",
-    "medical.profile.read",
     "payroll.view",
     "safety.manage",
     "settings.tenant.view",
@@ -43772,7 +43771,6 @@
     "disputes.manage",
     "documents.manage",
     "expenses.view",
-    "medical.profile.read",
     "payroll.view",
     "safety.manage",
     "settings.tenant.view",
@@ -75218,7 +75216,7 @@
    },
    "output": {
     "type": "AccountMedicalExportWire",
-    "hash": "e3eb342e67a3"
+    "hash": "860d1460cd1e"
    },
    "source": "services/care/medical/src/modules/medical/actions/account-export.action.ts"
   },
@@ -75239,13 +75237,13 @@
    ],
    "permission": [
     "medical.clearance.manage",
-    "medical.profile.edit"
+    "medical.profile.edit",
+    "medical.profile.read",
+    "medical.status.read"
    ],
    "permissionSource": "literal",
    "permissionChecks": [
-    "medical.card.read",
-    "medical.profile.read",
-    "medical.status.read"
+    "medical.card.read"
    ],
    "guards": [],
    "roleGates": [],
@@ -75253,7 +75251,8 @@
    "riskSource": "permission",
    "idempotency": "required",
    "audit": [
-    "injury.updated"
+    "injury.updated",
+    "record.viewed"
    ],
    "resource": "medical",
    "invalidates": [
@@ -75268,13 +75267,13 @@
     "default": false
    },
    "input": {
-    "type": "{ idempotencyKey: Header<\"Idempotency-Key\">; injuryId: string; kind: string; body: string; fileId?: string | null; enteredOn: string; }",
-    "fields": 6,
-    "hash": "45812dfc72a5"
+    "type": "{ idempotencyKey: Header<\"Idempotency-Key\">; injuryId: string; kind: string; body: string; fileId?: string | null; enteredOn: string; /** ACA-3500: a listed read reason; only then does the answer carry the profile (`writeAnswer`). */ reasonCode?: string; }",
+    "fields": 7,
+    "hash": "5f4e8038d39c"
    },
    "output": {
-    "type": "MedicalProfileViewWire",
-    "hash": "836297413a39"
+    "type": "MedicalWriteAckWire",
+    "hash": "e94a0c38650a"
    },
    "source": "services/care/medical/src/modules/medical/actions/api.action.ts"
   },
@@ -75408,13 +75407,13 @@
     "default": false
    },
    "input": {
-    "type": "{ athleteId: string; eventId?: Query<string>; reason?: Query<string>; }",
-    "fields": 3,
-    "hash": "447ab7e65c1e"
+    "type": "{ athleteId: string; eventId?: Query<string>; reason?: Query<string>; /** * ACA-3500 / ACA-3960: the listed reason a medical staff reader picked, as on the profile read * (the card is part of the same record). Required for them with `care.medicalReadReason` on. */ reasonCode?: Query<string>; }",
+    "fields": 4,
+    "hash": "2e72601303b6"
    },
    "output": {
     "type": "MedicalCardViewWire",
-    "hash": "07db1bf30281"
+    "hash": "9d988d2b5cb5"
    },
    "source": "services/care/medical/src/modules/medical/actions/api.action.ts"
   },
@@ -75505,13 +75504,13 @@
     "default": false
    },
    "input": {
-    "type": "{ athleteId: string; eventId?: Query<string>; reason?: Query<string>; }",
-    "fields": 3,
-    "hash": "447ab7e65c1e"
+    "type": "{ athleteId: string; eventId?: Query<string>; reason?: Query<string>; /** ACA-3500: the listed reason a medical staff reader picked (`@academorix/domain` read-reason). */ reasonCode?: Query<string>; }",
+    "fields": 4,
+    "hash": "2e72601303b6"
    },
    "output": {
     "type": "MedicalProfileViewWire",
-    "hash": "836297413a39"
+    "hash": "20a798583647"
    },
    "source": "services/care/medical/src/modules/medical/actions/api.action.ts"
   },
@@ -75542,9 +75541,7 @@
    "risk": "L4",
    "riskSource": "unknown",
    "idempotency": "none",
-   "audit": [
-    "record.viewed"
-   ],
+   "audit": [],
    "resource": "medical",
    "invalidates": [],
    "app": null,
@@ -75561,7 +75558,7 @@
    },
    "output": {
     "type": "MedicalRosterWire",
-    "hash": "16c933db0703"
+    "hash": "99b3a628a1a0"
    },
    "source": "services/care/medical/src/modules/medical/actions/api.action.ts"
   },
@@ -75761,14 +75758,14 @@
     "user"
    ],
    "permission": [
-    "medical.clearance.manage"
+    "medical.clearance.manage",
+    "medical.profile.read",
+    "medical.status.read"
    ],
    "permissionSource": "literal",
    "permissionChecks": [
     "medical.card.read",
-    "medical.profile.edit",
-    "medical.profile.read",
-    "medical.status.read"
+    "medical.profile.edit"
    ],
    "guards": [],
    "roleGates": [],
@@ -75776,7 +75773,8 @@
    "riskSource": "permission",
    "idempotency": "required",
    "audit": [
-    "clearance.recorded"
+    "clearance.recorded",
+    "record.viewed"
    ],
    "resource": "medical",
    "invalidates": [
@@ -75791,13 +75789,13 @@
     "default": false
    },
    "input": {
-    "type": "{ idempotencyKey: Header<\"Idempotency-Key\">; athleteId: string; kind: string; outcome: string; restrictions?: string | null; issuedOn: string; expiresOn?: string | null; reference?: string | null; injuryId?: string | null; }",
-    "fields": 9,
-    "hash": "af0434a5eb0f"
+    "type": "{ idempotencyKey: Header<\"Idempotency-Key\">; athleteId: string; kind: string; outcome: string; restrictions?: string | null; issuedOn: string; expiresOn?: string | null; reference?: string | null; injuryId?: string | null; /** ACA-3500: a listed read reason; only then does the answer carry the profile (`writeAnswer`). */ reasonCode?: string; }",
+    "fields": 10,
+    "hash": "c21eb5d8bc78"
    },
    "output": {
-    "type": "MedicalProfileViewWire",
-    "hash": "836297413a39"
+    "type": "MedicalWriteAckWire",
+    "hash": "e94a0c38650a"
    },
    "source": "services/care/medical/src/modules/medical/actions/api.action.ts"
   },
@@ -75817,14 +75815,14 @@
     "user"
    ],
    "permission": [
-    "medical.clearance.manage"
+    "medical.clearance.manage",
+    "medical.profile.read",
+    "medical.status.read"
    ],
    "permissionSource": "literal",
    "permissionChecks": [
     "medical.card.read",
-    "medical.profile.edit",
-    "medical.profile.read",
-    "medical.status.read"
+    "medical.profile.edit"
    ],
    "guards": [],
    "roleGates": [],
@@ -75832,7 +75830,8 @@
    "riskSource": "permission",
    "idempotency": "required",
    "audit": [
-    "injury.recorded"
+    "injury.recorded",
+    "record.viewed"
    ],
    "resource": "medical",
    "invalidates": [
@@ -75847,13 +75846,13 @@
     "default": false
    },
    "input": {
-    "type": "{ idempotencyKey: Header<\"Idempotency-Key\">; athleteId: string; label: string; occurredOn: string; incidentId?: string | null; }",
-    "fields": 5,
-    "hash": "2a457b219d89"
+    "type": "{ idempotencyKey: Header<\"Idempotency-Key\">; athleteId: string; label: string; occurredOn: string; incidentId?: string | null; /** ACA-3500: a listed read reason; only then does the answer carry the profile (`writeAnswer`). */ reasonCode?: string; }",
+    "fields": 6,
+    "hash": "4a9581376367"
    },
    "output": {
-    "type": "MedicalProfileViewWire",
-    "hash": "836297413a39"
+    "type": "MedicalWriteAckWire",
+    "hash": "e94a0c38650a"
    },
    "source": "services/care/medical/src/modules/medical/actions/api.action.ts"
   },
@@ -76052,17 +76051,13 @@
     "medical.status.read"
    ],
    "permissionSource": "literal",
-   "permissionChecks": [
-    "medical.profile.read"
-   ],
+   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
    "risk": "L1",
    "riskSource": "permission",
    "idempotency": "none",
-   "audit": [
-    "record.viewed"
-   ],
+   "audit": [],
    "resource": "medical",
    "invalidates": [],
    "app": null,
@@ -76127,7 +76122,7 @@
    },
    "output": {
     "type": "MedicalCardViewWire",
-    "hash": "07db1bf30281"
+    "hash": "9d988d2b5cb5"
    },
    "source": "services/care/medical/src/modules/medical/actions/api.action.ts"
   },
@@ -76147,14 +76142,14 @@
     "user"
    ],
    "permission": [
-    "medical.profile.edit"
+    "medical.profile.edit",
+    "medical.profile.read",
+    "medical.status.read"
    ],
    "permissionSource": "literal",
    "permissionChecks": [
     "medical.card.read",
-    "medical.clearance.manage",
-    "medical.profile.read",
-    "medical.status.read"
+    "medical.clearance.manage"
    ],
    "guards": [],
    "roleGates": [],
@@ -76162,7 +76157,8 @@
    "riskSource": "permission",
    "idempotency": "required",
    "audit": [
-    "medical_profile.updated"
+    "medical_profile.updated",
+    "record.viewed"
    ],
    "resource": "medical",
    "invalidates": [
@@ -76177,13 +76173,13 @@
     "default": false
    },
    "input": {
-    "type": "{ idempotencyKey: Header<\"Idempotency-Key\">; athleteId: string; card?: CardInput; immunisations: ImmunisationWire[]; emergencyPlan: EmergencyPlanWire | null; clinicalNotes: string; /** `profile.version` as the form loaded it (0 when the profile was never saved). */ expectedVersion: number; /** `profile.cardVersion` as the form loaded it; required when `card` is sent. */ expectedCardVersion?: number; }",
-    "fields": 8,
-    "hash": "e92960171ca4"
+    "type": "{ idempotencyKey: Header<\"Idempotency-Key\">; athleteId: string; card?: CardInput; immunisations: ImmunisationWire[]; emergencyPlan: EmergencyPlanWire | null; clinicalNotes: string; /** `profile.version` as the form loaded it (0 when the profile was never saved). */ expectedVersion: number; /** `profile.cardVersion` as the form loaded it; required when `card` is sent. */ expectedCardVersion?: number; /** ACA-3500: a listed read reason; only then does the answer carry the profile (`writeAnswer`). */ reasonCode?: string; }",
+    "fields": 9,
+    "hash": "b7b5fde9a11a"
    },
    "output": {
-    "type": "MedicalProfileViewWire",
-    "hash": "836297413a39"
+    "type": "MedicalWriteAckWire",
+    "hash": "e94a0c38650a"
    },
    "source": "services/care/medical/src/modules/medical/actions/api.action.ts"
   },
@@ -99396,7 +99392,6 @@
    "riskSource": "permission",
    "idempotency": "required",
    "audit": [
-    "incident.reported",
     "safeguarding_notice.sent_to_whole_rota"
    ],
    "resource": "safety",
@@ -136553,7 +136548,7 @@
    },
    "output": {
     "type": "VideoMatchWire",
-    "hash": "234cf10d5653"
+    "hash": "38289a22737a"
    },
    "source": "services/vision/video-analysis/src/modules/match_analysis/actions/api.action.ts"
   },
@@ -136701,7 +136696,7 @@
    },
    "output": {
     "type": "VideoMatchWire",
-    "hash": "234cf10d5653"
+    "hash": "38289a22737a"
    },
    "source": "services/vision/video-analysis/src/modules/match_analysis/actions/api.action.ts"
   },
@@ -136894,7 +136889,7 @@
    },
    "output": {
     "type": "VideoMatchWire",
-    "hash": "234cf10d5653"
+    "hash": "38289a22737a"
    },
    "source": "services/vision/video-analysis/src/modules/match_analysis/actions/api.action.ts"
   },
@@ -137857,7 +137852,7 @@
    },
    "output": {
     "type": "VideoMatchWire",
-    "hash": "234cf10d5653"
+    "hash": "38289a22737a"
    },
    "source": "services/vision/video-analysis/src/modules/match_analysis/actions/api.action.ts"
   },
@@ -138884,7 +138879,7 @@
    },
    "output": {
     "type": "VideoMatchWire",
-    "hash": "234cf10d5653"
+    "hash": "38289a22737a"
    },
    "source": "services/vision/video-analysis/src/modules/match_analysis/actions/api.action.ts"
   },
@@ -140348,7 +140343,7 @@
    },
    "output": {
     "type": "VideoMatchWire",
-    "hash": "234cf10d5653"
+    "hash": "38289a22737a"
    },
    "source": "services/vision/video-analysis/src/modules/match_analysis/actions/api.action.ts"
   },
@@ -140662,7 +140657,7 @@
    },
    "output": {
     "type": null,
-    "hash": "5ffe9f329c2e"
+    "hash": "4b5b5e542951"
    },
    "source": "services/vision/video-analysis/src/modules/match_analysis/actions/api.action.ts"
   },

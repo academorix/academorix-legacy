@@ -10,13 +10,17 @@ import {
   type ChecklistWhen,
   type FamilyChecklistItemId,
   type Id,
+  type MedicalReadReason,
 } from "@academorix/domain";
 import type { Href } from "expo-router";
-import { Stack, useLocalSearchParams } from "expo-router";
+import { router, Stack, useLocalSearchParams } from "expo-router";
 import { ListGroup } from "heroui-native";
 import { Check, Circle } from "lucide-react-native";
+import { useState } from "react";
 import { Text, View } from "react-native";
 
+import { MedicalReadReasonPrompt } from "@/src/components/safety/medical-read-reason";
+import { needsReadReason } from "@/src/components/safety/medical-read-reason-model";
 import { Icon } from "@/src/components/ui/icon";
 import { NavRow } from "@/src/components/ui/nav-row";
 import { QueryPending, QueryState, Screen } from "@/src/components/ui/screen";
@@ -58,7 +62,10 @@ export default function FamilyChecklistScreen() {
   // A child in the caller's family means a guardian; otherwise it is the adult athlete's own list.
   const guardian = family.data?.children.some((c) => c.athleteId === athleteId) ?? false;
   const consents = useConsentCenter(athleteId);
-  const medical = useMedicalCard(athleteId);
+  // ACA-3500 / ACA-3960: the family is never asked; anyone the server asks (medical staff reading
+  // someone else's child) picks a reason before the card is read.
+  const [reasonCode, setReasonCode] = useState<MedicalReadReason>();
+  const medical = useMedicalCard(athleteId, reasonCode ? { reasonCode } : undefined);
   const pickup = usePickupOverview(guardian ? athleteId : null);
   const docs = useMyDocuments();
   // U6: an academy that does not collect identity documents never asks an adult athlete for one.
@@ -66,6 +73,16 @@ export default function FamilyChecklistScreen() {
 
   const ready =
     family.isSuccess && medical.isSuccess && docs.isSuccess && (!guardian || pickup.isSuccess);
+
+  if (needsReadReason(medical.error))
+    return (
+      <>
+        <Stack.Screen options={{ title: t("mobile.family.checklist.title") }} />
+        <Screen>
+          <MedicalReadReasonPrompt onOpen={setReasonCode} onCancel={() => router.back()} />
+        </Screen>
+      </>
+    );
 
   return (
     <>

@@ -58,7 +58,7 @@ describe("generated Coach Studio hooks", () => {
   });
 
   it("the hand file keeps the board save and the batch report, each with a reason", () => {
-    const src = read("studio.tsx");
+    const src = read("../studio.tsx");
     expect(src).toContain("Stays here, with its reason");
     for (const name of [
       "saveStudioBoardOptions",

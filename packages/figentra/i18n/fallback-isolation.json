@@ -613,6 +613,13 @@
       "why": "Alert.alert title, message or button (native dialog, string only)"
     },
     {
+      "file": "apps/academorix/mobile/src/components/player-card/share-card-button.tsx",
+      "key": "mobile.cardShare.checks.label",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
       "file": "apps/academorix/mobile/src/components/safety/card-photo-consent.tsx",
       "key": "mobile.cardPhoto.agreeA11y",
       "calls": 1,

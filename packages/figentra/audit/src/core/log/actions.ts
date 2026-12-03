@@ -2736,6 +2736,16 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "clearance.recorded": a("Medical clearance recorded", "medical", "clearance", "create"),
   "injury.recorded": a("Injury recorded", "medical", "injury", "create"),
   "injury.updated": a("Injury timeline updated", "medical", "injury", "update"),
+  // ACA-3500 f6: one internal entry per medical list read (team status, roster): the list, its team
+  // or roster reach and the athlete count. Status words are no record read (R1): never an athlete
+  // on the target, a name or an id list, and never a line in a family's access log.
+  "medical_status_list.viewed": a(
+    "Medical status list viewed",
+    "medical",
+    "team",
+    "view",
+    "access",
+  ),
   // scheduling + attendance (agent-be-ops)
   "session.created": a("Session scheduled", "scheduling", "session", "create"),
   // The upcoming-sessions import of a migrating academy (ACA-686): one record per run, counts and ids only.

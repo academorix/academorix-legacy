@@ -729,6 +729,21 @@ export const CAPABILITY_FLAGS = {
     userOverridable: true,
   },
   /**
+   * Interim EU hosting (ACA-3137, owner via the CTO, FIG-88, 3 Dec 2026): ON while a cell runs in an
+   * interim EU place (AWS Milan eu-south-1, the owner's choice, or Paris eu-west-3, the fallback;
+   * `INTERIM_REGION_REGISTRY` in @academorix/domain). OFF by default everywhere. Env rule: config
+   * forces it ON wherever the self-hosted host says it runs in eu-south-1 or eu-west-3
+   * (`ACADEMORIX_SELFHOST_REGION`, services/platform/service-kit/residency-interim.ts
+   * `withResidencyRule`), and a stored OFF does not turn it off there; an operator can also switch it
+   * ON anywhere. While it is on the backend logs one neutral startup line and Ops shows a banner,
+   * both naming the running region, and /trust shows the owner's region display. It refuses nothing:
+   * the owner signed the interim EU package (3 Dec), so imports run and medical stays on. Global only.
+   */
+  "residency.interimEu": offEverywhere(
+    "Interim EU hosting (Milan eu-south-1 or Paris eu-west-3)",
+    false,
+  ),
+  /**
    * Website leads to the CRM: the landing's demo and DPA requests are sent to the
    * self-hosted Twenty CRM (crm.academorix.com, UAE) as a Person plus an Opportunity
    * (`services/academorix/marketing/src/modules/website_leads/actions/crm-twenty.action.ts`). Server-side only, off everywhere; it also needs

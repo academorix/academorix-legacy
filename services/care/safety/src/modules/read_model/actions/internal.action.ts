@@ -135,6 +135,10 @@ export interface SyncAthleteRequest {
   firstName: string;
   lastName: string;
   dateOfBirth: string;
+  /**
+   * Accepted for the feed's shape and never stored (ACA-3954): every snapshot, stale or not,
+   * clears the read model's photo copy.
+   */
   photoUrl?: string | null;
   status?: string;
   /** The athlete's own login, when they have one. */
@@ -197,12 +201,14 @@ export async function upsertAthlete(
       firstName: req.firstName,
       lastName: req.lastName,
       dateOfBirth: req.dateOfBirth,
-      // ACA-3954: a copy stored before the ruling is cleared on the next snapshot.
-      photoUrl: null,
       status: req.status ?? x.status,
       athleteUserId: req.athleteUserId === undefined ? x.athleteUserId : req.athleteUserId,
       updatedAt: now,
     });
+  // ACA-3954 (CTO ruling 3 Dec, child data): every snapshot clears a stored photo copy, whatever
+  // its version. The photo is not a snapshot fact: a stale or unversioned snapshot that keeps the
+  // facts above still clears it, so no row keeps a copy until a still-newer snapshot arrives.
+  x.photoUrl = null;
   if (req.guardians) {
     const keep = new Set(req.guardians.map((g) => g.userId));
     if (!opts.addGuardiansOnly)

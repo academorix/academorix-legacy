@@ -1,0 +1,7 @@
+{
+  "nextSession": "Susunod na session",
+  "nextSessionNone": "Walang naka-iskedyul",
+  "nextSessionOn": "Susunod na session {when}",
+  "daysLate": "{count, plural, one {# araw na huli} other {# araw na huli}}",
+  "amountOverdue": "{amount} na lampas na sa takdang petsa"
+}

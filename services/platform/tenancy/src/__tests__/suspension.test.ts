@@ -104,6 +104,34 @@ describe("academy suspension", () => {
     ).resolves.toBeTruthy();
   });
 
+  it("GET /tenancy/suspension answers while suspended; the operator's decision wins (ACA-3186)", async () => {
+    const s = authAs({
+      tenantID: A.tenantId,
+      grants: [grant("owner", A.rootPath)],
+      suspended: true,
+    });
+    expect(await tenancy.academySuspension({ authData: s })).toEqual({
+      suspended: true,
+      cause: "operator",
+      unpaidSince: null,
+      canPay: false,
+    });
+    expect(await tenancy.academySuspension({ authData: B.owner })).toEqual({
+      suspended: false,
+      cause: null,
+      unpaidSince: null,
+      canPay: false,
+    });
+  });
+
+  it("GET /tenancy/suspension fails closed when the academy's row can't be read", async () => {
+    const ghost = newPublicId("tenant");
+    const s = authAs({ tenantID: ghost, grants: [grant("owner", "ghost")] });
+    const e = await tenancy.academySuspension({ authData: s }).catch((x: unknown) => x);
+    expect(e).toMatchObject({ code: "failed_precondition" });
+    expect(fields(e)).toContainEqual({ field: "code", message: "tenancy_suspension_unknown" });
+  });
+
   it("services without the read-only guard (suspendedGuard) refuse a suspended academy too", async () => {
     const s = authAs({
       tenantID: A.tenantId,

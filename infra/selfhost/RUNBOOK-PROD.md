@@ -25,8 +25,9 @@ All of it runs in **one region** in the KS account: a GCC region, or for now an 
   box 1) and me-central-1 is impaired. The owner ruled, through the CTO on FIG-88 (3 Dec), that
   production goes to an EU region "until we figure this out", and prefers Milan, the EU region
   closest to the Gulf. Both EU regions are **outside the GCC**: each needs `-c interimEu=true`,
-  every synth with it warns, naming the region, and no real academy data goes in until the owner
-  signs interim wording. The me-south-1 commands below stay valid for the move back (§1b).
+  every synth with it warns, naming the region. The owner signed the interim EU package (FIG-88,
+  3 Dec): personal data is served from the EU under it. The me-south-1 commands below stay valid
+  for the move back (§1b).
 
 - **Residency rule: GCC only.** `-c region=` accepts `me-central-1` (UAE) or `me-south-1` (Bahrain)
   and refuses anything else at synth (`src/config.ts` `GCC_REGIONS`). The bootstrap policies,
@@ -108,14 +109,12 @@ FIG-88 (3 Dec), that production goes to an EU region "until we figure this out".
 **eu-south-1 (Milan)**, the EU region closest to the Gulf. **eu-west-3 (Paris)** stays allowed as
 the fallback. Production runs in one of them, never both.
 
-**The gap.** Both EU regions are outside the GCC. Personal data stored there breaks the residency rule
-(§8 point 1; ADR 0044 §1) until the owner signs interim wording (sub-processor list, privacy
-notice, DPIA). Until that wording is signed:
-
-- **no real academy data** goes into this stack: no Oryx import, no real family, athlete or staff
-  record, only test data;
-- the stack runs as an interim production that is not open to academies;
-- the move back to a GCC region (§1b) stays the plan.
+**The interim package.** Both EU regions are outside the GCC, the residency rule's home (§8 point 1;
+ADR 0044 §1). The owner signed the interim EU package (sub-processor list, privacy notice, DPIA) on
+3 Dec (FIG-88): personal data is served from the EU under it, real academy data included (the Oryx
+import too), and the move back to a GCC region (§1b) stays the plan. The tools keep their interim
+flag and their warning (below); only the words are neutral now: "Interim EU hosting (<region>):
+personal data is served from the EU under the owner-signed interim package (FIG-88, 3 Dec)".
 
 **How the code holds the line.** Every tool refuses an EU region unless its interim flag is given.
 `--interim-eu` (or `INTERIM_EU=1`) given with a GCC region is refused too. `<eu>` below is
@@ -134,8 +133,8 @@ With the flag, the CDK synth prints the warning to stderr inside a frame of `!` 
 warning names the region. Every stack also carries the CDK warning
 `@academorix/selfhost:interim-eu-residency-gap`: it is printed at each synth and deploy, and
 `--strict` would turn it into an error, so the interim deploy runs without `--strict`. The Data
-stack's description says `INTERIM EU, OUTSIDE THE GCC`. The bootstrap and the SSM sync print their
-own warning.
+stack's description says `Interim EU hosting (<region>) under the owner-signed interim package`. The
+bootstrap and the SSM sync print their own warning.
 
 **Two bootstrap policy pairs (CTO, 3 Dec).** The two bootstrap IAM policies are global: one document
 each, for every region. So the bootstrap keeps two document pairs and the interim flag picks one:
@@ -236,9 +235,9 @@ them.
      (`SELFHOST_REGION=<gcc> infra/selfhost/build-image.sh --ecr-tags <sha>`, no `INTERIM_EU`).
    - Deploy the stacks there with `-c region=<gcc>` and no `interimEu` (§1, §10).
    - Restore the data into the Gulf database. Moving data between regions needs the owner's word
-     (§8 point 1), and snapshots and backups are never copied or shared to another region. Until the
-     owner signs the interim wording the EU stack holds test data only, and the Gulf stacks start
-     empty.
+     (§8 point 1), and snapshots and backups are never copied or shared to another region. The EU
+     stack holds real academy data under the owner-signed interim package (FIG-88, 3 Dec): moving it
+     to the Gulf is that word's decision, otherwise the Gulf stacks start empty.
 2. **Cut traffic over and verify.** Move the tunnel to the Gulf host, then run the smoke of §4 step 7
    against it and check the monitoring hooks of §7. The Gulf restore is verified **before** step 3:
    the teardown keeps no final snapshot and no backup in the EU (the signed text promises their
@@ -787,6 +786,43 @@ Run in this order. Every step on the host goes through **SSM Run Command**, neve
      history row.
    - It must print `INSERT 0 1` the first time. From then on the row holds across every restart and
      deploy; nothing else in this runbook writes it.
+
+   **First deploy in Milan only (4a-eu, the CTO does it): store `residency.interimEu` ON in Milan.**
+   The host rule already holds the flag on there (§12: env_name `production-selfhost` AND
+   `ACADEMORIX_SELFHOST_REGION=eu-south-1`); the stored row keeps it on and visible in Ops even if
+   the host stops saying its region. Right after 4a, the same statement with the flag's key and
+   reason, in `REGION=eu-south-1` (Paris: eu-west-3):
+
+   ```bash
+   REGION=eu-south-1   # the stack's region (interim production, Milan)
+   DBH=$(aws ssm get-parameter --region $REGION --name /academorix/selfhost/production/endpoints/db-host --query Parameter.Value --output text)
+   DBP=$(aws secretsmanager get-secret-value --region $REGION --secret-id academorix/selfhost/production/db-app --query SecretString --output text)
+   PGPASSWORD="$DBP" docker run --rm -i -e PGPASSWORD postgres:18.1-alpine \
+     psql -X -v ON_ERROR_STOP=1 "host=${DBH%:*} port=${DBH##*:} dbname=config user=academorix_app sslmode=require" <<'SQL'
+   WITH prior AS (
+     SELECT value FROM flag_overrides_global WHERE key = 'residency.interimEu'
+   ),
+   upserted AS (
+     INSERT INTO flag_overrides_global (key, value, updated_by, updated_at)
+     VALUES ('residency.interimEu', 'true'::jsonb,
+             '00000000-0000-0000-0000-000000000000'::uuid, now())
+     ON CONFLICT (key) DO UPDATE
+       SET value = EXCLUDED.value, updated_by = EXCLUDED.updated_by, updated_at = now()
+       WHERE flag_overrides_global.value IS DISTINCT FROM EXCLUDED.value
+     RETURNING key, value
+   )
+   INSERT INTO override_history (id, layer, subject, key, before, after, reason, actor,
+     idempotency_key, at)
+   SELECT gen_random_uuid(), 'global', NULL, u.key, (SELECT value FROM prior), u.value,
+          'production-selfhost first boot in the interim EU region: residency.interimEu stored on (ACA-3137, RUNBOOK-PROD 12), system actor',
+          '00000000-0000-0000-0000-000000000000'::uuid, NULL, now()
+     FROM upserted u;
+   SQL
+   unset DBP
+   ```
+
+   It must print `INSERT 0 1` the first time, and nothing on a second run. Not for a GCC region: there
+   the flag stays off.
 5. **Point the host at the new tag:**
    `aws ssm put-parameter --region me-south-1 --name /academorix/selfhost/production/image-tag --type String --overwrite --value <sha>`
    (the stack's region).
@@ -886,8 +922,8 @@ A failed restore test blocks the next release.
 
 1. **Region.** Everything stays in the stack's region, a GCC region only (me-south-1 for
    production while me-central-1 is impaired; §1). The interim EU regions (§1a), eu-south-1
-   (Milan) and eu-west-3 (Paris, fallback), are the one exception, by the owner's ruling. They
-   hold no real academy data until the owner signs the interim wording. Snapshots and backups are never copied or shared to another region or account.
+   (Milan) and eu-west-3 (Paris, fallback), are the one exception, by the owner's ruling, under the
+   interim EU package the owner signed (FIG-88, 3 Dec). Snapshots and backups are never copied or shared to another region or account.
    A move between regions is a new deploy, never a copy, and needs the owner's word.
 2. **Encryption.** RDS, snapshots, caches, buckets, logs, generated secrets, SecureStrings, SNS
    and SQS are all encrypted with the stack CMKs (`academorix-shp-data`,
@@ -986,8 +1022,8 @@ A failed restore test blocks the next release.
   A deploy without `-c region=me-south-1` targets me-central-1: never mix the two for one stack set.
   **Interim EU (§1a):** `CTX="-c account=<KS account id> -c region=eu-south-1 -c interimEu=true"`
   (Milan; Paris: `-c region=eu-west-3`).
-  Each stack then prints the residency-gap warning, which is expected. Deploy without `--strict`.
-  No real academy data goes in until the owner signs the interim wording.
+  Each stack then prints the interim EU hosting warning, which is expected. Deploy without `--strict`.
+  Personal data is served from the EU under the owner-signed interim package (FIG-88, 3 Dec).
 
   The tunnel ingress (`cloudflare/tunnel-ingress.production.json`, with the 404 rule for
   `/internal/cron/*` before the app rule) is set by the CTO through the Cloudflare API (§3) with the
@@ -1056,3 +1092,26 @@ meets the scan requirement: no add-on is bought.
    different layout makes SPF alignment count for nothing, fail closed; DKIM alignment still works).
 5. `ai.channels.email` stays OFF in production until the residency register has the
    `assistantInboundMail` row (ACA-3152) and the first-apply checks above pass.
+
+## 12. Interim EU hosting (eu-south-1 Milan, eu-west-3 Paris; ACA-3137)
+
+The owner chose AWS EU as an INTERIM production place (owner via the CTO, FIG-88, 3 Dec 2026): Milan
+(eu-south-1) first, Paris (eu-west-3) kept as the fallback (§1a). The owner signed the interim EU
+package the same day: real academy data may be imported (the Oryx import included), and medical stays
+on. The code only says where it runs; it refuses nothing:
+
+| What | Where | Behaviour |
+| --- | --- | --- |
+| Environment name (pinned) | `env_name` **`production-selfhost`** in the production image's infra config: build it with `infra/selfhost/build-image.sh <sha> --env-name production-selfhost` (`gen-infra-config.mjs`; its default is `staging-selfhost`) | The forced-on rule needs BOTH a self-hosted environment name AND an EU `ACADEMORIX_SELFHOST_REGION`; either alone leaves `residency.interimEu` as stored (off by default). Tested: `services/platform/service-kit/__tests__/residency-interim-rule.test.ts`. |
+| Host region | `academorix-up` passes `-e ACADEMORIX_SELFHOST_REGION="$REGION"` (the stack's region from `-c region`, `src/app-stack.ts`) | The backend reads it (`services/platform/service-kit/selfhost-region.ts`). Unset or a GCC region: nothing changes. |
+| Region entries | `INTERIM_REGION_REGISTRY` keys `eu-milan` (eu-south-1) and `eu-paris` (eu-west-3) (`packages/academorix/domain/src/core/platform/data-regions.ts`) | A self-hosted env in eu-south-1 or eu-west-3 reports the `uae` region id (academies keep their region) with that cloud region, hosting "Milan, Italy" or "Paris, France" and the `uae` processor policy copied use for use (nothing extra allowed; `in_region` rows inside the cell). The active entry is always the running one. |
+| Flag | `residency.interimEu` (`packages/academorix/api/src/core/flags.ts`), off by default everywhere | config holds it ON while the host rule applies (a stored OFF does not turn it off there); an operator can switch it ON anywhere. Ops lists it and shows a banner on every page naming the running region. |
+| Startup line | backend log, once per process | `Interim EU hosting (Milan, eu-south-1)` (or `(Paris, eu-west-3)`; fields: code, region, flag; no personal data). |
+| Imports | every importer | Run as anywhere else (owner signed, 3 Dec). |
+| Region display | `residencyDisplay` (`packages/academorix/domain/src/core/platform/residency-display.ts`), words in the `residency` locale namespace (`packages/academorix/domain/assets/lang/<locale>/residency.json`, en + ar) | The running EU region "Active (temporary)", then the UAE, Bahrain and Saudi Arabia "Paused due to current circumstances". |
+| Public status | `GET /platform/residency` (config service, `services/platform/config/src/modules/residency`), no auth, no tenant, `Cache-Control: public, max-age=300` | Exactly `{ active: { key, labelKey, providerRegion, temporary }, paused: [ { key, labelKey } ] }`: Milan (or Paris) active and temporary, the UAE, Bahrain and Saudi Arabia paused; off interim hosting the cell's own region, not temporary, nothing paused. No personal data, tenant data or hostname. |
+| /trust | read at request time from `GET /platform/residency` on the landing's `ACADEMORIX_API_URL` (ISR, five minutes; no build variable) | API up: the map shows the running EU place (its flag and pin, not the UAE's or Doha's) and the region display under it; the hub's flag follows. API down: "Academy data is hosted in one location at a time." with a link to the current status, and no Gulf region shown as where data is. The page's prose is content and changes with the signed texts (eutexts lane). |
+| Console / Ops | `GET /signup/data-regions` `cellInterim`, `GET /support/operator/flags` `interimRegion` | The console's and Ops' "data hosted in" chips and the Ops banner follow the running region. |
+| residency.json | `pnpm academorix gen residency-list --interim eu-milan --out <file>` | The same list plus `hostedIn` (Milan, eu-south-1) and `regions` (the display, en + ar words). The committed file stays the default list. |
+
+`EMAIL_SES_REGION` is not changed (inbound email is off).

@@ -1,0 +1,14 @@
+{
+  "restricted": {
+    "body": "Only the Designated Safeguarding Lead and the people they add can open the case log."
+  },
+  "reveal": {
+    "title": "Reveal hidden values",
+    "logged": "The values show only to you. This reveal is logged with your name and the reason.",
+    "reasonShort": "Say why you need to see these values (at least 3 characters)."
+  },
+  "credentials": {
+    "scopedNode": "Showing staff of your {level} {teams}",
+    "scopedTeam": "Showing staff of your {teams}"
+  }
+}

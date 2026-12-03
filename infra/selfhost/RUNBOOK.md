@@ -82,7 +82,14 @@ The CTO provisions the machine (one KS host; 4 vCPU / 16 GB is plenty: see "Size
       on `/academorix/selfhost/staging/*` in eu-north-1 (CTO, 3 Dec). That is an IAM grant outside the CDK app
       (staging is compose, not CDK);
    3. on the staging host: add `SSM_REGION=eu-north-1` and `INTERIM_EU=1` to `.env`, then `./up.sh --key-only`
-      must print the warning and `up: SECRET_JSON refreshed … eu-north-1)`.
+      must print the warning and `up: SECRET_JSON refreshed … eu-north-1)`;
+   4. (ACA-3137 wave h4) to have staging say where it runs, add `ACADEMORIX_SELFHOST_REGION=eu-north-1` to `.env`
+      (the staging box's region; `docker-compose.yml` passes it to the app). The app's public
+      `GET /platform/residency` then answers "EU (Sweden), staging" as active (test data). The label is valid for
+      the env_name `staging-selfhost` alone (`STAGING_REGION_REGISTRY`, `stagingRegionForEncoreEnv` in
+      `packages/academorix/domain`); every other environment, production above all, is refused eu-north-1 (its
+      residency answer is 503 unavailable, `selfhostRegionRefused`). It is in no production list, /trust page,
+      residency.json or legal text, and it does not turn `residency.interimEu` on.
 
    Moving staging back: set `SSM_REGION=` (or `me-south-1`) and remove `INTERIM_EU` from `.env` once the GCC
    region answers again and its parameters are current. Then delete the eu-north-1 staging parameters, so that

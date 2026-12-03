@@ -7,7 +7,6 @@ import {
   medicalKeys,
   useAddInjuryEntry,
   useApi,
-  useFileDownloadUrl,
   useIncidents,
   useMedicalProfile,
   useRecordClearance,
@@ -1176,10 +1175,10 @@ function InjuryTimeline({ entries }: { entries: MedicalProfileView["injuryEntrie
             {e.enteredOn} · {entryKindLabel(t, e.kind)}
           </span>
           {e.body ? <span> — {e.body}</span> : null}
-          {e.fileId ? (
+          {e.mediaUrl ? (
             <>
               {" "}
-              <InjuryMediaLink fileId={e.fileId} />
+              <InjuryMediaLink url={e.mediaUrl} />
             </>
           ) : null}
         </li>
@@ -1188,13 +1187,14 @@ function InjuryTimeline({ entries }: { entries: MedicalProfileView["injuryEntrie
   );
 }
 
-/** Opens a scan / photo through a short-lived signed URL (medical staff only, server-checked). */
-function InjuryMediaLink({ fileId }: { fileId: Id<"file"> }) {
+/**
+ * Opens a scan / photo through the short-lived link medical signed inside this profile read
+ * (ACA-3992: medical staff only, reason-gated and audited by the server).
+ */
+function InjuryMediaLink({ url }: { url: string }) {
   const t = useT();
-  const u = useFileDownloadUrl(fileId);
-  if (!u.data) return null;
   return (
-    <ExternalLink className="font-semibold" href={u.data.url}>
+    <ExternalLink className="font-semibold" href={url}>
       {t("console.care.care.medical.viewInjuryMedia")}
     </ExternalLink>
   );

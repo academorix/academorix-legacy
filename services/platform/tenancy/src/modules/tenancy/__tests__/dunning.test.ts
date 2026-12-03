@@ -1,17 +1,18 @@
 import { randomBytes } from "node:crypto";
 
-import { fromPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, withGlobal, withTenant } from "@academorix/db";
 import { signStripePayload } from "@academorix/backend-kit/stripe-signature";
 import { beforeAll, describe, expect, it } from "vitest";
 import { tenancy } from "~encore/clients";
 
 import { holdsStaffRole } from "#lib/staff-role";
-import { testSlug } from "#lib/testing";
+import { authAs, grant, testSlug } from "#lib/testing";
 import {
   dunningCopy,
   onDunningStage,
 } from "../../../../../notifications/src/modules/notifications/listeners/dunning.listener";
 import { handleBillingWebhook } from "../../billing/actions/billing.action";
+import { TenantRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 
 /*
@@ -109,6 +110,34 @@ describe("automatic suspension stages", () => {
     expect(await tenancy.planState({ tenantId: A.tenantId })).toEqual({
       readOnly: false,
       suspended: true,
+    });
+  });
+
+  it("30 days unpaid: the billing manager is offered the way out (ACA-3186)", async () => {
+    // The sweep writes the stage on the subscription only: the academy's row stays active while
+    // the session reads it as suspended (planState -> AuthData.tenantStatus).
+    const row = await withGlobal(await getOrm(), (em) =>
+      em.findOne(TenantRow, { id: A.tenantId as never }),
+    );
+    expect(row?.status).toBe("active");
+    const owner = authAs({
+      tenantID: A.tenantId,
+      grants: [grant("owner", A.rootPath)],
+      suspended: true,
+    });
+    const facts = await tenancy.academySuspension({ authData: owner });
+    expect(facts).toMatchObject({ suspended: true, cause: "renewal_unpaid", canPay: true });
+    expect(facts.unpaidSince).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+    const coach = authAs({
+      tenantID: A.tenantId,
+      grants: [grant("coach", A.rootPath)],
+      suspended: true,
+    });
+    expect(await tenancy.academySuspension({ authData: coach })).toEqual({
+      suspended: true,
+      cause: null,
+      unpaidSince: null,
+      canPay: false,
     });
   });
 

@@ -4,7 +4,8 @@
  * photo of a child is never a list or profile avatar, and no report draws one, so:
  *
  *   - `syncAthlete` stores `photo_url` NULL whatever the feed sends;
- *   - a copy stored before the ruling is cleared by the next sync;
+ *   - a copy stored before the ruling is cleared by the next sync, whether it comes from the sync
+ *     endpoint or from people's athlete-registered event (late or redelivered);
  *   - the engine's store (every report, the athlete attendance header) reads `photoUrl: null`
  *     even over a stored copy.
  *
@@ -16,8 +17,10 @@ import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { describe, expect, it } from "vitest";
 import { reports } from "~encore/clients";
 
+import type { AthleteRegisteredV1 } from "../../../../../people/src/infra/topics";
 import { getOrm } from "../../../database/orm";
 import { loadStore } from "../../reports/services/engine.service";
+import { applyAthleteRegistered } from "../actions/internal.action";
 
 const PHOTO = "https://files.example.test/athletes/face.jpg";
 const T = newPublicId("tenant");
@@ -32,6 +35,24 @@ const stored = async (id: string) =>
       [fromPublicId("athlete", id)],
     ),
   );
+
+/** people.athlete-registered for the athlete (late or redelivered). */
+const registered = (id: string): AthleteRegisteredV1 => ({
+  version: 1,
+  dedupeKey: `reg:${id}`,
+  tenantId: T,
+  scopeId: newPublicId("scope"),
+  scopePath: "root",
+  athleteId: id,
+  athlete: { firstName: "Nour", lastName: "Khalil", dateOfBirth: "2016-03-10" },
+  guardians: [],
+  enrollment: null,
+  membership: null,
+  source: "create",
+  sourceId: null,
+  actorUserId: null,
+  occurredAt: new Date().toISOString(),
+});
 
 /** Plant a copy as the feed stored it before the ruling. */
 const plant = async (id: string) =>
@@ -55,6 +76,17 @@ describe("ACA-3954 reports keeps and sends no child photo", () => {
     await plant(id);
     expect(await stored(id)).toEqual([{ photo_url: PHOTO }]);
     await sync(id, PHOTO);
+    expect(await stored(id)).toEqual([{ photo_url: null }]);
+  });
+
+  it("a copy stored before the ruling is cleared by the athlete-registered event too", async () => {
+    const id = newPublicId("athlete");
+    await sync(id, null);
+    await plant(id);
+    expect(await stored(id)).toEqual([{ photo_url: PHOTO }]);
+    await withTenant(await getOrm(), { tenantID: T }, (em) =>
+      applyAthleteRegistered(em, registered(id)),
+    );
     expect(await stored(id)).toEqual([{ photo_url: null }]);
   });
 

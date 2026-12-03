@@ -95,6 +95,14 @@ export const HOST_ENV = {
 /** The value-free environment tag Sentry events of this host carry (ADR 0008: no user, IP or PII). */
 export const SENTRY_ENVIRONMENT = "production-selfhost";
 
+/**
+ * The app's host-region variable (ACA-3137): `academorix-up` passes the stack's region in it, and the
+ * backend reads it (services/platform/service-kit/selfhost-region.ts, the same name). In an interim EU
+ * region (eu-south-1 Milan, eu-west-3 Paris) the app reports that place and holds `residency.interimEu`
+ * on.
+ */
+export const SELFHOST_REGION_ENV = "ACADEMORIX_SELFHOST_REGION";
+
 /** Props of {@link SelfhostAppStack}. */
 export interface SelfhostAppStackProps extends StackProps {
   config: SelfhostConfig;
@@ -621,7 +629,9 @@ export function hostBootstrap(
     `LOG="--log-driver awslogs --log-opt awslogs-region=$REGION --log-opt awslogs-group=${APP_LOG_GROUP}"`,
     "# No -p: the app is reachable only on the private Docker network, by cloudflared and the scheduler.",
     "# ACADEMORIX_SELFHOST=1 is the marker the cron gateway needs; without it every cron call answers not_found.",
-    `docker run -d --name academorix-app --restart always --network academorix --env-file "$ENV" -e PORT=8080 -e ${SELFHOST_MARKER.name}=${SELFHOST_MARKER.value} --read-only --tmpfs /tmp $LOG --log-opt awslogs-stream=app "$REPO:$TAG"`,
+    "# ACADEMORIX_SELFHOST_REGION is the stack's region: in an interim EU region the app reports that",
+    "# place and holds residency.interimEu on (RUNBOOK-PROD.md section 12, ACA-3137).",
+    `docker run -d --name academorix-app --restart always --network academorix --env-file "$ENV" -e PORT=8080 -e ${SELFHOST_MARKER.name}=${SELFHOST_MARKER.value} -e ${SELFHOST_REGION_ENV}="$REGION" --read-only --tmpfs /tmp $LOG --log-opt awslogs-stream=app "$REPO:$TAG"`,
     // Token mode: the ingress (cloudflare/tunnel-ingress.production.json, set by the CTO through the
     // Cloudflare API) answers 404 for /internal/cron/* before the app rule.
     tunnel.run,

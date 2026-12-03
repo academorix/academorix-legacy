@@ -125,7 +125,7 @@ case "$REGION" in
       echo "refused: region '$REGION' is not a GCC region (residency rule: me-central-1 or me-south-1). It is an interim EU region of the owner (FIG-88, 3 Dec) and needs --interim-eu (or INTERIM_EU=1)." >&2
       exit 2
     fi
-    echo "!!!!! WARNING: INTERIM EU REGION $REGION: personal data would be stored OUTSIDE THE GCC (residency gap). No real academy data (no Oryx import) until the owner signs the interim wording (RUNBOOK-PROD.md section 1a). !!!!!" >&2
+    echo "!!!!! WARNING: Interim EU hosting ($REGION): personal data is served from the EU under the owner-signed interim package (FIG-88, 3 Dec; RUNBOOK-PROD.md section 1a). !!!!!" >&2
     CTX_INTERIM=(-c interimEu=true)
     BOUNDARY_DOC=bootstrap/selfhost-boundary-eu-interim.json
     POLICY_DOC=bootstrap/cdk-execution-policy-eu-interim.json

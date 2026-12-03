@@ -24,6 +24,7 @@ import { useI18n } from "@/components/i18n/i18n";
 import { ConfirmDialog } from "../crud/confirm-dialog";
 import { formatDate } from "../format";
 import { SettingsRow, SettingsRows } from "../settings/kit";
+import { CartStackingNotice } from "./stacking-notice";
 
 /*
  * Add-ons on Settings > Plan and Billing (ACA-750, row 0.14: the own domain is a priced add-on on
@@ -33,6 +34,10 @@ import { SettingsRow, SettingsRows } from "../settings/kit";
  * Shown: the add-ons sold here and the ones the academy runs. Buying asks first (it is charged now
  * on the plan's card); stopping runs to the end of the paid period, and buying again before then
  * keeps it. Only for people who manage billing (the server checks it again).
+ *
+ * The cart (ACA-2492 AC3): the Buy confirmation passes the add-on about to be bought to the stacking
+ * read (`CartStackingNotice`), so before the charge the academy sees when a higher self-serve plan
+ * includes it and what that costs against the add-ons. The figures are the server's.
  */
 
 const SHOWN = (a: BillingAddOn) => a.amountMinor !== null || a.active;
@@ -67,13 +72,26 @@ export function AddOnRows() {
       onRetry={() => void (billing.isError ? billing.refetch() : addOns.refetch())}
     >
       {addOns.data ? (
-        <AddOnList list={addOns.data.addOns.filter(SHOWN)} subscribed={addOns.data.subscribed} />
+        <AddOnList
+          currentPlan={billing.data?.subscription?.plan ?? null}
+          list={addOns.data.addOns.filter(SHOWN)}
+          subscribed={addOns.data.subscribed}
+        />
       ) : null}
     </PageState>
   );
 }
 
-function AddOnList({ list, subscribed }: { list: readonly BillingAddOn[]; subscribed: boolean }) {
+function AddOnList({
+  list,
+  subscribed,
+  currentPlan,
+}: {
+  list: readonly BillingAddOn[];
+  subscribed: boolean;
+  /** The academy's plan now (billing's subscription), or null. */
+  currentPlan: string | null;
+}) {
   const { t, locale } = useI18n();
   const buy = useBuyAddOn();
   const cancel = useCancelAddOn();
@@ -235,7 +253,12 @@ function AddOnList({ list, subscribed }: { list: readonly BillingAddOn[]; subscr
                 }
               : {
                   title: t("console.billing.addOns.buyTitle", { name: name(asking) }),
-                  body: t("console.billing.addOns.buyBody", { price: price(asking) ?? "" }),
+                  body: (
+                    <>
+                      {t("console.billing.addOns.buyBody", { price: price(asking) ?? "" })}
+                      <CartStackingNotice addOn={asking.id} currentPlan={currentPlan} />
+                    </>
+                  ),
                   confirmLabel: t("console.billing.addOns.buy"),
                   tone: "default",
                 }

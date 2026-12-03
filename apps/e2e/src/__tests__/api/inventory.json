@@ -367817,7 +367817,7 @@
    "response": {
     "type": "void"
    },
-   "source": "services/academorix/reports/src/modules/digests/actions/endpoints.action.ts:402"
+   "source": "services/academorix/reports/src/modules/digests/actions/endpoints.action.ts:403"
   },
   {
    "service": "reports",
@@ -370040,7 +370040,7 @@
     ],
     "name": "AthleteAttendanceWire"
    },
-   "source": "services/academorix/reports/src/modules/digests/actions/endpoints.action.ts:264"
+   "source": "services/academorix/reports/src/modules/digests/actions/endpoints.action.ts:265"
   },
   {
    "service": "reports",
@@ -371202,7 +371202,7 @@
     ],
     "name": "AttendanceAnalyticsWire"
    },
-   "source": "services/academorix/reports/src/modules/digests/actions/endpoints.action.ts:243"
+   "source": "services/academorix/reports/src/modules/digests/actions/endpoints.action.ts:244"
   },
   {
    "service": "reports",
@@ -371410,7 +371410,7 @@
     ],
     "name": "ReportCatalogWire"
    },
-   "source": "services/academorix/reports/src/modules/digests/actions/endpoints.action.ts:160"
+   "source": "services/academorix/reports/src/modules/digests/actions/endpoints.action.ts:161"
   },
   {
    "service": "reports",
@@ -371504,7 +371504,7 @@
     ],
     "name": "QueuedJob"
    },
-   "source": "services/academorix/reports/src/modules/digests/actions/endpoints.action.ts:318"
+   "source": "services/academorix/reports/src/modules/digests/actions/endpoints.action.ts:319"
   },
   {
    "service": "reports",
@@ -371557,7 +371557,7 @@
      "recipients"
     ]
    },
-   "source": "services/academorix/reports/src/modules/digests/actions/endpoints.action.ts:656"
+   "source": "services/academorix/reports/src/modules/digests/actions/endpoints.action.ts:657"
   },
   {
    "service": "reports",
@@ -372665,7 +372665,7 @@
     ],
     "name": "ReportRunWire"
    },
-   "source": "services/academorix/reports/src/modules/digests/actions/endpoints.action.ts:291"
+   "source": "services/academorix/reports/src/modules/digests/actions/endpoints.action.ts:292"
   },
   {
    "service": "reports",
@@ -372715,7 +372715,7 @@
      "removed"
     ]
    },
-   "source": "services/academorix/reports/src/modules/digests/actions/endpoints.action.ts:588"
+   "source": "services/academorix/reports/src/modules/digests/actions/endpoints.action.ts:589"
   },
   {
    "service": "reports",
@@ -372852,7 +372852,7 @@
      "reports"
     ]
    },
-   "source": "services/academorix/reports/src/modules/digests/actions/endpoints.action.ts:487"
+   "source": "services/academorix/reports/src/modules/digests/actions/endpoints.action.ts:488"
   },
   {
    "service": "reports",
@@ -373039,7 +373039,7 @@
     ],
     "name": "SavedReportViewWire"
    },
-   "source": "services/academorix/reports/src/modules/digests/actions/endpoints.action.ts:516"
+   "source": "services/academorix/reports/src/modules/digests/actions/endpoints.action.ts:517"
   },
   {
    "service": "reports",
@@ -373188,7 +373188,7 @@
     ],
     "name": "ReportDigestWire"
    },
-   "source": "services/academorix/reports/src/modules/digests/actions/endpoints.action.ts:930"
+   "source": "services/academorix/reports/src/modules/digests/actions/endpoints.action.ts:952"
   },
   {
    "service": "reports",
@@ -373539,7 +373539,7 @@
     ],
     "name": "ReportScheduleViewWire"
    },
-   "source": "services/academorix/reports/src/modules/digests/actions/endpoints.action.ts:754"
+   "source": "services/academorix/reports/src/modules/digests/actions/endpoints.action.ts:755"
   },
   {
    "service": "reports",
@@ -373724,7 +373724,7 @@
     ],
     "name": "OwnerSnapshotWire"
    },
-   "source": "services/academorix/reports/src/modules/digests/actions/endpoints.action.ts:444"
+   "source": "services/academorix/reports/src/modules/digests/actions/endpoints.action.ts:445"
   },
   {
    "service": "reports",

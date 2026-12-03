@@ -58,6 +58,23 @@
       }
     },
     {
+      "key": "card.share",
+      "kind": "locale_namespace",
+      "product": "academorix",
+      "unit": "apps/academorix/mobile",
+      "ownerModule": "card",
+      "source": "apps/academorix/mobile/src/modules/card/card.share.locale.ts",
+      "declaration": {
+        "id": "card.share",
+        "surfaces": [
+          "mobile"
+        ],
+        "visibility": "module",
+        "legal": [],
+        "movedFrom": "mobile.cardShare"
+      }
+    },
+    {
       "key": "common",
       "kind": "locale_namespace",
       "product": "platform",

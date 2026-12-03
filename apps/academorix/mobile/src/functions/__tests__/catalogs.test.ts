@@ -14,10 +14,14 @@ const flat = (v: unknown, prefix: string, out: Record<string, string> = {}) => {
   return out;
 };
 
-/** The phone's own namespaces (file, dotted prefix): `medical` (ACA-3195), `medical.access` (ACA-3500). */
+/**
+ * The phone's own namespaces (file, dotted prefix): `medical` (ACA-3195), `medical.access` (ACA-3500),
+ * `card.share` (ACA-3607).
+ */
 const PHONE_NAMESPACES = [
   ["medical.json", "mobile.medicalCard"],
   ["medical.access.json", "mobile.medicalAccess"],
+  ["card.share.json", "mobile.cardShare"],
 ] as const;
 
 /** The phone's own namespace words under their dotted keys, read from the files. */

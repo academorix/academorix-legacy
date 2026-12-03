@@ -70,6 +70,61 @@
     },
     {
       "kind": "locale",
+      "from": "mobile.cardShare.checks.drawn",
+      "to": "academorix.card.share::checks.drawn"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.cardShare.checks.firstName",
+      "to": "academorix.card.share::checks.firstName"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.cardShare.checks.label",
+      "to": "academorix.card.share::checks.label"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.cardShare.checks.link",
+      "to": "academorix.card.share::checks.link"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.cardShare.checks.noPicture",
+      "to": "academorix.card.share::checks.noPicture"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.cardShare.sheet.body",
+      "to": "academorix.card.share::sheet.body"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.cardShare.sheet.bodyText",
+      "to": "academorix.card.share::sheet.bodyText"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.cardShare.sheet.previewA11y",
+      "to": "academorix.card.share::sheet.previewA11y"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.cardShare.sheet.shareImage",
+      "to": "academorix.card.share::sheet.shareImage"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.cardShare.sheet.shareMessage",
+      "to": "academorix.card.share::sheet.shareMessage"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.cardShare.sheet.title",
+      "to": "academorix.card.share::sheet.title"
+    },
+    {
+      "kind": "locale",
       "from": "error.code.ai_athlete_data_needs_bedrock",
       "to": "academorix.errors::ai_athlete_data_needs_bedrock"
     },

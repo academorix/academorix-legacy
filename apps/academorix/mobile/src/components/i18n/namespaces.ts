@@ -1,5 +1,5 @@
 /**
- * The phone app's own locale namespaces (ADR 0084 section 10, ACA-3070, ACA-3195, ACA-3500).
+ * The phone app's own locale namespaces (ADR 0084 section 10, ACA-3070, ACA-3195, ACA-3500, ACA-3607).
  *
  * Phone modules keep their words in their own namespace (`src/modules/<m>/<id>.locale.ts`,
  * `assets/lang/<locale>/<id>.json`, nested by path), never in the shared flat catalogue. Until the phone
@@ -14,6 +14,7 @@ import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 
 import enMedical from "../../../assets/lang/en/medical.json";
 import enMedicalAccess from "../../../assets/lang/en/medical.access.json";
+import enCardShare from "../../../assets/lang/en/card.share.json";
 
 /** A namespace file: nested by path, a message at each leaf. */
 interface NamespaceWords {
@@ -29,7 +30,8 @@ type NamespaceKeys<T, P extends string> = {
 export type MobileMessageKey =
   | AcademorixMessageKey
   | NamespaceKeys<typeof enMedical, "mobile.medicalCard">
-  | NamespaceKeys<typeof enMedicalAccess, "mobile.medicalAccess">;
+  | NamespaceKeys<typeof enMedicalAccess, "mobile.medicalAccess">
+  | NamespaceKeys<typeof enCardShare, "mobile.cardShare">;
 
 /** One phone namespace: its dotted prefix, its English words and a loader per other language. */
 interface MobileNamespace {
@@ -82,10 +84,32 @@ const MEDICAL_ACCESS: MobileNamespace = {
     tr: () => require("../../../assets/lang/tr/medical.access.json"),
   },
 };
+
+/** `card.share` (src/modules/card/card.share.locale.ts). */
+const CARD_SHARE: MobileNamespace = {
+  movedFrom: "mobile.cardShare",
+  en: enCardShare,
+  load: {
+    ar: () => require("../../../assets/lang/ar/card.share.json"),
+    hi: () => require("../../../assets/lang/hi/card.share.json"),
+    ur: () => require("../../../assets/lang/ur/card.share.json"),
+    bn: () => require("../../../assets/lang/bn/card.share.json"),
+    ml: () => require("../../../assets/lang/ml/card.share.json"),
+    fil: () => require("../../../assets/lang/fil/card.share.json"),
+    fa: () => require("../../../assets/lang/fa/card.share.json"),
+    ru: () => require("../../../assets/lang/ru/card.share.json"),
+    "zh-Hans": () => require("../../../assets/lang/zh-Hans/card.share.json"),
+    fr: () => require("../../../assets/lang/fr/card.share.json"),
+    es: () => require("../../../assets/lang/es/card.share.json"),
+    "pt-BR": () => require("../../../assets/lang/pt-BR/card.share.json"),
+    de: () => require("../../../assets/lang/de/card.share.json"),
+    tr: () => require("../../../assets/lang/tr/card.share.json"),
+  },
+};
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 /** Every phone namespace. */
-const MOBILE_NAMESPACES: readonly MobileNamespace[] = [MEDICAL, MEDICAL_ACCESS];
+const MOBILE_NAMESPACES: readonly MobileNamespace[] = [MEDICAL, MEDICAL_ACCESS, CARD_SHARE];
 
 /** The leaves of a namespace file, each under `prefix.`: `{ "mobile.medicalAccess.reason.open": "…" }`. */
 function flattenUnder(

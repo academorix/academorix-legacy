@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: pins .github/workflows/selfhost-release.yml, the one-click production release of the Plan B self-hosted backend (ACA-3137; owner yes FIG-88, 3 Dec; CTO fix round r2, 3 Dec; infra/selfhost/RUNBOOK-PROD.md §4b): dispatch only, from main only (first step); Environment production; id-token write on the release job and nothing else; a separate build job without id-token builds the three images and hands them over as an artifact checked by SHA-256, and the release job needs it and runs no install or build; the release role's exact immutable subject (selfhost-release.yml@refs/heads/main, Environment production) and audience; the region choice and the interim EU guard; the box gate and the approval; the order load → credentials → snapshot → migrate → tag → restart → smoke, and the automatic rollback when anything fails, or the run is cancelled or times out, after the tag move; no secret read or printed.
+// Purpose: pins .github/workflows/selfhost-release.yml, the one-click production release of the Plan B self-hosted backend (ACA-3137; owner yes FIG-88, 3 Dec; CTO fix round r2, 3 Dec; infra/selfhost/RUNBOOK-PROD.md §4b): dispatch only, from main only (first step); Environment production; id-token write on the release job and nothing else; a separate build job without id-token builds the three images and hands them over as an artifact checked by SHA-256, and the release job needs it and runs no install or build; the release role's exact immutable subject (selfhost-release.yml@refs/heads/main, Environment production) and audience; the region choice and the interim EU guard; the box gate and the approval; the order load → credentials → snapshot → migrate → tag → restart → smoke, and the automatic rollback when anything fails, or the run is cancelled or times out, after the tag move, on a fresh role session with its own time limit (fix round 1); no secret read or printed.
 // Boundary: reads the workflow, infra/selfhost/src/config.ts and infra/selfhost/smoke.sh as text; runs the guard step and the release helper in bash with fake aws / sleep / smoke on PATH. No network, no AWS, no GitHub.
 // Runtime: node --test
 // Governing contract: infra/selfhost/RUNBOOK-PROD.md §4b
@@ -472,6 +472,51 @@ test("the rollback also runs when the run is cancelled or times out after the ta
       [false, true],
     ])
       assert.equal(runs({ failed, cancelled, settag }), false, `${settag} ${failed} ${cancelled}`);
+});
+
+test("the rollback runs on a fresh role session: the role assumed again just before it, on the same condition, its time limits inside the new session", () => {
+  // r2 fix round 1: the release session starts minutes into the job and lasts maxSessionHours, less than the job's
+  // timeout-minutes; at a timeout (or a late failure) it has expired, so the rollback needs a new one.
+  const maxSession = Number(/\n\s+maxSessionHours:\s+(\d+),/.exec(config)?.[1]) * 3600;
+  assert.ok(maxSession > 0, "RELEASE.maxSessionHours in config.ts");
+  const creds = steps.filter((s) =>
+    String(s.uses ?? "").startsWith("aws-actions/configure-aws-credentials@"),
+  );
+  assert.equal(creds.length, 2, "the release session and the rollback's fresh session");
+  const [first, fresh] = creds;
+  const rb = stepById("rollback");
+  assert.equal(fresh.id, "rollback-credentials");
+  assert.equal(
+    stepIndex("rollback-credentials"),
+    stepIndex("rollback") - 1,
+    "right before the rollback",
+  );
+  assert.ok(stepIndex("rollback-credentials") > stepIndex("smoke"));
+  assert.equal(fresh.if, rb.if, "the rollback's own condition");
+  assert.equal(fresh.uses, first.uses, "the same pinned action");
+  for (const k of ["role-to-assume", "aws-region"]) assert.equal(fresh.with[k], first.with[k], k);
+  assert.equal(fresh.with.audience, undefined, "the default audience, sts.amazonaws.com");
+  assert.equal(fresh["continue-on-error"], undefined);
+  // The release session alone cannot reach the job's time limit: that is why the fresh session exists.
+  assert.ok(Number(first.with["role-duration-seconds"]) <= maxSession);
+  assert.ok(release["timeout-minutes"] * 60 > Number(first.with["role-duration-seconds"]));
+  // The fresh session is within the role's limit and outlasts both steps' own time limits.
+  const freshSession = Number(fresh.with["role-duration-seconds"]);
+  assert.ok(freshSession > 0 && freshSession <= maxSession, "within the role's MaxSessionDuration");
+  assert.ok(Number.isInteger(fresh["timeout-minutes"]) && fresh["timeout-minutes"] > 0);
+  assert.ok(
+    Number.isInteger(rb["timeout-minutes"]) && rb["timeout-minutes"] > 0,
+    "the rollback has its own limit",
+  );
+  assert.ok(
+    (fresh["timeout-minutes"] + rb["timeout-minutes"]) * 60 <= freshSession,
+    "the rollback ends before its session does",
+  );
+  // ...and leaves the host restart its full wait (run_step: 240 polls of 15 s) plus the smoke.
+  const helper = steps.find((s) => String(s.run ?? "").includes("run_step() {")).run;
+  assert.match(helper, /for _ in \$\(seq 1 240\); do/);
+  assert.match(helper, /sleep 15/);
+  assert.ok(rb["timeout-minutes"] * 60 > 240 * 15, "longer than the restart's wait");
 });
 
 test("the summary: sha, region, tags, snapshot id, smoke result, rollback yes/no, always", () => {

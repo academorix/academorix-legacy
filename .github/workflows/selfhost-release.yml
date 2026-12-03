@@ -30,9 +30,11 @@
 #                        `restart` (systemctl restart academorix, wait until /health answers on <repo>:<sha>) →
 #                        SELFHOST-SMOKE (infra/selfhost/smoke.sh: GET only, no credential) against the
 #                        production API host. If anything fails, or the run is cancelled or times out, after
-#                        image-tag moved: AUTOMATIC ROLLBACK (image-tag = the previous tag, restart, wait
-#                        healthy, smoke again) and the job fails. A migration failure changes no tag: the old
-#                        image keeps running and the snapshot is the way back (RUNBOOK-PROD.md §5, by a person).
+#                        image-tag moved: AUTOMATIC ROLLBACK on a fresh role session of its own (the release
+#                        session may have expired by then; image-tag = the previous tag, restart, wait
+#                        healthy, smoke again, within 75 minutes) and the job fails. A migration failure
+#                        changes no tag: the old image keeps running and the snapshot is the way back
+#                        (RUNBOOK-PROD.md §5, by a person).
 #
 # Names only, values set by a person (RUNBOOK-PROD.md §4b): variables of the GitHub Environment `production`:
 #   SELFHOST_RELEASE_ROLE_ARN  the App stack output ReleaseRoleArn
@@ -401,10 +403,26 @@ jobs:
           smoke "$API_URL"
       # AUTOMATIC ROLLBACK: whenever the tag was moved and anything after it failed (the restart, the health wait or
       # the smoke), or the run was cancelled or hit timeout-minutes (GitHub cancels the job then) after the move.
-      # The job fails either way; this step only puts the previous release back.
+      # The job fails either way; these two steps only put the previous release back.
+      # First a FRESH role session, on the same condition: the release session (7200 s, the role's maxSessionHours)
+      # starts minutes into the job, so at the 150-minute job limit, or after any failure late in a long run, it has
+      # expired and the rollback's put-parameter would fail with ExpiredToken. A new full-length session covers this
+      # step's and the rollback's own timeout-minutes (5 + 75 min < 120 min).
+      - name: Fresh role session for the rollback
+        id: rollback-credentials
+        if: (failure() || cancelled()) && steps.settag.outcome == 'success'
+        timeout-minutes: 5
+        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ vars.SELFHOST_RELEASE_ROLE_ARN }}
+          aws-region: ${{ inputs.region }}
+          role-session-name: selfhost-rollback-${{ github.run_id }}
+          role-duration-seconds: 7200
+      # Its own limit: the host restart waits up to 60 min (run_step), the smoke a few minutes more.
       - name: Roll back to the previous tag
         id: rollback
         if: (failure() || cancelled()) && steps.settag.outcome == 'success'
+        timeout-minutes: 75
         env:
           PREV: ${{ steps.previous.outputs.tag }}
         run: |

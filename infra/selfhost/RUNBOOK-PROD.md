@@ -813,8 +813,10 @@ the GitHub Environment `production`. Nothing happens on AWS before both.
    `SELFHOST_API_URL`, up to six tries ten seconds apart (the tunnel reconnects after a restart).
 
 **Rollback (automatic).** When step 7 or 8 fails after the tag moved, or the run is cancelled or
-hits its time limit after the tag moved, the run puts the previous `image-tag` back, restarts,
-waits until healthy on it, smokes again, and fails. The run summary
+hits its time limit after the tag moved, the run first assumes the release role again (a fresh
+session: the release session lasts two hours and has expired by the job's 150-minute limit), then
+puts the previous `image-tag` back, restarts, waits until healthy on it, smokes again, and fails;
+the rollback has its own 75-minute limit, inside that fresh session. The run summary
 shows the sha, the region, the tags, the snapshot id, the smoke result and whether it rolled back
 (and the rollback's smoke). A failed rollback says `ROLLBACK FAILED` or `ROLLBACK SMOKE FAILED`:
 page the on-call and follow §5. A data rollback (restore `pre-…`) is always a person's (§5).

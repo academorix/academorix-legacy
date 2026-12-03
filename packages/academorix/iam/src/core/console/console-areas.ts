@@ -274,6 +274,8 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
     id: "credentials",
     what: "staff credentials",
     paths: ["/health/credentials"],
+    // ACA-3192 (board SafetyMapP1 "Staff credentials: see"): the server's credentialBoard asks
+    // this same rule (canOpenConsolePath), so a coach or finance never reads the list.
     anyOf: ["safety.manage", "reception.checkin"],
   },
   {

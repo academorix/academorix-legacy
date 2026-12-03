@@ -147,6 +147,24 @@ describe("the coach console", () => {
       }
   });
 
+  // ACA-3192: the credential board answers the page's own rule on the server too (board
+  // SafetyMapP1: owner / admin see and add, front desk and head coach see, never finance).
+  it.each([
+    ["owner", true],
+    ["admin", true],
+    ["branch_manager", true],
+    ["front_desk", true],
+    ["finance", false],
+    ["medical", false],
+    ["coach", false],
+    ["head_coach", true],
+    ["dsl", false],
+    ["guardian", false],
+  ] as const)("Staff credentials (/health/credentials) for %s: %s", (role, opens) => {
+    expect(consoleRoleCanOpen(role, "/health/credentials")).toBe(opens);
+    expect(consoleRoleCanOpen(role, "/health/credentials/new")).toBe(opens);
+  });
+
   it("gates workspace pages by permission for the other roles", () => {
     expect(CONSOLE_ROLE_KEYS).toContain("front_desk");
     expect(consoleRoleCanOpen("front_desk", "/settings/payments")).toBe(false);

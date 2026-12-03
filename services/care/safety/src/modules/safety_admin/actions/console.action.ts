@@ -25,6 +25,7 @@ import {
   toPublicId,
   withTenant,
 } from "@academorix/db";
+import { canOpenConsolePath } from "@academorix/iam";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { files, identity, scheduling } from "~encore/clients";
 
@@ -160,6 +161,27 @@ const write = <T>(a: Caller, op: string, key: string | undefined, fn: (em: Em) =
 
 function requireConsole(a: Caller) {
   requirePermission(a, "console.access", null);
+}
+
+/** The console page the credential board serves (/health/credentials). */
+const CREDENTIALS_PAGE = "/health/credentials";
+
+/**
+ * ACA-3192: the credential board is the Staff credentials page's data, so it answers only a caller
+ * who may open that page: the same console-area rule the console's nav and route gate read
+ * (`safety.manage`, or `reception.checkin`: the front desk and a head coach). Before, any console
+ * role (a coach, finance, medical staff) read every staff member's credentials.
+ */
+function mayReadCredentialBoard(a: Caller): boolean {
+  return canOpenConsolePath((p) => can(a, p, null), CREDENTIALS_PAGE);
+}
+
+function requireCredentialsPage(a: Caller) {
+  if (!mayReadCredentialBoard(a))
+    throw coded.permissionDenied(
+      "missing_permission",
+      "missing permission safety.manage or reception.checkin",
+    );
 }
 
 // --- safeguarding cases (restricted) ------------------------------------------------------------
@@ -583,7 +605,7 @@ export const credentialBoard = api(
     guard(async () => {
       const a = tenantCaller();
       await gate.requireModule("credentials", a.tenantID);
-      requireConsole(a);
+      requireCredentialsPage(a);
       return withTenant(await getOrm(), a, async (em) => {
         const staff = await em.find(StaffRow, {}, { orderBy: { name: "asc" } });
         const creds = await credentialsOf(

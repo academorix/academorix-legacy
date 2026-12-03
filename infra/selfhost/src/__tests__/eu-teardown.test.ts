@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: the EU teardown of the move back (ACA-3137, CTO go 3 Dec; RUNBOOK-PROD.md §1b step 3): `-c euTeardown=true` is accepted only with an interim EU region AND `-c moveBack=true` and refused everywhere else (every GCC region, the live interim deploy, `moveBack` alone); with both, no stack keeps termination protection, no resource keeps a Retain or Snapshot policy, RDS deletion protection is off with its automated backups deleted, the KMS keys go in the minimum window, every bucket is emptied by CDK's auto-delete resource, ECR empties on delete and every role still carries the selfhost boundary. Without the flag the GCC synths and the interim synth keep every protection, and `-c euTeardown=false -c moveBack=false` synthesises the same templates as no flag.
+// Purpose: the EU teardown of the move back (ACA-3137, CTO go 3 Dec; RUNBOOK-PROD.md §1b step 3): `-c euTeardown=true` is accepted only with an interim EU region AND `-c moveBack=true` and refused everywhere else (every GCC region, the live interim deploy, `moveBack` alone); with both, no stack keeps termination protection, no resource keeps a Retain or Snapshot policy, RDS deletion protection is off with its automated backups deleted, the KMS keys go in the minimum window, every bucket is Delete with no auto-delete custom resource (no Lambda, not even in the teardown: the runbook empties the buckets by name before the destroy), ECR empties on delete (a plain CloudFormation property) and every role still carries the selfhost boundary. Without the flag the GCC synths and the interim synth keep every protection, and `-c euTeardown=false -c moveBack=false` synthesises the same templates as no flag.
 // Boundary: synth only, dummy account 000000000000, no AWS call. The byte-for-byte check against the previous tip's synth is the lane's self-check (cdk synth of both trees, diffed), not this file.
 // Runtime: node --test (type stripping), from infra/selfhost: `pnpm test`
 // Governing contract: infra/selfhost/RUNBOOK-PROD.md §1b
@@ -218,20 +218,23 @@ describe("the EU teardown synth (-c euTeardown=true -c moveBack=true)", () => {
       assert.equal(TEARDOWN_KMS_PENDING_DAYS, 7);
     });
 
-    it(`${region}: every bucket is emptied and deleted, ECR empties on delete`, () => {
-      for (const s of stacks) {
-        const buckets = s.resources.filter(([, r]) => r.Type === "AWS::S3::Bucket");
-        const cleaners = s.resources.filter(([, r]) => r.Type === "Custom::S3AutoDeleteObjects");
-        for (const [id] of buckets)
-          assert.ok(
-            cleaners.some(([, c]) => JSON.stringify(c.Properties?.BucketName).includes(id)),
-            `${s.name}/${id} has no auto-delete resource`,
-          );
-      }
-      assert.ok(
-        ofType("AWS::S3::Bucket").length >= 3,
-        "access logs, Encore buckets, failed batches",
+    it(`${region}: every bucket is Delete with no auto-delete resource, ECR empties on delete`, () => {
+      const buckets = ofType("AWS::S3::Bucket");
+      assert.ok(buckets.length >= 3, "access logs, Encore buckets, failed batches");
+      for (const b of buckets) assert.equal(b.r.DeletionPolicy, "Delete", `${b.stack}/${b.id}`);
+      // No autoDeleteObjects: CDK makes it a Lambda custom resource, and the KS account allows no
+      // Lambda (no-lambda.test.ts); RUNBOOK-PROD.md §1b step 3 empties the buckets by name instead.
+      const custom = all.filter(
+        (x) =>
+          x.r.Type.startsWith("Custom::") ||
+          x.r.Type.startsWith("AWS::Lambda::") ||
+          x.r.Type === "AWS::CloudFormation::CustomResource",
       );
+      assert.deepEqual(
+        custom.map((x) => `${x.stack}/${x.id}`),
+        [],
+      );
+      for (const s of stacks) assert.ok(!s.text.includes("AutoDeleteObjects"), s.name);
       const repos = ofType("AWS::ECR::Repository");
       assert.equal(repos.length, 1);
       assert.equal(repos[0]!.r.Properties?.EmptyOnDelete, true);
@@ -239,9 +242,9 @@ describe("the EU teardown synth (-c euTeardown=true -c moveBack=true)", () => {
         assert.ok(ofType(t).length > 0, t);
     });
 
-    it(`${region}: every role, the auto-delete provider's included, carries the boundary`, () => {
+    it(`${region}: every role carries the boundary`, () => {
       const roles = ofType("AWS::IAM::Role");
-      assert.ok(roles.some((x) => x.id.includes("CustomS3AutoDeleteObjects")));
+      assert.ok(roles.length > 0);
       for (const x of roles)
         assert.match(
           JSON.stringify(x.r.Properties?.PermissionsBoundary ?? ""),

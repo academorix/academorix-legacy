@@ -32,20 +32,22 @@ export const EU_TEARDOWN_ANNOTATION_ID = "@academorix/selfhost:eu-teardown";
  *   automated backups deleted with the instance;
  * - Data: DbMaster, DbApp, CacheAuth* (Secrets Manager, RETAIN) -> DESTROY;
  * - Data: DbLogs; App: AppLogs (log groups, RETAIN) -> DESTROY;
- * - Data: AccessLogs and every Encore bucket (S3, RETAIN) -> DESTROY with autoDeleteObjects
- *   (every version; CDK adds its auto-delete custom resource, a Lambda under the boundary);
+ * - Data: AccessLogs and every Encore bucket (S3, RETAIN) -> DESTROY; no autoDeleteObjects (CDK
+ *   makes it a Lambda custom resource, and the KS account allows no Lambda, not even here): the
+ *   runbook empties every bucket by name before `cdk destroy`;
  * - Data: Cache* (ElastiCache, CloudFormation's own default) -> explicit Delete, no final snapshot;
  * - App: Repository (ECR, RETAIN) -> DESTROY with EmptyOnDelete;
  * - Monitor: AlarmKey (KMS, RETAIN, 30-day window) -> DESTROY, deletion in 7 days;
- * - Monitor: FailedLogBatches (S3, only with betterStackLogs) -> autoDeleteObjects added;
+ * - Monitor: FailedLogBatches (S3, only with betterStackLogs) -> DESTROY as before, emptied by the
+ *   runbook like the others;
  * - every other resource -> explicit Delete;
  * - Data, Pubsub-*: termination protection -> off (App and Monitor have none).
  */
 
 /**
  * The removal policy of a resource the stacks keep outside a teardown: `policy` as written, or
- * DESTROY in a teardown synth. Used where the policy must be known at construction (S3 buckets:
- * `autoDeleteObjects` needs DESTROY there); everything else is swept by {@link applyEuTeardown}.
+ * DESTROY in a teardown synth. Used for the S3 buckets, which get it where they are built (CDK's
+ * bucket removal policy); everything else is swept by {@link applyEuTeardown}.
  * @param c - the synth's config.
  * @param policy - the policy outside a teardown.
  */
@@ -77,10 +79,13 @@ const teardownAspect: IAspect = {
  * Turns every protection of `stacks` off and gives every resource DeletionPolicy and
  * UpdateReplacePolicy `Delete`: termination protection off; KMS keys scheduled for deletion with the
  * minimum window; RDS deletion protection off, automated backups deleted with the instance and no
- * final snapshot (CloudFormation takes none under `Delete`); ECR `EmptyOnDelete`. S3 buckets get
- * DESTROY and `autoDeleteObjects` where they are built ({@link removalUnlessTeardown}). Secrets
- * Manager secrets have no recovery-window setting in CloudFormation or CDK: they get `Delete`, and
- * the runbook's deletion check force-deletes any still pending.
+ * final snapshot (CloudFormation takes none under `Delete`); ECR `EmptyOnDelete` (a plain
+ * CloudFormation property). S3 buckets get DESTROY where they are built
+ * ({@link removalUnlessTeardown}) and nothing else: no custom resource and no Lambda, even in the
+ * teardown (the KS account blocks Lambda; `no-lambda.test.ts`), so the runbook empties every bucket
+ * by name before the destroy. Secrets Manager secrets have no recovery-window setting in
+ * CloudFormation or CDK: they get `Delete`, and the runbook's deletion check force-deletes any still
+ * pending.
  * @param stacks - every stack of the app.
  * @param warning - the teardown warning attached to each stack.
  */

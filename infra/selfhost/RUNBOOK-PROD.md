@@ -247,7 +247,8 @@ them.
    `-c euTeardown=true -c moveBack=true`. The CDK app accepts it **only** with an interim EU region
    and `-c interimEu=true`; it refuses it in every GCC region, without `moveBack` (the live interim
    deploy) and refuses `moveBack` alone (`src/config.ts` `parseEuTeardown`, `eu-teardown.test.ts`).
-   First **deploy** the switch, so CloudFormation records the new policies, then **destroy**:
+   First **deploy** the switch, so CloudFormation records the new policies, then **empty every EU
+   bucket by name**, then **destroy**:
 
    ```bash
    # a) deploy the teardown policies onto the EU stacks (termination protection off, Delete everywhere)
@@ -255,7 +256,27 @@ them.
      -c account=<KS account id> -c region=<eu> -c interimEu=true -c azs=a,b,c \
      -c instanceType=m7i.xlarge -c rdsInstanceType=t4g.large -c cacheNodeType=cache.t4g.small \
      -c pgMajor=18 -c euTeardown=true -c moveBack=true
-   # b) delete them, with the same context
+   # b) empty every bucket of the EU stacks: every object version and delete marker, bucket by bucket.
+   #    The names come from the stacks themselves (Data: the access-log bucket last, after the Encore
+   #    buckets that log into it; Monitor: FailedLogBatches, only with betterStackLogs).
+   EU=<eu>
+   for S in AcademorixSelfhostData-production AcademorixSelfhostMonitor-production; do
+     aws cloudformation describe-stack-resources --region "$EU" --stack-name "$S" --output text \
+       --query "StackResources[?ResourceType=='AWS::S3::Bucket'].[LogicalResourceId,PhysicalResourceId]"
+   done | sort -k1,1 | awk '$1 ~ /^AccessLogs/ {last = last $2 "\n"; next} {print $2} END {printf "%s", last}' \
+     > eu-buckets.txt
+   cat eu-buckets.txt   # check every name: academorix-shp-…, all in <eu>; stop if one is not ours
+   while read -r B; do
+     [ -n "$B" ] || continue
+     while [ "$(aws s3api list-object-versions --region "$EU" --bucket "${B:?}" --max-items 1000 \
+       --query 'sum([length(Versions || `[]`), length(DeleteMarkers || `[]`)])' --output text)" != "0" ]; do
+       aws s3api delete-objects --region "$EU" --bucket "${B:?}" --delete "$(aws s3api list-object-versions \
+         --region "$EU" --bucket "${B:?}" --max-items 1000 --output json \
+         --query '{Objects: [Versions || `[]`, DeleteMarkers || `[]`][].{Key: Key, VersionId: VersionId}, Quiet: `true`}')"
+     done
+     echo "emptied $B"
+   done < eu-buckets.txt
+   # c) delete the stacks, with the same context as a)
    pnpm --filter @academorix/infra-selfhost exec cdk destroy --all \
      -c account=<KS account id> -c region=<eu> -c interimEu=true -c azs=a,b,c \
      -c instanceType=m7i.xlarge -c rdsInstanceType=t4g.large -c cacheNodeType=cache.t4g.small \
@@ -271,29 +292,34 @@ them.
    | every stack | Data and Pubsub-* termination protection on | termination protection off |
    | RDS `Db` (Data) | deletion protection on, `Snapshot` (final snapshot) | protection off, `Delete`, no final snapshot, automated backups deleted with it |
    | KMS `DataKey`, `MessagingKey` (Data), `AlarmKey` (Monitor) | `Retain`, 30-day window | `Delete`: scheduled for deletion in 7 days (the minimum) |
-   | S3 access-log bucket and every Encore bucket (Data) | `Retain` | `Delete` with `autoDeleteObjects` (every version) |
-   | S3 `FailedLogBatches` (Monitor, with `betterStackLogs`) | `Delete` | `Delete` with `autoDeleteObjects` |
+   | S3 access-log bucket and every Encore bucket (Data) | `Retain` | `Delete`; emptied by name in b) first |
+   | S3 `FailedLogBatches` (Monitor, with `betterStackLogs`) | `Delete` | `Delete`; emptied by name in b) first |
    | Secrets Manager `DbMaster`, `DbApp`, `CacheAuth*` (Data) | `Retain` | `Delete` |
    | log groups `DbLogs` (Data), `AppLogs` (App) | `Retain` | `Delete` |
    | ECR `Repository` (App) | `Retain` | `Delete` with `EmptyOnDelete` |
    | ElastiCache groups (Data) | CloudFormation's default | explicit `Delete`, no final snapshot |
    | every other resource | CloudFormation's default | explicit `Delete` |
 
-   `autoDeleteObjects` is CDK's own custom resource: a Lambda function and a role named after the
-   stack (`AcademorixSelfhost…`), under the selfhost boundary; both pairs already allow it. Secrets
-   Manager has no recovery-window setting in CloudFormation or CDK; step 4 force-deletes a secret
-   that is still pending. If a bucket delete fails with `BucketNotEmpty` (a late access-log
-   delivery), run the destroy again.
+   The teardown creates **no custom resource and no Lambda** (the KS account blocks Lambda; CTO,
+   3 Dec: zero custom resources, even here), so it does not use CDK's `autoDeleteObjects`: the
+   buckets are emptied by name in b), and CloudFormation then deletes them empty. ECR's
+   `EmptyOnDelete`, the KMS window and the `Delete` policies are plain CloudFormation.
+   `no-lambda.test.ts` checks the teardown synths too. Secrets Manager has no recovery-window
+   setting in CloudFormation or CDK; step 4 force-deletes a secret that is still pending. If a
+   bucket delete fails with `BucketNotEmpty` (a late access-log delivery), run b) for that bucket
+   again, then the destroy again.
 
    Not held by CloudFormation, so not deleted by the destroy (step 4 finds and removes them): the
    SSM parameters under `/academorix/selfhost/production` in `<eu>` (the sync script wrote them),
-   and the Lambda log groups `/aws/lambda/academorix-shp-restrict-default-sg`,
-   `/aws/lambda/AcademorixSelfhost*` and `RDSOSMetrics` that the services make themselves (function
-   and OS-metric logs).
+   and the `RDSOSMetrics` log group the service makes itself (OS-metric logs). The stacks create no
+   Lambda, so no `/aws/lambda/…` log group of ours is expected; step 4 deletes any it finds.
 4. **Confirm the deletion**, in the EU region, and record the result in FIG-88. Read-only first:
    - `aws cloudformation describe-stacks --region <eu>` lists no `AcademorixSelfhost*` stack;
    - `aws rds describe-db-snapshots` and `aws rds describe-db-instance-automated-backups` list no
      snapshot or backup of our database (`academorix-shp-db`);
+   - every name in `eu-buckets.txt` is gone: `aws s3api head-bucket --bucket <name>` answers
+     `404 Not Found` for each (a `200` means it is still there; a `403` means the name exists and
+     is not ours to read: stop and ask the CTO);
    - `aws s3api list-buckets`, `aws secretsmanager list-secrets --include-planned-deletion`,
      `aws logs describe-log-groups`, `aws ecr describe-repositories` and
      `aws ssm get-parameters-by-path --path /academorix/selfhost/production --recursive` find nothing
@@ -302,7 +328,8 @@ them.
    Whatever is left is deleted by the CTO, by name, in `<eu>` only:
    `aws ssm delete-parameters --names …` for the SSM names found,
    `aws secretsmanager delete-secret --force-delete-without-recovery --secret-id …` for a secret
-   still pending, `aws logs delete-log-group --log-group-name …` for the log groups above. Then
+   still pending, `aws logs delete-log-group --log-group-name …` for the log groups above, and a
+   bucket still listed is emptied as in step 3 b) and deleted with `aws s3api delete-bucket`. Then
    repeat the read-only checks.
 5. **Delete the EU toolkit stack and its staging bucket.** The toolkit stack
    `CDKToolkit-AcademorixSelfhost` in `<eu>` has termination protection and keeps its staging bucket
@@ -379,7 +406,8 @@ After the move back:
 > restrict-default-SG custom resource). The selfhost stacks therefore create no Lambda and no
 > custom resource: `restrictDefaultSecurityGroup` is off, and the default SG is unused (every
 > resource attaches one of our own groups). `src/__tests__/no-lambda.test.ts` keeps it that way, so
-> logRetention, autoDeleteObjects or BucketDeployment cannot bring a Lambda back.
+> logRetention, autoDeleteObjects or BucketDeployment cannot bring a Lambda back; it covers the
+> move-back teardown synths (§1b step 3) too, whose buckets are emptied by name instead.
 
 ## 2. Before the first apply (CTO)
 

@@ -21,6 +21,7 @@ import {
   sessionsCsv,
   sessionState,
 } from "#lib/support-sessions";
+import { callerName } from "../../support/actions/caller-name";
 import { recordAudit } from "../../support/functions/audit-publish.function";
 import { capabilitiesOf, operatorWith } from "../../operator_roster/services/authority.service";
 import { idempotencyStore } from "../../../infra/cache";
@@ -272,6 +273,8 @@ export const startOperatorSession = api(
           const sessionId = newPublicId("impersonationSession");
           const now = new Date();
           const expiresAt = sessionEndsAt(now, req.minutes as 30 | 60 | 240, g.expiresAt);
+          // AuthData carries ids only (ACA-2952): the operator's name is read from identity, once.
+          const operatorName = await callerName(a);
           await withGlobal(await getOrm(), async (em) => {
             em.create(ImpersonationSessionRow, {
               id: sessionId as never,
@@ -280,7 +283,7 @@ export const startOperatorSession = api(
               tenantId: (g.scope === "academy" ? g.tenantId : null) as never,
               rootPath: g.scope === "academy" ? g.rootPath : null,
               operatorUserId: a.userID as never,
-              operatorName: a.displayName,
+              operatorName,
               memberUserId: g.impersonatedUserId as never,
               memberName: g.impersonatedName,
               special: g.special,
@@ -339,7 +342,7 @@ export const startOperatorSession = api(
               }),
             );
           }
-          await notifyGrantor(g, "entered", { operatorName: a.displayName, sessionId, at: now });
+          await notifyGrantor(g, "entered", { operatorName, sessionId, at: now });
           info("support: operator started a session from ops", {
             operator: a.userID,
             session: sessionId,

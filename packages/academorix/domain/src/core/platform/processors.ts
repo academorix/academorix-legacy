@@ -152,18 +152,18 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     name: "Video analysis worker (RF-DETR, bib reader)",
     category: "ai",
     purpose:
-      "Reads match and trial video: tracks, shirt numbers, events. A CPU job in Doha reads the raw footage; a GPU job in the EU, when switched on, reads only a face-blurred copy.",
+      "Reads match and trial video: tracks, shirt numbers, events. A CPU job reads the raw footage; a GPU job in the EU, when switched on, reads only a face-blurred copy.",
     where: "eu",
     location: "europe-west4",
     selfHosted: false,
     personalData: [
-      "raw trial and match video (the CPU job in Doha, GCP me-central1, only; it never leaves Qatar)",
+      "raw trial and match video (stored in Amazon Web Services eu-south-1 (Milan, Italy) while the Gulf locations are paused, and in a Gulf location once service resumes; one location at a time, in a private S3 bucket)",
       "a face-blurred copy of the video (the EU GPU job, the Netherlands, when switched on; nothing stored there)",
       "bib and shirt-number tracks",
     ],
     status: "off",
     turnedOnBy: "operator",
-    note: "Behind the video.analysis flag. The CPU job runs in Doha (GCP me-central1) on the raw footage. The GPU job (europe-west4, the Netherlands) reads only the copy whose faces were blurred in Doha first, and stays off (the production GPU switch is off) until that blur pass and the GPU transfer assessment are in; a declared US fallback (us-central1) runs only while video.gpu.usFallback is on. Only consented athletes are identified; no face recognition.",
+    note: "Behind the video.analysis flag. Where the CPU job reads the raw footage during the interim EU hosting is the CTO's pick (interim EU hosting package, part 4 row 5). The job built for Google Cloud in Doha (ADR 0073) is not run meanwhile. The GPU job (europe-west4, the Netherlands) reads only the copy whose faces were blurred first, and stays off (the production GPU switch is off) until that blur pass and the GPU transfer assessment are in; a declared US fallback (us-central1) runs only while video.gpu.usFallback is on. Only consented athletes are identified; no face recognition.",
     evidence:
       "apps/academorix/docs/src/internal/adr/0073-video-analysis-cpu-doha.md, infra/gcp-vision, services/vision/video-analysis/src/modules/match_analysis/services/batch-config.service.ts (VIDEO_GPU_REGION = GPU_REGIONS.eu)",
   }),
@@ -559,7 +559,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     personalData: ["children's video", "live streams", "replays"],
     status: "off",
     turnedOnBy: "operator",
-    note: "Behind community.video.available; off for UAE until Cloudflare confirms in-region processing (owner, 12 Nov). A child appears only with a video yes from a guardian.",
+    note: "Behind community.video.available (off) and a guardian's community video yes. Cloudflare, our video provider, handles the video and may process and serve it from its network around the world (the owner-signed Cloudflare Stream addition and community_video consent, 3 Dec 2026). Everything else in the community stays in the Academorix backend, which is hosted on AWS in Milan, Italy, for now. A child appears only with a video yes from a guardian.",
     evidence:
       "services/community/community/src/modules/live/services/registry.service.ts, apps/academorix/docs/src/internal/adr/0034",
     regionKey: "cloudflareStream",

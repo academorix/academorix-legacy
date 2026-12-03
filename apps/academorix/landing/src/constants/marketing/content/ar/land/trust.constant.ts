@@ -159,7 +159,7 @@ export const STRINGS: Record<string, string> = {
   "Tracing metadata, no academy data": "بيانات التتبّع الوصفية، دون بيانات أكاديميات",
   "Not stated in our DPA": "غير مذكور في اتفاقية معالجة البيانات لدينا",
   Encore: "Encore",
-  [`Website traffic; forms pass through to storage ${DL_EN.short}`]: `حركة الموقع؛ وتمر النماذج إلى التخزين ${DL_AR.short}`,
+  [`Website traffic; forms pass through to storage ${DL_EN.short}; community video and audio of people on camera`]: `حركة الموقع؛ وتمر النماذج إلى التخزين ${DL_AR.short}؛ وفيديو المجتمع وصوت من يظهرون أمام الكاميرا`,
   "Contact details removed. Not used to train models":
     "تحذف بيانات التواصل. لا تستخدم لتدريب النماذج",
   "Same rules. Not used to train models": "القواعد نفسها. لا تستخدم لتدريب النماذج",
@@ -556,8 +556,8 @@ export const STRINGS: Record<string, string> = {
   "Delivery of SMS messages": "إرسال الرسائل النصية القصيرة",
   "Delivery of push notifications to the mobile apps":
     "إرسال الإشعارات الفورية إلى تطبيقات الهاتف المحمول",
-  "Hosting and delivery of our websites, protection against attacks, and routing of traffic to the Service, including academies' own web addresses":
-    "استضافة مواقعنا الإلكترونية وتوصيلها، والحماية من الهجمات، وتوجيه حركة البيانات إلى الخدمة، بما في ذلك عناوين الويب الخاصة بالأكاديميات",
+  "Hosting and delivery of our websites, protection against attacks, and routing of traffic to the Service, including academies' own web addresses; and live streams, clips and replays in an academy's community (Cloudflare Stream), only with a guardian's community video yes, off for now":
+    "استضافة مواقعنا الإلكترونية وتوصيلها، والحماية من الهجمات، وتوجيه حركة البيانات إلى الخدمة، بما في ذلك عناوين الويب الخاصة بالأكاديميات؛ والبث المباشر والمقاطع والإعادات في مجتمع الأكاديمية (Cloudflare Stream)، بموافقة وليّ الأمر على فيديو المجتمع فقط، وهو متوقّف حالياً",
   "Content management for our website": "إدارة محتوى موقعنا الإلكتروني",
   "Product analytics and masked session replay, only with consent":
     "تحليلات المنتج وإعادة عرض الجلسات مع إخفاء البيانات، بموافقة فقط",

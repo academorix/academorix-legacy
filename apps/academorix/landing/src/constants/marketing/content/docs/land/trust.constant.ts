@@ -543,9 +543,10 @@ const TRUST: PageDoc = {
           label: "Product and website",
           rows: [
             {
+              // the owner-signed Cloudflare Stream addition (3 Dec 2026): Cloudflare named for video
               purpose:
-                "Hosting and delivery of our websites, protection against attacks, and routing of traffic to the Service, including academies' own web addresses",
-              data: `Website traffic; forms pass through to storage ${DL_EN.short}`,
+                "Hosting and delivery of our websites, protection against attacks, and routing of traffic to the Service, including academies' own web addresses; and live streams, clips and replays in an academy's community (Cloudflare Stream), only with a guardian's community video yes, off for now",
+              data: `Website traffic; forms pass through to storage ${DL_EN.short}; community video and audio of people on camera`,
               location: "Not stated in our DPA",
               provider: "Cloudflare",
             },

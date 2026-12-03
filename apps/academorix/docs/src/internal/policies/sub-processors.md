@@ -110,3 +110,11 @@ link and records the date read before this list is published.
    locations and with the status set out in DPA section 8 (Milan, Italy, eu-south-1: active, temporary; the UAE,
    Bahrain and Saudi Arabia: paused due to current circumstances). Where the table below names Doha, Qatar or a planned
    UAE region as where Customer Personal Data is hosted, read that.
+12. Cloudflare Stream, 3 Dec 2026 (ACA-3137; the owner-signed Cloudflare Stream addition to the community DPIA and
+   the `community_video` consent, FIG-88; place words from the interim EU hosting package, part 4 rows 10 and 11).
+   Cloudflare, our video provider, handles community live video, clips and replays and may process and serve them
+   from its network around the world, only with a guardian's `community_video` yes. Everything else in the
+   community stays in the Academorix backend, which is hosted on AWS in Milan, Italy, for now. The "Cloudflare
+   Stream: off everywhere" line in section 2 reads: off until `community.video.available` is turned on, then a
+   sub-processor for community video. The /trust sub-processor table names Cloudflare for community video; the
+   UAE region policy (`data-regions.ts`) and the processor row (`processors.ts`) say the same.

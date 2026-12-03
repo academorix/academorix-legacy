@@ -162,7 +162,7 @@ export const STRINGS: Record<string, string> = {
   "Tracing metadata, no academy data": "Метаданные трассировки, без данных академий",
   "Not stated in our DPA": "Не указано в нашем DPA",
   Encore: "Encore",
-  [`Website traffic; forms pass through to storage ${DL_EN.short}`]: `Трафик сайта; формы передаются на хранение ${DL_RU.short}`,
+  [`Website traffic; forms pass through to storage ${DL_EN.short}; community video and audio of people on camera`]: `Трафик сайта; формы передаются на хранение ${DL_RU.short}; видео сообщества и звук людей в кадре`,
   "Contact details removed. Not used to train models":
     "Контактные данные удаляются. Не используется для обучения моделей",
   "Same rules. Not used to train models": "Те же правила. Не используется для обучения моделей",
@@ -577,8 +577,8 @@ export const STRINGS: Record<string, string> = {
   "Delivery of SMS messages": "Доставка SMS",
   "Delivery of push notifications to the mobile apps":
     "Доставка push-уведомлений в мобильные приложения",
-  "Hosting and delivery of our websites, protection against attacks, and routing of traffic to the Service, including academies' own web addresses":
-    "Размещение и доставка наших сайтов, защита от атак и маршрутизация трафика к Сервису, включая собственные веб-адреса академий",
+  "Hosting and delivery of our websites, protection against attacks, and routing of traffic to the Service, including academies' own web addresses; and live streams, clips and replays in an academy's community (Cloudflare Stream), only with a guardian's community video yes, off for now":
+    "Размещение и доставка наших сайтов, защита от атак и маршрутизация трафика к Сервису, включая собственные веб-адреса академий; а также прямые трансляции, клипы и повторы в сообществе академии (Cloudflare Stream), только с согласия родителя на видео в сообществе, пока выключено",
   "Content management for our website": "Управление содержимым нашего сайта",
   "Product analytics and masked session replay, only with consent":
     "Продуктовая аналитика и замаскированные записи сеансов, только с согласия",

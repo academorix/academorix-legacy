@@ -278,7 +278,14 @@ export const DATA_REGION_REGISTRY: readonly DataRegion[] = [
         note: "Catalogued props only, consent-gated; off for the pilot (E-6).",
       },
       googleWallet: OFF("Google would store member names abroad (owner 2026-11-12)."),
-      cloudflareStream: OFF("Until Cloudflare confirms in-region processing (owner 2026-11-12)."),
+      // The owner-signed Cloudflare Stream addition to the community DPIA and the community_video
+      // consent (3 Dec 2026, FIG-88): community video may be processed and served from Cloudflare's
+      // network around the world, only with a guardian's community video yes; the flag stays off.
+      cloudflareStream: {
+        use: "transfer_basis",
+        location: "global",
+        note: "Community live video, clips and replays only, behind community.video.available (off) and a guardian's community video yes: Cloudflare, our video provider, handles the video and may process and serve it from its network around the world (the owner-signed Cloudflare Stream addition and community_video consent, 3 Dec 2026). Everything else in the community stays in the Academorix backend, which is hosted on AWS in Milan, Italy, for now.",
+      },
     },
   },
   {

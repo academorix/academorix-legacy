@@ -1,7 +1,1 @@
-{
-  "settings": {
-    "provider": {
-      "athleteDataNote": "Athlete data stays on Amazon Bedrock in Sweden (EU), whichever provider you choose."
-    }
-  }
-}
+{}

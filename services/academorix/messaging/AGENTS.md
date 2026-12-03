@@ -16,6 +16,11 @@
 - Group / team threads (2.70) keep every rule of a direct thread: staff in every thread, the
   guardian copy for a minor, a minor never in a team audience. Delivery marks move only
   `thread_members.delivered_at`, never the `messages` row.
+- The guardian copy is checked before a thread exists (ACA-3649): `GET /messages/contacts` marks an
+  athlete under 18 with no guardian on record (`noGuardianOnRecord`) and gives every contact the
+  server's `blockedReason` (`guardianCopyBlock` = `checkMessageThread` on the pair), so the list never
+  offers what `startThread` refuses. The caller's own athlete record decides their age; a missing
+  record counts as a minor with no guardian (fail closed), never as an adult.
 - Link previews (`unfurl.ts`) fetch only through the guarded `network` (public https on 443,
   DNS checked at connect, redirects re-validated, size and time caps); a client never loads a
   third-party URL. `messaging-unfurl` is internal (ids only).

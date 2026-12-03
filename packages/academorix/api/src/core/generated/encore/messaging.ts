@@ -610,6 +610,16 @@ export namespace messaging {
         detail: string
         athleteIds: string[]
         minor: boolean
+        /**
+         * An athlete under 18 with no guardian on record: staff can't message them (ACA-3649).
+         */
+        noGuardianOnRecord: boolean
+
+        /**
+         * Why the caller can't start a conversation with this contact (the guardian copy can't be
+         * made), or null. The server's own words; starting the thread refuses the same way.
+         */
+        blockedReason: string | null
     }
 
     export interface InboxWire {

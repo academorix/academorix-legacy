@@ -29,6 +29,7 @@ const reads = (over: Partial<ConsentFeatureReads> = {}): ConsentFeatureReads => 
   skillsChallenges: async () => false,
   showNames: async () => false,
   academyAi: async () => false,
+  communityVideo: async () => false,
   ...over,
 });
 
@@ -80,5 +81,19 @@ describe("consentFeatureAnswersFrom", () => {
     expect(
       await kinds(reads({ skillsChallenges: async () => true, showNames: async () => true })),
     ).toEqual([...ALWAYS, "leaderboard_name", "skills_challenges"]);
+  });
+
+  it("ACA-3163: asks about community video only where the academy has it (fails closed)", async () => {
+    expect(await kinds(reads({ communityVideo: async () => true }))).toEqual([
+      ...ALWAYS,
+      "community_video",
+    ]);
+    expect(await kinds(reads())).not.toContain("community_video");
+    const throws = async (): Promise<boolean> => {
+      throw new Error("config unreachable");
+    };
+    expect(
+      (await consentFeatureAnswersFrom(reads({ communityVideo: throws }))).communityVideo,
+    ).toBe(false);
   });
 });

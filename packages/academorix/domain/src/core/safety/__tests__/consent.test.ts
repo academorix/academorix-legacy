@@ -84,9 +84,9 @@ describe("the AI consent text version (A9)", () => {
     expect(consentTextVersion("ai")).toBe(AI_CONSENT_TEXT_VERSION);
     expect(AI_CONSENT_TEXT_VERSION).toMatch(/^\d{4}-\d{2}-\d{2}\.\d+$/);
     // The video analysis (B1) and skills challenges (B11) texts carry their own versions, and the
-    // photo text one since ACA-1883.
+    // photo text one since ACA-1883, the community video text its own since ACA-3163.
     expect(consentTextVersion("photo")).toBe(PHOTO_CONSENT_TEXT_VERSION);
-    const versioned = ["photo", "ai", "video_analysis", "skills_challenges"];
+    const versioned = ["photo", "ai", "video_analysis", "skills_challenges", "community_video"];
     for (const k of versioned)
       expect(consentTextVersion(k as never)).toMatch(/^\d{4}-\d{2}-\d{2}\.\d+$/);
     for (const k of CONSENT_CENTER_KINDS.filter((x) => !versioned.includes(x)))
@@ -231,6 +231,7 @@ describe("visibleConsentKinds (D3: ask only about what the academy uses)", () =>
         skillsChallenges: true,
         leaderboardNames: true,
         ai: true,
+        communityVideo: true,
       }),
     ).toEqual(CONSENT_CENTER_KINDS);
   });

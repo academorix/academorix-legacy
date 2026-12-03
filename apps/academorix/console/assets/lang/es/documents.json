@@ -1,0 +1,24 @@
+{
+  "open": {
+    "title": "Abrir {document} de {name}",
+    "subtitle": "El archivo se muestra cuando indiques el motivo",
+    "why": "¿Por qué lo abres?",
+    "reason": {
+      "checkingUpload": "Revisar la subida",
+      "familyAsked": "La familia preguntó por él",
+      "other": "Otro motivo"
+    },
+    "hint": "Obligatorio. Se anota en el registro de accesos de {name} con tu nombre y la hora.",
+    "noteLabel": "Indica el motivo en pocas palabras",
+    "noteRequired": "Indica en pocas palabras por qué lo abres",
+    "reasonRequired": "Elige por qué lo abres",
+    "confirm": "Abrir el archivo",
+    "cancel": "Cancelar"
+  },
+  "viewer": {
+    "title": "{document} · {name}",
+    "loggedTitle": "Este acceso queda registrado",
+    "logged": "Figura en el registro de accesos de {name}, que la familia puede leer, con tu motivo «{reason}». El archivo solo se abre aquí; no hay enlace para copiar.",
+    "loggedAudit": "Figura en el registro de auditoría de la academia. El archivo solo se abre aquí; no hay enlace para copiar."
+  }
+}

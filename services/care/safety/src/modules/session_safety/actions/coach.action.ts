@@ -258,7 +258,9 @@ async function rosterViews(
           return {
             athleteId: r.athleteId,
             name: `${r.firstName} ${r.lastName}`,
-            photoUrl: k?.photoUrl ?? null,
+            // ACA-3954 (CTO ruling 3 Dec, child data): a roster row never carries the child's
+            // photo, with or without Photos consent; the client draws the character or initials.
+            photoUrl: null,
             stage: currentStage({ marks: m }),
             pickedUpBy: picked
               ? `${picked.note ?? "Guardian"} · ${localTime(picked.at, s.timeZone)}`

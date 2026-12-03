@@ -76,6 +76,24 @@
       }
     },
     {
+      "key": "care.suspended",
+      "kind": "locale_namespace",
+      "product": "academorix",
+      "unit": "apps/academorix/console",
+      "ownerModule": "care",
+      "source": "apps/academorix/console/src/modules/care/care.suspended.locale.ts",
+      "declaration": {
+        "id": "care.suspended",
+        "surfaces": [
+          "console",
+          "desktop"
+        ],
+        "visibility": "module",
+        "legal": [],
+        "movedFrom": "console.care.suspended"
+      }
+    },
+    {
       "key": "common",
       "kind": "locale_namespace",
       "product": "platform",
@@ -92,6 +110,59 @@
         "visibility": "public",
         "legal": [],
         "movedFrom": "common"
+      }
+    },
+    {
+      "key": "community",
+      "kind": "locale_namespace",
+      "product": "academorix",
+      "unit": "apps/academorix/console",
+      "ownerModule": "community",
+      "source": "apps/academorix/console/src/modules/community/community.locale.ts",
+      "declaration": {
+        "id": "community",
+        "surfaces": [
+          "console",
+          "desktop"
+        ],
+        "visibility": "module",
+        "legal": [],
+        "movedFrom": "console.community"
+      }
+    },
+    {
+      "key": "community.phone",
+      "kind": "locale_namespace",
+      "product": "academorix",
+      "unit": "apps/academorix/mobile",
+      "ownerModule": "community",
+      "source": "apps/academorix/mobile/src/modules/community/community.phone.locale.ts",
+      "declaration": {
+        "id": "community.phone",
+        "surfaces": [
+          "mobile"
+        ],
+        "visibility": "module",
+        "legal": [],
+        "movedFrom": "mobile.community"
+      }
+    },
+    {
+      "key": "documents",
+      "kind": "locale_namespace",
+      "product": "academorix",
+      "unit": "apps/academorix/console",
+      "ownerModule": "documents",
+      "source": "apps/academorix/console/src/modules/documents/documents.locale.ts",
+      "declaration": {
+        "id": "documents",
+        "surfaces": [
+          "console",
+          "desktop"
+        ],
+        "visibility": "module",
+        "legal": [],
+        "movedFrom": "console.documents"
       }
     },
     {

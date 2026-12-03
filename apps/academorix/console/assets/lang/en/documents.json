@@ -1,0 +1,24 @@
+{
+  "open": {
+    "title": "Open {name}'s {document}",
+    "subtitle": "The file shows once you say why",
+    "why": "Why are you opening this?",
+    "reason": {
+      "checkingUpload": "Checking the upload",
+      "familyAsked": "The family asked about it",
+      "other": "Other reason"
+    },
+    "hint": "Required. It goes in {name}'s access log with your name and the time.",
+    "noteLabel": "Say why, in a few words",
+    "noteRequired": "Say in a few words why you're opening it",
+    "reasonRequired": "Choose why you're opening it",
+    "confirm": "Open the file",
+    "cancel": "Cancel"
+  },
+  "viewer": {
+    "title": "{document} · {name}",
+    "loggedTitle": "This view is logged",
+    "logged": "It is in {name}'s access log, which the family can read, with your reason \"{reason}\". The file opens here only; there is no link to copy.",
+    "loggedAudit": "It is on the academy's audit trail. The file opens here only; there is no link to copy."
+  }
+}

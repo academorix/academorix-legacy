@@ -2425,6 +2425,22 @@ export const CAPABILITY_FLAGS = {
    */
   "safety.staffStanding": onInStagingOnly("Safety: staff under 18 and volunteers", true),
   /**
+   * ACA-3482 (owner decision 2026-11-14: a suspended academy keeps its children safe): the
+   * register's reads outside the safety services (the session `GET /events/:id`, the session list
+   * `GET /events` kept to the register window, the team, its roster and the coach's teams) answer a
+   * SUSPENDED academy. Off, unreadable or a catalogue default: refused with `academy_suspended`, as
+   * before (fails closed; services/platform/service-kit/suspended-register-reads-rule.ts). Child
+   * safety, so off in production until the staging run. Global only.
+   */
+  "safety.suspendedRegisterReads": {
+    label: "Safety: a suspended academy's register still opens",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
    * F2 (ACA-1507): mileage claims from the staff app: venue to venue (or a named place) and back,
    * at the academy's rate a km, worked out by the server in integer minor units; a claim is an
    * ordinary reimbursement after that (approval, payment, ledger). Needs the `expenses` module
@@ -2632,6 +2648,27 @@ export const CAPABILITY_FLAGS = {
     kind: "capability",
     type: "boolean",
     default: { development: false, staging: false, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * A child's document opens only from its record, reason first (ACA-3225, HIGH: child data;
+   * `services/platform/files/src/modules/files/functions/document-open-gate.function.ts`). Staff open a
+   * document through documents' `openDocument`, which asks why, writes the reason to the child's access
+   * log (which the guardians read) and the audit chain, then signs a five-minute private link; that route
+   * is always on. This switch closes the old way round it: with it ON, the generic signed download
+   * (`GET /files/:fileId/download`) refuses a `document` file to a reader whose only right is the
+   * `documents.manage` permission (`files_document_opens_from_its_record`); the uploader and the readers
+   * the documents service granted (the child's guardians) still open it there. Read per request by files.
+   * Only a flag store that answers OFF keeps the old route; ON, or a store that cannot be read, refuses
+   * (fails closed). On in development and staging; OFF in production (FIG-88 ship-first rule) until its
+   * staging run, then a Platform Operator turns it on. Global only.
+   */
+  "documents.openWithReason": {
+    label: "Documents: a child's document opens only from its record, with a reason",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
     tenantOverridable: false,
     userOverridable: false,
   },

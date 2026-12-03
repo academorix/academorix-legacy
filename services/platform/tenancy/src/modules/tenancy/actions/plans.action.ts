@@ -55,6 +55,10 @@ import { UNKNOWN_PLAN_STATUS } from "#lib/app-gate";
 import { assertPlanRoom } from "#lib/plan-limits";
 import { authAs } from "#lib/synthetic-auth";
 import { recordAudit } from "../functions/audit-publish.function";
+import {
+  suspensionFacts,
+  type AcademySuspensionFacts,
+} from "../functions/suspension-facts.function";
 import { idempotencyStore } from "../../../infra/cache";
 import { ScopeRow, TenantPlanRow, TenantRow } from "../../../database/entities/entities";
 import { beginTrialArchive, restoreTrialArchive } from "../../erasure/actions/erasure.action";
@@ -678,6 +682,46 @@ export const planState = api(
         ...(status === "suspended" || dunning === "suspended" ? { suspended: true } : {}),
         ...(dunning === "read_only" ? { staffReadOnly: true } : {}),
       };
+    }),
+);
+
+/**
+ * `GET /tenancy/suspension` — why the caller's academy is suspended, for the console's suspended
+ * home (ACA-3186, board SafetyAlwaysSuspended): who suspended it (a platform operator, or the
+ * Academorix renewal unpaid past the suspend threshold) and whether the caller can pay the overdue
+ * invoice, which restores it at once. The cause and the unpaid date go to billing managers
+ * (`settings.billing.manage`) only; every other member gets `suspended` and nothing about billing
+ * (rule in suspension-facts.function.ts). Tenant from the session, never from input.
+ */
+export const academySuspension = api(
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/tenancy/suspension",
+    // READ_ONLY_EXEMPT (platform/service-kit/read-only.ts): the suspended academy's own explanation
+    // and its way out stay readable while every other call is refused. Encore needs the literal.
+    tags: ["read-only-exempt"],
+  },
+  async (): Promise<AcademySuspensionFacts> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const [status, sub] = await withTenant(
+        await getOrm(),
+        a,
+        async (em) =>
+          [
+            (await em.findOne(TenantRow, { id: a.tenantID as never }))?.status ?? "",
+            await subscriptionRow(em),
+          ] as const,
+      );
+      return suspensionFacts({
+        status,
+        dunningStage: sub?.dunning_stage ?? null,
+        unpaidSince: sub?.unpaid_since ?? null,
+        canManageBilling: can(a, "settings.billing.manage", null),
+      });
     }),
 );
 

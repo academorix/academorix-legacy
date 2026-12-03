@@ -1212,6 +1212,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
       "ACA-1372: recording staff under 18 and volunteers (safeguarding); off in production until the staging run, then on",
     removal: "Linear ACA-1372",
   },
+  "safety.suspendedRegisterReads": {
+    owner: "build-lane",
+    expires: "2027-03-31",
+    reason:
+      "ACA-3482: a suspended academy's register reads (session, session list in the register window, team, roster, coach's teams); off in production until the staging run, then on",
+    removal: "Linear ACA-3482",
+  },
   "safety.trainingHours": {
     owner: "build-lane",
     expires: "2027-03-31",
@@ -1312,6 +1319,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     owner: "owner",
     expires: "2027-03-31",
     reason: "waits for the owner's decision on a UAE-resident OCR provider or an exception",
+  },
+  "documents.openWithReason": {
+    owner: "safety",
+    expires: "2027-03-31",
+    reason:
+      "staff open a child's document only from its record, reason first; the generic signed download refuses them a document file (ACA-3225): on in development and staging, off in production until its staging run; then on for good and removed",
+    removal: "services/care/documents/AGENTS.md (Opening a child's document)",
   },
   "community.externalPublishing.available": {
     owner: "owner",

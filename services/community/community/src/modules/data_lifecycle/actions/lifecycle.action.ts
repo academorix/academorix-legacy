@@ -1,5 +1,7 @@
 import {
   communityAthleteInAudience,
+  communityMediaDeleteCutoff,
+  communityReplayDue,
   communityReplayUntil,
   communityRetention,
   communitySettings,
@@ -498,9 +500,10 @@ export const _enrolments = new Subscription(enrollmentChanged, "community-athlet
 
 /**
  * A Consent Centre answer changed (PR 874 review, finding 1). The latest explicit Photo and
- * Video answers are kept on the athlete's facts; the strictest of people's consent and these
- * wins (`communityMediaConsent`). A Photo "no" holds every published post and story tagging the
- * athlete; a Video "no" holds those with a clip. Each poster is told to edit or remove it.
+ * community video answers are kept on the athlete's facts; the strictest of people's consent and
+ * these wins (`communityMediaConsent`). A Photo "no" holds every published post and story tagging
+ * the athlete; a community video "no" (ACA-3163: `community_video`, never the coaching `video`)
+ * holds those with a clip. Each poster is told to edit or remove it.
  * The Marketing answer is kept too (CD-22): it holds nothing inside the academy, and a "no" (like
  * a Photo or Video "no") marks every post already shared to social channels for taking down.
  */
@@ -513,8 +516,12 @@ export async function onConsentChanged(msg: ConsentChangedV1): Promise<{ held: n
   return applyConsentDecision({ ...msg, granted: msg.inForce ?? msg.granted });
 }
 
-/** The Consent Centre answers the community follows: Marketing only for sharing outside (CD-22). */
-const CENTRE_KINDS = new Set(["photo", "video", "marketing"]);
+/**
+ * The Consent Centre answers the community follows: Marketing only for sharing outside (CD-22).
+ * ACA-3163 (CTO ruling 2 Dec, FIG-88): clips, live and replays follow `community_video`; the
+ * coaching `video` answer (venue cameras, analysis) no longer reaches the community.
+ */
+const CENTRE_KINDS = new Set(["photo", "community_video", "marketing"]);
 
 /**
  * One Consent Centre answer applied to the facts and the posts (the event and the re-read). Kept
@@ -537,10 +544,10 @@ async function applyConsentDecision(msg: {
   let scopePath = "";
   let applied = false;
   let noFacts = false;
-  // A Photo "no" holds every post tagging the athlete; a Video "no" those with a clip.
+  // A Photo "no" holds every post tagging the athlete; a community video "no" those with a clip.
   const holdTagged = (tagged: readonly Post[]) => {
     for (const p of tagged) {
-      if (msg.kind === "video" && !p.media.some((m) => m.kind === "video")) continue;
+      if (msg.kind === "community_video" && !p.media.some((m) => m.kind === "video")) continue;
       holdForConsent(p);
       posters.push({ postId: p.id, userId: p.authorUserId as string });
     }
@@ -574,12 +581,15 @@ async function applyConsentDecision(msg: {
       cur.ccPhoto = msg.granted;
       cur.ccPhotoAt = at;
       cur.ccPhotoResolvedAt = resolvedAt;
-    } else if (msg.kind === "video") {
-      const have = { at: cur.ccVideoAt ?? null, resolvedAt: cur.ccVideoResolvedAt ?? null };
+    } else if (msg.kind === "community_video") {
+      const have = {
+        at: cur.ccCommunityVideoAt ?? null,
+        resolvedAt: cur.ccCommunityVideoResolvedAt ?? null,
+      };
       if (!centreAnswerNewer(have, order)) return;
-      cur.ccVideo = msg.granted;
-      cur.ccVideoAt = at;
-      cur.ccVideoResolvedAt = resolvedAt;
+      cur.ccCommunityVideo = msg.granted;
+      cur.ccCommunityVideoAt = at;
+      cur.ccCommunityVideoResolvedAt = resolvedAt;
     } else {
       // Marketing decides only what may leave the academy: nothing inside it is held.
       const have = { at: cur.ccMarketingAt ?? null, resolvedAt: cur.ccMarketingResolvedAt ?? null };
@@ -673,8 +683,8 @@ export async function reconcileConsents(
     const [have, haveAt] =
       d.kind === "photo"
         ? [f.ccPhoto, f.ccPhotoAt]
-        : d.kind === "video"
-          ? [f.ccVideo, f.ccVideoAt]
+        : d.kind === "community_video"
+          ? [f.ccCommunityVideo, f.ccCommunityVideoAt]
           : [f.ccMarketing, f.ccMarketingAt];
     // The same answer, kept on the same or later decisions: nothing to correct.
     if (haveAt && haveAt >= new Date(d.decisionsThrough) && have === d.granted) continue;
@@ -1115,8 +1125,9 @@ export async function purgeTenant(tenantId: string, now = new Date()): Promise<P
     out.media++;
   }
 
-  // 2b. Posts held for withdrawn consent whose author did nothing for 30 days: removed, and the
-  //     media deleted now (finding 8).
+  // 2b. Posts held for withdrawn consent whose author did nothing for 29 days (ACA-3163: inside
+  //     the signed "deleted within 30 days" even with the job's lag): removed, and the media
+  //     deleted now (finding 8).
   const consentDue = await withTenant(orm, { tenantID: tenantId }, (em) =>
     em.find(
       PostRow,
@@ -1245,22 +1256,51 @@ export async function purgeTenant(tenantId: string, now = new Date()): Promise<P
 
   // 5. Live replays past the academy's window: every recording of the stream, and the stream
   //    itself, are deleted at the provider — found by the stream, so a recording the provider
-  //    listed late (no replay reference on the row) goes too (finding 8).
+  //    listed late (no replay reference on the row) goes too (finding 8). ACA-3163: with no replay
+  //    date, due 29 days after the review closed or the stream ended (`communityMediaDeleteCutoff`),
+  //    so the deletion lands inside the signed 30 days; each row is checked again against the
+  //    domain rule (`communityReplayDue`) before anything is deleted.
   const replays = await withTenant(orm, { tenantID: tenantId }, (em) =>
-    em.execute<{ id: string; stream_ref: string | null; replay_asset_ref: string | null }[]>(
-      `SELECT id::text AS id, stream_ref, replay_asset_ref FROM live_sessions
+    em.execute<
+      {
+        id: string;
+        stream_ref: string | null;
+        replay_asset_ref: string | null;
+        no_replay: boolean;
+        replay_until: Date | null;
+        ended_at: Date | null;
+        review_hold: boolean;
+        review_closed_at: Date | null;
+      }[]
+    >(
+      `SELECT id::text AS id, stream_ref, replay_asset_ref, no_replay, replay_until, ended_at,
+              review_hold, review_closed_at FROM live_sessions
         WHERE tenant_id = ?::uuid AND state IN ('ended', 'removed') AND replay_purged_at IS NULL
           AND (stream_ref IS NOT NULL OR replay_asset_ref IS NOT NULL)
           -- Evidence under child-safety review waits for the lead (N1).
           AND NOT (review_hold AND review_closed_at IS NULL)
           -- M4: consent withdrawn for a child of the audience: deleted now, retried every run.
           AND (no_replay OR replay_until <= ?
-               OR (replay_until IS NULL AND COALESCE(review_closed_at, ended_at)
-                     <= ?::timestamptz - interval '30 days'))`,
-      [t, now, now],
+               OR (replay_until IS NULL AND COALESCE(review_closed_at, ended_at) <= ?))`,
+      [t, now, communityMediaDeleteCutoff(now)],
     ),
   );
+  const asDate = (v: Date | string | null): Date | null => (v === null ? null : new Date(v));
   for (const r of replays) {
+    // The domain rule decides (N1 hold kept, M4, the replay date, 29 days): never more than SQL.
+    if (
+      !communityReplayDue(
+        {
+          noReplay: r.no_replay === true,
+          replayUntil: asDate(r.replay_until),
+          endedAt: asDate(r.ended_at),
+          reviewHold: r.review_hold === true,
+          reviewClosedAt: asDate(r.review_closed_at),
+        },
+        now,
+      )
+    )
+      continue;
     if (r.stream_ref) await videoCleanupProvider()?.deleteStream(r.stream_ref);
     else if (r.replay_asset_ref) await videoCleanupProvider()?.deleteAsset(r.replay_asset_ref);
     await withTenant(orm, { tenantID: tenantId }, (em) =>

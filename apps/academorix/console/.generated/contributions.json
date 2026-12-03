@@ -34,6 +34,27 @@
     },
     {
       "kind": "locale_namespace",
+      "key": "care.suspended",
+      "product": "academorix",
+      "module": "care",
+      "source": "apps/academorix/console/src/modules/care/care.suspended.locale.ts"
+    },
+    {
+      "kind": "locale_namespace",
+      "key": "community",
+      "product": "academorix",
+      "module": "community",
+      "source": "apps/academorix/console/src/modules/community/community.locale.ts"
+    },
+    {
+      "kind": "locale_namespace",
+      "key": "documents",
+      "product": "academorix",
+      "module": "documents",
+      "source": "apps/academorix/console/src/modules/documents/documents.locale.ts"
+    },
+    {
+      "kind": "locale_namespace",
       "key": "organization.sso",
       "product": "academorix",
       "module": "organization",

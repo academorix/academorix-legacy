@@ -1,6 +1,9 @@
-import type { DocumentReviewState } from "@academorix/domain";
+import type { DocumentOpenReason, DocumentReviewState, Id } from "@academorix/domain";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import type { AcademorixClient } from "../client";
+import { endpointKeys } from "../generated/query-keys";
+import { useApi } from "./api-context";
 import { useIdempotentWrite } from "./idempotent-write";
 
 import { useDocumentTemplateList } from "../generated/hooks/documents";
@@ -20,6 +23,9 @@ import { useDocumentTemplateList } from "../generated/hooks/documents";
  * Stays here, with its reason:
  *   - `useAttachDocumentFile`: the registry's file endpoint is the upload flow (request, signed
  *     PUT, complete, attach), which one registry entry cannot describe.
+ *   - `useOpenDocument` (ACA-3225): opening a child's document, reason first, is a GET taken on a
+ *     press (a GET as a mutation): every call is a line in the child's access log, so it is never
+ *     cached, retried or refetched, and no write's refresh may run it again.
  */
 
 export {
@@ -63,3 +69,26 @@ function useDocumentsWrite<K extends keyof AcademorixClient>(method: K) {
 }
 
 export const useAttachDocumentFile = () => useDocumentsWrite("attachDocumentFile");
+
+/**
+ * Open a child's document from its record, reason first (ACA-3225). The server writes the reason
+ * to the child's access log and the audit chain, then answers a five-minute private link; a
+ * refusal (`invalid_argument`, `not_found`, `failed_precondition`) leaves nothing to show. The
+ * child's access log reads refresh, so the new line shows at once.
+ */
+export const useOpenDocument = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (q: { documentId: Id<"document">; reason: DocumentOpenReason; note?: string }) =>
+      api.openDocument(q.documentId, { reason: q.reason, ...(q.note ? { note: q.note } : {}) }),
+    retry: false,
+    onSuccess: () => {
+      for (const key of [
+        endpointKeys.safety.accessLog("").slice(0, 2),
+        endpointKeys.safety.adminAccessLog({}).slice(0, 2),
+      ])
+        void qc.invalidateQueries({ queryKey: key });
+    },
+  });
+};

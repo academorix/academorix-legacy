@@ -12,7 +12,7 @@
   "services": 47,
   "servicesWithClasses": 10,
   "entities": 458,
-  "fields": 5460,
+  "fields": 5465,
   "classed": 1338,
   "missing": 0,
   "unknown": 0,
@@ -351,7 +351,7 @@
   "academorix/people": {
    "file": null,
    "entities": 25,
-   "fields": 361
+   "fields": 363
   },
   "academorix/reports": {
    "file": null,
@@ -652,7 +652,7 @@
   "community/community": {
    "file": null,
    "entities": 14,
-   "fields": 187
+   "fields": 190
   },
   "competitions/competition": {
    "file": null,

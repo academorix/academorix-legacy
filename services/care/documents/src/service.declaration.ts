@@ -18,7 +18,9 @@ import { defineService } from "../../../platform/service-kit/kit/declaration";
  * (`saveDocumentTemplate`, `sendForSignature`, `signDocument`, `declineSignature`,
  * `cancelSignatureRequest`: an e-signature must not exist without its audit line, so none is
  * converted without a shape that keeps that order), `rejectDocument` and `attachDocumentFile`
- * (cross-service calls between two transactions), `runExpiryReminders` and the internal ones.
+ * (cross-service calls between two transactions), `openDocument` (ACA-3225: the reason first, then
+ * a signed link, the family's access log and the audit chain, fail-closed in that order),
+ * `runExpiryReminders` and the internal ones.
  */
 export const declaration = defineService({
   name: "documents",
@@ -219,6 +221,7 @@ who is not staff still reads only the requests addressed to themselves.`,
       },
       { export: "rejectDocument", file: "./modules/documents/actions/queue.action" },
       { export: "attachDocumentFile", file: "./modules/documents/actions/queue.action" },
+      { export: "openDocument", file: "./modules/documents/actions/open.action" },
       { export: "runExpiryReminders", file: "./modules/documents/actions/reminders.action" },
       { export: "expiryRemindersDaily", file: "./modules/documents/actions/reminders.action" },
       {

@@ -6,6 +6,7 @@ import type {
 } from "@academorix/domain";
 
 import type { AcademorixMessageKey } from "@/src/types/message.type";
+import type { MobileMessageKey } from "@/src/components/i18n/message-key";
 
 /**
  * Catalog keys for the safety domain's English-only label tables
@@ -21,10 +22,15 @@ export const INCIDENT_KIND_KEYS: Record<IncidentKind, AcademorixMessageKey> = {
 };
 
 export interface ConsentWords {
-  labelKey: AcademorixMessageKey;
-  descriptionKey: AcademorixMessageKey;
-  /** The same consent in the first person, for an adult athlete deciding for themself (R6). */
-  descriptionSelfKey: AcademorixMessageKey;
+  labelKey: MobileMessageKey;
+  descriptionKey: MobileMessageKey;
+  /**
+   * The same consent in the first person, for an adult athlete deciding for themself (R6). Null
+   * for a kind whose only signed words are a guardian's ("my child": community video, ACA-3163):
+   * the phone never shows it to an adult athlete (`phoneConsentKindsFor`), and the server neither
+   * lists it for them nor accepts their answer (`consentKindsShownTo`).
+   */
+  descriptionSelfKey: MobileMessageKey | null;
 }
 
 /**
@@ -88,6 +94,15 @@ export const CONSENT_KIND_KEYS = {
     descriptionKey: "mobile.safety.consentKind.skills_challenges.description",
     descriptionSelfKey: "mobile.safety.consentKind.skills_challenges.descriptionSelf",
   },
+  // ACA-3163 (CTO ruling 2 Dec, FIG-88): community live, clips and replays. Its words live in the
+  // phone's `community.phone` locale namespace (en + ar): the owner-signed text of 3 Dec 2026, a
+  // guardian's words ("my child"). CTO ruling 3 Dec: no self-voice text is signed yet, so the kind
+  // is offered on the guardian path only and never shown to an adult athlete (null below).
+  community_video: {
+    labelKey: "mobile.community.videoConsent.label",
+    descriptionKey: "mobile.community.videoConsent.description",
+    descriptionSelfKey: null,
+  },
 } as const satisfies Partial<Record<ConsentCenterKind, ConsentWords>>;
 
 /** A kind the phone has words for. */
@@ -101,6 +116,21 @@ export function consentWords(kind: ConsentCenterKind): ConsentWords | null {
 /** The domain's kinds, narrowed to the ones with phone words, in the domain's order. */
 export function phoneConsentKinds(all: readonly ConsentCenterKind[]): readonly PhoneConsentKind[] {
   return all.filter((k): k is PhoneConsentKind => k in CONSENT_KIND_KEYS);
+}
+
+/**
+ * The kinds to list for this reader of a Consent Centre: the phone's kinds (`phoneConsentKinds`)
+ * and, for an adult athlete reading their own (`asSelf`), only those with signed first-person
+ * words. ACA-3163: a guardian's "my child" text is never shown to an adult athlete as their own;
+ * the server already leaves such a kind out of their `visibleKinds`, this keeps the phone from
+ * ever reading it to them as their own if it arrived.
+ */
+export function phoneConsentKindsFor(
+  all: readonly ConsentCenterKind[],
+  asSelf: boolean,
+): readonly PhoneConsentKind[] {
+  const kinds = phoneConsentKinds(all);
+  return asSelf ? kinds.filter((k) => CONSENT_KIND_KEYS[k].descriptionSelfKey !== null) : kinds;
 }
 
 export const AUTONOMY_KEYS: Record<

@@ -130,6 +130,14 @@ export const academyPlanFixture: Res<tenancy.ServiceClient, "academyPlan"> = {
   overage: null,
 };
 
+/** `GET /tenancy/suspension` (tenancy.academySuspension) */
+export const academySuspensionFixture: Res<tenancy.ServiceClient, "academySuspension"> = {
+  suspended: false,
+  cause: null,
+  unpaidSince: null,
+  canPay: false,
+};
+
 /** `POST /tenancy/billing/ai-top-up` (tenancy.buyAiTopUp) */
 export const buyAiTopUpFixture: Res<tenancy.ServiceClient, "buyAiTopUp"> = {
   checkoutUrl: "checkoutUrl",
@@ -398,6 +406,7 @@ export const signupFixtures = {
   "tenancy.academyAddOnStacking": { method: "GET", path: "/tenancy/add-ons/stacking", response: academyAddOnStackingFixture },
   "tenancy.academyBilling": { method: "GET", path: "/tenancy/billing", response: academyBillingFixture },
   "tenancy.academyPlan": { method: "GET", path: "/tenancy/plan", response: academyPlanFixture },
+  "tenancy.academySuspension": { method: "GET", path: "/tenancy/suspension", response: academySuspensionFixture },
   "tenancy.buyAiTopUp": { method: "POST", path: "/tenancy/billing/ai-top-up", response: buyAiTopUpFixture },
   "tenancy.buyVideoTopUp": { method: "POST", path: "/tenancy/billing/video-top-up", response: buyVideoTopUpFixture },
   "tenancy.choosePlan": { method: "POST", path: "/tenancy/plan/choose", response: choosePlanFixture },

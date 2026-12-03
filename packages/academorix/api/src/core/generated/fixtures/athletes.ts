@@ -308,6 +308,7 @@ export const getAthleteFixture: Res<people.ServiceClient, "getAthlete"> = {
   },
   age: 1,
   lastStatusChange: null,
+  characterChoice: null,
   statusActions: [
     {
       action: "action",

@@ -130,6 +130,8 @@ export const PLATFORM_ERROR_CODES = [
   "files_erasure_tombstone_needs_a_date",
   "files_file_was_uploaded_for_something_else",
   "files_finish_uploading_file_first",
+  // a child's document opens from its record, reason first (ACA-3225, flag documents.openWithReason)
+  "files_document_opens_from_its_record",
   "files_generated_file_is_empty_or_too",
   "files_invalid_argument",
   // the media library (ACA-893)

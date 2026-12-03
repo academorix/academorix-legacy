@@ -180,7 +180,9 @@ export function athleteWire(a: Athlete): AthleteWire {
     lastName: a.lastName,
     dateOfBirth: a.dateOfBirth,
     gender: a.gender,
-    photoUrl: a.photoUrl ?? null,
+    // ACA-3954 (CTO ruling 3 Dec, child data): a realistic photo of a child is never a list or
+    // profile avatar: the client draws the character (`avatar`) or initials, so no photo leaves.
+    photoUrl: null,
     // Re-read on the way out: anything dropped from the allow-list reads as no choice.
     avatar: avatarConfigWire(readAvatarConfig(a.avatar)),
     joinedOn: a.createdAt.toISOString().slice(0, 10),
@@ -210,9 +212,13 @@ export const athleteWireForStaff = (a: Viewer["a"], x: Athlete, ownChild = false
     ? athleteWire(x)
     : { ...athleteWire(x), medicalNotes: null };
 
-/** A list row never carries medical notes (special category). */
+/**
+ * A list row never carries medical notes (special category), nor a photo of the child: a list shows
+ * the athlete's character, never a real photo (design-map rule 13, CTO ruling on ACA-3346).
+ */
 export const athleteListWire = (a: Athlete): AthleteWire => ({
   ...athleteWire(a),
+  photoUrl: null,
   medicalNotes: null,
 });
 

@@ -6,6 +6,7 @@ import { router } from "expo-router";
 import { useMemo, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
+import { CommunityVideoConsentAsk } from "@/src/components/community/video-consent-ask";
 import { Pictogram } from "@/src/components/brand/pictogram";
 import { FilterChip } from "@/src/components/coach/filter-chip";
 import { Empty } from "@/src/components/ui/empty";
@@ -24,7 +25,8 @@ import { programmeOf, sportPictogram } from "@/src/functions/programme.function"
 /**
  * Live now, scheduled and replays. A "Live now" row of avatars, audience chips, and a two-column
  * grid of cards (the sport pictogram on a team surface: there are no thumbnails); replays below.
- * Starting a session is offered only where the server allows.
+ * Starting a session is offered only where the server allows. ACA-3163: a guardian opening it is
+ * asked, once per child, about community video (`CommunityVideoConsentAsk`; never an app-wide block).
  */
 export default function LiveList() {
   const { t } = useI18n();
@@ -64,6 +66,7 @@ export default function LiveList() {
             : {})}
         />
       </Rise>
+      <CommunityVideoConsentAsk />
       <QueryState query={live} title={t("mobile.queryState.title.live")}>
         {() =>
           all.length === 0 ? (

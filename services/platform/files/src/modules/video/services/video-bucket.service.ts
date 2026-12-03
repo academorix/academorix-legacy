@@ -1,11 +1,18 @@
 // Academorix file contract:
-// Purpose: names the real video buckets per environment and their region: the Doha GCS bucket (validated to me-central1) and the superseded S3 bucket with the two secrets that open it.
-// Boundary: names only, never a value; both bucket maps stay empty until infrastructure creates the bucket; the GCS bucket needs no secret (runtime identity); S3 secrets are read through readAppSecret.
+// Purpose: names the real video buckets per environment and their region: the Doha GCS bucket (validated to me-central1) and the S3 bucket, opened by its key pair where one is configured outside a self-host, otherwise keyless by the runtime's role (on a self-host the EC2 instance role in the configured self-host region, never IAM user keys).
+// Boundary: names only, never a value; both bucket maps stay empty until infrastructure creates the bucket; the GCS bucket needs no secret (runtime identity); S3 secrets are read through readAppSecret; keyless credentials come from #lib/aws-runtime-credentials and are never logged.
 // Runtime: encore service (files)
 // Governing contract: apps/academorix/docs/src/internal/adr/0041-video-analysis-pipeline.md, apps/academorix/docs/src/internal/adr/0073-video-analysis-cpu-doha.md
 
 import { appMeta } from "encore.dev";
 
+import {
+  runningSelfHosted,
+  runtimeCredentials,
+  selfHostRegion,
+  RuntimeCredentials,
+  type AwsCredentials,
+} from "#lib/aws-runtime-credentials";
 import { readAppSecret } from "#lib/secrets";
 import {
   checkGcsVideoBuckets,
@@ -89,4 +96,68 @@ export function videoTarget(
   const secretAccessKey = opts.secretAccessKey ?? readAppSecret(keySecret) ?? "";
   if (!bucket || !accessKeyId || !secretAccessKey) return null;
   return { bucket, region: VIDEO_BUCKET_REGION, accessKeyId, secretAccessKey };
+}
+
+/*
+ * Keyless (ACA-3137 x7, CTO 3 Dec): production-selfhost's boundary forbids IAM users and access keys,
+ * so on a self-host the key pair is never used, even when set: the files service takes the EC2
+ * instance role's credentials (IMDSv2; the host role's `VideoObjects` / `VideoList` grants and the
+ * data key via S3, infra/selfhost app-stack.ts), in the configured self-host region (`AWS_REGION`,
+ * written by `academorix-up`; unset or not a self-host region = refused, never a default region). Elsewhere the key pair is used only where both
+ * secrets are explicitly set; with them empty the runtime's own role is used (ECS / EKS container
+ * credentials or IRSA; never IMDS off a self-host). No bucket, or no identity, = null = refused.
+ */
+
+/** Where the target's credentials come from (tests). */
+export interface VideoTargetDeps {
+  buckets?: Readonly<Record<string, string>>;
+  accessKeyId?: string;
+  secretAccessKey?: string;
+  /** `ACADEMORIX_SELFHOST` and the AWS runtime variables; defaults to `process.env`. */
+  env?: Record<string, string | undefined>;
+  /** The runtime's credentials; defaults to one cached {@link RuntimeCredentials} per process. */
+  credentials?: () => Promise<AwsCredentials | null>;
+}
+
+const env = () => process.env as Record<string, string | undefined>;
+let keyless: RuntimeCredentials | null = null;
+const defaultCredentials = () =>
+  (keyless ??= new RuntimeCredentials(() =>
+    runtimeCredentials({
+      env: env(),
+      send: (u, i) => fetch(u, i),
+      region: selfHostRegion(env()) ?? VIDEO_BUCKET_REGION,
+      imds: runningSelfHosted(env(), appMeta().environment.name),
+      sessionName: "academorix-files-video",
+    }),
+  )).get();
+
+/**
+ * The video bucket's S3 target with its credentials, or null until the environment has its bucket
+ * and an identity (see above). Async: keyless credentials are fetched (and cached) on demand.
+ */
+export async function resolveVideoTarget(
+  encoreEnvName: string = appMeta().environment.name,
+  deps: VideoTargetDeps = {},
+): Promise<S3Target | null> {
+  const bucket = videoBucketFor(encoreEnvName, deps.buckets);
+  if (!bucket) return null;
+  const runtimeEnv = deps.env ?? env();
+  const selfHosted = runningSelfHosted(runtimeEnv, encoreEnvName);
+  if (!selfHosted) {
+    const keyed = videoTarget(encoreEnvName, deps);
+    if (keyed) return keyed;
+  }
+  // On a self-host the bucket lives in the configured self-host region; without one, refuse.
+  const region = selfHosted ? selfHostRegion(runtimeEnv) : VIDEO_BUCKET_REGION;
+  if (!region) return null;
+  const c = await (deps.credentials ?? defaultCredentials)();
+  if (!c) return null;
+  return {
+    bucket,
+    region,
+    accessKeyId: c.accessKeyId,
+    secretAccessKey: c.secretAccessKey,
+    ...(c.sessionToken ? { sessionToken: c.sessionToken } : {}),
+  };
 }

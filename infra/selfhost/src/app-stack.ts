@@ -508,7 +508,9 @@ export function schedulerUp(): string[] {
     `  if [ -n "$HB" ]; then printf 'url = "%s"\\n' "$HB" > ${dir}/heartbeat.curlrc.new; else : > ${dir}/heartbeat.curlrc.new; fi`,
     `  for f in gateway heartbeat; do chown ${SCHEDULER_UID} ${dir}/$f.curlrc.new; chmod 0400 ${dir}/$f.curlrc.new; mv ${dir}/$f.curlrc.new ${dir}/$f.curlrc; done`,
     `  docker pull "$REPO:${schedulerTag("$TAG")}"`,
-    `  docker run -d --name academorix-scheduler --restart always --network academorix --read-only --tmpfs /tmp --user ${SCHEDULER_UID} -v ${dir}:/run/cron:ro $LOG --log-opt awslogs-stream=scheduler "$REPO:${schedulerTag("$TAG")}"`,
+    // The self-host marker on every container of our own image (ACA-3982 wave r4); the scheduler runs no
+    // backend code, so it has no environment name to carry.
+    `  docker run -d --name academorix-scheduler --restart always --network academorix -e ${SELFHOST_MARKER.name}=${SELFHOST_MARKER.value} --read-only --tmpfs /tmp --user ${SCHEDULER_UID} -v ${dir}:/run/cron:ro $LOG --log-opt awslogs-stream=scheduler "$REPO:${schedulerTag("$TAG")}"`,
     "else",
     `  echo "academorix-up: scheduler not started: ${ssmPaths.cronGatewayKey} is not set" >&2`,
     "fi",
@@ -629,6 +631,8 @@ export function hostBootstrap(
     `LOG="--log-driver awslogs --log-opt awslogs-region=$REGION --log-opt awslogs-group=${APP_LOG_GROUP}"`,
     "# No -p: the app is reachable only on the private Docker network, by cloudflared and the scheduler.",
     "# ACADEMORIX_SELFHOST=1 is the marker the cron gateway needs; without it every cron call answers not_found.",
+    "# The app boots only with it AND the image's own env_name exactly production-selfhost (build-image.sh",
+    "# --env-name production-selfhost; baked into the image, no variable sets it), ACA-3982.",
     "# ACADEMORIX_SELFHOST_REGION is the stack's region: in an interim EU region the app reports that",
     "# place and holds residency.interimEu on (RUNBOOK-PROD.md section 12, ACA-3137).",
     `docker run -d --name academorix-app --restart always --network academorix --env-file "$ENV" -e PORT=8080 -e ${SELFHOST_MARKER.name}=${SELFHOST_MARKER.value} -e ${SELFHOST_REGION_ENV}="$REGION" --read-only --tmpfs /tmp $LOG --log-opt awslogs-stream=app "$REPO:$TAG"`,

@@ -19,7 +19,8 @@ never set, so the path answers `not_found`. The Tunnel refuses `/internal/cron/*
 
 | | staging-selfhost | production-selfhost |
 | --- | --- | --- |
-| Marker | compose `app.environment.ACADEMORIX_SELFHOST: "1"` | `academorix-up`: `docker run … -e ACADEMORIX_SELFHOST=1` (`SELFHOST_MARKER`, `src/config.ts`) |
+| Marker | compose `ACADEMORIX_SELFHOST: "1"` on every service of our own image: `app`, `migrate`, `scheduler` | `academorix-up`: app and scheduler `docker run … -e ACADEMORIX_SELFHOST=1` (`SELFHOST_MARKER`, `src/config.ts`); the migrate one-off too (RUNBOOK-PROD.md §4 step 4) |
+| Environment name (ACA-3982) | baked into both images by `build-image.sh <sha>` (default `staging-selfhost`); the app reads it from its image, no variable sets it; `migrate.sh` checks compose's `ACADEMORIX_SELFHOST_ENV_NAME` against it | `build-image.sh <sha> --env-name production-selfhost`; the migrate one-off passes `-e ACADEMORIX_SELFHOST_ENV_NAME=production-selfhost` |
 | Key (SSM SecureString, by NAME) | `/academorix/selfhost/staging/secrets/CronGatewayKey`, read by `up.sh` with every secret into `SECRET_JSON` (tmpfs) and the scheduler's tmpfs env file | `/academorix/selfhost/production/secrets/CronGatewayKey`, read by `academorix-up` into `SECRET_JSON` and a tmpfs curl config |
 | Scheduler | `staging-scheduler/` (the D7 minimum set) | `scheduler/` (all crons, `scheduler/crontab`) |
 

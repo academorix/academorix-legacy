@@ -9,6 +9,11 @@
 #                              (what Encore Cloud runs). The config names env vars only, so the image holds
 #                              no secret.
 #   academorix-migrate:<sha>   postgres client + that commit's migration files + migrate.sh (runs first).
+# Both carry ONE exact environment name (ACA-3982 wave r4): gen-infra-config.mjs `--env-name`, which is
+# `staging-selfhost` by default and must be `--env-name production-selfhost` for production; any other name
+# is refused. The backend image bakes it as its infra config's env_name (the name the boot check reads, no
+# environment variable sets it); the migration image as /migrations/env-name (migrate.sh sets
+# ACADEMORIX_SELFHOST=1 with it).
 # and prints `IMAGE academorix-backend:<sha> <bytes> <human size>`, then the three tags production-selfhost
 # pushes to its ONE ECR repository academorix/backend-selfhost (RUNBOOK-PROD.md §4 step 2): `<sha>` (this
 # backend image), `scheduler-<sha>` (built from scheduler/) and `migrate-<sha>` (this migration image),
@@ -101,6 +106,11 @@ fi
 
 # The infra config comes from THIS commit's metadata, so a new database, topic or secret is never missed.
 (cd "$SRC" && node infra/selfhost/gen-infra-config.mjs --out "$OUT" "$@")
+ENV_NAME="$(cat "$OUT/env-name")"
+case "$ENV_NAME" in
+  production-selfhost | staging-selfhost) echo "build-image: environment name $ENV_NAME (both images)" ;;
+  *) echo "build-image: the environment name is not exactly production-selfhost or staging-selfhost" >&2; exit 2 ;;
+esac
 
 # Self-contained services/node_modules (production closure only), before Encore copies the app root.
 node "$HERE/scripts/prod-node-modules.mjs" "$SRC"
@@ -109,7 +119,7 @@ node "$HERE/scripts/prod-node-modules.mjs" "$SRC"
 CTX="$RUN/migrate-ctx"
 mkdir -p "$CTX/services"
 cp "$HERE/migrate.sh" "$HERE/Dockerfile.migrate" "$CTX/"
-cp "$OUT/migrations.tsv" "$CTX/"
+cp "$OUT/migrations.tsv" "$OUT/env-name" "$CTX/"
 cut -f3 "$OUT/migrations.tsv" | while read -r f; do
   mkdir -p "$CTX/services/$(dirname "$f")"
   cp "$SRC/services/$f" "$CTX/services/$f"

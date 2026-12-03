@@ -134,7 +134,7 @@ describe("release images: <sha>, scheduler-<sha>, migrate-<sha> in one repositor
       ),
     );
     assert.ok(s4.includes('docker tag academorix-migrate:<sha> "$REPO:migrate-<sha>"'));
-    assert.match(s4, /docker run --rm [^\n]*\\\n[^\n]*"\$REPO:migrate-<sha>"/);
+    assert.match(s4, /docker run --rm [^\n]*\\\n(?:[^\n]*\\\n)*[^\n]*"\$REPO:migrate-<sha>"/);
     const s2 = doc.slice(doc.indexOf("## 2. Before the first apply"), doc.indexOf("## 3. Secrets"));
     assert.ok(s2.includes('docker pull "$REPO:migrate-<sha>"'), "first-apply check pulls it too");
   });

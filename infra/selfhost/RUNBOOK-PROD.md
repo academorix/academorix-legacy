@@ -40,7 +40,8 @@ All of it runs in **one region** in the KS account: a GCC region, or for now an 
   me-central-1 "is currently unable to reliably support customer applications; customers must
   operate from alternate Regions". The owner chose Bahrain (via the CTO, FIG-88, 3 Dec). Every
   production command below passes `-c region=me-south-1` (CDK) or `REGION=me-south-1` (shell).
-- **The default stays me-central-1**, so a synth without `-c region` is unchanged. Move production
+- **There is no default region**: every cdk and bootstrap command passes it; without one the
+  synth/bootstrap refuses. Move production
   back only on the owner's word, as a new deploy into me-central-1 (§8 point 1: nothing is copied
   between regions).
 - **AZs** follow the region (`-c azs=` overrides, a comma list of suffixes or full names, at least
@@ -687,6 +688,11 @@ Run in this order. Every step on the host goes through **SSM Run Command**, neve
    (`encore build docker --config infra-config.production.json academorix-backend:<sha>`). It makes
    two local images, `academorix-backend:<sha>` and the migration runner `academorix-migrate:<sha>`,
    and ends with three `ECR-TAG` lines (`build-image.sh --ecr-tags <sha>` prints them alone).
+   Always with **`--env-name production-selfhost`** (`infra/selfhost/build-image.sh <sha> --env-name
+   production-selfhost …`; ACA-3982): both images bake that exact name (the backend as its infra
+   config's `env_name`, which the boot check reads; no variable sets it; the runner as
+   `/migrations/env-name`). Without it the build is a `staging-selfhost` one, which the production
+   app refuses to boot with (§12 "Boot check"); any other name is refused at build.
 2. **Push ALL THREE images of the sha** to the ONE repository `academorix/backend-selfhost`, tags
    `<sha>`, `scheduler-<sha>` and `migrate-<sha>`. Tags are immutable: one sha, one tag each,
    forever. The scheduler is built from the same commit (its crontab is generated from it, so the
@@ -734,9 +740,14 @@ Run in this order. Every step on the host goes through **SSM Run Command**, neve
    unset MS
    export DB_ADMIN_USER DB_ADMIN_PASSWORD DB_APP_PASSWORD
    docker run --rm -e PGHOST="${DBH%:*}" -e PGPORT="${DBH##*:}" -e PGSSLMODE=require \
+     -e ACADEMORIX_SELFHOST=1 -e ACADEMORIX_SELFHOST_ENV_NAME=production-selfhost \
      -e DB_ADMIN_USER -e DB_ADMIN_PASSWORD -e DB_APP_PASSWORD "$REPO:migrate-<sha>"
    unset DB_ADMIN_USER DB_ADMIN_PASSWORD DB_APP_PASSWORD
    ```
+
+   The runner sets the self-host marker and the exact environment name itself, from the name baked
+   into its image (step 1), and refuses before any connection when the image is not a
+   `production-selfhost` build or the two `-e` values above disagree with it (ACA-3982).
 
    It must end with `migrate: done, <n> applied, <m> databases`. The admin is `rds_superuser`, not a
    real superuser: the runner creates `academorix_app` as `NOSUPERUSER NOBYPASSRLS`, grants itself

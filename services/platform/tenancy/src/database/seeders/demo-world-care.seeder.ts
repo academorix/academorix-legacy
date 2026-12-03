@@ -648,7 +648,8 @@ export const seedCare: DemoAreaSeed = async (ctx) => {
         },
         noor,
       );
-      const open = v.injuries.find((i) => i.label === "Left ankle sprain" && i.status === "open");
+      // ACA-3500: the write answers an acknowledgement; its `recordId` is the injury (same on a re-run).
+      const open = v.recordId ? { id: v.recordId } : null;
       if (open)
         await medical.recordClearance(
           {

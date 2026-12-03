@@ -72,6 +72,11 @@ export interface MedicalCardViewWire {
    */
   cardScope: "full" | "emergency" | "none";
   canEdit: boolean;
+  /**
+   * ACA-3500 / ACA-3960: the listed reason this read logged for a medical staff reader (what the
+   * family sees in Who viewed); null for any other read.
+   */
+  readReason: string | null;
 }
 
 export interface ImmunisationWire {
@@ -182,6 +187,24 @@ export interface MedicalProfileViewWire {
   readReason: string | null;
 }
 
+/**
+ * ACA-3500 (rule-4 review): what a medical write answers. Without a picked reason: the ids and the
+ * status words only (never a diagnosis), `view` null. With a listed `reasonCode`: also the profile,
+ * read and logged with that reason like a profile read.
+ */
+export interface MedicalWriteAckWire {
+  athleteId: string;
+  /** The clearance, injury or timeline entry the write made (the same on a replay); null for a profile save. */
+  recordId: string | null;
+  status: StatusWire;
+  clearance: string;
+  view: MedicalProfileViewWire | null;
+}
+
+/**
+ * One roster row (CTO ruling R1, 3 Dec): counts and status words only, for every reader. No
+ * clinical value (allergy, immunisation, diagnosis) is ever on it; detail opens per athlete.
+ */
 export interface MedicalRosterRowWire {
   athleteId: string;
   name: string;
@@ -190,8 +213,6 @@ export interface MedicalRosterRowWire {
   clearanceExpiresOn: string | null;
   status: StatusWire;
   openInjuries: number;
-  immunisationsDue: number | null;
-  severeAllergy: boolean | null;
   /** The server's own rule for recording a clearance or injury for this athlete (same scope). */
   canManageClearances: boolean;
 }
@@ -199,6 +220,7 @@ export interface MedicalRosterRowWire {
 export interface MedicalRosterWire {
   rows: MedicalRosterRowWire[];
   counts: { injured: number; cleared: number; clearanceExpired: number; noClearance: number };
+  /** The READER may open full profiles (medical staff), one athlete at a time; no child's data. */
   clinical: boolean;
 }
 

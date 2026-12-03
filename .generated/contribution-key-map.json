@@ -345,6 +345,61 @@
     },
     {
       "kind": "locale",
+      "from": "console.medicalReason.logged.reason",
+      "to": "academorix.medical.reason::logged.reason"
+    },
+    {
+      "kind": "locale",
+      "from": "console.medicalReason.reason.body",
+      "to": "academorix.medical.reason::reason.body"
+    },
+    {
+      "kind": "locale",
+      "from": "console.medicalReason.reason.label",
+      "to": "academorix.medical.reason::reason.label"
+    },
+    {
+      "kind": "locale",
+      "from": "console.medicalReason.reason.open",
+      "to": "academorix.medical.reason::reason.open"
+    },
+    {
+      "kind": "locale",
+      "from": "console.medicalReason.reason.pickFirst",
+      "to": "academorix.medical.reason::reason.pickFirst"
+    },
+    {
+      "kind": "locale",
+      "from": "console.medicalReason.reason.title",
+      "to": "academorix.medical.reason::reason.title"
+    },
+    {
+      "kind": "locale",
+      "from": "console.medicalReason.reasons.clearanceReview",
+      "to": "academorix.medical.reason::reasons.clearanceReview"
+    },
+    {
+      "kind": "locale",
+      "from": "console.medicalReason.reasons.emergency",
+      "to": "academorix.medical.reason::reasons.emergency"
+    },
+    {
+      "kind": "locale",
+      "from": "console.medicalReason.reasons.familyRequest",
+      "to": "academorix.medical.reason::reasons.familyRequest"
+    },
+    {
+      "kind": "locale",
+      "from": "console.medicalReason.reasons.injuryFollowUp",
+      "to": "academorix.medical.reason::reasons.injuryFollowUp"
+    },
+    {
+      "kind": "locale",
+      "from": "console.medicalReason.reasons.preSessionCheck",
+      "to": "academorix.medical.reason::reasons.preSessionCheck"
+    },
+    {
+      "kind": "locale",
       "from": "console.settings.organization.ssoSetup.body",
       "to": "academorix.organization.sso::body"
     },

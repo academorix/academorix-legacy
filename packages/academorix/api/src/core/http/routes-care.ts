@@ -56,6 +56,7 @@ export const CARE_ROUTES: HttpRoutes = {
           ...(i.expectedCardVersion !== undefined
             ? { expectedCardVersion: i.expectedCardVersion }
             : {}),
+          ...(i.reasonCode ? { reasonCode: i.reasonCode } : {}),
         }),
       ),
   },
@@ -67,6 +68,7 @@ export const CARE_ROUTES: HttpRoutes = {
         c.enc.medical.medicalCard(athleteId, {
           ...(q?.eventId ? { eventId: q.eventId } : {}),
           ...(q?.reason ? { reason: q.reason } : {}),
+          ...(q?.reasonCode ? { reasonCode: q.reasonCode } : {}),
         }),
       ),
   },
@@ -116,6 +118,7 @@ export const CARE_ROUTES: HttpRoutes = {
           expiresOn: i.expiresOn ?? null,
           reference: i.reference ?? null,
           injuryId: i.injuryId ?? null,
+          ...(i.reasonCode ? { reasonCode: i.reasonCode } : {}),
         }),
       ),
   },
@@ -130,6 +133,7 @@ export const CARE_ROUTES: HttpRoutes = {
           label: i.label,
           occurredOn: i.occurredOn,
           incidentId: i.incidentId ?? null,
+          ...(i.reasonCode ? { reasonCode: i.reasonCode } : {}),
         }),
       ),
   },
@@ -144,6 +148,7 @@ export const CARE_ROUTES: HttpRoutes = {
           body: i.body,
           fileId: i.fileId ?? null,
           enteredOn: i.enteredOn,
+          ...(i.reasonCode ? { reasonCode: i.reasonCode } : {}),
         }),
       ),
   },

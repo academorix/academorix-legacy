@@ -913,6 +913,113 @@
       }
     },
     {
+      "id": "academorix.medical.reason",
+      "namespace": "medical.reason",
+      "product": "academorix",
+      "unit": "apps/academorix/console",
+      "module": "medical",
+      "surfaces": [
+        "console",
+        "desktop"
+      ],
+      "visibility": "module",
+      "legal": [],
+      "movedFrom": "console.medicalReason",
+      "source": "apps/academorix/console/src/modules/medical/medical.reason.locale.ts",
+      "locales": {
+        "ar": {
+          "path": "apps/academorix/console/assets/lang/ar/medical.reason.json",
+          "entries": 11,
+          "hash": "sha256:96eb7332756e3174805d8bbacbd0de9dd182ce139a5507f0635b9322fc564525",
+          "coverage": 1
+        },
+        "bn": {
+          "path": "apps/academorix/console/assets/lang/bn/medical.reason.json",
+          "entries": 11,
+          "hash": "sha256:1897a9a950aead13e88594709ab1a74f18dabb3886a7700195e08de270763bb8",
+          "coverage": 1
+        },
+        "de": {
+          "path": "apps/academorix/console/assets/lang/de/medical.reason.json",
+          "entries": 11,
+          "hash": "sha256:a5d8ac4f26f36e847182f4e9e00760433705b98b1bbc625dac9e939efea1c165",
+          "coverage": 1
+        },
+        "en": {
+          "path": "apps/academorix/console/assets/lang/en/medical.reason.json",
+          "entries": 11,
+          "hash": "sha256:db19f8bfbdc73fb976595cd1247a84d4c524209bce1d8d93f93939e660d62b4a",
+          "coverage": 1
+        },
+        "es": {
+          "path": "apps/academorix/console/assets/lang/es/medical.reason.json",
+          "entries": 11,
+          "hash": "sha256:ffd8b5ce6b7bf6c59e5d1c8f4409174014036ebe3ca0d7b627fa285c7a0064f2",
+          "coverage": 1
+        },
+        "fa": {
+          "path": "apps/academorix/console/assets/lang/fa/medical.reason.json",
+          "entries": 11,
+          "hash": "sha256:2b3aa345f33b9644f571ac71202a02618a46e7c3149df44a9defffb58d5c6a42",
+          "coverage": 1
+        },
+        "fil": {
+          "path": "apps/academorix/console/assets/lang/fil/medical.reason.json",
+          "entries": 11,
+          "hash": "sha256:40c2999c46e4738cab409b438103d7ada12311538e80a1d3fce0fbde1d7d12ae",
+          "coverage": 1
+        },
+        "fr": {
+          "path": "apps/academorix/console/assets/lang/fr/medical.reason.json",
+          "entries": 11,
+          "hash": "sha256:b82d551beaaeaad3904328aa998ff21ac8838c72f87ea3092b435e1b8a99cebe",
+          "coverage": 1
+        },
+        "hi": {
+          "path": "apps/academorix/console/assets/lang/hi/medical.reason.json",
+          "entries": 11,
+          "hash": "sha256:89b1b87e8bddee279f2ff7aad1200ef6accab2e5a9a9c2edfffeb89a6bad36eb",
+          "coverage": 1
+        },
+        "ml": {
+          "path": "apps/academorix/console/assets/lang/ml/medical.reason.json",
+          "entries": 11,
+          "hash": "sha256:706e002f19d7138fa3784ce54481a8e16fa9fc3092cc82c89987cd6a82a723e3",
+          "coverage": 1
+        },
+        "pt-BR": {
+          "path": "apps/academorix/console/assets/lang/pt-BR/medical.reason.json",
+          "entries": 11,
+          "hash": "sha256:53fc6a37e7d4e1bccf441e2933d6457e78630fa1bc2122a7a673777f993ce885",
+          "coverage": 1
+        },
+        "ru": {
+          "path": "apps/academorix/console/assets/lang/ru/medical.reason.json",
+          "entries": 11,
+          "hash": "sha256:5204900cfc694660da9ac9de6783fc0647f18af340cb7fbc41371abc2f662f6c",
+          "coverage": 1
+        },
+        "tr": {
+          "path": "apps/academorix/console/assets/lang/tr/medical.reason.json",
+          "entries": 11,
+          "hash": "sha256:41c3d90e5d3c9f9ae830db658adc5c7c525edbdb349808a5e631f75f675e5588",
+          "coverage": 1
+        },
+        "ur": {
+          "path": "apps/academorix/console/assets/lang/ur/medical.reason.json",
+          "entries": 11,
+          "hash": "sha256:b528ea918d6f08cbe491eae9057236cd7666a7be04abf81f689be859270db8ea",
+          "coverage": 1
+        },
+        "zh-Hans": {
+          "path": "apps/academorix/console/assets/lang/zh-Hans/medical.reason.json",
+          "entries": 11,
+          "hash": "sha256:7f695054be6ba5b1242d623d80a8973de42cf2e0d5aa8dfde88024fed4fbf5d3",
+          "coverage": 1
+        }
+      }
+    },
+    {
       "id": "academorix.organization.sso",
       "namespace": "organization.sso",
       "product": "academorix",

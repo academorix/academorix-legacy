@@ -1,0 +1,19 @@
+{
+  "reason": {
+    "title": "Pourquoi ouvrir cette fiche ?",
+    "body": "C’est enregistré avec votre nom. Les responsables de l’enfant le voient dans « Qui a consulté ».",
+    "label": "Motif",
+    "pickFirst": "Choisissez un motif pour ouvrir la fiche.",
+    "open": "Ouvrir la fiche"
+  },
+  "reasons": {
+    "preSessionCheck": "Contrôle avant la séance",
+    "injuryFollowUp": "Suivi de blessure",
+    "clearanceReview": "Revue de l’autorisation",
+    "emergency": "Urgence",
+    "familyRequest": "La famille l’a demandé"
+  },
+  "logged": {
+    "reason": "Motif : {reason}. Visible par la famille dans « Qui a consulté »."
+  }
+}

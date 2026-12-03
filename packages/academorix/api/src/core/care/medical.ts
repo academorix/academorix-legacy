@@ -39,12 +39,13 @@ export interface MedicalRosterRow {
   /** The eligibility input (pre-participation clearance). */
   clearance: MedicalClearance;
   clearanceExpiresOn: string | null;
+  /**
+   * Status words only, for every reader (CTO ruling R1, 3 Dec): an injury reads "Not cleared to
+   * play", never its diagnosis. The roster carries no clinical value (allergy, immunisations);
+   * clinical detail opens one athlete at a time through the read reason step (ACA-3500).
+   */
   status: InjuryStatusView;
   openInjuries: number;
-  /** Clinical view only (null otherwise): immunisations due in 30 days / overdue. */
-  immunisationsDue: number | null;
-  /** Clinical view only (null otherwise): a severe allergy or anaphylaxis on file. */
-  severeAllergy: boolean | null;
   /** The server's rule for recording a clearance or injury for this athlete. */
   canManageClearances: boolean;
   /** The athlete's character avatar (preset ids); absent / null = their default. */
@@ -54,8 +55,26 @@ export interface MedicalRosterRow {
 export interface MedicalRoster {
   rows: readonly MedicalRosterRow[];
   counts: { injured: number; cleared: number; clearanceExpired: number; noClearance: number };
-  /** Medical staff: full profiles, clinical notes, recording clearances. */
+  /**
+   * The READER is medical staff: they may open full profiles (one athlete at a time, with a
+   * reason) and record clearances. Says nothing about any child; the rows stay status words.
+   */
   clinical: boolean;
+}
+
+/**
+ * What a medical write answers (ACA-3500, rule-4 review). Without a picked reason: the ids and
+ * the status words only (never a diagnosis), `view` null, and no read is logged; a save or a
+ * no-op resave is never a reasonless read. With a listed `reasonCode`: also the profile, read
+ * and logged (`record.viewed`, the family's Who viewed) with that reason like a profile read.
+ */
+export interface MedicalWriteAck {
+  athleteId: Id<"athlete">;
+  /** The clearance, injury or timeline entry the write made (the same on a replay); null for a profile save. */
+  recordId: string | null;
+  status: InjuryStatusView;
+  clearance: MedicalClearance;
+  view: MedicalProfileView | null;
 }
 
 export interface ClearanceView extends Clearance {
@@ -111,7 +130,7 @@ export interface TeamMedicalStatus {
 }
 
 export interface MedicalApi {
-  /** Status-level list (needs `medical.status.read`); clinical columns for medical staff. */
+  /** Status-level list (needs `medical.status.read`): status words only, for every reader (R1). */
   medicalRoster(query?: { q?: string; teamId?: string }): Promise<MedicalRoster>;
   /** Every call is audited as `record.viewed`; coaches pass the session for the window. */
   medicalProfile(
@@ -130,7 +149,7 @@ export interface MedicalApi {
    * Medical staff: the whole profile (the card part writes through to safety's card).
    * `expectedVersion` is the `MedicalProfile.version` the form loaded, and a `card` needs
    * `expectedCardVersion` (`MedicalProfile.cardVersion`): a stale save is `aborted`, nothing is
-   * replaced.
+   * replaced. Answers an acknowledgement (`MedicalWriteAck`); the profile only with `reasonCode`.
    */
   updateMedicalProfile(
     input: Idempotent & {
@@ -144,20 +163,28 @@ export interface MedicalApi {
       clinicalNotes: string;
       expectedVersion: number;
       expectedCardVersion?: number;
+      reasonCode?: MedicalReadReason;
     },
-  ): Promise<MedicalProfileView>;
+  ): Promise<MedicalWriteAck>;
+  /** Answers an acknowledgement (`MedicalWriteAck`); the profile only with `reasonCode`. */
   recordClearance(
-    input: Idempotent & ClearanceDraft & { athleteId: Id<"athlete"> },
-  ): Promise<MedicalProfileView>;
+    input: Idempotent &
+      ClearanceDraft & { athleteId: Id<"athlete">; reasonCode?: MedicalReadReason },
+  ): Promise<MedicalWriteAck>;
+  /** Answers an acknowledgement (`MedicalWriteAck`); the profile only with `reasonCode`. */
   recordInjury(
     input: Idempotent & {
       athleteId: Id<"athlete">;
       label: string;
       occurredOn: string;
       incidentId?: string | null;
+      reasonCode?: MedicalReadReason;
     },
-  ): Promise<MedicalProfileView>;
-  /** One step on an injury's recovery timeline (row 12.5); clinical kinds need medical staff. */
+  ): Promise<MedicalWriteAck>;
+  /**
+   * One step on an injury's recovery timeline (row 12.5); clinical kinds need medical staff.
+   * Answers an acknowledgement (`MedicalWriteAck`); the profile only with `reasonCode`.
+   */
   addInjuryEntry(
     input: Idempotent & {
       injuryId: Id<"injury">;
@@ -165,8 +192,9 @@ export interface MedicalApi {
       body: string;
       fileId?: Id<"file"> | null;
       enteredOn: string;
+      reasonCode?: MedicalReadReason;
     },
-  ): Promise<MedicalProfileView>;
+  ): Promise<MedicalWriteAck>;
   /** Coach roster / Studio: status words for a team the caller coaches. */
   teamMedicalStatus(teamId: string): Promise<readonly TeamMedicalStatus[]>;
 }

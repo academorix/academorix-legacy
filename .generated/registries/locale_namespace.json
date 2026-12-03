@@ -199,6 +199,24 @@
       }
     },
     {
+      "key": "medical.reason",
+      "kind": "locale_namespace",
+      "product": "academorix",
+      "unit": "apps/academorix/console",
+      "ownerModule": "medical",
+      "source": "apps/academorix/console/src/modules/medical/medical.reason.locale.ts",
+      "declaration": {
+        "id": "medical.reason",
+        "surfaces": [
+          "console",
+          "desktop"
+        ],
+        "visibility": "module",
+        "legal": [],
+        "movedFrom": "console.medicalReason"
+      }
+    },
+    {
       "key": "organization.sso",
       "kind": "locale_namespace",
       "product": "academorix",

@@ -132,7 +132,8 @@ describe("a save from a stale form", () => {
     expect(now.profile?.immunisations.map((i) => i.name)).toEqual(["Tetanus"]);
     expect(now.profile?.clinicalNotes).toBe("");
     expect(loaded).toBe(0);
-    expect(a.profile?.version).toBe(1);
+    // ACA-3500: the save answers an acknowledgement only (no reason given): no profile in it.
+    expect(a.view).toBeNull();
     expect(now.profile?.version).toBe(1);
   });
 

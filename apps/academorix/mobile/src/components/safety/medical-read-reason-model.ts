@@ -34,9 +34,51 @@ export function needsReadReason(error: unknown): boolean {
   return stableErrorCode(error) === READ_REASON_REQUIRED;
 }
 
-/** A route parameter as a listed reason, or undefined (anything else is dropped, never sent). */
+/** A picked value as a listed reason, or undefined (anything else is dropped, never sent). */
 export function readReasonParam(value: unknown): MedicalReadReason | undefined {
   return isMedicalReadReason(value) ? value : undefined;
+}
+
+/**
+ * How long a reason handed over in the app waits for the next screen to take it. Navigation
+ * opens that screen at once; a stale hand-over is never used.
+ */
+export const READ_REASON_HANDOFF_MS = 60_000;
+
+let handoff: { athleteId: string; reason: MedicalReadReason; at: number } | null = null;
+
+/**
+ * The reader picked a reason on this screen and opens another one for the same child (the profile's
+ * "Record clearance"): the reason travels IN THE APP, never in the URL (rule-4 review nit). A deep
+ * link carrying `?reason=` therefore never pre-fills or logs a reason the reader did not pick here.
+ *
+ * @param athleteId - the child the next screen opens.
+ * @param reason - the reason the server logged for this read.
+ * @param now - the moment of hand-over (tests pass it).
+ */
+export function handOverReadReason(
+  athleteId: string,
+  reason: MedicalReadReason,
+  now: number = Date.now(),
+): void {
+  handoff = { athleteId, reason, at: now };
+}
+
+/**
+ * The reason handed over for this child, taken once: undefined when nothing was handed over in the
+ * app, when it was for another child, or when it is older than `READ_REASON_HANDOFF_MS`.
+ *
+ * @param athleteId - the child this screen opens.
+ * @param now - the moment the screen opens (tests pass it).
+ */
+export function takeReadReason(
+  athleteId: string,
+  now: number = Date.now(),
+): MedicalReadReason | undefined {
+  const h = handoff;
+  handoff = null;
+  if (!h || h.athleteId !== athleteId || now - h.at > READ_REASON_HANDOFF_MS) return undefined;
+  return h.reason;
 }
 
 /** The picker's options, in the server's order, each in the reader's language. */

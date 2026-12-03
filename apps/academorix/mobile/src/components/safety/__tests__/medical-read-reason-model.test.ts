@@ -3,11 +3,14 @@ import { MEDICAL_READ_REASONS } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
 import {
+  READ_REASON_HANDOFF_MS,
   READ_REASON_WORD,
+  handOverReadReason,
   matchesTeamFilter,
   needsReadReason,
   readReasonOptions,
   readReasonParam,
+  takeReadReason,
 } from "../medical-read-reason-model";
 
 /** An API error as the live client throws it, with its stable code. */
@@ -27,6 +30,25 @@ describe("medical read reason (ACA-3500)", () => {
     expect(readReasonParam("Clearance review")).toBeUndefined();
     expect(readReasonParam(["emergency"])).toBeUndefined();
     expect(readReasonParam(undefined)).toBeUndefined();
+  });
+
+  it("a reason travels between screens inside the app only, never from a link (rule-4 nit)", () => {
+    // A deep link with `?reason=emergency`: nothing was handed over in the app, so nothing is taken
+    // (the screens no longer read the URL's `reason` at all).
+    expect(takeReadReason("ath_1", 1_000)).toBeUndefined();
+    // The profile hands the logged reason to "Record clearance" for the same child: taken once.
+    handOverReadReason("ath_1", "clearance_review", 1_000);
+    expect(takeReadReason("ath_1", 1_500)).toBe("clearance_review");
+    expect(takeReadReason("ath_1", 1_600)).toBeUndefined();
+  });
+
+  it("a hand-over is for one child, and goes stale", () => {
+    handOverReadReason("ath_1", "emergency", 0);
+    expect(takeReadReason("ath_2", 10)).toBeUndefined();
+    // Taking it for the wrong child spends it: the right child doesn't get it later either.
+    expect(takeReadReason("ath_1", 20)).toBeUndefined();
+    handOverReadReason("ath_1", "emergency", 0);
+    expect(takeReadReason("ath_1", READ_REASON_HANDOFF_MS + 1)).toBeUndefined();
   });
 
   it("words every listed reason, in the server's order", () => {

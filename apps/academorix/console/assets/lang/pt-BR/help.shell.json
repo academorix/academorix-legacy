@@ -1,0 +1,33 @@
+{
+  "search": {
+    "label": "Pesquisar na ajuda",
+    "placeholder": "Pesquisar na ajuda"
+  },
+  "assistant": {
+    "title": "Pergunte ao Assistente como",
+    "hint": "Ele conhece esta página",
+    "prompt": "Como uso esta página?"
+  },
+  "foot": {
+    "label": "Mais ajuda",
+    "shortcuts": "Atalhos de teclado",
+    "whatsNew": "Novidades",
+    "whatsNewCount": "{count, plural, one {# nova} other {# novas}}"
+  },
+  "shortcuts": {
+    "group": {
+      "anywhere": "Em qualquer lugar",
+      "goTo": "Ir para",
+      "lists": "Listas",
+      "drawers": "Painéis laterais"
+    },
+    "browserKeys": "Os atalhos do navegador ficam intactos: {keys} continua em tela cheia."
+  },
+  "whatsNew": {
+    "dated": "Versão {version} · {date}",
+    "newChip": "Novo",
+    "showMe": "Mostre-me",
+    "tryIt": "Experimente",
+    "allChanges": "Todas as mudanças"
+  }
+}

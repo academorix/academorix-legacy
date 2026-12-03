@@ -1,0 +1,33 @@
+{
+  "search": {
+    "label": "सहायता खोजें",
+    "placeholder": "सहायता खोजें"
+  },
+  "assistant": {
+    "title": "सहायक से पूछें कैसे",
+    "hint": "यह इस पेज को जानता है",
+    "prompt": "मैं इस पेज का उपयोग कैसे करूँ?"
+  },
+  "foot": {
+    "label": "और सहायता",
+    "shortcuts": "कीबोर्ड शॉर्टकट",
+    "whatsNew": "नया क्या है",
+    "whatsNewCount": "{count, plural, one {# नया} other {# नए}}"
+  },
+  "shortcuts": {
+    "group": {
+      "anywhere": "कहीं भी",
+      "goTo": "यहाँ जाएँ",
+      "lists": "सूचियाँ",
+      "drawers": "साइड पैनल"
+    },
+    "browserKeys": "ब्राउज़र के शॉर्टकट वैसे ही रहते हैं: {keys} फ़ुल स्क्रीन ही रहता है।"
+  },
+  "whatsNew": {
+    "dated": "संस्करण {version} · {date}",
+    "newChip": "नया",
+    "showMe": "मुझे दिखाएँ",
+    "tryIt": "आज़माएँ",
+    "allChanges": "सभी बदलाव"
+  }
+}

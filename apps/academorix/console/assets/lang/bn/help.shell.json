@@ -1,0 +1,33 @@
+{
+  "search": {
+    "label": "সহায়তা খুঁজুন",
+    "placeholder": "সহায়তা খুঁজুন"
+  },
+  "assistant": {
+    "title": "সহকারীকে জিজ্ঞেস করুন কীভাবে",
+    "hint": "এটি এই পাতাটি চেনে",
+    "prompt": "এই পাতাটি কীভাবে ব্যবহার করব?"
+  },
+  "foot": {
+    "label": "আরও সহায়তা",
+    "shortcuts": "কিবোর্ড শর্টকাট",
+    "whatsNew": "নতুন কী",
+    "whatsNewCount": "{count, plural, one {# নতুন} other {# নতুন}}"
+  },
+  "shortcuts": {
+    "group": {
+      "anywhere": "যেকোনো জায়গায়",
+      "goTo": "যান",
+      "lists": "তালিকা",
+      "drawers": "ড্রয়ার"
+    },
+    "browserKeys": "ব্রাউজারের শর্টকাটে আমরা হাত দিই না: {keys} পূর্ণ স্ক্রিনই থাকে।"
+  },
+  "whatsNew": {
+    "dated": "সংস্করণ {version} · {date}",
+    "newChip": "নতুন",
+    "showMe": "দেখান",
+    "tryIt": "চেষ্টা করুন",
+    "allChanges": "সব পরিবর্তন"
+  }
+}

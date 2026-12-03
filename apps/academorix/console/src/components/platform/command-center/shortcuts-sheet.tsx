@@ -1,4 +1,5 @@
 import { Button, Kbd, Modal } from "@heroui/react";
+import { isMac } from "@react-aria/utils";
 import { lazy, Suspense, type ReactNode } from "react";
 
 import { isDesktop } from "@/functions/desktop-env.function";
@@ -17,10 +18,14 @@ import {
   DESKTOP_HANDLING,
   SHORTCUTS,
   shortcutLive,
+  shortcutText,
   worksOnDesktop,
   type ShortcutId,
 } from "./shortcuts";
 import { useCommandRegistry } from "./use-command-registry";
+
+/** The browser's full-screen key the sheet's foot names: the console leaves it alone. */
+const BROWSER_FULL_SCREEN: CommandShortcut = { mod: true, shift: true, key: "F" };
 
 /*
  * The console's keyboard shortcuts (spec 051 D7, 3D.17; UX backlog B5): a wide dialog, two columns,
@@ -29,7 +34,8 @@ import { useCommandRegistry } from "./use-command-registry";
  * shortcuts off (WCAG 2.1.4), a notice says so and each single-key one is marked "Off" in words.
  * The modules' commands (the command centre, search, the assistant, settings, register an athlete)
  * come from the command registry (ACA-2856), kept to what the person may use; the rest are the
- * console shell's own keys.
+ * console shell's own keys. The groups read as the board has them (ACA-3739): Anywhere, Go to,
+ * Lists, Drawers; the foot says the browser's own keys are left alone.
  */
 
 interface Row {
@@ -115,7 +121,7 @@ const commandRow = (c: SheetCommand): Row =>
 const FIXED_GROUPS: readonly { id: string; title: string; rows: readonly Row[] }[] = [
   {
     id: "lists",
-    title: "console.shortcuts.group.lists",
+    title: "console.helpShell.shortcuts.group.lists",
     rows: [
       row("pageCreate", "console.shortcuts.pageCreate", key("pageCreate")),
       row("pageImport", "console.shortcuts.pageImport", key("pageImport")),
@@ -135,7 +141,7 @@ const FIXED_GROUPS: readonly { id: string; title: string; rows: readonly Row[] }
   },
   {
     id: "dialogs",
-    title: "console.shortcuts.group.dialogs",
+    title: "console.helpShell.shortcuts.group.drawers",
     rows: [
       row("primary", "console.shortcuts.primary", key("primary")),
       row("close", "console.shortcuts.close", plain("Escape")),
@@ -150,7 +156,7 @@ function sheetGroups(commands: readonly SheetCommand[]): typeof FIXED_GROUPS {
   return [
     {
       id: "general",
-      title: "console.shortcuts.group.general",
+      title: "console.helpShell.shortcuts.group.anywhere",
       rows: [
         ...of("general"),
         row("sidebar", "console.shortcuts.sidebar", key("sidebar", "sidebarAlt")),
@@ -160,7 +166,7 @@ function sheetGroups(commands: readonly SheetCommand[]): typeof FIXED_GROUPS {
     },
     {
       id: "navigation",
-      title: "console.shortcuts.group.navigation",
+      title: "console.helpShell.shortcuts.group.goTo",
       rows: [row("goto", "console.shortcuts.goto", GO_TO), ...of("navigation")],
     },
     ...FIXED_GROUPS,
@@ -255,6 +261,15 @@ export function ShortcutsSheet({
                 </Suspense>
               ) : null}
             </div>
+            {/* The console never takes a browser's own keys (board "Panels", ACA-3739). */}
+            <p
+              className="type-small border-t border-separator pt-3 text-muted"
+              data-testid="shortcuts-browser-keys"
+            >
+              {t("console.helpShell.shortcuts.browserKeys", {
+                keys: shortcutText(BROWSER_FULL_SCREEN, isMac() ? "mac" : "other"),
+              })}
+            </p>
           </Modal.Body>
         </Modal.Dialog>
       </Modal.Container>

@@ -1,0 +1,33 @@
+{
+  "search": {
+    "label": "Yardımda ara",
+    "placeholder": "Yardımda ara"
+  },
+  "assistant": {
+    "title": "Asistana nasıl yapılacağını sorun",
+    "hint": "Bu sayfayı biliyor",
+    "prompt": "Bu sayfayı nasıl kullanırım?"
+  },
+  "foot": {
+    "label": "Daha fazla yardım",
+    "shortcuts": "Klavye kısayolları",
+    "whatsNew": "Yenilikler",
+    "whatsNewCount": "{count, plural, one {# yeni} other {# yeni}}"
+  },
+  "shortcuts": {
+    "group": {
+      "anywhere": "Her yerde",
+      "goTo": "Git",
+      "lists": "Listeler",
+      "drawers": "Yan paneller"
+    },
+    "browserKeys": "Tarayıcı kısayollarına dokunulmaz: {keys} tam ekran olarak kalır."
+  },
+  "whatsNew": {
+    "dated": "Sürüm {version} · {date}",
+    "newChip": "Yeni",
+    "showMe": "Göster",
+    "tryIt": "Dene",
+    "allChanges": "Tüm değişiklikler"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "search": {
+    "label": "Maghanap ng tulong",
+    "placeholder": "Maghanap ng tulong"
+  },
+  "assistant": {
+    "title": "Tanungin ang Assistant kung paano",
+    "hint": "Alam nito ang pahinang ito",
+    "prompt": "Paano ko gagamitin ang pahinang ito?"
+  },
+  "foot": {
+    "label": "Higit pang tulong",
+    "shortcuts": "Mga keyboard shortcut",
+    "whatsNew": "Ano ang bago",
+    "whatsNewCount": "{count, plural, one {# bago} other {# bago}}"
+  },
+  "shortcuts": {
+    "group": {
+      "anywhere": "Kahit saan",
+      "goTo": "Pumunta sa",
+      "lists": "Mga listahan",
+      "drawers": "Mga drawer"
+    },
+    "browserKeys": "Hindi ginagalaw ang mga shortcut ng browser: {keys} ay full screen pa rin."
+  },
+  "whatsNew": {
+    "dated": "Bersyon {version} · {date}",
+    "newChip": "Bago",
+    "showMe": "Ipakita sa akin",
+    "tryIt": "Subukan ito",
+    "allChanges": "Lahat ng pagbabago"
+  }
+}

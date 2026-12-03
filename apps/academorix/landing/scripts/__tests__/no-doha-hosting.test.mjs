@@ -76,29 +76,22 @@ const PLACE = new RegExp(
 /** A word that makes the sentence about where data is hosted or stored. */
 const HOSTING =
   /\bhost|\bstor(?:e|ed|es|age|ing)\b|\bkept\b|\bkeeps?\b|\blives?\b|\bstays?\b|data cent|\bbackups?\b|residen|يُستضاف|تُستضاف|مستضاف|استضاف|تخزين|مخزن|مخزّن|تُخزَّن|تخزَّن|احتياط|تبقى|يبقى|تُحفظ|محفوظ/i;
-const MONTH =
-  "(?:January|February|March|April|May|June|July|August|September|October|November|December)";
 /**
- * Words that put the place in the past, on hold or in a currency: never an active claim. Each is a
- * whole phrase, never a common word: "before" only as "before it" closing the sentence or "before
- * <date>" (not "before it is shared", "the day before"), and the Arabic "سابق" (earlier) only at a
- * word start (never inside "مسابقة", competition). "archive", "retired", "no longer" and
- * "previously" are not exemptions: "Archived seasons are stored in Doha" is a claim.
+ * Phrases that put the place in the past or on the paused list: never an active claim. Each is a bound
+ * phrase, never a single word that counts anywhere in the sentence: the paused-list words "paused due
+ * to current circumstances", "was / were hosted, stored or kept", "before it" closing the sentence,
+ * and the Arabic adverbs "سابقًا" and "في السابق" (never the adjective "السابق / السابقة / السابقين",
+ * previous or former, nor "مسابقة", competition). Currencies need no exemption: PLACE already skips
+ * "Qatari". "Before <date>", "archive", "retired", "no longer", "previously" and a bare "paused" are
+ * not exemptions: "Before 31 December 2026, academy data is stored in Doha, Qatar" is a claim.
  */
 const NOT_ACTIVE = new RegExp(
   [
-    "Qatari",
-    "\\bQAR\\b",
-    "riyal",
-    "ريال",
-    "paused",
-    "متوقّف",
-    "متوقف",
-    "\\bwas hosted",
-    "\\bwere hosted",
+    "paused due to current circumstances",
+    "متوقّفة? بسبب الظروف الحالية",
+    "\\b(?:was|were) (?:hosted|stored|kept)\\b",
     "\\bbefore it(?=\\s*(?:[).;,]|$))",
-    `\\bbefore (?:\\d{1,2} ${MONTH}\\b|${MONTH} \\d|\\d{4}\\b)`,
-    `(?<![${AR_CHAR}])(?:ال)?سابق`,
+    `(?<![${AR_CHAR}])(?:سابقًا|سابقا)|في السابق(?![${AR_CHAR}])`,
   ].join("|"),
   "i",
 );
@@ -106,7 +99,7 @@ const NOT_ACTIVE = new RegExp(
 /** The sentences of `text` that claim Doha, Qatar or the GCC only as where data is hosted now. */
 export function activeGulfClaims(text) {
   return String(text)
-    .split(/(?<=[.!?؟؛])\s+|\n+/)
+    .split(/(?<=[.!?؟؛;])\s+|\n+/)
     .filter((s) => PLACE.test(s) && HOSTING.test(s) && !NOT_ACTIVE.test(s));
 }
 
@@ -186,6 +179,19 @@ describe("the rule itself", () => {
       "Retired players' records are kept in Doha, Qatar.",
       "Your data is hosted in Doha, Qatar, and no longer leaves the country.",
       "Previously paid invoices are stored in Doha.",
+      // Round 3: single words that once counted anywhere in the sentence ("السابق" as an adjective,
+      // "Qatari", "riyal", "ريال", a bare "paused" or "متوقف", "before <date>", "was hosted" in another
+      // clause) and a ";" that did not split the sentence:
+      "تُخزَّن بيانات اللاعبين السابقين في الدوحة، قطر.",
+      "تُخزَّن بيانات المواسم السابقة في الدوحة، قطر.",
+      "Fees are in Qatari riyals and your data is stored in Doha, Qatar.",
+      "الأسعار بالريال القطري، وبياناتك مخزّنة في الدوحة، قطر.",
+      "Prices in QAR; your data is hosted in Doha, Qatar.",
+      "Your data stays in Doha, Qatar, even while your plan is paused.",
+      "بياناتك مخزّنة في الدوحة، قطر، والخدمة غير متوقفة أبدًا.",
+      "Before 31 December 2026, academy data is stored in Doha, Qatar.",
+      "Your data will be stored in Doha, Qatar before 2027.",
+      "Your old site was hosted elsewhere; academy data is now stored in Doha, Qatar.",
     ])
       assert.equal(activeGulfClaims(s).length, 1, s);
   });

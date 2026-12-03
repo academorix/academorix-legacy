@@ -11,7 +11,8 @@
 // One entry per `generated` row of apps/academorix/docs/src/internal/api/mcp-manifest.json (which already holds only the rows
 // the safety lines allow, each with its output allow-list): what the runtime needs to offer, check
 // and run it (agent/tools/generated.ts). The table is checked again here, row by row, against the
-// action catalogue: the safety lines with the service's special fields, the tool kind, no tenant
+// action catalogue: the safety lines with the service's special fields, the generator's deny list
+// (TOOL_DENYLIST in mcp-manifest.mjs), the tool kind, no tenant
 // argument, no argument whose name crosses a line (a consent, a pickup person, a medical or custody
 // note, a document: `argument_line`), no channel write (a write that reaches people outside the app
 // with free text the model writes), no allow-listed field that crosses a line where it sits, off by default, a description,
@@ -32,6 +33,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { CATALOGUE_PATH } from "../api/action-catalogue.script.mjs";
 import {
+  denyListRefusal,
   FIELD_CLASSES_PATH,
   fieldClassSets,
   INVENTORY_PATH,
@@ -164,6 +166,11 @@ export function buildTable({ manifest, catalogue, fieldClasses = {} }) {
     const refusal = toolRowRefusal(row, sets.special);
     if (refusal) {
       fail(a.key, "denylist", `${a.key} is refused by the safety lines: ${refusal}.`);
+      continue;
+    }
+    const denied = denyListRefusal(a.key);
+    if (denied) {
+      fail(a.key, "denylist", `${a.key} is on the generator's deny list (ACA-3041): ${denied}.`);
       continue;
     }
     const kind = toolKind(row);

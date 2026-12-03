@@ -54,8 +54,9 @@ scheduler container (supercronic, UTC)                   app container (ACADEMOR
   skips a run while the previous run of the same job is still going; curl has a 900 s limit and discards the
   response body, so the log holds the job name and curl's one-line error only.
 - **The key** is a random value (`openssl rand -hex 32`) in the SSM SecureString
-  `/academorix/selfhost/staging/secrets/CronGatewayKey` (me-central-1 unless `SELFHOST_SSM_REGION` says
-  me-south-1; GCC only, `up.sh` refuses any other region). Production-selfhost's key sits in the stack's region,
+  `/academorix/selfhost/staging/secrets/CronGatewayKey` (in the region `SSM_REGION` in `.env` names: me-central-1 by
+  default, or me-south-1; GCC only, with one staging exception: eu-north-1 together with `INTERIM_EU=1`, test data
+  only, RUNBOOK.md Provision 4; `up.sh` refuses any other region). Production-selfhost's key sits in the stack's region,
   me-south-1 while me-central-1 is impaired (RUNBOOK-PROD.md §1), or the interim EU region for the interim
   production: eu-south-1, Milan (`--region eu-south-1 --interim-eu`), or the fallback eu-west-3, Paris
   (`--region eu-west-3 --interim-eu`), RUNBOOK-PROD.md §1a. `up.sh` reads it by name at every bring-up with every other Encore secret (the whole

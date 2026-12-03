@@ -26,7 +26,7 @@
 #     cdk-execution-policy-eu-interim.json, which allow the two GCC regions plus eu-south-1 and
 #     eu-west-3.
 # The last run wins for every region: a GCC run re-applies the GCC-only documents and so takes the
-# EU regions out of the boundary again (step 1 of the move back, RUNBOOK-PROD.md §1a). While a
+# EU regions out of the boundary again (step 1 of the move back, RUNBOOK-PROD.md §1b). While a
 # stack still runs in an EU region, a GCC run cuts it off; run the GCC bootstrap only when the
 # move back starts.
 #

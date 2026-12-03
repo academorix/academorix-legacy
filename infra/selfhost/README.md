@@ -54,7 +54,7 @@ is refused). Production runs in **me-south-1 (Bahrain)** while AWS reports me-ce
 customer applications (AWS notice, 3 Dec; owner FIG-88). The AZs (`-c azs=`), sizes (`-c instanceType=`,
 `-c rdsInstanceType=`, `-c cacheNodeType=`) and PostgreSQL major (`-c pgMajor=`) are context too, defaults
 unchanged: RUNBOOK-PROD.md §1. The shell tools follow the same rule: `bootstrap/bootstrap.sh [region]`,
-`build-image.sh` (`SELFHOST_REGION`), `up.sh` (`SELFHOST_SSM_REGION`) and `sync-to-selfhost-ssm.sh --region`.
+`build-image.sh` (`SELFHOST_REGION`), `up.sh` (`SSM_REGION` in `.env`) and `sync-to-selfhost-ssm.sh --region`.
 
 **Interim EU regions (owner ruling via the CTO, FIG-88, 3 Dec).** me-south-1 is unreachable and me-central-1 is
 impaired, so production goes to **eu-south-1 (Milan)**, the owner's choice, for now, with **eu-west-3 (Paris)** kept
@@ -62,10 +62,12 @@ as the fallback. Both are outside the GCC, and every tool refuses either without
 `-c interimEu=true` (CDK), `bootstrap.sh eu-south-1 --interim-eu`, `sync-to-selfhost-ssm.sh --region eu-south-1
 --interim-eu`, `build-image.sh` with `INTERIM_EU=1`, and the edge reader's `INTERIM_EU` var (Paris: the same with
 eu-west-3). With the flag, each tool warns loudly, naming the region. No real academy data goes in until the owner
-signs interim wording. eu-south-1 is an opt-in region, enabled for the account first. `up.sh` (staging) stays GCC
-only. The bootstrap IAM policies come in two pairs: the default pair (`bootstrap/selfhost-boundary.json`,
+signs interim wording. eu-south-1 is an opt-in region, enabled for the account first. `up.sh` (staging) refuses
+both. Staging alone (test data only; CTO, 3 Dec) may keep its SSM parameters in eu-north-1, the staging box's
+region: `SSM_REGION=eu-north-1` with `INTERIM_EU=1` in `.env`, and `sync-to-selfhost-ssm.sh --stage staging --region
+eu-north-1 --interim-eu`; production is refused eu-north-1 in every combination (RUNBOOK.md Provision 4). The bootstrap IAM policies come in two pairs: the default pair (`bootstrap/selfhost-boundary.json`,
 `bootstrap/cdk-execution-policy.json`) allows the GCC regions only; `bootstrap.sh <eu> --interim-eu` applies the
-EU-interim pair (`*-eu-interim.json`), which adds the two EU regions. The gap, the opt-in and vCPU notes and the move back: RUNBOOK-PROD.md §1a.
+EU-interim pair (`*-eu-interim.json`), which adds the two EU regions. The gap, the opt-in and vCPU notes: RUNBOOK-PROD.md §1a; the move back to GCC (step 1 re-applies the default pair): §1b.
 
 No value is ever written into this folder: `.env` (infra values) and `app.env` (non-secret config) stay on the
 host (git-ignored); the Encore secrets are read by NAME from SSM into `SECRET_JSON` on tmpfs on both hosts; the tunnel

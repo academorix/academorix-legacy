@@ -26,13 +26,15 @@ All of it runs in **one region** in the KS account: a GCC region, or for now an 
   production goes to an EU region "until we figure this out", and prefers Milan, the EU region
   closest to the Gulf. Both EU regions are **outside the GCC**: each needs `-c interimEu=true`,
   every synth with it warns, naming the region, and no real academy data goes in until the owner
-  signs interim wording. The me-south-1 commands below stay valid for the move back.
+  signs interim wording. The me-south-1 commands below stay valid for the move back (§1b).
 
 - **Residency rule: GCC only.** `-c region=` accepts `me-central-1` (UAE) or `me-south-1` (Bahrain)
   and refuses anything else at synth (`src/config.ts` `GCC_REGIONS`). The bootstrap policies,
   `bootstrap.sh`, `sync-to-selfhost-ssm.sh`, `build-image.sh`, `up.sh` and the edge reader refuse a
   non-GCC region the same way. The one exception is the two interim EU regions, eu-south-1 and
   eu-west-3, each accepted only with its explicit flag (§1a); `up.sh` (staging) accepts neither.
+  Staging alone (test data only) may read its SSM in eu-north-1 with `INTERIM_EU=1`; production never
+  (RUNBOOK.md Provision 4).
 - **Production runs in me-south-1 (Bahrain)** while me-central-1 is impaired. AWS notice, 3 Dec:
   me-central-1 "is currently unable to reliably support customer applications; customers must
   operate from alternate Regions". The owner chose Bahrain (via the CTO, FIG-88, 3 Dec). Every
@@ -113,7 +115,7 @@ notice, DPIA). Until that wording is signed:
 - **no real academy data** goes into this stack: no Oryx import, no real family, athlete or staff
   record, only test data;
 - the stack runs as an interim production that is not open to academies;
-- the move back to a GCC region (below) stays the plan.
+- the move back to a GCC region (§1b) stays the plan.
 
 **How the code holds the line.** Every tool refuses an EU region unless its interim flag is given.
 `--interim-eu` (or `INTERIM_EU=1`) given with a GCC region is refused too. `<eu>` below is
@@ -146,7 +148,7 @@ each, for every region. So the bootstrap keeps two document pairs and the interi
 The two pairs differ only in those region lists (`iam.test.ts` checks it). The last bootstrap run
 sets the documents for every region: a GCC run re-applies the default pair and takes the EU regions
 out of IAM again. So while the interim stack runs in an EU region, do not bootstrap a GCC region
-until the move back starts (below), or the EU stack loses its rights. The EU regions are allowed in
+until the move back starts (§1b), or the EU stack loses its rights. The EU regions are allowed in
 IAM only while the EU-interim pair is applied; the interim gate is in the tools above and in that
 choice of pair.
 
@@ -205,17 +207,40 @@ SELFHOST_REGION=eu-south-1 INTERIM_EU=1 infra/selfhost/build-image.sh --ecr-tags
 # Paris: the same three with eu-west-3 in place of eu-south-1.
 ```
 
-**Moving back to a GCC region.** The move back is a new deploy, never a copy (§8 point 1). When
-me-south-1 answers again, or me-central-1 recovers, and the owner gives his word:
+## 1b. Move back to GCC: checklist
 
-1. bootstrap the GCC region (`bootstrap.sh me-south-1`, no `--interim-eu`: this re-applies the
-   default GCC-only policy pair, which takes the EU regions out of IAM), sync the secrets there
-   (`--region me-south-1`), build and push the image to that region's ECR;
-2. deploy the stacks there with `-c region=me-south-1` and no `interimEu` (§1, §10);
-3. move the tunnel to the new host, then destroy the interim EU stacks. Turn off deletion
-   protection and termination protection only for that teardown. Delete the interim region's
-   snapshots, SSM parameters and ECR images, so that no personal data stays outside the GCC;
-4. record the move and the teardown in FIG-88.
+The move back is a new deploy, never a copy (§8 point 1). Start it when me-south-1 answers again, or
+me-central-1 recovers, and the owner gives his word. `<gcc>` below is that region. Work the steps in
+this order (CTO ruling, 3 Dec):
+
+1. **Re-apply the default (GCC-only) bootstrap policy pair.** This is always the first step. Run the
+   bootstrap for the GCC region **without** `--interim-eu` (and with no `INTERIM_EU` in the
+   environment):
+
+   ```bash
+   OWNER_YES_FIG88=<entry> ACCOUNT=<KS account id> bash infra/selfhost/bootstrap/bootstrap.sh <gcc>
+   ```
+
+   It applies the default pair, `bootstrap/selfhost-boundary.json` (`academorix-selfhost-boundary`)
+   and `bootstrap/cdk-execution-policy.json` (`academorix-selfhost-cdk-execution`). Their
+   `aws:RequestedRegion` lists only me-central-1 and me-south-1, without eu-south-1 and eu-west-3. It
+   comes first because those two IAM policies are **global**. While the EU-interim pair is applied,
+   every role under the boundary may act in the EU regions, whatever any interim flag says (§1a, "Two
+   bootstrap policy pairs"). Check it: the bootstrap prints `== IAM policies … (bootstrap/selfhost-boundary.json)
+   + … (bootstrap/cdk-execution-policy.json): …`, and the default version of each policy
+   (`aws iam get-policy` then `aws iam get-policy-version`, read-only) names no `eu-` region.
+2. Sync the production secrets to the GCC region (`sync-to-selfhost-ssm.sh --stage production --region
+   <gcc>`, then `--check`). Build the image and push it to that region's ECR
+   (`SELFHOST_REGION=<gcc> infra/selfhost/build-image.sh --ecr-tags <sha>`, no `INTERIM_EU`).
+3. Deploy the stacks there with `-c region=<gcc>` and no `interimEu` (§1, §10).
+4. Move the tunnel to the new host. Then destroy the interim EU stacks. Turn off deletion protection
+   and termination protection only for that teardown. Delete the interim region's snapshots, SSM
+   parameters and ECR images, so that no personal data stays outside the GCC. Step 1 has already
+   taken the EU regions out of the CDK roles' rights, so this teardown cannot run as a `cdk destroy`
+   through the bootstrap roles: the CTO decides how it runs, with administrator rights.
+5. Staging, if it moved its SSM to eu-north-1 (RUNBOOK.md Provision 4): set `SSM_REGION` back to a GCC
+   region, remove `INTERIM_EU` from the staging `.env`, and delete the eu-north-1 staging parameters.
+6. Record the move and the teardown in FIG-88.
 
 If the owner has signed the interim wording and real data went into an EU region, moving that data is
 a separate owner decision and gets its own runbook. Until then nothing is copied between regions.

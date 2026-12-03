@@ -50,7 +50,6 @@ import { ErrorNote, RowsSkeleton } from "../ui";
 import {
   CaseStatusChip,
   RestrictedBanner,
-  RestrictedState,
   SEVERITY_LABEL,
   SeverityChip,
   ToneChip,
@@ -58,6 +57,7 @@ import {
   isDenied,
   useSafetyLabels,
 } from "./kit";
+import { SafeguardingRestricted } from "./restricted-state";
 import { ViewSegment } from "../layout";
 import { caseSubject, caseTimelineRows, caseTypedName, transitionCost } from "./safeguarding-model";
 
@@ -246,6 +246,8 @@ function CasesTable({
         bulkActions={bulkActions}
         columns={cols}
         csvFilename="safeguarding-cases"
+        // ACA-3192 (CTO 3 Dec): the case queue has no CSV export; its rows never leave as a file.
+        exportable={false}
         empty={{
           title: closed
             ? t("console.care.safety.safeguarding.noClosedCases")
@@ -304,8 +306,7 @@ export function SafeguardingView() {
     return (
       <div className="space-y-6">
         {header}
-        <RestrictedBanner />
-        <RestrictedState error={q.error} />
+        <SafeguardingRestricted />
       </div>
     );
 
@@ -444,10 +445,7 @@ function CaseDetail({ id }: { id: string | null }) {
         title={t("console.care.safety.safeguarding.caseTitle")}
       >
         {isDenied(q.error) ? (
-          <div className="space-y-4">
-            <RestrictedBanner />
-            <RestrictedState error={q.error} />
-          </div>
+          <SafeguardingRestricted />
         ) : (
           <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
         )}

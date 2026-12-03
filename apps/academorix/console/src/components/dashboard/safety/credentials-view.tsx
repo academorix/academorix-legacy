@@ -4,6 +4,7 @@ import { SummaryTable, type SummaryColumn } from "@/components/platform/summary-
 import type { CredentialBoard, CredentialCell, CredentialRow } from "@academorix/api";
 import { useCredentialBoard, useSaveCredential } from "@academorix/api/react";
 import { REQUIRED_CREDENTIALS, type CredentialKind, type Id } from "@academorix/domain";
+import { useScopeLabel } from "@academorix/tenancy";
 import { CircleExclamation } from "@gravity-ui/icons";
 import { Button, Card } from "@heroui/react";
 import { useMemo, useState } from "react";
@@ -19,6 +20,7 @@ import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatDate } from "../format";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { CredentialChip, useSafetyLabels, VerifiedBadge } from "./kit";
+import { credentialScopeLine } from "./credentials-scope";
 import { fieldHelp } from "../help/registry";
 
 type Translate = ReturnType<typeof useT>;
@@ -86,7 +88,10 @@ export function CredentialsView() {
   const q = useCredentialBoard();
   const navigate = useNavigate();
   const canManage = useAllowed("safety-credentials", "create");
+  const scopeLabel = useScopeLabel();
   const [status, setStatus] = useState(ALL);
+  // The server says whether the rows are narrowed to the reader's branch or team (ACA-3192).
+  const scopeLine = credentialScopeLine(q.data, t, scopeLabel);
 
   const rows = useMemo(() => {
     const all = q.data?.rows ?? [];
@@ -126,6 +131,7 @@ export function CredentialsView() {
         status="live"
         title={t("console.care.safety.credentials.title")}
       />
+      {scopeLine ? <p className="type-small text-muted">{scopeLine}</p> : null}
       <KpiStrip label={t("console.care.safety.credentials.totals")}>
         <MetricKpi
           isActive={status === ALL}

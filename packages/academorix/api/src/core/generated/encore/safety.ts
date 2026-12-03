@@ -1665,6 +1665,11 @@ export namespace safety {
             blocked: number
         }
         kinds: string[]
+        /**
+         * ACA-3192: true when the rows are narrowed to the caller's branch or team (no reader grant on
+         * the academy's root), so the console says so; false for a root reader who sees every staff member.
+         */
+        scoped: boolean
     }
 
     export interface CredentialCellWire {

@@ -22,6 +22,7 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 
 import type { AuthData } from "#lib/auth-data";
 import { toIamGrants } from "#lib/authz";
+import { COACH_ROLES } from "#lib/coach-scope";
 import { allowedOn, coversPath } from "#lib/relations";
 import {
   CardRow,
@@ -142,19 +143,63 @@ export function canOnTeam(
   return allowedOn(a, permission, teamObject(t));
 }
 
+/** One grant on its own, as the caller would hold it if it were their only one. */
+const onlyGrant = (a: AuthData, g: AuthData["grants"][number]): AuthData => ({
+  ...a,
+  grants: [g],
+  grantedPaths: [g.scopePath],
+});
+
 /**
- * The caller coaches the team (ACA-3979): one of their grants covers the team's node and gives
- * `playercard.assess` there only through the own-teams relation, as a coach or head-coach grant
- * (or a custom own-teams grant) does. An unconditional grant of it, `*` included (owner, admin),
- * is authority over the academy, not a coaching link, so it never counts, whatever else the
- * caller may do.
+ * The caller coaches the team (ACA-3979, CTO 3 Dec): a team assignment only, that is a `coach`
+ * or `head_coach` grant given on this team's own node (tenancy makes a team a node, and coach
+ * grants are given there), still in date and still giving `playercard.assess` on the team. A
+ * coach grant on a branch or the academy root covers teams but is not an assignment to one; an
+ * owner / admin grant (`*`), an "admin, own teams" grant or a direct `playercard.assess` grant is
+ * authority, not coaching. None of them counts. Fails closed: anything else is not a coach.
  */
 export function coachesTeam(a: AuthData, t: Pick<DevTeam, "id" | "scopePath">): boolean {
+  return a.grants.some(
+    (g) =>
+      g.role !== null &&
+      COACH_ROLES.includes(g.role) &&
+      g.scopePath === t.scopePath &&
+      allowedOn(onlyGrant(a, g), "playercard.assess", teamObject(t)),
+  );
+}
+
+/** Roles that may set a card photo and make the avatar without ever reading it (ACA-3979). */
+const CARD_PHOTO_WRITE_ROLES: readonly string[] = ["owner", "admin"];
+
+/**
+ * The caller is the athlete's academy owner or admin for the card photo (ACA-3979): an `owner` or
+ * `admin` grant with no condition (so never "admin, own teams"), still in date, over one of the
+ * athlete's teams (or the academy root when the athlete is on none). It is a WRITE-only path: they
+ * may set the photo and make the stylised avatar, but the realistic photo is never served to them.
+ */
+export function managesCardPhoto(
+  a: AuthData,
+  athleteId: string,
+  teams: readonly Pick<DevTeam, "id" | "scopePath">[],
+): boolean {
   return a.grants.some((g) => {
-    if (!isWithin(t.scopePath, g.scopePath)) return false;
-    const one: AuthData = { ...a, grants: [g], grantedPaths: [g.scopePath] };
-    if (resolvePermissions(toIamGrants(one), g.scopePath).has("playercard.assess")) return false;
-    return allowedOn(one, "playercard.assess", teamObject(t));
+    if (g.role === null || !CARD_PHOTO_WRITE_ROLES.includes(g.role)) return false;
+    if (g.conditions.length > 0) return false;
+    const one = onlyGrant(a, g);
+    if (teams.length === 0)
+      return (
+        !g.scopePath.includes(".") &&
+        allowedOn(one, "playercard.assess", {
+          type: "athlete",
+          id: athleteId,
+          scopePath: g.scopePath,
+          ownerIds: [athleteId],
+        })
+      );
+    return teams.some(
+      (t) =>
+        isWithin(t.scopePath, g.scopePath) && allowedOn(one, "playercard.assess", teamObject(t)),
+    );
   });
 }
 

@@ -1,7 +1,8 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { development } from "~encore/clients";
 
 import { authAs, grant, idem } from "#lib/testing";
+import { auditRecorded } from "../../../../platform/audit/src/infra/topics";
 import { code, devWorld, seedGuardian, type DevWorld } from "./test-world";
 
 let W: DevWorld;
@@ -201,33 +202,31 @@ describe("player card: older athletes, consent withdrawal, the athlete's own pho
   });
 });
 
-// ACA-3979: a realistic photo or cut-out of a child is served only to the athlete's own coaches
-// and guardians. Everyone else who may see the athlete gets no ref and falls back to the
-// stylised avatar or initials; other families and other teams' coaches get not_found.
-describe("player card photo: only the athlete's coaches and guardians receive it", () => {
-  it("serves the photo to the coach, head coach and guardian; null to everyone else", async () => {
+// ACA-3979 (CTO 3 Dec): a realistic photo or cut-out is READ only by the athlete themself, their
+// guardians and the coaches assigned to one of their teams. Owner and admin may WRITE it (set the
+// photo, make the stylised avatar) but still read null. Everyone else who may see the athlete
+// gets no ref and falls back to the stylised avatar or initials; other families, other athletes
+// and other teams' coaches get not_found.
+describe("player card photo: read by the athlete, guardians and assigned coaches only", () => {
+  const as = (role: string, path: string, name: string, conditions: string[] = []) =>
+    authAs({ tenantID: W.tenantId, grants: [{ ...grant(role, path), conditions }], name });
+
+  it("serves the photo to the assigned coach, head coach and guardian; null to everyone else", async () => {
     const kid = W.u10.athletes[3]!; // consented, no photo set by the other tests
-    const parent = authAs({
-      tenantID: W.tenantId,
-      grants: [grant("guardian", W.rootPath)],
-      name: "Mona Parent",
-    });
+    const parent = as("guardian", W.rootPath, "Mona Parent");
     await seedGuardian({
       tenantId: W.tenantId,
       userId: parent.userID,
       athleteId: kid,
       linked: true,
     });
-    const frontDesk = authAs({
-      tenantID: W.tenantId,
-      grants: [grant("front_desk", W.branchPath)],
-      name: "Hala Desk",
-    });
-    const admin = authAs({
-      tenantID: W.tenantId,
-      grants: [grant("admin", W.rootPath)],
-      name: "Rana Admin",
-    });
+    const frontDesk = as("front_desk", W.branchPath, "Hala Desk");
+    const admin = as("admin", W.rootPath, "Rana Admin");
+    // A coach grant that covers the team without being an assignment to it.
+    const rootCoach = as("coach", W.rootPath, "Rashid Root Coach");
+    const branchCoach = as("head_coach", W.branchPath, "Badr Branch Coach");
+    // "Admin, own teams": authority with a condition, neither a coach nor a full admin.
+    const ownTeamsAdmin = as("admin", W.rootPath, "Dana Own-teams Admin", ["own-teams"]);
     // Sees the athlete and holds `playercard.assess` over the branch, unconditionally, but has
     // no coaching link to the team: authority over the academy is not coaching the athlete.
     const assessor = authAs({
@@ -248,21 +247,44 @@ describe("player card photo: only the athlete's coaches and guardians receive it
       { authData: W.coach },
     );
 
-    // The athlete's own coaches and guardian get the cut-out.
+    // The athlete's assigned coaches and guardian get the cut-out and may change it.
     for (const authData of [W.coach, W.headCoach, parent]) {
       const x = await development.playerCardExtras({ athleteId: kid }, { authData });
       expect(x.portrait).toEqual({ kind: "cutout", uri: "files/fil_aca3979_cutout" });
+      expect(x.can.setPhoto).toBe(true);
     }
 
-    // Everyone who may see the athlete but doesn't coach them, owner and admin included (their
-    // `*` reaches playercard.assess on every team, which is not a coaching link): no photo ref
-    // anywhere on the wire, and they can't set the photo either.
-    for (const authData of [W.owner, admin, assessor, W.branchManager, frontDesk]) {
+    // Owner and admin may write (below) but never read the realistic photo.
+    for (const authData of [W.owner, admin]) {
+      const x = await development.playerCardExtras({ athleteId: kid }, { authData });
+      expect(x.portrait).toEqual({ kind: "silhouette", reason: "no_photo" });
+      expect(x.can).toMatchObject({ setPhoto: true, makeAvatar: true });
+      expect(JSON.stringify(x)).not.toContain("fil_aca3979");
+    }
+
+    // Everyone else who may see the athlete but isn't assigned to coach them: no photo ref
+    // anywhere on the wire, and they can't set the photo either. Fails closed.
+    for (const authData of [
+      rootCoach,
+      branchCoach,
+      ownTeamsAdmin,
+      assessor,
+      W.branchManager,
+      frontDesk,
+    ]) {
       const x = await development.playerCardExtras({ athleteId: kid }, { authData });
       expect(x.photoConsent).toBe(true);
       expect(x.portrait).toEqual({ kind: "silhouette", reason: "no_photo" });
-      expect(x.can.setPhoto).toBe(false);
+      expect(x.can).toMatchObject({ setPhoto: false, makeAvatar: false });
       expect(JSON.stringify(x)).not.toContain("fil_aca3979");
+      expect(
+        await code(
+          development.setCardPhoto(
+            { idempotencyKey: idem(), athleteId: kid, photoUri: "files/fil_x", cutoutUri: null },
+            { authData },
+          ),
+        ),
+      ).toBe("permission_denied");
     }
 
     // Another team's coach and another family: a miss, not a denial (no existence leak).
@@ -270,5 +292,103 @@ describe("player card photo: only the athlete's coaches and guardians receive it
       expect(await code(development.playerCardExtras({ athleteId: kid }, { authData }))).toBe(
         "not_found",
       );
+  });
+
+  it("the athlete themself sees their own photo; another athlete's login does not", async () => {
+    const self = W.u12.athletes[1]!; // 15, own login (W.athleteSelf), consented
+    await development.setCardPhoto(
+      {
+        idempotencyKey: idem(),
+        athleteId: self,
+        photoUri: "files/fil_aca3979_me",
+        cutoutUri: null,
+      },
+      { authData: W.otherCoach }, // the U12 coach
+    );
+    const mine = await development.playerCardExtras(
+      { athleteId: self },
+      { authData: W.athleteSelf },
+    );
+    expect(mine.portrait).toEqual({ kind: "photo", uri: "files/fil_aca3979_me" });
+    expect(mine.can.setPhoto).toBe(false); // reading is not writing
+
+    // A teammate with their own login: someone else's card is a miss, never their photo.
+    const mate = authAs({
+      tenantID: W.tenantId,
+      grants: [grant("athlete", W.rootPath)],
+      name: "Mate Self",
+    });
+    await development.syncAthlete({
+      tenantId: W.tenantId,
+      athlete: {
+        id: W.u12.athletes[2]!,
+        firstName: "Kid2",
+        lastName: "Family2",
+        dateOfBirth: `${new Date().getUTCFullYear() - 16}-02-01`,
+        selfUserId: mate.userID,
+      },
+    });
+    expect(await code(development.playerCardExtras({ athleteId: self }, { authData: mate }))).toBe(
+      "not_found",
+    );
+    const own = await development.playerCardExtras(
+      { athleteId: W.u12.athletes[2]! },
+      { authData: mate },
+    );
+    expect(JSON.stringify(own)).not.toContain("fil_aca3979_me");
+  });
+
+  it("owner and admin: write-only, consent-checked and audited by ids", async () => {
+    const kid = W.u10.athletes[0]!; // no photo consent
+    const consented = W.swim.athletes[1]!;
+    const admin = as("admin", W.rootPath, "Rami Admin");
+    const audits = vi.spyOn(auditRecorded, "publish");
+    try {
+      // Without photo consent a new photo is refused for them too.
+      expect(
+        await code(
+          development.setCardPhoto(
+            { idempotencyKey: idem(), athleteId: kid, photoUri: "files/fil_o1", cutoutUri: null },
+            { authData: W.owner },
+          ),
+        ),
+      ).toBe("failed_precondition");
+
+      for (const [authData, ref] of [
+        [W.owner, "files/fil_aca3979_owner"],
+        [admin, "files/fil_aca3979_admin"],
+      ] as const) {
+        const before = audits.mock.calls.length;
+        const x = await development.setCardPhoto(
+          { idempotencyKey: idem(), athleteId: consented, photoUri: ref, cutoutUri: null },
+          { authData },
+        );
+        // Their reply and their reads never carry the realistic photo.
+        expect(x.portrait).toEqual({ kind: "silhouette", reason: "no_photo" });
+        expect(JSON.stringify(x)).not.toContain("fil_aca3979");
+        const read = await development.playerCardExtras({ athleteId: consented }, { authData });
+        expect(JSON.stringify(read)).not.toContain("fil_aca3979");
+        // The audit line: ids only, no ref, no name.
+        const lines = audits.mock.calls
+          .slice(before)
+          .map(([m]) => m)
+          .filter((m) => m.action === "card_photo.set" && m.target.id === consented);
+        expect(lines).toHaveLength(1);
+        expect(lines[0]!.target).toMatchObject({ type: "athlete", id: consented, label: null });
+        expect(lines[0]!.actor.userId).toBe(authData.userID);
+        expect(JSON.stringify(lines[0])).not.toContain("fil_aca3979");
+        expect(JSON.stringify(lines[0])).not.toContain("Family1");
+      }
+
+      // The swim coach (assigned) reads what the admin set.
+      const swimCoach = as("coach", W.swim.path, "Sami Swim Coach");
+      const seen = await development.playerCardExtras(
+        { athleteId: consented },
+        { authData: swimCoach },
+      );
+      expect(seen.portrait).toEqual({ kind: "photo", uri: "files/fil_aca3979_admin" });
+    } finally {
+      audits.mockRestore();
+    }
   });
 });

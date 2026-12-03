@@ -127,9 +127,11 @@ export interface CardAvatarWire {
 }
 
 /**
- * Make (or remake) the athlete's stylised avatar. The athlete's coaches or guardians, only while
- * photo consent is granted — the same rule as the card photo — and, for a child, once the family
- * has given the first-use consent (`development_family_consent_required` until then).
+ * Make (or remake) the athlete's stylised avatar. The athlete's guardians or assigned coaches, or
+ * (write-only, ACA-3979) the academy's owner or admin, only while photo consent is granted — the
+ * same rule as setting the card photo — and, for a child, once the family has given the first-use
+ * consent (`development_family_consent_required` until then). The result is stylised only
+ * (`checkAvatarResult`), so the owner / admin who made it still never sees a realistic likeness.
  */
 export const createCardAvatar = api(
   {
@@ -162,7 +164,7 @@ export const createCardAvatar = api(
           const orm = await getOrm();
           const pre = await withTenant(orm, a, async (em) => {
             const x = await access(em, a, req.athleteId);
-            if (!x.photo)
+            if (!x.writePhoto)
               throw coded.permissionDenied(
                 "development_only_this_athlete_s_coaches_or_guardians",
                 "Only this athlete's coaches or guardians can make the avatar",
@@ -179,7 +181,6 @@ export const createCardAvatar = api(
             const old = await em.findOne(CardAvatarRow, { athleteId: x.athlete.id });
             return {
               athleteId: x.athlete.id as Id<"athlete">,
-              name: `${x.athlete.firstName} ${x.athlete.lastName}`,
               old: old ? stored(old) : null,
             };
           });
@@ -285,11 +286,12 @@ export const createCardAvatar = api(
             );
           }
 
-          // A child's likeness (PII): the audit records that it changed, never a file id.
+          // A child's likeness (PII): the audit records ids only (ACA-3979), that it changed and
+          // by whom, never a file id or the child's name.
           await recordAudit(a, a.tenantID, {
             action: "card_avatar.created",
             scopePath: rootOf(a),
-            target: { type: "athlete", id: req.athleteId, label: pre.name },
+            target: { type: "athlete", id: req.athleteId, athleteId: req.athleteId },
             changes: [{ field: "avatar", before: pre.old !== null, after: true, class: "pii" }],
             idempotencyKey: req.idempotencyKey,
           });

@@ -34,6 +34,7 @@ import {
   canSeeAthlete,
   coachesTeam,
   loadViewer,
+  managesCardPhoto,
   mayHave,
   teamsById,
   type Caller,
@@ -59,15 +60,18 @@ import { callerName } from "./caller-name";
  *
  *  - settings: read by any member (the card needs them), changed with `settings.tenant.edit`;
  *  - special cards: the athlete's coaches or staff with `awards.issue` (own-teams relation);
- *  - photo: set by the athlete's coaches or guardians, only while photo consent is granted. A
- *    coach here is the coaching relation (`coachesTeam`: a grant on one of the athlete's teams
- *    that gives `playercard.assess` through own-teams, as a coach or head coach holds it), never
- *    an unconditional or `*` grant, so owner and admin are not the athlete's coaches. The
- *    realistic photo and cut-out are served to those same people only (ACA-3979): every other
- *    viewer `canSeeAthlete` admits (owner, admin, branch staff, front desk, the athlete
- *    themself) gets no photo ref and the card falls back to the stylised avatar or initials.
- *    Without consent the portrait is the silhouette for everyone, even though the stored refs
- *    are kept until someone removes them.
+ *  - photo (ACA-3979, CTO 3 Dec): the realistic photo and cut-out are READ only by the athlete
+ *    themself (an adult, or 13+ with their own login), their guardians and their coaches. A coach
+ *    is a team assignment only (`coachesTeam`: a coach / head-coach grant on one of the athlete's
+ *    team nodes); a branch or root coach grant, owner / admin through `*` and an "admin, own
+ *    teams" grant are not. The photo is WRITTEN (set, removed, stylised avatar made) by the
+ *    guardians, the coaches and, write-only, the academy's owners and admins
+ *    (`managesCardPhoto`): they may set it and make the avatar, but their reads stay null and they
+ *    see the stylised render. Every other viewer `canSeeAthlete` admits (branch staff, front
+ *    desk) gets no photo ref and the card falls back to the stylised avatar or initials. Both are
+ *    decided only while photo consent is granted: without it a new photo is refused and the
+ *    portrait is the silhouette for everyone, even though the stored refs are kept until someone
+ *    removes them. A photo change is audited by ids only (never a ref, a file id or a name).
  */
 
 const MAX_URI = 2048;
@@ -96,11 +100,17 @@ interface AthleteAccess {
   /** The caller may award a special card (a coach of one of the athlete's teams, or staff). */
   award: boolean;
   /**
-   * The caller coaches one of the athlete's teams (`coachesTeam`, never owner / admin through
-   * `*`) or is a guardian, consent aside: may set the card photo and make the avatar, and is the
-   * only viewer served the realistic photo and cut-out (ACA-3979).
+   * Consent aside, the caller is served the realistic photo and cut-out (ACA-3979): the athlete
+   * themself (own login, `loadViewer` already drops one under 13), a guardian, or a coach
+   * assigned to one of the athlete's teams (`coachesTeam`).
    */
-  photo: boolean;
+  readPhoto: boolean;
+  /**
+   * Consent aside, the caller may set the card photo and make the stylised avatar: a guardian, an
+   * assigned coach, or the academy's owner / admin (`managesCardPhoto`, write-only: they never
+   * read the realistic photo). The athlete themself does not set it.
+   */
+  writePhoto: boolean;
 }
 
 /** Someone else's athlete is a miss, not a denial (no existence leak). */
@@ -118,11 +128,14 @@ export async function access(em: Em, a: Caller, athleteId: string): Promise<Athl
       )
     ).values(),
   ];
+  const guardian = v.childIds.has(athlete.id);
+  const coach = v.staff && teams.some((t) => coachesTeam(a, t));
   return {
     v,
     athlete,
     award: v.staff && teams.some((t) => canOnTeam(a, "awards.issue", t)),
-    photo: v.childIds.has(athlete.id) || (v.staff && teams.some((t) => coachesTeam(a, t))),
+    readPhoto: guardian || coach || v.selfAthleteId === athlete.id,
+    writePhoto: guardian || coach || (v.staff && managesCardPhoto(a, athlete.id, teams)),
   };
 }
 
@@ -157,10 +170,11 @@ async function extras(em: Em, a: Caller, athleteId: string): Promise<PlayerCardE
   const x = await access(em, a, athleteId);
   const settings = await devSettings(em);
   const consent = x.athlete.photoConsent;
-  // ACA-3979: the realistic photo and cut-out of a child go only to the athlete's own coaches
-  // and guardians (`x.photo`), and only while consent stands. Anyone else who may see the
-  // athlete gets no ref at all (the row isn't even read), so the card shows the avatar / initials.
-  const servePhoto = consent && x.photo;
+  // ACA-3979: the realistic photo and cut-out go only to the athlete themself, their guardians
+  // and their assigned coaches (`x.readPhoto`), and only while consent stands. Anyone else who
+  // may see the athlete, owner and admin included, gets no ref at all (the row isn't even read),
+  // so the card shows the stylised avatar / initials.
+  const servePhoto = consent && x.readPhoto;
   const photo = servePhoto ? await em.findOne(CardPhotoRow, { athleteId: x.athlete.id }) : null;
   // The render id only while consent stands (a withdrawal deletes the row anyway); the client
   // signs it through platform/files, which lets any member read an attached avatar_render.
@@ -176,8 +190,8 @@ async function extras(em: Em, a: Caller, athleteId: string): Promise<PlayerCardE
     numbersHidden: hidden,
     hideNumbersUnderAge: hidden ? settings.hideNumbersUnderAge : null,
     specials: specials.map(specialView),
-    // Signed only for the athlete's coaches and guardians while consent stands, so a withdrawn
-    // photo is never served and no other viewer ever receives one.
+    // Signed only for the athlete, their guardians and assigned coaches while consent stands, so
+    // a withdrawn photo is never served and no other viewer ever receives one.
     portrait: cardPortrait({
       photoConsent: consent,
       photoUri: servePhoto ? await servedRef(x.athlete.id, photo?.photoUri) : null,
@@ -186,7 +200,11 @@ async function extras(em: Em, a: Caller, athleteId: string): Promise<PlayerCardE
     photoConsent: consent,
     avatarFileId: (avatar?.renderFileId as string | undefined) ?? null,
     season: await seasonStatsOf(em, x.athlete.id as string),
-    can: { awardSpecial: x.award, setPhoto: consent && x.photo, makeAvatar: consent && x.photo },
+    can: {
+      awardSpecial: x.award,
+      setPhoto: consent && x.writePhoto,
+      makeAvatar: consent && x.writePhoto,
+    },
   };
 }
 
@@ -366,7 +384,9 @@ const isStoredRef = (v: string): boolean => {
 
 /**
  * The picked photo and, when the device could lift the subject, its cut-out; `null` for both
- * removes the photo. The athlete's coaches or guardians, only while photo consent is granted.
+ * removes the photo. The athlete's guardians or assigned coaches, or (write-only, ACA-3979) the
+ * academy's owner or admin, only while photo consent is granted. The reply is the caller's own
+ * card extras, so an owner or admin gets no photo ref back.
  */
 export const setCardPhoto = api(
   {
@@ -405,7 +425,7 @@ export const setCardPhoto = api(
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
             const x = await access(em, a, req.athleteId);
-            if (!x.photo)
+            if (!x.writePhoto)
               throw coded.permissionDenied(
                 "development_only_this_athlete_s_coaches_or_guardians_2",
                 "Only this athlete's coaches or guardians can set the card photo",
@@ -433,13 +453,14 @@ export const setCardPhoto = api(
                 updatedAt: new Date(),
               });
             await em.flush();
-            return { had, name: `${x.athlete.firstName} ${x.athlete.lastName}` };
+            return { had };
           });
-          // The refs are a child's photo (PII): the audit records that it changed, never the ref.
+          // The refs are a child's photo (PII): the audit records ids only (ACA-3979), that it
+          // changed and by whom, never the ref, a file id or the child's name.
           await recordAudit(a, a.tenantID, {
             action: req.photoUri ? "card_photo.set" : "card_photo.removed",
             scopePath: rootOf(a),
-            target: { type: "athlete", id: req.athleteId, label: out.name },
+            target: { type: "athlete", id: req.athleteId, athleteId: req.athleteId },
             changes: [
               { field: "photo", before: out.had, after: req.photoUri !== null, class: "pii" },
             ],

@@ -6,6 +6,7 @@ import {
   FAMILY_CONSENT_LOCATIONS,
   FAMILY_CONSENT_VERSION,
   FAMILY_CONSENT_WORDING_KEYS,
+  LEGAL_VERSION,
 } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
@@ -14,10 +15,11 @@ import { legalTextWords, type LocaleReview } from "../../define-locales";
 
 /*
  * The first-use family consent's storage and processing points have ONE source: the shared
- * catalogue's two keys (`FAMILY_CONSENT_WORDING_KEYS`), and every family sees both points (CTO
- * rulings of 27 and 28 Nov 2026, ACA-2523: stored in Qatar (Doha); AI features in Sweden on Amazon
- * Bedrock, as DPA v1.0 Annex C says, and in the United States on Anthropic; video analysis in the
- * Netherlands on Google Cloud; only the results kept, stored in Qatar). Whose words a language
+ * catalogue's two keys (`FAMILY_CONSENT_WORDING_KEYS`), and every family sees both points (the
+ * owner-signed interim EU hosting package of 3 Dec 2026, FIG-88, part 4 rows 4 and 5: stored in
+ * Milan, Italy, for now, returning to the Gulf when service there resumes; AI features in Sweden on
+ * Amazon Bedrock and in the United States on Anthropic; only the results kept, stored with the rest
+ * of the data; earlier: CTO rulings of 27 and 28 Nov 2026, ACA-2523). Whose words a language
  * shows follows its review mark (definitions/locales.ts, CTO ruling of 29 Nov 2026), never a list
  * in this file: a catalogue marked "machine" carries no words of its own for the two points, so
  * the family reads the approved English until a native review; any other catalogue carries its
@@ -29,8 +31,8 @@ import { legalTextWords, type LocaleReview } from "../../define-locales";
  *    "hosting region" / old EU wording;
  *  - the console or the mobile step states a place in its own words instead of the two keys;
  *  - `apps/academorix/docs/src/internal/policies/ai-consent-texts.md` copies different words or another version;
- *  - a legal page or a web dictionary on this base says the data is hosted anywhere but Doha,
- *    Qatar, or keeps the old "hosted in the EU (Encore Cloud, Ireland region)" wording.
+ *  - the legal version in force does not say the data is in Milan, Italy, for now, or a legal page
+ *    or a web dictionary keeps the old "hosted in the EU (Encore Cloud, Ireland region)" wording.
  */
 
 const ROOT = fileURLToPath(new URL("../../../../../../../", import.meta.url));
@@ -39,21 +41,23 @@ const read = (rel: string) => readFileSync(join(ROOT, rel), "utf8");
 /** Compare text as a reader sees it: one normal form (Bengali, Hindi nukta letters), one space. */
 const norm = (s: string) => s.normalize("NFC").replace(/\s+/g, " ").trim();
 
-type Place = "qa" | "se" | "us" | "nl";
-/** Who processes in each place outside Qatar (the ruling's pairs). */
-const PROVIDER: Record<Exclude<Place, "qa">, string> = {
+type Place = "it" | "se" | "us";
+/** Who processes in each other place (the signed pairs). */
+const PROVIDER: Record<Exclude<Place, "it">, string> = {
   se: "Amazon Bedrock",
   us: "Anthropic",
-  nl: "Google Cloud",
 };
 
-const isOutside = (p: string): p is Exclude<Place, "qa"> => Object.hasOwn(PROVIDER, p);
+const isOutside = (p: string): p is Exclude<Place, "it"> => Object.hasOwn(PROVIDER, p);
 
 /**
- * English words of the earlier versions: the vague region, the EU fallback, the UAE, and Ireland
- * (version .4 named Ireland for Amazon Bedrock; it runs in Sweden, DPA v1.0 Annex C).
+ * English words of the earlier versions: the vague region, the EU fallback, the UAE, Ireland
+ * (version .4 named Ireland for Amazon Bedrock; it runs in Sweden, DPA v1.0 Annex C), Qatar and
+ * Doha (stored there until 2026-12-03.1) and the Netherlands (video analysis on Google Cloud,
+ * retired).
  */
-const EN_STALE = /hosting region|our region|\bEU\b|European Union|\bUAE\b|Ireland/i;
+const EN_STALE =
+  /hosting region|our region|\bEU\b|European Union|\bUAE\b|Ireland|Qatar|Doha|Netherlands/i;
 
 /**
  * How each language names the places (a stem that every inflection the words use contains) and
@@ -61,96 +65,66 @@ const EN_STALE = /hosting region|our region|\bEU\b|European Union|\bUAE\b|Irelan
  * Data for checking a language's words, not a list of who translates: a machine-translated
  * language keeps its entry so its words are checked the day it is reviewed.
  */
-const LANGUAGE: Record<string, { place: Record<Place | "doha", string>; stale: RegExp }> = {
+const LANGUAGE: Record<string, { place: Record<Place | "milan", string>; stale: RegExp }> = {
   en: {
-    place: {
-      qa: "Qatar",
-      doha: "Doha",
-      se: "Sweden",
-      us: "United States",
-      nl: "Netherlands",
-    },
+    place: { it: "Italy", milan: "Milan", se: "Sweden", us: "United States" },
     stale: EN_STALE,
   },
   ar: {
-    place: {
-      qa: "قطر",
-      doha: "الدوحة",
-      se: "السويد",
-      us: "الولايات المتحدة",
-      nl: "هولندا",
-    },
-    stale: /منطقة الاستضافة|الاتحاد الأوروبي|الإمارات|أيرلندا/,
+    place: { it: "إيطاليا", milan: "ميلانو", se: "السويد", us: "الولايات المتحدة" },
+    stale: /منطقة الاستضافة|الاتحاد الأوروبي|الإمارات|أيرلندا|قطر|الدوحة|هولندا/,
   },
   ru: {
-    place: { qa: "Катар", doha: "Доха", se: "Швеци", us: "США", nl: "Нидерланд" },
-    stale: /регион|ЕС|ОАЭ|Ирланди/,
+    place: { it: "Итали", milan: "Милан", se: "Швеци", us: "США" },
+    stale: /регион|ЕС|ОАЭ|Ирланди|Катар|Доха|Нидерланд/,
   },
   fr: {
-    place: { qa: "Qatar", doha: "Doha", se: "Suède", us: "États-Unis", nl: "Pays-Bas" },
-    stale: /région d’hébergement|\bUE\b|Émirats|Irlande/,
+    place: { it: "Italie", milan: "Milan", se: "Suède", us: "États-Unis" },
+    stale: /région d’hébergement|\bUE\b|Émirats|Irlande|Qatar|Doha|Pays-Bas/,
   },
   es: {
-    place: { qa: "Catar", doha: "Doha", se: "Suecia", us: "Estados Unidos", nl: "Países Bajos" },
-    stale: /región de alojamiento|\bUE\b|Emiratos|Irlanda/,
+    place: { it: "Italia", milan: "Milán", se: "Suecia", us: "Estados Unidos" },
+    stale: /región de alojamiento|\bUE\b|Emiratos|Irlanda|Catar|Doha|Países Bajos/,
   },
   "pt-BR": {
-    place: {
-      qa: "Catar",
-      doha: "Doha",
-      se: "Suécia",
-      us: "Estados Unidos",
-      nl: "Países Baixos",
-    },
-    stale: /região de hospedagem|\bUE\b|Emirados|Irlanda/,
+    place: { it: "Itália", milan: "Milão", se: "Suécia", us: "Estados Unidos" },
+    stale: /região de hospedagem|\bUE\b|Emirados|Irlanda|Catar|Doha|Países Baixos/,
   },
   de: {
-    place: { qa: "Katar", doha: "Doha", se: "Schweden", us: "USA", nl: "Niederlande" },
-    stale: /Hosting-Region|\bEU\b|Emirate|Irland/,
+    place: { it: "Italien", milan: "Mailand", se: "Schweden", us: "USA" },
+    stale: /Hosting-Region|\bEU\b|Emirate|Irland|Katar|Doha|Niederlande/,
   },
   tr: {
-    place: { qa: "Katar", doha: "Doha", se: "İsveç", us: "ABD", nl: "Hollanda" },
-    stale: /barındırma bölgesi|\bAB\b|AB’|Emirlik|İrlanda/,
+    place: { it: "İtalya", milan: "Milano", se: "İsveç", us: "ABD" },
+    stale: /barındırma bölgesi|\bAB\b|AB’|Emirlik|İrlanda|Katar|Doha|Hollanda/,
   },
   hi: {
-    place: { qa: "क़तर", doha: "दोहा", se: "स्वीडन", us: "अमेरिका", nl: "नीदरलैंड्स" },
-    stale: /\bEU\b|यूरोपीय संघ|अमीरात|आयरलैंड/,
+    place: { it: "इटली", milan: "मिलान", se: "स्वीडन", us: "अमेरिका" },
+    stale: /\bEU\b|यूरोपीय संघ|अमीरात|आयरलैंड|क़तर|दोहा|नीदरलैंड्स/,
   },
   ur: {
-    place: { qa: "قطر", doha: "دوحہ", se: "سویڈن", us: "امریکہ", nl: "نیدرلینڈز" },
-    stale: /\bEU\b|یورپی یونین|امارات|آئرلینڈ/,
+    place: { it: "اٹلی", milan: "میلان", se: "سویڈن", us: "امریکہ" },
+    stale: /\bEU\b|یورپی یونین|امارات|آئرلینڈ|قطر|دوحہ|نیدرلینڈز/,
   },
   bn: {
-    place: {
-      qa: "কাতার",
-      doha: "দোহা",
-      se: "সুইডেন",
-      us: "মার্কিন যুক্তরাষ্ট্র",
-      nl: "নেদারল্যান্ডস",
-    },
-    stale: /\bEU\b|ইউরোপীয় ইউনিয়ন|আমিরাত|আয়ারল্যান্ড/,
+    place: { it: "ইতালি", milan: "মিলান", se: "সুইডেন", us: "মার্কিন যুক্তরাষ্ট্র" },
+    stale: /\bEU\b|ইউরোপীয় ইউনিয়ন|আমিরাত|আয়ারল্যান্ড|কাতার|দোহা|নেদারল্যান্ডস/,
   },
   ml: {
-    place: { qa: "ഖത്ത", doha: "ദോഹ", se: "സ്വീഡ", us: "അമേരിക്ക", nl: "നെതർലൻഡ്സ" },
-    stale: /\bEU\b|യൂറോപ്യൻ യൂണിയൻ|എമിറേറ്റ്|അയർലൻഡ്/,
+    place: { it: "ഇറ്റലി", milan: "മിലാ", se: "സ്വീഡ", us: "അമേരിക്ക" },
+    stale: /\bEU\b|യൂറോപ്യൻ യൂണിയൻ|എമിറേറ്റ്|അയർലൻഡ്|ഖത്ത|ദോഹ|നെതർലൻഡ്സ/,
   },
   fil: {
-    place: {
-      qa: "Qatar",
-      doha: "Doha",
-      se: "Sweden",
-      us: "United States",
-      nl: "Netherlands",
-    },
-    stale: /hosting region|\bEU\b|\bUAE\b|Ireland/,
+    place: { it: "Italy", milan: "Milan", se: "Sweden", us: "United States" },
+    stale: /hosting region|\bEU\b|\bUAE\b|Ireland|Qatar|Doha|Netherlands/,
   },
   fa: {
-    place: { qa: "قطر", doha: "دوحه", se: "سوئد", us: "ایالات متحده", nl: "هلند" },
-    stale: /اتحادیهٔ اروپا|اتحادیه اروپا|امارات|ایرلند/,
+    place: { it: "ایتالیا", milan: "میلان", se: "سوئد", us: "ایالات متحده" },
+    stale: /اتحادیهٔ اروپا|اتحادیه اروپا|امارات|ایرلند|قطر|دوحه|هلند/,
   },
   "zh-Hans": {
-    place: { qa: "卡塔尔", doha: "多哈", se: "瑞典", us: "美国", nl: "荷兰" },
-    stale: /欧盟|阿联酋|爱尔兰|托管区域/,
+    place: { it: "意大利", milan: "米兰", se: "瑞典", us: "美国" },
+    stale: /欧盟|阿联酋|爱尔兰|托管区域|卡塔尔|多哈|荷兰/,
   },
 };
 
@@ -222,14 +196,19 @@ describe("the family consent says where data is stored and processed in one set 
     expect(of(null)).toBe("approved");
   });
 
-  it("the locations it names are the ruling's: stored in Qatar, AI in Sweden + US, video in NL", () => {
+  it("the locations it names are the signed package's: stored in Italy, AI in Sweden + US", () => {
     const named = new Set<string>([
       FAMILY_CONSENT_LOCATIONS.storage.place,
       ...FAMILY_CONSENT_LOCATIONS.ai,
       ...FAMILY_CONSENT_LOCATIONS.video,
     ]);
-    expect([...named].sort()).toEqual(["nl", "qa", "se", "us"]);
-    expect(FAMILY_CONSENT_LOCATIONS.storage.place).toBe("qa");
+    expect([...named].sort()).toEqual(["it", "se", "us"]);
+    expect(FAMILY_CONSENT_LOCATIONS.storage).toEqual({
+      provider: "aws",
+      region: "eu-south-1",
+      place: "it",
+    });
+    expect(FAMILY_CONSENT_LOCATIONS.video).toEqual([]);
   });
 
   // Machine-translated: no words of its own for either point, so the family reads the approved English.
@@ -246,7 +225,7 @@ describe("the family consent says where data is stored and processed in one set 
 
   // Reviewed (or translated before the mark): its own words, naming the ruling's places.
   for (const code of LANGUAGES.filter((c) => expected(c) === "own"))
-    it(`${code}: stored in Qatar (Doha); processed in each place with its provider; no stale words`, () => {
+    it(`${code}: stored in Milan, Italy; processed in each place with its provider; no stale words`, () => {
       const own = words(code);
       const source = words(SOURCE);
       for (const point of POINTS) {
@@ -264,11 +243,9 @@ describe("the family consent says where data is stored and processed in one set 
       const storage = own.storage ?? "";
       const processing = own.processing ?? "";
       const has = (text: string, stem: string) => text.includes(norm(stem));
-      expect(has(storage, lang.place.qa) && has(storage, lang.place.doha), storage).toBe(true);
-      expect(has(processing, lang.place.qa), processing).toBe(true);
+      expect(has(storage, lang.place.it) && has(storage, lang.place.milan), storage).toBe(true);
       for (const p of [...FAMILY_CONSENT_LOCATIONS.ai, ...FAMILY_CONSENT_LOCATIONS.video]) {
-        if (!isOutside(p))
-          throw new Error(`${p}: a processing place outside Qatar has no provider`);
+        if (!isOutside(p)) throw new Error(`${p}: a processing place has no provider`);
         expect(pairedWith(processing, lang.place[p], PROVIDER[p]), `${code} ${p}`).toBe(true);
       }
       expect(lang.stale.test(storage), storage).toBe(false);
@@ -285,7 +262,7 @@ describe("the family consent says where data is stored and processed in one set 
       expect(src, file).toContain("body: FAMILY_CONSENT_WORDING_KEYS.processing");
       expect(src.match(EN_STALE), file).toBeNull();
       expect(
-        src.match(/\b(Qatar|Doha|Ireland|Sweden|Netherlands|United States|Bedrock)\b/),
+        src.match(/\b(Qatar|Doha|Milan|Italy|Ireland|Sweden|Netherlands|United States|Bedrock)\b/),
         file,
       ).toBeNull();
     }
@@ -319,12 +296,15 @@ describe("the legal pages and web dictionaries on this base agree with the conse
     "apps/academorix/docs/src/internal/policies/legal/v1.0/terms.en.md",
   ];
 
-  it("the privacy notice and the DPA say academy data is hosted in Doha, Qatar", () => {
-    expect(FAMILY_CONSENT_LOCATIONS.storage.place).toBe("qa");
-    for (const file of LEGAL.slice(0, 2))
-      expect(norm(read(file)), file).toContain(
-        "hosted on Google Cloud in Doha, Qatar (region me-central1)",
-      );
+  it("the privacy notice and the DPA in force say academy data is in Milan, Italy, for now", () => {
+    expect(FAMILY_CONSENT_LOCATIONS.storage.place).toBe("it");
+    for (const slug of ["privacy", "dpa"]) {
+      const file = `apps/academorix/docs/src/internal/policies/legal/v${LEGAL_VERSION}/${slug}.en.md`;
+      const text = norm(read(file));
+      expect(text, file).toContain("For now it is in Milan, Italy");
+      expect(text, file).toContain("European Union: Milan, Italy (AWS region eu-south-1)");
+      expect(text, file).not.toContain("Doha");
+    }
   });
 
   it("no legal page, legal source or web dictionary keeps the old Ireland hosting wording", () => {

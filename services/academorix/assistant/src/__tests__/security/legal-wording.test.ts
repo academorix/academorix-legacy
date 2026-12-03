@@ -304,9 +304,10 @@ describe("the consent texts per channel (apps/academorix/docs/src/internal/polic
     expect(partD).toContain(
       `\`AI_NOTICE_VERSION\` stays \`${AI_NOTICE_VERSION}\` and \`AI_CONSENT_TEXT_VERSION\` stays \`${AI_CONSENT_TEXT_VERSION}\``,
     );
-    // development's values after 22d (ACA-2872 r7, ACA-2630); part D moves neither
+    // development's values after 22d (ACA-2872 r7, ACA-2630) and the interim EU hosting (ACA-3137,
+    // the consent text's location words); part D moves neither
     expect(AI_NOTICE_VERSION).toBe("2026-11-30.1");
-    expect(AI_CONSENT_TEXT_VERSION).toBe("2026-11-30.2");
+    expect(AI_CONSENT_TEXT_VERSION).toBe("2026-12-03.1");
   });
 
   it("has one text for each of the four channels, the brief, the connections, the notices and the fixed replies", () => {

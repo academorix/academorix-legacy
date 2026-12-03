@@ -341,13 +341,13 @@
         "ar": {
           "path": "apps/academorix/console/assets/lang/ar/community.json",
           "entries": 3,
-          "hash": "sha256:d05bbea182b10ef57a6fe5e2eda7f48ff7e9d4f7ee17d030b3db03e3de384ced",
+          "hash": "sha256:a947479e4847012a65fd88e8976eac055b9607834320a4e284e2962f80576432",
           "coverage": 1
         },
         "en": {
           "path": "apps/academorix/console/assets/lang/en/community.json",
           "entries": 3,
-          "hash": "sha256:ddde2f5f313e79fef0d58250191203c2887c450c12e4a00c2d10416accd12daf",
+          "hash": "sha256:956cf2653d1cc21b7198cdf7619683a35b04873ec3b0d3fc908d3b7737924e3f",
           "coverage": 1
         }
       }
@@ -369,13 +369,13 @@
         "ar": {
           "path": "apps/academorix/mobile/assets/lang/ar/community.phone.json",
           "entries": 9,
-          "hash": "sha256:fa66b39fc6c0b6523012828f5ea5fb54e275c13c0b62f41730540878e6d5fb28",
+          "hash": "sha256:01764989716d76c54f62deca2420237cc55adcc7110217fa6a8efcac488bbef9",
           "coverage": 1
         },
         "en": {
           "path": "apps/academorix/mobile/assets/lang/en/community.phone.json",
           "entries": 9,
-          "hash": "sha256:c5feee589530f7dae98137a3f3085e8094870c93b794d35def8581c202f95d52",
+          "hash": "sha256:9e2f5f17bc84452ac80a910b742cda619ba657051ad9523513d90be812099839",
           "coverage": 1
         }
       }

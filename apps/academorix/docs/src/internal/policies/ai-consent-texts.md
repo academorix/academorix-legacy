@@ -1016,7 +1016,33 @@ ru catalogues (the twelve newer catalogues fall back to English, ACA-2125).
 
 The older texts above (the UAE and Ireland wording) are kept as the record of what was shown before.
 
-### First-use family consent, version `1.0.3+2026-11-29.1` (CTO rulings of 27, 28 and 29 Nov 2026)
+### Interim EU hosting: the location words of the live texts (3 Dec 2026, ACA-3137)
+
+Signed by the owner, 3 Dec 2026 (FIG-88): the interim EU hosting package, part 4. AWS reported that its
+UAE region cannot reliably run customer services and its Bahrain region could not be reached, so academy
+data is hosted with Amazon Web Services in Milan, Italy (eu-south-1), for now; the UAE, Bahrain and Saudi
+Arabia are paused due to current circumstances, and the data returns to the Gulf when service there
+resumes. The package's rule: name the current place and say "for now"; never "outside X". Only the
+location words change; every other word of each text is as before. Each text has a new version, so
+every yes to the old words is asked again through the existing re-ask (`consentGrantCurrent`).
+
+| Text (version) | Before | After (English) | After (Arabic) |
+| --- | --- | --- | --- |
+| Video analysis, guardian and self (`VIDEO_ANALYSIS_CONSENT_TEXT_VERSION` `2026-12-03.1`, row 1) | Video is hosted on Google Cloud in Doha, Qatar. | Video is hosted on Amazon Web Services in Milan, Italy, for now. It returns to the Gulf when service there resumes. | يُستضاف الفيديو حالياً على Amazon Web Services في ميلانو، إيطاليا، ويعود إلى الخليج حين تُستأنف الخدمة فيه. |
+| Skills challenges, guardian, self and console (`SKILLS_CHALLENGES_CONSENT_TEXT_VERSION` `2026-12-03.1`, row 2) | Clips are hosted on Google Cloud in Doha, Qatar. | Clips are hosted on Amazon Web Services in Milan, Italy, for now. They return to the Gulf when service there resumes. | تُستضاف المقاطع حالياً على Amazon Web Services في ميلانو، إيطاليا، وتعود إلى الخليج حين تُستأنف الخدمة فيه. |
+| Trial video, guardian and trialist (`TRIAL_VIDEO_CONSENT_TEXT_VERSION` `trial-video-v3`, row 3) | Video is hosted on Google Cloud in Doha, Qatar, and raw video is deleted 30 days after upload. | Video is hosted on Amazon Web Services in Milan, Italy, for now, and raw video is deleted 30 days after upload. | يُستضاف الفيديو حالياً على Amazon Web Services في ميلانو، إيطاليا، ويُحذف الفيديو الخام بعد ٣٠ يوماً من رفعه. |
+| Academorix AI, guardian and self (`AI_CONSENT_TEXT_VERSION` `2026-12-03.1`, row 8) | … sent to Academorix AI, outside Qatar: … The data itself is hosted on Google Cloud in Doha, Qatar. … outside Qatar in the same way … | … sent to Academorix AI, which processes it in Sweden and the United States: … The data itself is hosted on Amazon Web Services in Milan, Italy, for now. … in the same way … | … إلى أكاديموريكس AI الذي يعالجها في السويد والولايات المتحدة: … وتُستضاف البيانات نفسها حالياً على Amazon Web Services في ميلانو، إيطاليا. … بالطريقة نفسها … |
+| Community video (`COMMUNITY_VIDEO_CONSENT_TEXT_VERSION` `2026-12-03.2`, row 11) | … may process and serve it outside the UAE. | … may process and serve it from its network around the world. | … وقد تعالجه وتعرضه من شبكتها حول العالم. |
+
+The AI text keeps "Sweden and" (the package's bracket): Amazon Bedrock in the EU (Sweden) is still a
+route, as the legal text says. The second "outside Qatar" of the AI text (the match video passage)
+becomes "in the same way", by the package's rule. The academy AI notice's "To whom" line
+(`console.assistant.notice.to`, `AI_NOTICE_VERSION`) is not in the package and keeps its words until a
+new notice version (a CTO point). Display lines that name the place without a version (the highlights
+privacy note, the trial upload help, the skills how-notes, the video "processed in" notice, the
+settings region helper) take the same words.
+
+### First-use family consent, version `1.0.5+2026-12-03.1` (signed interim EU hosting package, 3 Dec 2026)
 
 The storage and processing points of the first-use family consent, as the CTO ruled on 27 Nov 2026
 (Idris) and corrected on 28 Nov 2026 (ACA-2543: Amazon Bedrock runs in Sweden, as DPA v1.0 Annex C
@@ -1026,8 +1052,8 @@ keys `familyConsent.point.storage.body` and `familyConsent.point.processing.body
 console and the mobile app draw the step from those keys; the lines below are a copy for readers
 and counsel. `packages/figentra/i18n/src/check/family-consent-wording.test.ts` fails when a line
 here differs from the catalogue, when this heading's version is not `FAMILY_CONSENT_VERSION`, or
-when a language names other places than `FAMILY_CONSENT_LOCATIONS` (stored `qa`; AI `se` + `us`;
-video `nl`).
+when a language names other places than `FAMILY_CONSENT_LOCATIONS` (stored `it`; AI `se` + `us`;
+no video place).
 
 The version moved from `.3`, so every guardian is asked again. `.3` said where the data is stored
 only in en, ar and ru and ended its processing point with a vague sentence that named no country;
@@ -1047,42 +1073,43 @@ Changelog:
 - 29 Nov 2026: the legal bundle moves to v1.0.2 (`LEGAL_VERSION`, terms v1.0.2), and `FAMILY_CONSENT_VERSION` is `${LEGAL_VERSION}+2026-11-29.1`, so the version reads `1.0.2+2026-11-29.1`; the words of both points below are unchanged.
 - 2 Dec 2026: the legal bundle moves to v1.0.3 (`LEGAL_VERSION`; the AI route in the privacy notice and the DPA, a material version, ACA-3058), so the version reads `1.0.3+2026-11-29.1` and every guardian is asked again on their next open, through the existing consent step; the words of both points below are unchanged (they name both AI places, Sweden and the United States, and no default).
 - 3 Dec 2026: the legal bundle moves to v1.0.4 (`LEGAL_VERSION`; the brand written in Arabic script in the Arabic privacy notice and DPA, a non-material correction of v1.0.3, ACA-3058). v1.0.4 is non-material, so it asks nobody again: the consent version follows the newest material legal version only (`FAMILY_CONSENT_VERSION` is built from `materialVersionOf(LEGAL_VERSION)`, CTO ruling of 3 Dec 2026, ACA-3953) and stays `1.0.3+2026-11-29.1`; a guardian's yes to it still counts. The words of both points below are unchanged.
+- 3 Dec 2026 (ACA-3137): the interim EU hosting. The owner signed the interim EU hosting package (FIG-88; signed by the owner, 3 Dec 2026, FIG-88), part 4 rows 4 and 5: the storage point names Milan, Italy, for now, and the return to the Gulf; the processing point names the other places (AI features in Sweden on Amazon Bedrock and in the United States on Anthropic) and says the results are stored with the rest of the data. The package's bracketed video analysis place is left out (a CTO point: Google Cloud, which ran it in the Netherlands, is retired). The words move to `2026-12-03.1` and the legal bundle to v1.0.5 (material), so the version reads `1.0.5+2026-12-03.1` and every guardian is asked again on their next open: one bump, one re-ask. en and ar carry the signed words; every other language shows the English.
 
 Storage point (`familyConsent.point.storage.body`):
 
-- en: Your data is stored in Qatar (Doha).
-- ar: تُخزَّن بياناتك في قطر (الدوحة).
-- ru: Your data is stored in Qatar (Doha).
-- fr: Your data is stored in Qatar (Doha).
-- es: Your data is stored in Qatar (Doha).
-- pt-BR: Your data is stored in Qatar (Doha).
-- de: Your data is stored in Qatar (Doha).
-- tr: Your data is stored in Qatar (Doha).
-- hi: Your data is stored in Qatar (Doha).
-- ur: Your data is stored in Qatar (Doha).
-- bn: Your data is stored in Qatar (Doha).
-- ml: Your data is stored in Qatar (Doha).
-- fil: Your data is stored in Qatar (Doha).
-- fa: Your data is stored in Qatar (Doha).
-- zh-Hans: Your data is stored in Qatar (Doha).
+- en: Your data is stored in Milan, Italy, for now. It returns to the Gulf when service there resumes.
+- ar: تُخزَّن بياناتك حالياً في ميلانو، إيطاليا، وتعود إلى الخليج حين تُستأنف الخدمة فيه.
+- ru: Your data is stored in Milan, Italy, for now. It returns to the Gulf when service there resumes.
+- fr: Your data is stored in Milan, Italy, for now. It returns to the Gulf when service there resumes.
+- es: Your data is stored in Milan, Italy, for now. It returns to the Gulf when service there resumes.
+- pt-BR: Your data is stored in Milan, Italy, for now. It returns to the Gulf when service there resumes.
+- de: Your data is stored in Milan, Italy, for now. It returns to the Gulf when service there resumes.
+- tr: Your data is stored in Milan, Italy, for now. It returns to the Gulf when service there resumes.
+- hi: Your data is stored in Milan, Italy, for now. It returns to the Gulf when service there resumes.
+- ur: Your data is stored in Milan, Italy, for now. It returns to the Gulf when service there resumes.
+- bn: Your data is stored in Milan, Italy, for now. It returns to the Gulf when service there resumes.
+- ml: Your data is stored in Milan, Italy, for now. It returns to the Gulf when service there resumes.
+- fil: Your data is stored in Milan, Italy, for now. It returns to the Gulf when service there resumes.
+- fa: Your data is stored in Milan, Italy, for now. It returns to the Gulf when service there resumes.
+- zh-Hans: Your data is stored in Milan, Italy, for now. It returns to the Gulf when service there resumes.
 
 Processing point (`familyConsent.point.processing.body`):
 
-- en: Some features process data outside Qatar: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic), and video analysis in the Netherlands (Google Cloud). Only the results are kept, and they're stored in Qatar.
-- ar: تعالج بعض الميزات البيانات خارج قطر: ميزات الذكاء الاصطناعي في السويد (Amazon Bedrock) والولايات المتحدة (Anthropic)، وتحليل الفيديو في هولندا (Google Cloud). ولا يُحتفظ إلا بالنتائج، وتُخزَّن في قطر.
-- ru: Some features process data outside Qatar: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic), and video analysis in the Netherlands (Google Cloud). Only the results are kept, and they're stored in Qatar.
-- fr: Some features process data outside Qatar: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic), and video analysis in the Netherlands (Google Cloud). Only the results are kept, and they're stored in Qatar.
-- es: Some features process data outside Qatar: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic), and video analysis in the Netherlands (Google Cloud). Only the results are kept, and they're stored in Qatar.
-- pt-BR: Some features process data outside Qatar: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic), and video analysis in the Netherlands (Google Cloud). Only the results are kept, and they're stored in Qatar.
-- de: Some features process data outside Qatar: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic), and video analysis in the Netherlands (Google Cloud). Only the results are kept, and they're stored in Qatar.
-- tr: Some features process data outside Qatar: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic), and video analysis in the Netherlands (Google Cloud). Only the results are kept, and they're stored in Qatar.
-- hi: Some features process data outside Qatar: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic), and video analysis in the Netherlands (Google Cloud). Only the results are kept, and they're stored in Qatar.
-- ur: Some features process data outside Qatar: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic), and video analysis in the Netherlands (Google Cloud). Only the results are kept, and they're stored in Qatar.
-- bn: Some features process data outside Qatar: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic), and video analysis in the Netherlands (Google Cloud). Only the results are kept, and they're stored in Qatar.
-- ml: Some features process data outside Qatar: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic), and video analysis in the Netherlands (Google Cloud). Only the results are kept, and they're stored in Qatar.
-- fil: Some features process data outside Qatar: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic), and video analysis in the Netherlands (Google Cloud). Only the results are kept, and they're stored in Qatar.
-- fa: Some features process data outside Qatar: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic), and video analysis in the Netherlands (Google Cloud). Only the results are kept, and they're stored in Qatar.
-- zh-Hans: Some features process data outside Qatar: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic), and video analysis in the Netherlands (Google Cloud). Only the results are kept, and they're stored in Qatar.
+- en: Some features also process data in other places: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic). Only the results are kept, and they're stored with the rest of your data.
+- ar: تعالج بعض الميزات البيانات في أماكن أخرى أيضاً: ميزات الذكاء الاصطناعي في السويد (Amazon Bedrock) والولايات المتحدة (Anthropic). ولا يُحتفظ إلا بالنتائج، وتُخزَّن مع سائر بياناتك.
+- ru: Some features also process data in other places: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic). Only the results are kept, and they're stored with the rest of your data.
+- fr: Some features also process data in other places: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic). Only the results are kept, and they're stored with the rest of your data.
+- es: Some features also process data in other places: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic). Only the results are kept, and they're stored with the rest of your data.
+- pt-BR: Some features also process data in other places: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic). Only the results are kept, and they're stored with the rest of your data.
+- de: Some features also process data in other places: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic). Only the results are kept, and they're stored with the rest of your data.
+- tr: Some features also process data in other places: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic). Only the results are kept, and they're stored with the rest of your data.
+- hi: Some features also process data in other places: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic). Only the results are kept, and they're stored with the rest of your data.
+- ur: Some features also process data in other places: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic). Only the results are kept, and they're stored with the rest of your data.
+- bn: Some features also process data in other places: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic). Only the results are kept, and they're stored with the rest of your data.
+- ml: Some features also process data in other places: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic). Only the results are kept, and they're stored with the rest of your data.
+- fil: Some features also process data in other places: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic). Only the results are kept, and they're stored with the rest of your data.
+- fa: Some features also process data in other places: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic). Only the results are kept, and they're stored with the rest of your data.
+- zh-Hans: Some features also process data in other places: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic). Only the results are kept, and they're stored with the rest of your data.
 
 ### B12. Video and your child: one guardian text for counsel (DRAFT, ACA-871)
 
@@ -1314,7 +1341,7 @@ Cursor or Codex. Data is stored in Qatar (Doha), as the first-use family consent
 
 **Versions.** The texts of D1 to D8 and D10 are new, so nobody has accepted an earlier version and nobody is asked
 again. They carry their own text version, proposed `2026-11-29.1`, recorded with every consent record and every
-staff-connection switch (ACA-2755, ACA-2716). `AI_NOTICE_VERSION` stays `2026-11-30.1` and `AI_CONSENT_TEXT_VERSION` stays `2026-11-30.2`.
+staff-connection switch (ACA-2755, ACA-2716). `AI_NOTICE_VERSION` stays `2026-11-30.1` and `AI_CONSENT_TEXT_VERSION` stays `2026-12-03.1`.
 D9 is the only text that would move a version, and only if counsel requires a re-ask (question 5 of the AI surface
 addendum): then `AI_CONSENT_TEXT_VERSION` becomes `2026-11-29.1` and every guardian's yes is asked again. Section 5 of
 the legal draft sets out who is asked again and why.

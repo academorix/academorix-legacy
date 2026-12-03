@@ -2,10 +2,11 @@
  * First-use family consent (owner decision of 27 Nov 2026, logged on FIG-88; HIGH). Every parent
  * or guardian gives it once, on first use of the mobile app or the console as a guardian, before
  * anything else: it covers the processing of their children's data and where it happens (stored in
- * Qatar, Doha; some features process data outside Qatar: AI features in Sweden on Amazon Bedrock
- * and in the United States on Anthropic, video analysis in the Netherlands on Google Cloud, and
- * only the results are kept, stored in Qatar; CTO rulings of 27 and 28 Nov 2026), and links the
- * legal documents v1.0 (privacy notice, DPA and its sub-processors). Until a child's family has
+ * Milan, Italy, for now, returning to the Gulf when service there resumes; some features also
+ * process data in other places: AI features in Sweden on Amazon Bedrock and in the United States
+ * on Anthropic, and only the results are kept, stored with the rest of the data; the owner-signed
+ * interim EU hosting package of 3 Dec 2026, FIG-88, part 4 rows 4 and 5), and links the legal
+ * documents (privacy notice, DPA and its sub-processors). Until a child's family has
  * given it, the features that process the child's data stay off for that child: video analysis,
  * Academorix AI on the child, and wearables.
  *
@@ -35,7 +36,8 @@ export type FamilyConsentKind = typeof FAMILY_CONSENT_KIND;
  * again on their next open and the gated features pause until they answer. A non-material legal
  * version (a correction that changes no right or duty, `material: false` in `LEGAL_VERSIONS`)
  * leaves it unchanged and asks nobody again (CTO ruling of 3 Dec 2026, ACA-3953): with v1.0.4 in
- * force it stays `1.0.3+2026-11-29.1`. The apps carry the words in their catalogues and send THIS bundled value
+ * force it stayed `1.0.3+2026-11-29.1`; v1.0.5 (the interim EU hosting, a material change) makes
+ * it `1.0.5+2026-12-03.1`. The apps carry the words in their catalogues and send THIS bundled value
  * with a yes, never the version the server reports (see `familyConsentAnswerMode`), so the ledger
  * only ever records a yes to the words the guardian was shown.
  * 2026-11-27.4 (CTO ruling of 27 Nov 2026, Idris; replaces .3): the storage point says the data is
@@ -55,8 +57,17 @@ export type FamilyConsentKind = typeof FAMILY_CONSENT_KIND;
  * first, then every other language but English and Arabic, whose machine drafts are gone. The
  * places stay. The ledger records no language, so it cannot tell which guardians agreed to a
  * machine draft: every yes to 2026-11-28.1 asks again.
+ * 2026-12-03.1 (ACA-3137, the owner-signed interim EU hosting package, part 4 rows 4 and 5; signed
+ * by the owner, 3 Dec 2026, FIG-88; replaces 2026-11-29.1): the storage point says "Your data is
+ * stored in Milan, Italy, for now. It returns to the Gulf when service there resumes." and the
+ * processing point "Some features also process data in other places: AI features in Sweden
+ * (Amazon Bedrock) and the United States (Anthropic). Only the results are kept, and they're stored
+ * with the rest of your data." The package's bracketed video analysis place is left out (a CTO
+ * point: Google Cloud is retired and production's video runner stays `fake`), so no video place
+ * is listed. English and Arabic carry the signed words; every other language shows the English
+ * (`legalTextWords`). It moves together with legal v1.0.5 (material): one bump, one re-ask.
  */
-export const FAMILY_CONSENT_WORDING_VERSION = "2026-11-29.1";
+export const FAMILY_CONSENT_WORDING_VERSION = "2026-12-03.1";
 
 /**
  * The family consent version while `legalVersion` is in force: the material version it rests on
@@ -71,7 +82,7 @@ export function familyConsentVersionFor(
   return `${materialVersionOf(legalVersion, versions)}+${wording}`;
 }
 
-/** The family consent version this release asks for (see above): `1.0.3+2026-11-29.1` under v1.0.4. */
+/** The family consent version this release asks for (see above): `1.0.5+2026-12-03.1` under v1.0.5. */
 export const FAMILY_CONSENT_VERSION = familyConsentVersionFor(LEGAL_VERSION);
 
 /**
@@ -119,17 +130,17 @@ export const FAMILY_CONSENT_DOCUMENTS: readonly FamilyConsentDocument[] = [
 
 /**
  * Where the data is stored and processed, as ISO 3166-1 country codes (the apps turn them into
- * words through `FAMILY_CONSENT_WORDING_KEYS`). CTO rulings of 27 and 28 Nov 2026 (version
- * 2026-11-28.1, unchanged in 2026-11-29.1): stored in Qatar (`qa`, Google Cloud me-central1 in Doha); AI features in Sweden
- * (`se`, Amazon Bedrock, eu-north-1) and the United States (`us`, Anthropic); video analysis in the
- * Netherlands (`nl`, Google Cloud).
+ * words through `FAMILY_CONSENT_WORDING_KEYS`). Version 2026-12-03.1 (the owner-signed interim EU
+ * hosting package, 3 Dec 2026, FIG-88): stored in Italy (`it`, Amazon Web Services eu-south-1 in
+ * Milan, for now); AI features in Sweden (`se`, Amazon Bedrock, eu-north-1) and the United States
+ * (`us`, Anthropic); no video analysis place (the package leaves it to the CTO).
  * Change a value only together with the words and a version bump: the wording drift test fails
  * when the words name other places.
  */
 export const FAMILY_CONSENT_LOCATIONS = {
-  storage: { provider: "google_cloud", region: "me-central1", place: "qa" },
+  storage: { provider: "aws", region: "eu-south-1", place: "it" },
   ai: ["se", "us"],
-  video: ["nl"],
+  video: [],
 } as const;
 
 /**

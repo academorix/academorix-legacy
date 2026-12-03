@@ -5,6 +5,7 @@ import { iam, identity, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../../../../service-kit/auth-data";
 import { authAs, grant, idem, outcomeOf, testSlug } from "../../../../../service-kit/testing";
+import { completeStepUp } from "../../../../../../id/identity/src/__tests__/step-up/testing";
 import { getOrm } from "../../../database/orm";
 import { ownershipGate } from "../actions/ownership-transfer";
 
@@ -15,6 +16,11 @@ import { ownershipGate } from "../actions/ownership-transfer";
  * the offerer accepting, no fresh strong step-up, a replay); the owner role guarded on the ordinary
  * grant paths (only an owner, a person with a fresh strong step-up, and the owners told); deletion
  * after the handover; and isolation between academies.
+ *
+ * ACA-3565 (CTO option (a), 3 Dec): with `security.stepUpPolicy` on, an offer, an accept and an
+ * owner grant are the always-asked `ownershipTransfer` act, which claims the proof identity's
+ * step-up ledger holds. The acts that pass confirm for real (`confirmed`: identity's shared
+ * `completeStepUp`); a stamped factor alone is kept only where the refusal comes first.
  */
 
 const identityDb = SQLDatabase.named("identity");
@@ -22,12 +28,23 @@ const identityDb = SQLDatabase.named("identity");
 /** A minute ago, as a second factor's proof time. */
 const aMinuteAgo = () => new Date(Date.now() - 60_000).toISOString();
 
-/** The caller proved an authenticator app a minute ago (lib/step-up.ts). */
+/**
+ * The caller's AuthData stamped as having proved an authenticator app a minute ago, with no proof
+ * in identity's step-up ledger: only for refusals that come before the ledger (a support session,
+ * a caller refused before any step-up is asked).
+ */
 const fresh = (a: AuthData): AuthData => ({
   ...a,
   secondFactor: "totp",
   secondFactorAt: aMinuteAgo(),
 });
+
+/**
+ * A real "Confirm it's you" (ACA-3565): the member's own session, an authenticator app and
+ * `POST /identity/me/step-up`, so identity's ledger holds the proof the always-asked act claims
+ * (identity's shared test helper, __tests__/step-up/testing.ts). Each call is a new confirmation.
+ */
+const confirmed = (a: AuthData): Promise<AuthData> => completeStepUp(a);
 
 /**
  * A real sign-in: the authHandler always sets the session's id. The server-built AuthData `authAs`
@@ -132,7 +149,7 @@ describe("academy ownership transfer", () => {
     const admin = await A.staff("heir", "admin");
     const offer = await iam.offerOwnership(
       { idempotencyKey: idem(), toUserId: admin.userId },
-      { authData: fresh(A.owner) },
+      { authData: await confirmed(A.owner) },
     );
     expect(offer).toMatchObject({ of: "academy", status: "pending", viewer: "offerer" });
     expect(Date.parse(offer.expiresAt) - Date.parse(offer.createdAt)).toBe(7 * 86_400_000);
@@ -143,7 +160,7 @@ describe("academy ownership transfer", () => {
 
     const done = await iam.acceptOwnership(
       { idempotencyKey: idem(), id: offer.id },
-      { authData: fresh(admin.auth) },
+      { authData: await confirmed(admin.auth) },
     );
     expect(done.status).toBe("accepted");
     expect(await A.owners()).toEqual([admin.userId]);
@@ -159,11 +176,11 @@ describe("academy ownership transfer", () => {
     // The new owner may hand it back; the old owner now deletes nothing until then.
     const back = await iam.offerOwnership(
       { idempotencyKey: idem(), toUserId: A.founderId },
-      { authData: fresh(A.as(admin.userId, "owner")) },
+      { authData: await confirmed(A.as(admin.userId, "owner")) },
     );
     await iam.acceptOwnership(
       { idempotencyKey: idem(), id: back.id },
-      { authData: fresh(A.as(A.founderId, "admin")) },
+      { authData: await confirmed(A.as(A.founderId, "admin")) },
     );
     expect(await A.owners()).toEqual([A.founderId]);
   });
@@ -173,11 +190,11 @@ describe("academy ownership transfer", () => {
     const admin = await B.staff("heir", "admin");
     const offer = await iam.offerOwnership(
       { idempotencyKey: idem(), toUserId: admin.userId, afterwards: "leave" },
-      { authData: fresh(B.owner) },
+      { authData: await confirmed(B.owner) },
     );
     await iam.acceptOwnership(
       { idempotencyKey: idem(), id: offer.id },
-      { authData: fresh(admin.auth) },
+      { authData: await confirmed(admin.auth) },
     );
     expect(await B.owners()).toEqual([admin.userId]);
     expect(await B.rolesOf(B.founderId)).toEqual([]);
@@ -187,7 +204,7 @@ describe("academy ownership transfer", () => {
     const admin = await A.staff("maybe", "admin");
     const one = await iam.offerOwnership(
       { idempotencyKey: idem(), toUserId: admin.userId },
-      { authData: fresh(A.owner) },
+      { authData: await confirmed(A.owner) },
     );
     const declined = await iam.declineOwnership(
       { idempotencyKey: idem(), id: one.id },
@@ -196,7 +213,7 @@ describe("academy ownership transfer", () => {
     expect(declined.status).toBe("declined");
     const two = await iam.offerOwnership(
       { idempotencyKey: idem(), toUserId: admin.userId },
-      { authData: fresh(A.owner) },
+      { authData: await confirmed(A.owner) },
     );
     const cancelled = await iam.cancelOwnership(
       { idempotencyKey: idem(), id: two.id },
@@ -207,7 +224,7 @@ describe("academy ownership transfer", () => {
       await outcomeOf(
         iam.acceptOwnership(
           { idempotencyKey: idem(), id: two.id },
-          { authData: fresh(admin.auth) },
+          { authData: await confirmed(admin.auth) },
         ),
       ),
     ).toBe("iam_ownership_transfer_closed");
@@ -218,7 +235,7 @@ describe("academy ownership transfer", () => {
     const admin = await A.staff("late", "admin");
     const offer = await iam.offerOwnership(
       { idempotencyKey: idem(), toUserId: admin.userId },
-      { authData: fresh(A.owner) },
+      { authData: await confirmed(A.owner) },
     );
     // Eight days on (the offer's own expiry moved into the past).
     await withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
@@ -233,13 +250,13 @@ describe("academy ownership transfer", () => {
       await outcomeOf(
         iam.acceptOwnership(
           { idempotencyKey: idem(), id: offer.id },
-          { authData: fresh(admin.auth) },
+          { authData: await confirmed(admin.auth) },
         ),
       ),
     ).toBe("iam_ownership_transfer_expired");
     const again = await iam.offerOwnership(
       { idempotencyKey: idem(), toUserId: admin.userId },
-      { authData: fresh(A.owner) },
+      { authData: await confirmed(A.owner) },
     );
     expect(again.status).toBe("pending");
     await iam.cancelOwnership({ idempotencyKey: idem(), id: again.id }, { authData: A.owner });
@@ -250,8 +267,13 @@ describe("academy ownership transfer", () => {
     const coach = await A.staff("coach", "head_coach");
     const manager = await A.staff("guest", "branch_manager");
     const unverified = await A.staff("unver", "admin", false);
-    const offer = (to: string, by: AuthData = fresh(A.owner)) =>
-      outcomeOf(iam.offerOwnership({ idempotencyKey: idem(), toUserId: to }, { authData: by }));
+    const offer = async (to: string, by?: AuthData) =>
+      outcomeOf(
+        iam.offerOwnership(
+          { idempotencyKey: idem(), toUserId: to },
+          { authData: by ?? (await confirmed(A.owner)) },
+        ),
+      );
     // An admin can't hand over what they don't own (the owner-only permission comes first).
     expect(await offer(coach.userId, fresh(admin.auth))).toBe("missing_permission");
     // Only an admin receives it: a coach, and a branch manager (all a guest may be), are refused.
@@ -260,12 +282,19 @@ describe("academy ownership transfer", () => {
     expect(await offer(unverified.userId)).toBe("iam_ownership_recipient_unverified");
     expect(await offer(A.founderId)).toBe("iam_ownership_self");
     expect(await offer(await person("stranger"))).toBe("iam_ownership_recipient_not_found");
-    // No fresh strong step-up: refused, and the founder (no authenticator or passkey yet) is told
-    // to turn one on; the emailed code never counts.
-    expect(await offer(admin.userId, A.owner)).toBe("step_up_authenticator_required");
+    // No fresh strong step-up: refused, and a founder with no authenticator or passkey yet is told
+    // to turn one on; the emailed code never counts. (A's founder turned an app on to confirm the
+    // offers above, so this is a founder who never did: academy E's.)
+    const E = await academy("noapp");
+    const heirE = await E.staff("adm", "admin");
+    const offerE = (by: AuthData) =>
+      outcomeOf(
+        iam.offerOwnership({ idempotencyKey: idem(), toUserId: heirE.userId }, { authData: by }),
+      );
+    expect(await offerE(E.owner)).toBe("step_up_authenticator_required");
     expect(
-      await offer(admin.userId, {
-        ...A.owner,
+      await offerE({
+        ...E.owner,
         secondFactor: "email_code",
         secondFactorAt: aMinuteAgo(),
       }),
@@ -277,7 +306,7 @@ describe("academy ownership transfer", () => {
     // One open offer at a time.
     const open = await iam.offerOwnership(
       { idempotencyKey: idem(), toUserId: admin.userId },
-      { authData: fresh(A.owner) },
+      { authData: await confirmed(A.owner) },
     );
     const other = await A.staff("adm2", "admin");
     expect(await offer(other.userId)).toBe("iam_ownership_offer_pending");
@@ -289,13 +318,13 @@ describe("academy ownership transfer", () => {
     const stranger = await A.staff("other", "admin");
     const offer = await iam.offerOwnership(
       { idempotencyKey: idem(), toUserId: admin.userId },
-      { authData: fresh(A.owner) },
+      { authData: await confirmed(A.owner) },
     );
     const accept = (by: AuthData, key = idem()) =>
       outcomeOf(iam.acceptOwnership({ idempotencyKey: key, id: offer.id }, { authData: by }));
     // The offerer can't approve their own offer; another admin can't take it.
-    expect(await accept(fresh(A.owner))).toBe("iam_ownership_transfer_not_found");
-    expect(await accept(fresh(stranger.auth))).toBe("iam_ownership_transfer_not_found");
+    expect(await accept(await confirmed(A.owner))).toBe("iam_ownership_transfer_not_found");
+    expect(await accept(await confirmed(stranger.auth))).toBe("iam_ownership_transfer_not_found");
     // No fresh strong step-up: told to turn a factor on, then (with one) to confirm it's them.
     expect(await accept(admin.auth)).toBe("step_up_authenticator_required");
     await enrol(admin.userId);
@@ -306,19 +335,19 @@ describe("academy ownership transfer", () => {
     // A stranger can't see it either.
     expect((await iam.ownershipView({ authData: stranger.auth })).transfer).toBeNull();
     const key = idem();
-    expect(await accept(fresh(admin.auth), key)).toBe("ok");
+    expect(await accept(await confirmed(admin.auth), key)).toBe("ok");
     // A replay with the same key answers the same; a new key finds it answered.
-    expect(await accept(fresh(admin.auth), key)).toBe("ok");
-    expect(await accept(fresh(admin.auth))).toBe("iam_ownership_transfer_closed");
+    expect(await accept(await confirmed(admin.auth), key)).toBe("ok");
+    expect(await accept(await confirmed(admin.auth))).toBe("iam_ownership_transfer_closed");
     expect(await A.owners()).toEqual([admin.userId]);
     // Hand it back for the rest of the suite.
     const back = await iam.offerOwnership(
       { idempotencyKey: idem(), toUserId: A.founderId },
-      { authData: fresh(A.as(admin.userId, "owner")) },
+      { authData: await confirmed(A.as(admin.userId, "owner")) },
     );
     await iam.acceptOwnership(
       { idempotencyKey: idem(), id: back.id },
-      { authData: fresh(A.as(A.founderId, "admin")) },
+      { authData: await confirmed(A.as(A.founderId, "admin")) },
     );
   });
 
@@ -326,7 +355,7 @@ describe("academy ownership transfer", () => {
     const admin = await A.staff("demoted", "admin");
     const offer = await iam.offerOwnership(
       { idempotencyKey: idem(), toUserId: admin.userId },
-      { authData: fresh(A.owner) },
+      { authData: await confirmed(A.owner) },
     );
     const { items } = await iam.listGrants({ subjectUserId: admin.userId }, { authData: A.owner });
     for (const x of items) await iam.revokeGrant({ id: x.id }, { authData: A.owner });
@@ -334,7 +363,7 @@ describe("academy ownership transfer", () => {
       await outcomeOf(
         iam.acceptOwnership(
           { idempotencyKey: idem(), id: offer.id },
-          { authData: fresh(admin.auth) },
+          { authData: await confirmed(admin.auth) },
         ),
       ),
     ).toBe("iam_ownership_recipient_ineligible");
@@ -414,7 +443,7 @@ describe("academy ownership transfer", () => {
     expect(await D.owners()).toEqual([D.founderId]);
 
     // With it: a co-owner, told on their own account, and the other owner told too.
-    expect(await give(fresh(session(D.owner)))).toBe("ok");
+    expect(await give(await confirmed(D.owner))).toBe("ok");
     expect([...(await D.owners())].sort()).toEqual([D.founderId, heir.userId].sort());
     expect(await securityActions(heir.userId)).toContain("ownership.received");
     expect(await securityActions(D.founderId)).toContain("ownership.owners_changed");
@@ -432,7 +461,7 @@ describe("academy ownership transfer", () => {
     expect(await edit({ ...fresh(session(D.owner)), actingFor: SUPPORT })).toBe(
       "iam_ownership_person_only",
     );
-    expect(await edit(fresh(session(D.owner)))).toBe("ok");
+    expect(await edit(await confirmed(D.owner))).toBe("ok");
     const revoke = (by: AuthData) => outcomeOf(iam.revokeGrant({ id }, { authData: by }));
     expect(await revoke(session(D.owner))).toBe("step_up_required");
     expect(await revoke({ ...fresh(session(D.owner)), actingFor: SUPPORT })).toBe(
@@ -443,7 +472,7 @@ describe("academy ownership transfer", () => {
       "iam_owner_change_needs_owner",
     );
     expect(await D.owners()).toContain(heir.userId);
-    expect(await revoke(fresh(session(D.owner)))).toBe("ok");
+    expect(await revoke(await confirmed(D.owner))).toBe("ok");
     expect(await D.owners()).toEqual([D.founderId]);
     expect(await securityActions(heir.userId)).toContain("ownership.removed");
   });
@@ -457,11 +486,11 @@ describe("academy ownership transfer", () => {
     ).toBe("identity_owner_deletion_refused");
     const offer = await iam.offerOwnership(
       { idempotencyKey: idem(), toUserId: admin.userId },
-      { authData: fresh(C.owner) },
+      { authData: await confirmed(C.owner) },
     );
     await iam.acceptOwnership(
       { idempotencyKey: idem(), id: offer.id },
-      { authData: fresh(admin.auth) },
+      { authData: await confirmed(admin.auth) },
     );
     // Still the sole owner of the organization sign-up made: hand that over too.
     const orgs = await tenancy.myOrganizations({ authData: founder });
@@ -485,11 +514,11 @@ describe("academy ownership transfer", () => {
     const heir = authAs({ tenantID: null, userID: admin.userId, name: "Heir" });
     const orgOffer = await tenancy.offerOrganizationOwnership(
       { idempotencyKey: idem(), id: orgId, toUserId: admin.userId, afterwards: "leave" },
-      { authData: fresh(founder) },
+      { authData: await confirmed(founder) },
     );
     await tenancy.acceptOrganizationOwnership(
       { idempotencyKey: idem(), id: orgId, transferId: orgOffer.id },
-      { authData: fresh(heir) },
+      { authData: await confirmed(heir) },
     );
     expect(
       await outcomeOf(identity.requestDeletion({ idempotencyKey: idem() }, { authData: founder })),
@@ -501,7 +530,7 @@ describe("academy ownership transfer", () => {
     const admin = await A.staff("iso-heir", "admin");
     const offer = await iam.offerOwnership(
       { idempotencyKey: idem(), toUserId: admin.userId },
-      { authData: fresh(A.owner) },
+      { authData: await confirmed(A.owner) },
     );
     expect((await iam.ownershipView({ authData: B.owner })).transfer).toBeNull();
     // The same person, signed in to the other academy, can't reach it by id.
@@ -510,7 +539,7 @@ describe("academy ownership transfer", () => {
       await outcomeOf(
         iam.acceptOwnership(
           { idempotencyKey: idem(), id: offer.id },
-          { authData: fresh(elsewhere) },
+          { authData: await confirmed(elsewhere) },
         ),
       ),
     ).toBe("iam_ownership_transfer_not_found");

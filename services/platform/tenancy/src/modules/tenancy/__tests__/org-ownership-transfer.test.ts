@@ -4,6 +4,7 @@ import { iam, identity, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../../../../service-kit/auth-data";
 import { authAs, idem, outcomeOf, testSlug } from "../../../../../service-kit/testing";
+import { completeStepUp } from "../../../../../../id/identity/src/__tests__/step-up/testing";
 import { orgOwnershipGate } from "../actions/org-ownership-transfer";
 import { getOrm } from "../../../database/orm";
 
@@ -13,13 +14,27 @@ import { getOrm } from "../../../database/orm";
  * offer, accept (every academy follows: the new owner owns each, the old owner's direct founder
  * grant is released), decline, cancel and a lapsed offer; who may offer, receive and decide; the
  * sole-owner read behind account deletion; and the boundary between organizations.
+ *
+ * ACA-3565 (CTO option (a), 3 Dec): with `security.stepUpPolicy` on, an offer and an accept claim
+ * the proof identity's step-up ledger holds, so the acts that pass confirm for real (`confirmed`).
  */
 
+/**
+ * Stamped as having proved an authenticator app a minute ago, with no proof in identity's step-up
+ * ledger: only for a caller refused before any step-up is asked (not the owner).
+ */
 const fresh = (a: AuthData): AuthData => ({
   ...a,
   secondFactor: "totp",
   secondFactorAt: new Date(Date.now() - 60_000).toISOString(),
 });
+
+/**
+ * A real "Confirm it's you" (ACA-3565): the member's own session, an authenticator app and
+ * `POST /identity/me/step-up`, so identity's ledger holds the proof the always-asked
+ * `ownershipTransfer` act claims (identity's shared test helper, __tests__/step-up/testing.ts).
+ */
+const confirmed = (a: AuthData): Promise<AuthData> => completeStepUp(a);
 
 async function person(label: string, verified = true) {
   const email = `${testSlug(label)}@example.test`;
@@ -132,7 +147,7 @@ describe("organization ownership transfer", () => {
     const heir = await T.member("heir", "admin");
     const offer = await tenancy.offerOrganizationOwnership(
       { idempotencyKey: idem(), id: T.orgId, toUserId: heir.userId },
-      { authData: fresh(T.founder.auth) },
+      { authData: await confirmed(T.founder.auth) },
     );
     expect(offer).toMatchObject({ of: "organization", status: "pending", viewer: "offerer" });
     const seen = await tenancy.organizationOwnershipView({ id: T.orgId }, { authData: heir.auth });
@@ -145,7 +160,7 @@ describe("organization ownership transfer", () => {
 
     const done = await tenancy.acceptOrganizationOwnership(
       { idempotencyKey: idem(), id: T.orgId, transferId: offer.id },
-      { authData: fresh(heir.auth) },
+      { authData: await confirmed(heir.auth) },
     );
     expect(done.status).toBe("accepted");
     expect(await roleOf(T.orgId, heir.userId)).toBe("owner");
@@ -163,11 +178,11 @@ describe("organization ownership transfer", () => {
     const heir = await T.member("heir", "admin");
     const offer = await tenancy.offerOrganizationOwnership(
       { idempotencyKey: idem(), id: T.orgId, toUserId: heir.userId, afterwards: "leave" },
-      { authData: fresh(T.founder.auth) },
+      { authData: await confirmed(T.founder.auth) },
     );
     await tenancy.acceptOrganizationOwnership(
       { idempotencyKey: idem(), id: T.orgId, transferId: offer.id },
-      { authData: fresh(heir.auth) },
+      { authData: await confirmed(heir.auth) },
     );
     expect(await roleOf(T.orgId, T.founder.userId)).toBeNull();
     for (const tenantId of T.academies) expect(await owners(tenantId)).toEqual([heir.userId]);
@@ -177,7 +192,7 @@ describe("organization ownership transfer", () => {
     const admin = await O.member("maybe", "admin");
     const one = await tenancy.offerOrganizationOwnership(
       { idempotencyKey: idem(), id: O.orgId, toUserId: admin.userId },
-      { authData: fresh(O.founder.auth) },
+      { authData: await confirmed(O.founder.auth) },
     );
     await tenancy.declineOrganizationOwnership(
       { idempotencyKey: idem(), id: O.orgId, transferId: one.id },
@@ -185,7 +200,7 @@ describe("organization ownership transfer", () => {
     );
     const two = await tenancy.offerOrganizationOwnership(
       { idempotencyKey: idem(), id: O.orgId, toUserId: admin.userId },
-      { authData: fresh(O.founder.auth) },
+      { authData: await confirmed(O.founder.auth) },
     );
     await tenancy.cancelOrganizationOwnership(
       { idempotencyKey: idem(), id: O.orgId, transferId: two.id },
@@ -193,7 +208,7 @@ describe("organization ownership transfer", () => {
     );
     const three = await tenancy.offerOrganizationOwnership(
       { idempotencyKey: idem(), id: O.orgId, toUserId: admin.userId },
-      { authData: fresh(O.founder.auth) },
+      { authData: await confirmed(O.founder.auth) },
     );
     await withGlobal(await getOrm(), (em) =>
       em.execute(
@@ -206,7 +221,7 @@ describe("organization ownership transfer", () => {
       await outcomeOf(
         tenancy.acceptOrganizationOwnership(
           { idempotencyKey: idem(), id: O.orgId, transferId: three.id },
-          { authData: fresh(admin.auth) },
+          { authData: await confirmed(admin.auth) },
         ),
       ),
     ).toBe("tenancy_ownership_transfer_expired");
@@ -214,7 +229,7 @@ describe("organization ownership transfer", () => {
       await outcomeOf(
         tenancy.acceptOrganizationOwnership(
           { idempotencyKey: idem(), id: O.orgId, transferId: two.id },
-          { authData: fresh(admin.auth) },
+          { authData: await confirmed(admin.auth) },
         ),
       ),
     ).toBe("tenancy_ownership_transfer_closed");
@@ -225,11 +240,11 @@ describe("organization ownership transfer", () => {
     const admin = await O.member("adm", "admin");
     const viewer = await O.member("view", "viewer");
     const unverified = await O.member("unver", "admin", false);
-    const offer = (to: string, by: AuthData = fresh(O.founder.auth)) =>
+    const offer = async (to: string, by?: AuthData) =>
       outcomeOf(
         tenancy.offerOrganizationOwnership(
           { idempotencyKey: idem(), id: O.orgId, toUserId: to },
-          { authData: by },
+          { authData: by ?? (await confirmed(O.founder.auth)) },
         ),
       );
     expect(await offer(viewer.userId, fresh(admin.auth))).toBe("tenancy_ownership_not_owner");
@@ -239,11 +254,21 @@ describe("organization ownership transfer", () => {
     expect(await offer((await person("o-outsider")).userId)).toBe(
       "tenancy_ownership_recipient_not_found",
     );
-    // No fresh strong step-up: refused (the founder has no authenticator or passkey to prove).
-    expect(await offer(admin.userId, O.founder.auth)).toBe("step_up_authenticator_required");
+    // No fresh strong step-up: refused (a founder with no authenticator or passkey to prove; O's
+    // founder turned an app on to confirm the offers above, so N's, who never did).
+    const N = await organization("noapp");
+    const heirN = await N.member("adm", "admin");
+    expect(
+      await outcomeOf(
+        tenancy.offerOrganizationOwnership(
+          { idempotencyKey: idem(), id: N.orgId, toUserId: heirN.userId },
+          { authData: N.founder.auth },
+        ),
+      ),
+    ).toBe("step_up_authenticator_required");
     const open = await tenancy.offerOrganizationOwnership(
       { idempotencyKey: idem(), id: O.orgId, toUserId: admin.userId },
-      { authData: fresh(O.founder.auth) },
+      { authData: await confirmed(O.founder.auth) },
     );
     const other = await O.member("adm2", "admin");
     expect(await offer(other.userId)).toBe("tenancy_ownership_offer_pending");
@@ -255,8 +280,10 @@ describe("organization ownership transfer", () => {
         ),
       );
     // The offerer can't accept their own offer; another admin can't take it; no step-up, no accept.
-    expect(await accept(fresh(O.founder.auth))).toBe("tenancy_ownership_transfer_not_found");
-    expect(await accept(fresh(other.auth))).toBe("tenancy_ownership_transfer_not_found");
+    expect(await accept(await confirmed(O.founder.auth))).toBe(
+      "tenancy_ownership_transfer_not_found",
+    );
+    expect(await accept(await confirmed(other.auth))).toBe("tenancy_ownership_transfer_not_found");
     expect(await accept(admin.auth)).toBe("step_up_authenticator_required");
     // A viewer of the organization doesn't see the open offer.
     expect(
@@ -274,7 +301,7 @@ describe("organization ownership transfer", () => {
     const admin = await O.member("iso", "admin");
     const open = await tenancy.offerOrganizationOwnership(
       { idempotencyKey: idem(), id: O.orgId, toUserId: admin.userId },
-      { authData: fresh(O.founder.auth) },
+      { authData: await confirmed(O.founder.auth) },
     );
     expect(
       await outcomeOf(

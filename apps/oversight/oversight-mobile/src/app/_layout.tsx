@@ -12,6 +12,7 @@ import { I18nManager, useColorScheme } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { SessionLock } from "@/src/components/empty-state/session-lock";
+import { StepUpHost } from "@/src/components/step-up-host/step-up-host";
 import { api } from "@/src/functions/api.function";
 import { DataLayerProvider } from "@/src/components/data/provider";
 import { AppI18n, applyStoredDirection, useI18n } from "@/src/components/i18n/i18n";
@@ -83,6 +84,28 @@ function RootStack() {
           name="visit/[id]"
           options={{ title: t("oversight.mobile.record.visitTitle") }}
         />
+        <Stack.Screen name="approvals" options={{ title: t("oversight.approvals.title") }} />
+        <Stack.Screen
+          name="approval/[id]"
+          options={{ title: t("oversight.mobile.approvals.recordTitle") }}
+        />
+        <Stack.Screen name="alerts" options={{ title: t("oversight.mobile.alerts.title") }} />
+        <Stack.Screen
+          name="alert/[id]"
+          options={{ title: t("oversight.mobile.alerts.recordTitle") }}
+        />
+        {(["approval/decide", "step-up"] as const).map((name) => (
+          <Stack.Screen
+            key={name}
+            name={name}
+            options={{
+              presentation: "formSheet",
+              sheetAllowedDetents: [1],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
+        ))}
         <Stack.Screen
           name="language"
           options={{
@@ -93,6 +116,8 @@ function RootStack() {
           }}
         />
       </Stack>
+      {/* The step-up's one listener (M3, ACA-1331): a refusal for a fresh code opens its sheet. */}
+      <StepUpHost />
     </ThemeProvider>
   );
 }

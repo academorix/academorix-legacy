@@ -2490,28 +2490,43 @@
           "coverage": 1
         }
       }
-    }
-  ],
-  "undeclared": [
+    },
     {
-      "unit": "packages/figentra/i18n",
+      "id": "platform.oversight",
       "namespace": "oversight",
       "product": "platform",
+      "unit": "packages/figentra/i18n",
+      "module": "oversight",
+      "surfaces": [
+        "oversight"
+      ],
+      "visibility": "module",
+      "legal": [],
+      "movedFrom": null,
+      "source": "packages/figentra/i18n/src/modules/oversight/oversight.locale.ts",
       "locales": {
         "ar": {
           "path": "packages/figentra/i18n/assets/lang/ar/oversight.json",
-          "entries": 9658
+          "entries": 9709,
+          "hash": "sha256:57954a00744c92e5870a96b64c025d2869026b0375e29d14f0781467acf34840",
+          "coverage": 1
         },
         "en": {
           "path": "packages/figentra/i18n/assets/lang/en/oversight.json",
-          "entries": 9658
+          "entries": 9709,
+          "hash": "sha256:43db1c5ef33cdf80478b85540ff653ec747a9a4b600a688b8f4d542e1cbf08f7",
+          "coverage": 1
         },
         "ru": {
           "path": "packages/figentra/i18n/assets/lang/ru/oversight.json",
-          "entries": 291
+          "entries": 473,
+          "hash": "sha256:d7ddc82e93595dd4ef4959660124beae1a6c68f54f5a6b0ca1e9d5e4b8bcb399",
+          "coverage": 0.0487
         }
       }
-    },
+    }
+  ],
+  "undeclared": [
     {
       "unit": "packages/figentra/i18n",
       "namespace": "venue",

@@ -12,9 +12,10 @@ architecture), Expo Router with native tabs, HeroUI Native and Uniwind, MapLibre
 | The map: academies by band and today's visits in order, with a list beside it | `src/components/oversight-map/oversight-map.tsx`, `app/(tabs)/map` | M4 |
 | Arabic right to left: the language sheet, the reload that mirrors, Arabic and Cyrillic type | `src/app/language.tsx`, `src/components/i18n/i18n.tsx`, `src/functions/typography.function.ts` | M4 |
 | The biometric lock: Face ID, Touch ID, the fingerprint or the passcode when the app opens on a kept session and after a short time away; nothing shows while locked or in the app switcher (flag `oversight-mobile.biometricUnlock`, off in production) | `components/session-lock.tsx`, `lib/session-lock.ts`, `lib/device/biometrics.ts`, `lib/flags.ts` | M0 (ACA-1325) |
+| The official's home: the day brief on Today, the approvals inbox and the decision with step-up, open alerts (acknowledge; dismissing is on the console) | `src/components/brief/brief.tsx`, `src/app/approvals.tsx`, `src/app/approval/`, `src/app/alerts.tsx`, `src/app/alert/`, `src/app/step-up.tsx` | M3 (ACA-1331, ported by ACA-3950) |
 
-M1 (the encrypted store, the outbox, push), M2 (the inspector's visit flows) and M3 (approvals with
-step-up, alerts, the brief) are their own issues (ACA-1327, ACA-1329, ACA-1331).
+M1 (the encrypted store, the outbox, push) and M2 (the inspector's visit flows) are their own issues
+(ACA-1327, ACA-1329).
 
 ## Run it
 

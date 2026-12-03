@@ -220,6 +220,12 @@ describe("CSV export", () => {
       { authData: fin },
     );
     expect(b).toEqual(a);
+    // Finish that job: while it runs, the same report and filters for the same member answer
+    // job_already_running, and `encore test` delivers no Pub/Sub to run it on its own.
+    const replayed = await runExportJob(fin, a.jobId, () =>
+      reports.runReportsJob({ jobId: a.jobId }, { authData: fin }),
+    );
+    expect(replayed).not.toBeNull();
     expect(
       await code(
         reports.exportReport(
@@ -231,6 +237,12 @@ describe("CSV export", () => {
   });
 });
 
+/*
+ * One export job per member, report and filters runs at a time (`dedupeKey` in exportReport), and
+ * `encore test` delivers no Pub/Sub, so a job queued here and not run stays running for the rest of
+ * the file. A case whose queued job is not run uses its own period; a case that runs its job (and
+ * the arrears f4w exports above) runs it to completion.
+ */
 describe("ACA-3228: an export that names people (flag reports.exportGuard on)", () => {
   const exportAs = (a: AuthData, over: Record<string, unknown> = {}) =>
     reports.exportReport(
@@ -240,13 +252,14 @@ describe("ACA-3228: an export that names people (flag reports.exportGuard on)", 
 
   it("asks why: no reason, then 'Something else' without words", async () => {
     const fin = fresh(w.finance);
-    expect(await outcomeOf(exportAs(fin))).toBe("reports_export_reason_required");
-    expect(await outcomeOf(exportAs(fin, { reason: { kind: "other", note: " ok " } }))).toBe(
-      "reports_export_reason_needs_words",
-    );
+    const own = { filters: { period: "quarter" } };
+    expect(await outcomeOf(exportAs(fin, own))).toBe("reports_export_reason_required");
+    expect(
+      await outcomeOf(exportAs(fin, { ...own, reason: { kind: "other", note: " ok " } })),
+    ).toBe("reports_export_reason_needs_words");
     expect(
       await outcomeOf(
-        exportAs(fin, { reason: { kind: "other", note: "Board pack for the trustees" } }),
+        exportAs(fin, { ...own, reason: { kind: "other", note: "Board pack for the trustees" } }),
       ),
     ).toBe("ok");
   });
@@ -316,7 +329,7 @@ describe("ACA-3228: an export that names people (flag reports.exportGuard on)", 
 
   it("flag off: today's export (no reason, no passkey, no row stop)", async () => {
     await withGuardOff(async () => {
-      expect(await outcomeOf(exportAs(w.finance))).toBe("ok");
+      expect(await outcomeOf(exportAs(w.finance, { filters: { period: "month" } }))).toBe("ok");
       await expect(stopPastRowLimit(REPORT_ROW_LIMIT + 8_400)).resolves.toBeUndefined();
     });
   });

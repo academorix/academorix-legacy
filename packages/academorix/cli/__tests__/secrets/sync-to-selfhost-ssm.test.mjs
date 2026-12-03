@@ -2,9 +2,11 @@
 // `aws ssm put-parameter` on stdin and never in any argv, environment or output; an empty or absent value is skipped
 // and reported missing; --check calls describe-parameters only (no GetParameter, no Infisical); --dry-run calls
 // nothing; a wrong stage, a foreign AWS profile / region, xtrace and an undeclared name are refused before any read;
-// --region me-south-1 moves every call to Bahrain and a non-GCC --region is refused (ACA-3137, owner FIG-88 3 Dec);
-// --region eu-south-1 (Milan) or eu-west-3 (Paris), the interim EU regions, works only together with --interim-eu,
-// warns on stderr naming the region, and --interim-eu with any other region is refused.
+// --region me-central-1 keeps every call there and a non-GCC --region is refused (ACA-3137, owner FIG-88 3 Dec);
+// --region eu-south-1, the interim EU region, works only together with --interim-eu, warns on stderr naming the
+// region, and --interim-eu with any other region is refused; every region of the unsigned-region gate
+// infra/selfhost/unsigned-regions.txt (eu-west-3, me-south-1) is refused with or without it, and a missing gate
+// refuses every region (ACA-3982 waves r6, r7).
 // --region eu-north-1 (the staging box's region, CTO 3 Dec) works only as --stage staging with --interim-eu (test
 // data only) and is refused for production in every combination of flags and modes.
 import assert from "node:assert/strict";
@@ -351,44 +353,48 @@ test("--dry-run names what would be set and calls nothing", () => {
   assert.match(every.stdout, /from Infisical prod:\/services\/backend/);
 });
 
-test("--region me-south-1 (Bahrain) writes and checks there; a non-GCC or empty region is refused before any call", () => {
+test("--region me-central-1 writes and checks there; a non-GCC or empty region is refused before any call", () => {
   const values = { [A]: VALUES[A] };
   const present = [A];
   for (const args of [
-    ["--stage", "production", "--region", "me-south-1", A],
-    ["--stage", "production", "--region=me-south-1", A],
+    ["--stage", "production", "--region", "me-central-1", A],
+    ["--stage", "production", "--region=me-central-1", A],
   ]) {
-    const r = run(args, { values, present, env: { AWS_REGION: "me-south-1" } });
+    const r = run(args, { values, present, env: { AWS_REGION: "me-central-1" } });
     assert.equal(r.status, 0, r.out);
     const puts = r.calls.filter((c) => c.startsWith("aws|ssm|put-parameter|"));
     assert.equal(puts.length, 1, r.argv);
     const a = puts[0].split("|");
-    assert.equal(a[a.indexOf("--region") + 1], "me-south-1");
+    assert.equal(a[a.indexOf("--region") + 1], "me-central-1");
     assert.equal(a[a.indexOf("--profile") + 1], "ks-admin");
-    assert.equal(r.argv.includes("me-central-1"), false, "no call names me-central-1");
-    assert.match(r.stdout, /\(ssm \/academorix\/selfhost\/production\/secrets\/, me-south-1\)/);
+    assert.equal(
+      /me-south-1|eu-(south|west)-\d/.test(r.argv),
+      false,
+      "no call names another region",
+    );
+    assert.match(r.stdout, /\(ssm \/academorix\/selfhost\/production\/secrets\/, me-central-1\)/);
   }
 
-  const check = run(["--stage", "production", "--check", "--region", "me-south-1", A], {
+  const check = run(["--stage", "production", "--check", "--region", "me-central-1", A], {
     ssm: [`/academorix/selfhost/production/secrets/${A}`],
   });
   assert.equal(check.status, 0, check.out);
   assert.match(
     check.calls[0],
-    /^aws\|ssm\|describe-parameters\|--profile\|ks-admin\|--region\|me-south-1\|/,
+    /^aws\|ssm\|describe-parameters\|--profile\|ks-admin\|--region\|me-central-1\|/,
   );
-  assert.match(check.stdout, /check: 1 present, 0 missing in ssm .* \(me-south-1\)/);
+  assert.match(check.stdout, /check: 1 present, 0 missing in ssm .* \(me-central-1\)/);
 
-  const dry = run(["--stage", "production", "--dry-run", "--region", "me-south-1", A]);
+  const dry = run(["--stage", "production", "--dry-run", "--region", "me-central-1", A]);
   assert.equal(dry.status, 0, dry.out);
   assert.equal(dry.argv, "");
-  assert.match(dry.stdout, /profile ks-admin, region me-south-1/);
+  assert.match(dry.stdout, /profile ks-admin, region me-central-1/);
 
-  // The default stays me-central-1: an AWS_REGION of me-south-1 without --region is refused.
+  // The default stays me-central-1: an AWS_REGION naming another region without --region is refused.
   const mismatch = run(["--stage", "production", A], {
     values,
     present,
-    env: { AWS_REGION: "me-south-1" },
+    env: { AWS_REGION: "eu-south-1" },
   });
   assert.equal(mismatch.status, 2, mismatch.out);
   assert.equal(mismatch.argv, "");
@@ -411,10 +417,71 @@ test("--region me-south-1 (Bahrain) writes and checks there; a non-GCC or empty 
   );
 });
 
-for (const [EU, OTHER] of [
-  ["eu-south-1", "eu-west-3"],
-  ["eu-west-3", "eu-south-1"],
-]) {
+for (const U of ["eu-west-3", "me-south-1"])
+  test(`--region ${U} is refused in every combination (ACA-3982 waves r6, r7: the unsigned-region gate)`, () => {
+    const values = { [A]: VALUES[A] };
+    const present = [A];
+    for (const args of [
+      ["--stage", "production", "--region", U, A],
+      ["--stage", "production", "--region", U, "--interim-eu", A],
+      ["--stage", "production", "--interim-eu", `--region=${U}`, "--check", A],
+      ["--stage", "production", "--region", U, "--interim-eu", "--dry-run"],
+      ["--stage", "production", "--region", U, "--dry-run"],
+      ["--stage", "staging", "--region", U, "--interim-eu", A],
+      ["--stage", "staging", "--region", U, A],
+    ]) {
+      const r = run(args, { values, present, env: { AWS_REGION: U } });
+      assert.equal(r.status, 2, `${args.join(" ")}: ${r.out}`);
+      assert.equal(r.argv, "", "no infisical or aws call");
+      assert.match(
+        r.stderr,
+        new RegExp(`${U} is refused: it needs a new owner signature`),
+        args.join(" "),
+      );
+    }
+  });
+
+test("reads the ONE gate file: a region added to a copy of it is refused, a missing gate refuses every region", () => {
+  const tree = mkdtempSync(join(tmpdir(), "sync-to-selfhost-ssm-gate-"));
+  try {
+    const scripts = join(tree, "packages/academorix/cli/src/core/scripts/secrets");
+    mkdirSync(scripts, { recursive: true });
+    mkdirSync(join(tree, "infra/selfhost"), { recursive: true });
+    writeFileSync(join(scripts, "sync-to-selfhost-ssm.sh"), readFileSync(SCRIPT, "utf8"));
+    const copy = (args) =>
+      spawnSync("bash", [join(scripts, "sync-to-selfhost-ssm.sh"), ...args], {
+        encoding: "utf8",
+        env: {
+          PATH: `${bin}:/usr/bin:/bin`,
+          FAKE_ARGV: join(dir, "gate-argv"),
+          FAKE_ENV: join(dir, "gate-env"),
+        },
+      });
+    writeFileSync(join(tree, "infra/selfhost/unsigned-regions.txt"), "# test gate\nme-central-1\n");
+    for (const args of [
+      ["--stage", "production", "--dry-run"],
+      ["--stage", "production", "--region", "me-central-1", "--dry-run"],
+    ]) {
+      const r = copy(args);
+      assert.equal(r.status, 2, r.stderr);
+      assert.match(r.stderr, /region: me-central-1 is refused: it needs a new owner signature/);
+    }
+    rmSync(join(tree, "infra/selfhost/unsigned-regions.txt"));
+    for (const args of [
+      ["--stage", "production", "--dry-run"],
+      ["--stage", "production", "--region", "eu-south-1", "--interim-eu", "--dry-run"],
+    ]) {
+      const r = copy(args);
+      assert.equal(r.status, 2, r.stderr);
+      assert.match(r.stderr, /unsigned-region gate .* could not be read; it fails closed/);
+    }
+    assert.equal(existsSync(join(dir, "gate-argv")), false, "no infisical or aws call");
+  } finally {
+    rmSync(tree, { recursive: true, force: true });
+  }
+});
+
+for (const [EU, OTHER] of [["eu-south-1", "eu-west-3"]]) {
   test(`--region ${EU} (interim EU) only with --interim-eu`, () => {
     const values = { [A]: VALUES[A] };
     const present = [A];
@@ -483,11 +550,11 @@ test("--interim-eu only with an interim EU region", () => {
   for (const [args, why] of [
     [
       ["--stage", "production", "--interim-eu", A],
-      /only for an interim EU region \(eu-south-1, eu-west-3; staging also eu-north-1\)/,
+      /only for the interim EU region \(eu-south-1; staging also eu-north-1\)/,
     ],
     [
-      ["--stage", "production", "--region", "me-south-1", "--interim-eu", A],
-      /'me-south-1' is a GCC region/,
+      ["--stage", "production", "--region", "me-central-1", "--interim-eu", A],
+      /'me-central-1' is a GCC region/,
     ],
     [
       ["--stage", "production", "--region", "me-central-1", "--interim-eu", "--check"],

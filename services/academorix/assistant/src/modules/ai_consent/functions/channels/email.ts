@@ -1,10 +1,11 @@
 import { renderEmail, type AssistantAnswerEmailProps } from "@academorix/emails";
+import { appMeta } from "encore.dev";
 import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { notifications } from "~encore/clients";
 
-import { selfHostRegion } from "../../../../../../../platform/service-kit/aws-runtime-credentials";
+import { activeSelfHostRegion } from "../../../../../../../platform/service-kit/aws-runtime-credentials";
 import { envConfig } from "../../../../../../../platform/service-kit/env-config";
 import { assertFakesAllowed } from "../../../../../../../platform/service-kit/provider-mode";
 import { assistantApprovalDecided } from "../approvals/events";
@@ -168,13 +169,18 @@ function prefix(): string {
 }
 
 /**
- * The inbound-mail bucket here, in the configured self-host region, or null when either isn't
- * configured (off; no region is assumed).
+ * The inbound-mail bucket here, in the ACTIVE self-host region (ACA-3982 wave r3: the region model's
+ * `activeCloudRegion` from `ACADEMORIX_SELFHOST_REGION`, `AWS_REGION` only as a check that must agree,
+ * `activeSelfHostRegion`), or null when either isn't configured or the region is unknown (off, fail
+ * closed; no region is assumed).
  */
 function store(): MailStore | null {
   if (testSetup) return testSetup.store?.store ?? null;
   const bucket = envConfig().email.assistantInbound.bucket.trim();
-  const region = selfHostRegion(process.env as Record<string, string | undefined>);
+  const region = activeSelfHostRegion(
+    process.env as Record<string, string | undefined>,
+    appMeta().environment.name,
+  );
   return region && /^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(bucket)
     ? s3MailStore({ bucket, region })
     : null;

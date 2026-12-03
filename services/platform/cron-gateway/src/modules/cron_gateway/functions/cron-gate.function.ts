@@ -55,14 +55,6 @@ export const MAX_KEY_LENGTH = 1024;
 /** The cron placeholder in an audit line when the name was not checked or is no cron of the app. */
 export const UNCHECKED_CRON = "(unchecked)";
 
-/** The exact value of `ACADEMORIX_SELFHOST` that marks a self-hosted deployment. */
-export const SELFHOST_MARKER_VALUE = "1";
-
-/** Whether an `ACADEMORIX_SELFHOST` value is the self-host marker: exactly `"1"`, nothing else. */
-export function isSelfHostMarker(value: string | undefined): boolean {
-  return value === SELFHOST_MARKER_VALUE;
-}
-
 /**
  * Whether `given` equals `expected`, in constant time. Both are hashed to SHA-256 first, so
  * `timingSafeEqual` always compares two 32-byte buffers: a key of another length is refused like any

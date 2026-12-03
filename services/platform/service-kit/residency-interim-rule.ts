@@ -26,13 +26,14 @@ const LOGGED = Symbol.for("academorix.residencyInterim.startupLogged");
 /**
  * Logs the interim notice ONCE per process while the cell runs in an interim place (every service of
  * the self-hosted image shares one process). Returns the line it logged, or null. Never throws: a
- * process outside the Encore runtime (a plain test) logs nothing.
+ * process outside the Encore runtime (a plain test) logs nothing. An entry the owner has not signed
+ * (ACA-3982 wave r6, `signed: false`) is never logged as the running place.
  */
 export function logInterimOnce(
   interim: InterimRegion | null,
   sink: (line: string, fields: Record<string, string>) => void,
 ): string | null {
-  if (!interim) return null;
+  if (!interim || interim.signed !== true) return null;
   const g = globalThis as Record<symbol, unknown>;
   if (g[LOGGED] === true) return null;
   g[LOGGED] = true;

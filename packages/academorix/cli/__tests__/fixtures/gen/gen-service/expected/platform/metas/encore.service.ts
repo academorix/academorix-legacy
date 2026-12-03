@@ -4,6 +4,9 @@
 import { Service } from "encore.dev/service";
 
 import { principalGuard } from "#lib/principal-guard";
+import { assertSelfhostBoot } from "#lib/selfhost-boot";
+
+assertSelfhostBoot("metas");
 
 /**
  * metas — the fixture for `meta`: one write per block the wrapper may add (none, app, input, live, all three) and two reads.

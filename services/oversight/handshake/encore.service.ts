@@ -1,6 +1,10 @@
 import { Service } from "encore.dev/service";
 
+import { assertSelfhostBoot } from "#lib/selfhost-boot";
+
 import { principalGuard } from "../../platform/service-kit/principal-guard";
+
+assertSelfhostBoot("handshake");
 
 /**
  * handshake — the inspection handshake between an Oversight inspector and the academy being visited

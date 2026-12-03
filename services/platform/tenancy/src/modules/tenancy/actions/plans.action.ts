@@ -692,6 +692,10 @@ export const planState = api(
  * invoice, which restores it at once. The cause and the unpaid date go to billing managers
  * (`settings.billing.manage`) only; every other member gets `suspended` and nothing about billing
  * (rule in suspension-facts.function.ts). Tenant from the session, never from input.
+ *
+ * Fails closed: when the academy's own row can't be read the answer is unknown, refused with
+ * `failed_precondition` `tenancy_suspension_unknown`, never `suspended: false` (the console then
+ * keeps its neutral suspended banner, without the way out).
  */
 export const academySuspension = api(
   {
@@ -712,16 +716,22 @@ export const academySuspension = api(
         a,
         async (em) =>
           [
-            (await em.findOne(TenantRow, { id: a.tenantID as never }))?.status ?? "",
+            (await em.findOne(TenantRow, { id: a.tenantID as never }))?.status ?? null,
             await subscriptionRow(em),
           ] as const,
       );
-      return suspensionFacts({
+      const facts = suspensionFacts({
         status,
         dunningStage: sub?.dunning_stage ?? null,
         unpaidSince: sub?.unpaid_since ?? null,
         canManageBilling: can(a, "settings.billing.manage", null),
       });
+      if (!facts)
+        throw coded.failedPrecondition(
+          "tenancy_suspension_unknown",
+          "the academy's suspension state can't be read",
+        );
+      return facts;
     }),
 );
 

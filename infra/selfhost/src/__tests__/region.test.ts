@@ -168,7 +168,12 @@ describe("production-selfhost interim EU regions (owner FIG-88 3 Dec)", () => {
       for (const f of s.files)
         for (const r of INTERIM_REGIONS) assert.ok(!f.text.includes(r), `${f.path} names ${r}`);
       for (const t of s.templates)
-        assert.ok(!t.warnings.some((w) => w.includes("INTERIM EU")), t.name);
+        assert.ok(
+          !t.warnings.some(
+            (w) => w.includes("Interim EU hosting") || w.includes(INTERIM_EU_ANNOTATION_ID),
+          ),
+          t.name,
+        );
     }
   });
 
@@ -208,15 +213,21 @@ for (const region of ["eu-south-1", "eu-west-3"] as const) {
           `${t.name} has no interim EU warning`,
         );
       assert.deepEqual(eu.warned, [warning]);
-      assert.match(warning, new RegExp(`^INTERIM EU REGION ${region} `));
-      assert.match(warning, /OUTSIDE THE GCC/);
-      assert.match(warning, /No real academy data \(no Oryx import\)/);
+      // Neutral since the owner signed the interim EU package (FIG-88, 3 Dec; wave h3).
+      assert.match(warning, new RegExp(`^Interim EU hosting \\(${region}\\): `));
+      assert.match(
+        warning,
+        /personal data is served from the EU under the owner-signed interim package \(FIG-88, 3 Dec\)/,
+      );
+      assert.doesNotMatch(warning, /real academy data|Oryx|until the owner signs|OUTSIDE THE GCC/i);
       const data = JSON.parse(eu.templates.find((t) => t.name === stackIds.data)?.text ?? "{}") as {
         Description?: string;
       };
       assert.match(
         data.Description ?? "",
-        new RegExp(`${region} only\\. INTERIM EU, OUTSIDE THE GCC`),
+        new RegExp(
+          `${region} only\\. Interim EU hosting \\(${region}\\) under the owner-signed interim package`,
+        ),
       );
     });
 

@@ -9,8 +9,13 @@
  *
  * Off interim hosting there is no display (`residencyDisplay(null)` is null): every reader keeps its
  * default output exactly as before.
+ *
+ * Wave h3 (CTO, 3 Dec): `residencyStatus` is the public answer of `GET /platform/residency` (config
+ * service), the same rows reduced to what a page needs to say where data is NOW, read at request time;
+ * `parseResidencyStatus` is the strict reader a page uses on it (anything else: null, and the page shows
+ * the always-true `fallback.*` words, never a Gulf region as active).
  */
-import type { InterimRegion, InterimRegionKey } from "./data-regions";
+import type { DataRegionId, InterimRegion, InterimRegionKey } from "./data-regions";
 
 /**
  * A row's key: an interim entry (`eu-milan`, `eu-paris`) or a paused GCC region. Written out, not
@@ -35,7 +40,9 @@ export type ResidencyWordKey =
   | "status.paused"
   | "banner.placed"
   | "banner.unplaced"
-  | "list.title";
+  | "list.title"
+  | "fallback.line"
+  | "fallback.status";
 
 /** One row of the display. */
 export interface ResidencyDisplayRow {
@@ -124,6 +131,8 @@ export interface ResidencyWords {
   readonly status: Readonly<Record<string, string>>;
   readonly banner: Readonly<Record<string, string>>;
   readonly list: Readonly<Record<string, string>>;
+  /** The always-true words a page shows when it can't read where data is now (wave h3). */
+  readonly fallback?: Readonly<Record<string, string>>;
 }
 
 /**
@@ -159,4 +168,127 @@ export function residencyBanner(
     place: residencyWord(CITY_KEY[active.key], words, fallback),
     cloudRegion: active.cloudRegion,
   });
+}
+
+/* ------------------------------------------------- the public answer, read at request time (h3) */
+
+/** Where academy data is served from now: the one active row of `GET /platform/residency`. */
+export interface ResidencyStatusActive {
+  /** The running interim entry (`eu-milan`, `eu-paris`), else the cell's own data region. */
+  readonly key: ResidencyDisplayKey;
+  /** Its name in the `residency` namespace. */
+  readonly labelKey: ResidencyWordKey;
+  /** The provider's (AWS) region the cell runs in ("eu-south-1"); null when none can be cited. */
+  readonly providerRegion: string | null;
+  /** True exactly for interim hosting: active only for now. */
+  readonly temporary: boolean;
+}
+
+/** A region that holds no academy data for now (listed only while the cell runs on interim hosting). */
+export interface ResidencyStatusPaused {
+  readonly key: ResidencyDisplayKey;
+  readonly labelKey: ResidencyWordKey;
+}
+
+/**
+ * The body of `GET /platform/residency`: exactly `active` and `paused`, nothing else. No personal
+ * data, no tenant data, no hostname: a region key, a locale key, a cloud region code and a boolean.
+ */
+export interface ResidencyStatus {
+  readonly active: ResidencyStatusActive;
+  readonly paused: readonly ResidencyStatusPaused[];
+}
+
+const REGION_LABEL_KEY = {
+  uae: "region.uae",
+  bhr: "region.bhr",
+  ksa: "region.ksa",
+} as const satisfies Record<DataRegionId, ResidencyWordKey>;
+
+/** Every row key with its one name key (the reader checks the pair). */
+const STATUS_LABEL_KEY = {
+  ...LABEL_KEY,
+  ...REGION_LABEL_KEY,
+} as const satisfies Record<ResidencyDisplayKey, ResidencyWordKey>;
+
+/** A cloud region code ("eu-south-1", "me-central-1"); nothing else passes as `providerRegion`. */
+const PROVIDER_REGION = /^[a-z]{2}(?:-[a-z]+)+-\d{1,2}$/;
+
+/**
+ * The public residency answer for a cell (the config service's `GET /platform/residency`). On interim
+ * hosting (`active`, the running entry): that entry active and temporary with its cloud region, then
+ * the paused GCC regions in the owner's order (`residencyDisplay`). Anywhere else: the cell's own data
+ * region (`cell.id`) active, not temporary, with `cell.cloudRegion`, and nothing paused. Built field by
+ * field, so nothing else can reach the wire.
+ */
+export function residencyStatus(
+  active: InterimRegion | null | undefined,
+  cell: { readonly id: DataRegionId; readonly cloudRegion: string | null },
+): ResidencyStatus {
+  const rows = residencyDisplay(active);
+  if (!rows) {
+    const providerRegion =
+      cell.cloudRegion && PROVIDER_REGION.test(cell.cloudRegion) ? cell.cloudRegion : null;
+    return {
+      active: {
+        key: cell.id,
+        labelKey: REGION_LABEL_KEY[cell.id],
+        providerRegion,
+        temporary: false,
+      },
+      paused: [],
+    };
+  }
+  const [first, ...rest] = rows as [ResidencyDisplayRow, ...ResidencyDisplayRow[]];
+  return {
+    active: {
+      key: first.key,
+      labelKey: first.labelKey,
+      providerRegion: first.cloudRegion,
+      temporary: true,
+    },
+    paused: rest.map((r) => ({ key: r.key, labelKey: r.labelKey })),
+  };
+}
+
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+
+const isStatusKey = (v: unknown): v is ResidencyDisplayKey =>
+  typeof v === "string" && Object.hasOwn(STATUS_LABEL_KEY, v);
+
+/**
+ * The strict reader of a `GET /platform/residency` body (a page reads it at request time). Null for
+ * anything that is not exactly the server's shape: an unknown key, a name key that is not the key's
+ * own, a provider region that is not a region code, `temporary` that disagrees with the key (only an
+ * interim entry is temporary, and it always is), a paused row repeating the active one. Extra fields
+ * are dropped. A page that gets null shows the always-true fallback words, never a Gulf region as active.
+ */
+export function parseResidencyStatus(json: unknown): ResidencyStatus | null {
+  if (!isRecord(json) || !isRecord(json.active) || !Array.isArray(json.paused)) return null;
+  const a = json.active;
+  if (!isStatusKey(a.key) || a.labelKey !== STATUS_LABEL_KEY[a.key]) return null;
+  if (typeof a.temporary !== "boolean" || a.temporary !== Object.hasOwn(LABEL_KEY, a.key))
+    return null;
+  const providerRegion = a.providerRegion;
+  if (
+    providerRegion !== null &&
+    !(typeof providerRegion === "string" && PROVIDER_REGION.test(providerRegion))
+  )
+    return null;
+  const paused: ResidencyStatusPaused[] = [];
+  for (const p of json.paused as unknown[]) {
+    if (!isRecord(p) || !isStatusKey(p.key) || p.key === a.key) return null;
+    if (p.labelKey !== STATUS_LABEL_KEY[p.key]) return null;
+    paused.push({ key: p.key, labelKey: STATUS_LABEL_KEY[p.key] });
+  }
+  return {
+    active: {
+      key: a.key,
+      labelKey: STATUS_LABEL_KEY[a.key],
+      providerRegion: (providerRegion as string | null) ?? null,
+      temporary: a.temporary,
+    },
+    paused,
+  };
 }

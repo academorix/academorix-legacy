@@ -29,8 +29,10 @@ import {
   RESIDENCY_WORDS_EN,
   residencyWordsFor,
 } from "@/src/constants/marketing/regions/residency-words.constant";
+import { getResidencyView } from "@/src/functions/marketing/residency-status.function";
+import { STATUS_URL } from "@/src/functions/marketing/site.function";
 import { PlaceChip } from "./place-chip";
-import { resolvePlaces, resolveRegionDisplay } from "./places";
+import { resolvePlaces, resolveRegionDisplay, resolveResidencyFallback } from "./places";
 import { ResidencyMap } from "./residency-map";
 import { Where } from "./where";
 
@@ -100,20 +102,25 @@ export function TrustPractices({ section }: SectionProps<TrustPracticesSection>)
 /* ------------------------------------------------------------------------------- residency */
 
 /**
- * `dataResidency` — where data is stored: the claims, the map, every place as a list. On an interim
- * hosting build (ACA-3137) the owner's region display sits above the map: the running EU region
- * Active (temporary), the UAE, Bahrain and Saudi Arabia Paused due to current circumstances.
+ * `dataResidency` — where data is stored: the claims, the map, every place as a list. Where data is
+ * served from now is read at request time (ACA-3137 wave h3, `getResidencyView`, ISR five minutes):
+ * while the API names a running interim entry the owner's region display sits above the map (the
+ * running EU region Active (temporary), the UAE, Bahrain and Saudi Arabia Paused due to current
+ * circumstances); when the API can't be reached the always-true fallback words stand there instead and
+ * no Gulf region is shown as where data is.
  */
-export function DataResidency({ section, site }: SectionProps<DataResidencySection>) {
+export async function DataResidency({ section, site }: SectionProps<DataResidencySection>) {
   const id = section.anchor ?? section._key;
   const listId = `${id}-place`;
   const map = section.map;
-  const words = { words: residencyWordsFor(site.locale), english: RESIDENCY_WORDS_EN };
+  const residency = await getResidencyView();
+  const words = { residency, words: residencyWordsFor(site.locale), english: RESIDENCY_WORDS_EN };
   const places = map ? resolvePlaces(map, words) : [];
   const display = resolveRegionDisplay(words);
-  // On an interim build the map's "stored" legend names the running place (never Doha).
-  const shownMap =
-    map && display ? { ...map, legend: { ...map.legend, stored: display.rows[0]!.label } } : map;
+  const fallback = resolveResidencyFallback(words);
+  // While interim the map's "stored" legend names the running place; unknown, the fallback line (never Doha).
+  const stored = display ? display.rows[0]!.label : fallback?.line;
+  const shownMap = map && stored ? { ...map, legend: { ...map.legend, stored } } : map;
   return (
     <Section bare head={false} id={id} labelledBy={`${id}-heading`} tone={section.tone ?? "night"}>
       <div className="mb-10 grid items-end gap-(--ld-col-gap) min-[900px]:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
@@ -136,6 +143,16 @@ export function DataResidency({ section, site }: SectionProps<DataResidencySecti
           ))}
         </ul>
       </div>
+
+      {fallback ? (
+        <div className="mb-10 flex flex-col gap-4">
+          <h3 className="ld-h3" id={`${id}-regions-title`}>
+            {fallback.title}
+          </h3>
+          <p className="ld-lead text-muted">{fallback.line}</p>
+          <More href={STATUS_URL}>{fallback.status}</More>
+        </div>
+      ) : null}
 
       {display ? (
         <div className="mb-10 flex flex-col gap-4">

@@ -21,5 +21,9 @@
   },
   "list": {
     "title": "Where academy data is hosted"
+  },
+  "fallback": {
+    "line": "Academy data is hosted in one location at a time.",
+    "status": "See current status"
   }
 }

@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { interimRegion } from "../data-regions";
+import { dataRegion, interimRegion } from "../data-regions";
 import {
   RESIDENCY_PAUSED_REGIONS,
   fillResidencyWord,
+  parseResidencyStatus,
   residencyBanner,
   residencyDisplay,
+  residencyStatus,
   residencyWord,
   type ResidencyWordKey,
   type ResidencyWords,
@@ -43,6 +45,8 @@ const ALL_KEYS: readonly ResidencyWordKey[] = [
   "banner.placed",
   "banner.unplaced",
   "list.title",
+  "fallback.line",
+  "fallback.status",
 ];
 
 describe("residencyDisplay", () => {
@@ -139,5 +143,134 @@ describe("residencyBanner", () => {
 
   it("fills only known placeholders", () => {
     expect(fillResidencyWord("{a} {b}", { a: "x" })).toBe("x {b}");
+  });
+});
+
+/*
+ * Wave h3 (CTO, 3 Dec): the public answer of GET /platform/residency, read by /trust at request time,
+ * and its strict reader. Exactly { active: { key, labelKey, providerRegion, temporary }, paused: [ { key,
+ * labelKey } ] }: no personal data, no tenant data, no hostname.
+ */
+describe("residencyStatus (GET /platform/residency)", () => {
+  const uae = dataRegion("uae")!;
+
+  it("has exactly the agreed fields, on interim hosting and off it", () => {
+    for (const s of [residencyStatus(milan, uae), residencyStatus(null, uae)]) {
+      expect(Object.keys(s).sort()).toEqual(["active", "paused"]);
+      expect(Object.keys(s.active).sort()).toEqual([
+        "key",
+        "labelKey",
+        "providerRegion",
+        "temporary",
+      ]);
+      for (const p of s.paused) expect(Object.keys(p).sort()).toEqual(["key", "labelKey"]);
+    }
+  });
+
+  it("Milan active and temporary with its cloud region, then the UAE, Bahrain, Saudi Arabia paused", () => {
+    expect(residencyStatus(milan, uae)).toEqual({
+      active: {
+        key: "eu-milan",
+        labelKey: "region.eu_milan",
+        providerRegion: "eu-south-1",
+        temporary: true,
+      },
+      paused: [
+        { key: "uae", labelKey: "region.uae" },
+        { key: "bhr", labelKey: "region.bhr" },
+        { key: "ksa", labelKey: "region.ksa" },
+      ],
+    });
+    expect(residencyStatus(paris, uae).active).toEqual({
+      key: "eu-paris",
+      labelKey: "region.eu_paris",
+      providerRegion: "eu-west-3",
+      temporary: true,
+    });
+  });
+
+  it("off interim hosting: the cell's own region, not temporary, nothing paused", () => {
+    expect(residencyStatus(null, uae)).toEqual({
+      active: {
+        key: "uae",
+        labelKey: "region.uae",
+        providerRegion: "me-central-1",
+        temporary: false,
+      },
+      paused: [],
+    });
+    expect(residencyStatus(undefined, { id: "ksa", cloudRegion: null }).active).toEqual({
+      key: "ksa",
+      labelKey: "region.ksa",
+      providerRegion: null,
+      temporary: false,
+    });
+  });
+
+  it("never carries a hostname, a URL or anything that is not a region code as the provider region", () => {
+    expect(
+      residencyStatus(null, { id: "uae", cloudRegion: "api.internal.example:443" }).active
+        .providerRegion,
+    ).toBeNull();
+    const body = JSON.stringify([residencyStatus(milan, uae), residencyStatus(null, uae)]);
+    expect(body).not.toMatch(/https?:|\.com|\.online|@|tenant|academy_id/i);
+  });
+
+  it("reads back through its own strict reader unchanged", () => {
+    for (const s of [
+      residencyStatus(milan, uae),
+      residencyStatus(paris, uae),
+      residencyStatus(null, uae),
+    ])
+      expect(parseResidencyStatus(JSON.parse(JSON.stringify(s)))).toEqual(s);
+  });
+});
+
+describe("parseResidencyStatus (the page's reader)", () => {
+  const good = residencyStatus(milan, dataRegion("uae")!);
+  const withActive = (patch: Record<string, unknown>) => ({
+    ...good,
+    active: { ...good.active, ...patch },
+  });
+
+  it("is null for anything that is not the server's shape", () => {
+    for (const bad of [
+      null,
+      undefined,
+      "eu-milan",
+      [],
+      {},
+      { active: good.active },
+      { paused: [] },
+      withActive({ key: "eu-rome", labelKey: "region.eu_rome" }),
+      withActive({ labelKey: "region.uae" }),
+      withActive({ temporary: false }),
+      withActive({ temporary: "true" }),
+      withActive({ providerRegion: "https://api.example.com" }),
+      withActive({ providerRegion: undefined }),
+      {
+        active: {
+          key: "uae",
+          labelKey: "region.uae",
+          providerRegion: "me-central-1",
+          temporary: true,
+        },
+        paused: [],
+      },
+      { ...good, paused: [{ key: "eu-milan", labelKey: "region.eu_milan" }] },
+      { ...good, paused: [{ key: "uae", labelKey: "region.ksa" }] },
+      { ...good, paused: ["uae"] },
+    ])
+      expect(parseResidencyStatus(bad), JSON.stringify(bad)).toBeNull();
+  });
+
+  it("drops extra fields", () => {
+    const parsed = parseResidencyStatus({
+      ...good,
+      host: "internal",
+      active: { ...good.active, extra: 1 },
+      paused: good.paused.map((p) => ({ ...p, extra: 1 })),
+    });
+    expect(parsed).toEqual(good);
   });
 });

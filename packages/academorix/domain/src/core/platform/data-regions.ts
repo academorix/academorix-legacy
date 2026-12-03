@@ -543,9 +543,9 @@ export function hostedRegistry(
 }
 
 /**
- * A region by id as a build that names an interim entry shows it (the landing's /trust,
- * `NEXT_PUBLIC_ACADEMORIX_RESIDENCY_INTERIM`): `dataRegion(id)` itself, the same object, when
- * `interimKey` is empty or names no entry, so the default build is unchanged.
+ * A region by id as a cell on interim hosting shows it (the landing's /trust, with the interim key the
+ * API's public `GET /platform/residency` names at request time, wave h3): `dataRegion(id)` itself, the
+ * same object, when `interimKey` is empty or names no entry, so the default page is unchanged.
  */
 export function hostedDataRegion(
   id: string,

@@ -3,22 +3,27 @@
  * the geometry and flag (`geo.ts`) and, for a data region of the registry, whether it is live and
  * its cloud region (`@academorix/domain` `data-regions.ts`). Server only.
  *
- * On a build that names an interim hosting entry (ACA-3137, `RESIDENCY_INTERIM_KEY`: `eu-milan`,
- * `eu-paris`) the registry's regions and the hosting place give way to the running place, once, where
- * the first of them stood: its flag (IT, FR) and pin, never the UAE's or Doha's, with its words from
- * the `residency` locale namespace; and `resolveRegionDisplay` is the owner's region display (the
- * running region Active (temporary), the UAE, Bahrain and Saudi Arabia Paused). Without one, every
- * place is exactly as before and there is no display.
+ * Where data is served from NOW is read at request time (ACA-3137 wave h3: the API's public
+ * `GET /platform/residency`, ISR five minutes, `residency-status.function.ts`), as a `ResidencyView`:
+ * - `interim` (the API names Milan or Paris): the registry's regions and the hosting place give way to
+ *   the running place, once, where the first of them stood: its flag (IT, FR) and pin, never the UAE's
+ *   or Doha's, with its words from the `residency` locale namespace; `resolveRegionDisplay` is the
+ *   owner's region display (the running region Active (temporary), the UAE, Bahrain and Saudi Arabia
+ *   Paused);
+ * - `registry` (the API answers with the cell's own region, not temporary): every place exactly as
+ *   before, no display;
+ * - `unknown` (the API can't be reached or answers anything else; also the default when no view is
+ *   given): the registry's regions and the hosting place are left out (no place can be vouched for,
+ *   so never a Gulf region as active) and `resolveResidencyFallback` gives the always-true words.
  */
 import type { InterimRegion, ResidencyWordKey, ResidencyWords } from "@academorix/domain";
 
-import { RESIDENCY_INTERIM_KEY } from "@/src/constants/marketing/regions/interim.constant";
 import {
-  hostedDataRegion,
-  interimRegion,
+  dataRegion,
   residencyDisplay,
   residencyWord,
 } from "@/src/functions/marketing/residency.function";
+import type { ResidencyView } from "@/src/functions/marketing/residency-status.function";
 
 import type { TrustPlace, TrustResidencyMap } from "@/src/constants/marketing/content";
 
@@ -26,10 +31,10 @@ import { FLAG, GEO, HOSTING_PLACES, midpoint, type FlagCode, type ResolvedPlace 
 
 export type { FlagCode, ResolvedPlace } from "./geo";
 
-/** Which build and words to resolve with (tests pass them; the page uses the build's key). */
+/** Which answer and words to resolve with (the page reads the view at request time). */
 export interface ResolveOptions {
-  /** The interim entry the build names; the build value when left out. */
-  readonly interimKey?: string;
+  /** Where data is served from now (`getResidencyView()`); `unknown` when left out (fail safe). */
+  readonly residency?: ResidencyView;
   /** The `residency` namespace's words in the page's language. */
   readonly words?: ResidencyWords | null;
   /** English, for any word the language does not have yet. */
@@ -77,14 +82,16 @@ function interimPlace(
  * `{cloudRegion}` in its words.
  */
 export function resolvePlaces(map: TrustResidencyMap, opts: ResolveOptions = {}): ResolvedPlace[] {
-  const interimKey = opts.interimKey ?? RESIDENCY_INTERIM_KEY;
-  const active = interimRegion(interimKey);
+  const view = viewOf(opts);
+  const active = view.kind === "interim" ? view.active : null;
   const out: ResolvedPlace[] = [];
   let placed = false;
   for (const p of map.places) {
-    // ACA-3137: on interim hosting the build names the entry and the cloud region is the true one.
-    const region = hostedDataRegion(p.key, interimKey);
-    if (active && (region || Object.hasOwn(HOSTING_PLACES, p.key))) {
+    const region = dataRegion(p.key);
+    const whereData = Boolean(region) || Object.hasOwn(HOSTING_PLACES, p.key);
+    // ACA-3137 h3: unknown answer: no registry region or hosting place is shown as where data is.
+    if (view.kind === "unknown" && whereData) continue;
+    if (active && whereData) {
       // The registry's regions and the hosting place give way to the running place, once.
       if (!placed) out.push(interimPlace(active, p, opts));
       placed = true;
@@ -134,15 +141,21 @@ export interface RegionDisplayItem {
   readonly statusText: string;
 }
 
+/** The view to resolve with: `unknown` when none is given (never a Gulf region as active by default). */
+function viewOf(opts: ResolveOptions): ResidencyView {
+  return opts.residency ?? { kind: "unknown" };
+}
+
 /**
- * The owner's region display on an interim build (ACA-3137 wave h2): the running region Active
- * (temporary), then the UAE, Bahrain and Saudi Arabia, Paused due to current circumstances, with the
- * list's title; null on a build that names no interim entry (the default page is unchanged).
+ * The owner's region display while the API names a running interim entry (ACA-3137 waves h2, h3): the
+ * running region Active (temporary), then the UAE, Bahrain and Saudi Arabia, Paused due to current
+ * circumstances, with the list's title; null for any other answer.
  */
 export function resolveRegionDisplay(
   opts: ResolveOptions = {},
 ): { readonly title: string; readonly rows: readonly RegionDisplayItem[] } | null {
-  const rows = residencyDisplay(interimRegion(opts.interimKey ?? RESIDENCY_INTERIM_KEY));
+  const view = viewOf(opts);
+  const rows = residencyDisplay(view.kind === "interim" ? view.active : null);
   if (!rows) return null;
   const say = (k: ResidencyWordKey) => residencyWord(k, opts.words, opts.english);
   return {
@@ -156,4 +169,17 @@ export function resolveRegionDisplay(
       statusText: say(r.statusKey),
     })),
   };
+}
+
+/**
+ * The always-true words while the API's answer is unknown (ACA-3137 wave h3): "Academy data is hosted in
+ * one location at a time." and a link to the current status; null when the API answered (interim or
+ * registry). From the `residency` namespace, English where the language has none yet.
+ */
+export function resolveResidencyFallback(
+  opts: ResolveOptions = {},
+): { readonly title: string; readonly line: string; readonly status: string } | null {
+  if (viewOf(opts).kind !== "unknown") return null;
+  const say = (k: ResidencyWordKey) => residencyWord(k, opts.words, opts.english);
+  return { title: say("list.title"), line: say("fallback.line"), status: say("fallback.status") };
 }

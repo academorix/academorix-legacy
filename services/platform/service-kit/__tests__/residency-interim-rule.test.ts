@@ -1,4 +1,8 @@
-import { INTERIM_REGION_REGISTRY, interimRegion } from "@academorix/domain";
+import {
+  INTERIM_REGION_REGISTRY,
+  interimRegion,
+  interimRegionForEncoreEnv,
+} from "@academorix/domain";
 import { describe, expect, it, vi } from "vitest";
 
 import {
@@ -85,5 +89,48 @@ describe("the startup line", () => {
   it("says nothing about real data or imports (the owner signed the interim package)", () => {
     for (const e of INTERIM_REGION_REGISTRY)
       expect(e.notice).not.toMatch(/real|child|import|until|sign/i);
+  });
+});
+
+/*
+ * Wave h3 (CTO, 3 Dec; RUNBOOK-PROD section 11 pins env_name=production-selfhost): the forced-on rule
+ * needs BOTH the self-hosted environment name AND an EU ACADEMORIX_SELFHOST_REGION. Either alone leaves
+ * residency.interimEu as stored (off by default). `residencyInterimFromHost` is exactly
+ * `interimRegionForEncoreEnv(env, host) !== undefined` (residency-interim.ts `currentInterimRegion`).
+ */
+describe("the forced-on rule needs both the selfhost env name and an EU host region", () => {
+  const forced = (env: string, host: string | undefined) =>
+    residencyRuleOn(
+      { [RESIDENCY_INTERIM_EU_FLAG]: false },
+      interimRegionForEncoreEnv(env, host) !== undefined,
+    )[RESIDENCY_INTERIM_EU_FLAG];
+
+  it("production-selfhost (the pinned env_name) in Milan or Paris: forced on", () => {
+    expect(forced("production-selfhost", "eu-south-1")).toBe(true);
+    expect(forced("production-selfhost", "eu-west-3")).toBe(true);
+  });
+
+  it("the selfhost env name alone (no host region, or a GCC or other region): off", () => {
+    for (const host of [undefined, "", "me-central-1", "me-south-1", "eu-north-1", "eu-west-1"])
+      expect(forced("production-selfhost", host), String(host)).toBe(false);
+  });
+
+  it("an EU host region alone (any other environment name): off", () => {
+    for (const env of [
+      "production-aws",
+      "production",
+      "prod",
+      "staging-aws",
+      "staging",
+      "local",
+      "",
+    ])
+      for (const host of ["eu-south-1", "eu-west-3"])
+        expect(forced(env, host), `${env} ${host}`).toBe(false);
+  });
+
+  it("neither: off", () => {
+    expect(forced("production-aws", undefined)).toBe(false);
+    expect(forced("prod", "me-central-1")).toBe(false);
   });
 });

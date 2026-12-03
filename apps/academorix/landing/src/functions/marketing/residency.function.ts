@@ -7,16 +7,19 @@
  * wording around it stays in content. When a region that is not live yet opens is the rollout's
  * (`../../constants/marketing/regions/rollout.constant.ts`, ACA-2318): content carries `{{opens:…}}` tokens, never a typed date. This door
  * stays the registry's readers only (scripts/__tests__/plan-facts.test.mjs). `hostedDataRegion` is the
- * region as a build on interim hosting shows it (ACA-3137, `RESIDENCY_INTERIM_KEY`): `dataRegion` itself
- * when the build names no interim entry. `interimRegion` is that entry, `residencyDisplay` the owner's
- * region display while it is active (null without one) and `residencyWord` its words from the
- * `residency` locale namespace (ACA-3137 wave h2).
+ * region as a cell on interim hosting shows it (ACA-3137): `dataRegion` itself when no interim entry
+ * is named. `interimRegion` is that entry, `residencyDisplay` the owner's region display while it is
+ * active (null without one) and `residencyWord` its words from the `residency` locale namespace
+ * (ACA-3137 wave h2). `parseResidencyStatus` is the strict reader of the API's public
+ * `GET /platform/residency` answer, which /trust reads at request time (wave h3,
+ * `./residency-status.function.ts`).
  */
 export {
   dataRegion,
   defaultDataRegion,
   hostedDataRegion,
   interimRegion,
+  parseResidencyStatus,
   residencyDisplay,
   residencyWord,
 } from "@academorix/domain";

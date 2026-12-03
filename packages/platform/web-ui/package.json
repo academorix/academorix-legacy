@@ -116,6 +116,21 @@
       "academorix-source": "./src/core/local-stores/index.ts",
       "types": "./dist/core/local-stores/index.d.mts",
       "default": "./dist/core/local-stores/index.mjs"
+    },
+    "./links": {
+      "academorix-source": "./src/core/links/index.ts",
+      "types": "./dist/core/links/index.d.mts",
+      "default": "./dist/core/links/index.mjs"
+    },
+    "./external-link": {
+      "academorix-source": "./src/core/links/external-link.tsx",
+      "types": "./dist/core/links/external-link.d.mts",
+      "default": "./dist/core/links/external-link.mjs"
+    },
+    "./controls": {
+      "academorix-source": "./src/core/controls/index.ts",
+      "types": "./dist/core/controls/index.d.mts",
+      "default": "./dist/core/controls/index.mjs"
     }
   },
   "scripts": {

@@ -1,8 +1,8 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { development } from "~encore/clients";
 
-import { idem } from "#lib/testing";
-import { code, devWorld, type DevWorld } from "./test-world";
+import { authAs, grant, idem } from "#lib/testing";
+import { code, devWorld, seedGuardian, type DevWorld } from "./test-world";
 
 let W: DevWorld;
 
@@ -198,5 +198,60 @@ describe("player card: older athletes, consent withdrawal, the athlete's own pho
     expect(x.photoConsent).toBe(false);
     expect(x.portrait).toEqual({ kind: "silhouette", reason: "no_consent" });
     expect(x.can.setPhoto).toBe(false);
+  });
+});
+
+// ACA-3979: a realistic photo or cut-out of a child is served only to the athlete's own coaches
+// and guardians. Everyone else who may see the athlete gets no ref and falls back to the
+// stylised avatar or initials; other families and other teams' coaches get not_found.
+describe("player card photo: only the athlete's coaches and guardians receive it", () => {
+  it("serves the photo to the coach, head coach and guardian; null to everyone else", async () => {
+    const kid = W.u10.athletes[3]!; // consented, no photo set by the other tests
+    const parent = authAs({
+      tenantID: W.tenantId,
+      grants: [grant("guardian", W.rootPath)],
+      name: "Mona Parent",
+    });
+    await seedGuardian({
+      tenantId: W.tenantId,
+      userId: parent.userID,
+      athleteId: kid,
+      linked: true,
+    });
+    const frontDesk = authAs({
+      tenantID: W.tenantId,
+      grants: [grant("front_desk", W.branchPath)],
+      name: "Hala Desk",
+    });
+    await development.setCardPhoto(
+      {
+        idempotencyKey: idem(),
+        athleteId: kid,
+        photoUri: "files/fil_aca3979_photo",
+        cutoutUri: "files/fil_aca3979_cutout",
+      },
+      { authData: W.coach },
+    );
+
+    // The athlete's own coaches and guardian get the cut-out.
+    for (const authData of [W.coach, W.headCoach, parent]) {
+      const x = await development.playerCardExtras({ athleteId: kid }, { authData });
+      expect(x.portrait).toEqual({ kind: "cutout", uri: "files/fil_aca3979_cutout" });
+    }
+
+    // Staff who may see the athlete but don't coach them: no photo ref anywhere on the wire.
+    for (const authData of [W.branchManager, frontDesk]) {
+      const x = await development.playerCardExtras({ athleteId: kid }, { authData });
+      expect(x.photoConsent).toBe(true);
+      expect(x.portrait).toEqual({ kind: "silhouette", reason: "no_photo" });
+      expect(x.can.setPhoto).toBe(false);
+      expect(JSON.stringify(x)).not.toContain("fil_aca3979");
+    }
+
+    // Another team's coach and another family: a miss, not a denial (no existence leak).
+    for (const authData of [W.otherCoach, W.guardian])
+      expect(await code(development.playerCardExtras({ athleteId: kid }, { authData }))).toBe(
+        "not_found",
+      );
   });
 });

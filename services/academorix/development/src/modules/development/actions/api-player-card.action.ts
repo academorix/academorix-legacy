@@ -58,9 +58,12 @@ import { callerName } from "./caller-name";
  *
  *  - settings: read by any member (the card needs them), changed with `settings.tenant.edit`;
  *  - special cards: the athlete's coaches or staff with `awards.issue` (own-teams relation);
- *  - photo: the athlete's coaches (`playercard.assess`) or guardians, only while photo consent
- *    is granted; without consent the portrait is the silhouette even though the stored refs are
- *    kept until someone removes them.
+ *  - photo: set by the athlete's coaches (`playercard.assess` on one of the athlete's teams) or
+ *    guardians, only while photo consent is granted. The realistic photo and cut-out are served
+ *    to those same people only (ACA-3979): every other viewer `canSeeAthlete` admits (staff
+ *    above the team without the coaching permission, the athlete themself) gets no photo ref and
+ *    the card falls back to the stylised avatar or initials. Without consent the portrait is the
+ *    silhouette for everyone, even though the stored refs are kept until someone removes them.
  */
 
 const MAX_URI = 2048;
@@ -88,7 +91,10 @@ interface AthleteAccess {
   athlete: DevAthlete;
   /** The caller may award a special card (a coach of one of the athlete's teams, or staff). */
   award: boolean;
-  /** The caller is one of the athlete's coaches or a guardian (photo, consent aside). */
+  /**
+   * The caller is one of the athlete's coaches or a guardian, consent aside: may set the card
+   * photo and is the only viewer served the realistic photo and cut-out (ACA-3979).
+   */
   photo: boolean;
 }
 
@@ -148,7 +154,11 @@ async function extras(em: Em, a: Caller, athleteId: string): Promise<PlayerCardE
   const x = await access(em, a, athleteId);
   const settings = await devSettings(em);
   const consent = x.athlete.photoConsent;
-  const photo = await em.findOne(CardPhotoRow, { athleteId: x.athlete.id });
+  // ACA-3979: the realistic photo and cut-out of a child go only to the athlete's own coaches
+  // and guardians (`x.photo`), and only while consent stands. Anyone else who may see the
+  // athlete gets no ref at all (the row isn't even read), so the card shows the avatar / initials.
+  const servePhoto = consent && x.photo;
+  const photo = servePhoto ? await em.findOne(CardPhotoRow, { athleteId: x.athlete.id }) : null;
   // The render id only while consent stands (a withdrawal deletes the row anyway); the client
   // signs it through platform/files, which lets any member read an attached avatar_render.
   const avatar = consent ? await em.findOne(CardAvatarRow, { athleteId: x.athlete.id }) : null;
@@ -163,11 +173,12 @@ async function extras(em: Em, a: Caller, athleteId: string): Promise<PlayerCardE
     numbersHidden: hidden,
     hideNumbersUnderAge: hidden ? settings.hideNumbersUnderAge : null,
     specials: specials.map(specialView),
-    // Signed only while consent stands, so a withdrawn photo is never served.
+    // Signed only for the athlete's coaches and guardians while consent stands, so a withdrawn
+    // photo is never served and no other viewer ever receives one.
     portrait: cardPortrait({
       photoConsent: consent,
-      photoUri: consent ? await servedRef(x.athlete.id, photo?.photoUri) : null,
-      cutoutUri: consent ? await servedRef(x.athlete.id, photo?.cutoutUri) : null,
+      photoUri: servePhoto ? await servedRef(x.athlete.id, photo?.photoUri) : null,
+      cutoutUri: servePhoto ? await servedRef(x.athlete.id, photo?.cutoutUri) : null,
     }),
     photoConsent: consent,
     avatarFileId: (avatar?.renderFileId as string | undefined) ?? null,

@@ -615,8 +615,9 @@ Owner yes (FIG-88, via the CTO, 3 Dec): "FIG-88 owner yes, one-click production 
 From the second release on, §4 runs as ONE GitHub Actions run. The first deploy (§4 with step 4a,
 the care-files flag) stays a person's: the workflow refuses while `image-tag` holds no release sha.
 
-**How to dispatch.** Actions → `selfhost-release` → Run workflow, from `main` (the `production`
-Environment admits `main` only):
+**How to dispatch.** Actions → `selfhost-release` → Run workflow, from `main`. The run's first
+step refuses a dispatch on any other ref, the `production` Environment admits `main` only, and the
+release role trusts only this workflow file run from `refs/heads/main`:
 
 - `sha`: the full 40-character commit, on `development` (the run refuses any other);
 - `region`: the App stack's region (`me-south-1` for production while me-central-1 is impaired, §1);
@@ -631,10 +632,17 @@ The GitHub CLI form takes the same three inputs (`-f sha=<sha> -f region=<region
 lets it go on. It also needs the box's verdict `box-gate/green` on that exact sha, and it runs in
 the GitHub Environment `production`. Nothing happens on AWS before both.
 
-**What one run does** (the job `release`, GitHub-hosted, the deploy runner line):
+**What one run does.** Two jobs, so the build never runs where an AWS credential can be had:
 
-1. builds `academorix-backend:<sha>` and `academorix-migrate:<sha>` with `build-image.sh` (variant d,
-   §4 step 1) and the scheduler image, **before** any AWS credential exists in the job;
+- the job `build` (GitHub-hosted, `contents: read` only, **no** `id-token: write`, no Environment)
+  builds `academorix-backend:<sha>` and `academorix-migrate:<sha>` with `build-image.sh` (variant d,
+  §4 step 1) and `academorix-scheduler:<sha>` from `scheduler/`, saves the three into one archive and
+  hands it on as a run artifact (kept one day) with its SHA-256;
+- the job `release` (GitHub-hosted, the deploy runner line, Environment `production`, `id-token:
+  write` + `contents: read`) runs no install and no build: it checks the archive against that
+  SHA-256, loads it, and only then
+
+1. checks out the sha (for `smoke.sh` only) and loads the three images from the build job;
 2. assumes `AcademorixSelfhostRelease-production` through GitHub OIDC (no stored key);
 3. reads `image-tag` (the rollback target) and refuses if it is empty or already the sha;
 4. pushes `<sha>`, `scheduler-<sha>`, `migrate-<sha>` (a tag already there from an earlier attempt
@@ -648,8 +656,9 @@ the GitHub Environment `production`. Nothing happens on AWS before both.
 8. runs `smoke.sh` (SELFHOST-SMOKE, GET only, no AWS credential in its environment) against
    `SELFHOST_API_URL`, up to six tries ten seconds apart (the tunnel reconnects after a restart).
 
-**Rollback (automatic).** When step 7 or 8 fails after the tag moved, the run puts the previous
-`image-tag` back, restarts, waits until healthy on it, smokes again, and fails. The run summary
+**Rollback (automatic).** When step 7 or 8 fails after the tag moved, or the run is cancelled or
+hits its time limit after the tag moved, the run puts the previous `image-tag` back, restarts,
+waits until healthy on it, smokes again, and fails. The run summary
 shows the sha, the region, the tags, the snapshot id, the smoke result and whether it rolled back
 (and the rollback's smoke). A failed rollback says `ROLLBACK FAILED` or `ROLLBACK SMOKE FAILED`:
 page the on-call and follow §5. A data rollback (restore `pre-…`) is always a person's (§5).
@@ -658,8 +667,16 @@ page the on-call and follow §5. A data rollback (restore `pre-…`) is always a
 carries `academorix-selfhost-boundary`. Its trust is the account's GitHub OIDC provider
 (`token.actions.githubusercontent.com`, imported by ARN, never created here: infra/platform's
 `AcademorixInfraCi` creates it or reuses the one that exists) with **exactly**
-`aud = sts.amazonaws.com` and `sub = repo:academorix/academorix-legacy:environment:production`
-(StringEquals). It may:
+`aud = sts.amazonaws.com` and the repository's immutable subject (StringEquals, no wildcard; CTO
+checked live 3 Dec: `use_immutable_subject` true, `include_claim_keys` [repo, context,
+job_workflow_ref]; owner id 298895523, repository id 1394036842):
+
+```
+repo:academorix@298895523/academorix-legacy@1394036842:environment:production:job_workflow_ref:academorix/academorix-legacy/.github/workflows/selfhost-release.yml@refs/heads/main
+```
+
+So only `selfhost-release.yml`, run from `main`, in the Environment `production`, can assume it. It
+may:
 
 - push to `academorix/backend-selfhost` only (`ecr:GetAuthorizationToken` on `*`, which AWS
   requires);
@@ -684,11 +701,11 @@ attached. The document takes only `Step` (`migrate` | `restart`) and `Tag` (40 h
 4. In GitHub → Settings → Environments → `production` → Variables, set by NAME from the App stack
    outputs: `SELFHOST_RELEASE_ROLE_ARN` (output `ReleaseRoleArn`), `SELFHOST_INSTANCE_ID` (output
    `HostInstanceId`), and `SELFHOST_API_URL` (the production-selfhost API origin, `https://…`).
-5. The repository's OIDC subject must be GitHub's default for an Environment job
-   (`repo:<owner>/<repo>:environment:production`). If the subject customisation of
-   `apps/academorix/docs/src/internal/runbooks/infra-platform.md` §3 (immutable ids,
-   `job_workflow_ref`) is applied, the subject changes and the role refuses every release (fail
-   closed) until the CTO changes `RELEASE.subject` in `src/config.ts`.
+5. The repository's OIDC subject customisation stays as it is
+   (`apps/academorix/docs/src/internal/runbooks/infra-platform.md` §3: immutable ids,
+   `include_claim_keys` [repo, context, job_workflow_ref]). If it is ever changed, or the workflow
+   file is renamed, the subject changes and the role refuses every release (fail closed) until the
+   CTO changes `RELEASE.subject` in `src/config.ts` and its pins.
 6. First release: check that the push passes with the role's grants alone (the repository is
    encrypted with the data key, and ECR uses its own grant for it). If CloudTrail shows a KMS
    `AccessDenied` for the release role, the lane adds that one action with `kms:ViaService`

@@ -2,23 +2,37 @@
 # 3 Dec: "FIG-88 owner yes, one-click production release, 3 Dec"). Runbook: infra/selfhost/RUNBOOK-PROD.md §4b.
 #
 # By hand only (workflow_dispatch from main; nothing on a push, a pull request or a schedule):
-#   guard              → the inputs: a full 40-hex `sha` on development, a `region` (me-central-1 | me-south-1; the
-#                        interim EU regions eu-south-1 | eu-west-3 only with interim_eu=true, the CDK -c interimEu rule,
-#                        with a loud warning naming the residency gap)
+#   guard              → refuses a dispatch on any ref but refs/heads/main (first step), then the inputs: a full
+#                        40-hex `sha` on development, a `region` (me-central-1 | me-south-1; the interim EU regions
+#                        eu-south-1 | eu-west-3 only with interim_eu=true, the CDK -c interimEu rule, with a loud
+#                        warning naming the residency gap)
 #   approve-production → the owner's /approve on the approval issue (approve-production.yml)
 #   box-gate           → the box's verdict `box-gate/green` on that exact sha (box-gate.yml)
-#   release            → GitHub Environment `production` (main only), GitHub OIDC → the release role
-#                        AcademorixSelfhostRelease-production (infra/selfhost/src/release-ci.ts; trust: the exact subject
-#                        repo:academorix/academorix-legacy:environment:production, audience sts.amazonaws.com):
-#                        build the three images at the sha (build-image.sh, before any AWS credential) → read the
-#                        running image-tag (the rollback target) → push <sha>, scheduler-<sha>, migrate-<sha> →
-#                        RDS snapshot pre-<sha12>-<run id>-<attempt>, wait available → host document `migrate`
-#                        (one-shot migration container) → image-tag = sha → host document `restart` (systemctl restart
-#                        academorix, wait until /health answers on <repo>:<sha>) → SELFHOST-SMOKE (infra/selfhost/smoke.sh:
-#                        GET only, no credential) against the production API host. If the restart or the smoke fails:
-#                        AUTOMATIC ROLLBACK (image-tag = the previous tag, restart, wait healthy, smoke again) and the
-#                        job fails. A migration failure changes no tag: the old image keeps running and the snapshot
-#                        is the way back (RUNBOOK-PROD.md §5, by a person).
+#   build              → GitHub-hosted, permissions contents: read ONLY: no id-token, no Environment, no AWS
+#                        credential can exist in it. Builds academorix-backend:<sha> and academorix-migrate:<sha>
+#                        (build-image.sh, variant d) and academorix-scheduler:<sha> (infra/selfhost/scheduler),
+#                        saves the three into one archive, uploads it as a run artifact (one day) and hands its
+#                        SHA-256 to the release job as a job output. Every install and build of the release runs
+#                        here.
+#   release            → needs build (and guard, the approval, the box gate). GitHub Environment `production`
+#                        (main only), permissions id-token: write + contents: read. It runs NO install and NO
+#                        build: checkout of the sha (smoke.sh), the archive downloaded and checked against the
+#                        build job's SHA-256, `docker load`, then GitHub OIDC → the release role
+#                        AcademorixSelfhostRelease-production (infra/selfhost/src/release-ci.ts; trust: the
+#                        repository's exact immutable subject
+#                        repo:academorix@298895523/academorix-legacy@1394036842:environment:production:job_workflow_ref:academorix/academorix-legacy/.github/workflows/selfhost-release.yml@refs/heads/main,
+#                        audience sts.amazonaws.com). id-token: write holds for the whole job, so every step of
+#                        it could ask for a token: the steps before the credentials are the pinned first-party
+#                        actions (checkout, download-artifact) and short bash on the runner's own tools.
+#                        Then: read the running image-tag (the rollback target) → push <sha>, scheduler-<sha>,
+#                        migrate-<sha> → RDS snapshot pre-<sha12>-<run id>-<attempt>, wait available → host
+#                        document `migrate` (one-shot migration container) → image-tag = sha → host document
+#                        `restart` (systemctl restart academorix, wait until /health answers on <repo>:<sha>) →
+#                        SELFHOST-SMOKE (infra/selfhost/smoke.sh: GET only, no credential) against the
+#                        production API host. If anything fails, or the run is cancelled or times out, after
+#                        image-tag moved: AUTOMATIC ROLLBACK (image-tag = the previous tag, restart, wait
+#                        healthy, smoke again) and the job fails. A migration failure changes no tag: the old
+#                        image keeps running and the snapshot is the way back (RUNBOOK-PROD.md §5, by a person).
 #
 # Names only, values set by a person (RUNBOOK-PROD.md §4b): variables of the GitHub Environment `production`:
 #   SELFHOST_RELEASE_ROLE_ARN  the App stack output ReleaseRoleArn
@@ -62,6 +76,17 @@ jobs:
     permissions:
       contents: read
     steps:
+      # First step: production releases run from main only. The release role trusts exactly
+      # selfhost-release.yml@refs/heads/main, so another ref could never assume it; this says so up front.
+      - name: Production releases run from main only
+        id: ref
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          [ "${REF:-}" = refs/heads/main ] \
+            || { echo "::error::selfhost-release runs from main only (the release role trusts selfhost-release.yml@refs/heads/main); this dispatch is on ${REF:-an unknown ref}"; exit 1; }
+          echo "Dispatched from main."
       - name: Release inputs guard (sha, region, interim EU)
         id: inputs
         env:
@@ -123,39 +148,21 @@ jobs:
     with:
       sha: ${{ inputs.sha }}
 
-  release:
-    name: release ${{ inputs.sha }} to production-selfhost ${{ inputs.region }}
-    needs: [guard, approve-production, box-gate]
-    runs-on: ${{ needs.box-gate.outputs.deploy-runner }} # t5c: the deploy runner line in box-gate.yml
-    timeout-minutes: 150
-    environment: production
+  # Every install and build of the release, in a job that holds NO id-token and no Environment: no AWS credential
+  # can exist here. The release job gets the three images as one archive and checks it against this job's SHA-256.
+  build:
+    name: build the three images at the sha (no id-token, no AWS)
+    needs: [guard, box-gate]
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
     permissions:
-      id-token: write # GitHub OIDC → AcademorixSelfhostRelease-production
       contents: read
+    outputs:
+      digest: ${{ steps.save.outputs.digest }}
     env:
       SHA: ${{ inputs.sha }}
-      REGION: ${{ inputs.region }}
       INTERIM_EU: ${{ inputs.interim_eu }}
-      ROLE_ARN: ${{ vars.SELFHOST_RELEASE_ROLE_ARN }}
-      INSTANCE_ID: ${{ vars.SELFHOST_INSTANCE_ID }}
-      API_URL: ${{ vars.SELFHOST_API_URL }}
-      ECR_REPOSITORY: academorix/backend-selfhost
-      RELEASE_DOCUMENT: academorix-shp-release
-      DB_INSTANCE_ID: academorix-shp-db
-      IMAGE_TAG_PARAMETER: /academorix/selfhost/production/image-tag
     steps:
-      - name: The Environment's variables (names only)
-        run: |
-          set -euo pipefail
-          [[ "${ROLE_ARN:-}" =~ ^arn:aws:iam::[0-9]{12}:role/AcademorixSelfhostRelease-production$ ]] \
-            || { echo "::error::the production Environment variable SELFHOST_RELEASE_ROLE_ARN is not the release role's ARN (App stack output ReleaseRoleArn; RUNBOOK-PROD.md section 4b)"; exit 1; }
-          [[ "${INSTANCE_ID:-}" =~ ^i-[0-9a-f]{8,17}$ ]] \
-            || { echo "::error::the production Environment variable SELFHOST_INSTANCE_ID is not an instance id (App stack output HostInstanceId)"; exit 1; }
-          [[ "${API_URL:-}" =~ ^https://[a-z0-9.-]+$ ]] \
-            || { echo "::error::the production Environment variable SELFHOST_API_URL is not an https origin"; exit 1; }
-          if [ "$INTERIM_EU" = true ]; then
-            echo "::warning::INTERIM EU REGION $REGION: personal data is stored OUTSIDE THE GCC (FIG-88, 3 Dec; RUNBOOK-PROD.md section 1a)."
-          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.sha }}
@@ -181,8 +188,8 @@ jobs:
           curl -fsSL --retry 5 --retry-all-errors --max-time 120 https://encore.dev/install.sh | bash -s -- "$v"
           echo "ENCORE_INSTALL=$ENCORE_INSTALL" >> "$GITHUB_ENV"
           echo "$ENCORE_INSTALL/bin" >> "$GITHUB_PATH"
-      # Before any AWS credential exists in this job: build-image.sh (variant d of RUNBOOK-PROD.md §4 step 1) makes
-      # academorix-backend:<sha> and academorix-migrate:<sha>, and refuses a region outside its rule.
+      # build-image.sh (variant d of RUNBOOK-PROD.md §4 step 1) makes academorix-backend:<sha> and
+      # academorix-migrate:<sha>, and refuses a region outside its rule.
       - name: Build the images at the sha
         env:
           SELFHOST_REGION: ${{ inputs.region }}
@@ -191,6 +198,92 @@ jobs:
           set -euo pipefail
           INTERIM=""; [ "$INTERIM_EU" = true ] && INTERIM=1
           INTERIM_EU="$INTERIM" infra/selfhost/build-image.sh "$SHA"
+      - name: Build the scheduler image at the sha
+        run: docker build -q -t "academorix-scheduler:$SHA" infra/selfhost/scheduler >/dev/null
+      - name: Save the three images into one archive (SHA-256 to the release job)
+        id: save
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/selfhost-images"
+          docker save "academorix-backend:$SHA" "academorix-scheduler:$SHA" "academorix-migrate:$SHA" \
+            | gzip -1 > "$RUNNER_TEMP/selfhost-images/images.tar.gz"
+          DIGEST=$(sha256sum "$RUNNER_TEMP/selfhost-images/images.tar.gz" | cut -d" " -f1)
+          [[ "$DIGEST" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::no SHA-256 of the image archive"; exit 1; }
+          echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
+          echo "Image archive sha256 $DIGEST"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: selfhost-images
+          path: ${{ runner.temp }}/selfhost-images/images.tar.gz
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0 # already gzipped
+
+  release:
+    name: release ${{ inputs.sha }} to production-selfhost ${{ inputs.region }}
+    needs: [guard, approve-production, box-gate, build]
+    runs-on: ${{ needs.box-gate.outputs.deploy-runner }} # t5c: the deploy runner line in box-gate.yml
+    timeout-minutes: 150
+    environment: production
+    permissions:
+      id-token: write # GitHub OIDC → AcademorixSelfhostRelease-production; nothing in this job installs or builds
+      contents: read
+    env:
+      SHA: ${{ inputs.sha }}
+      REGION: ${{ inputs.region }}
+      INTERIM_EU: ${{ inputs.interim_eu }}
+      ROLE_ARN: ${{ vars.SELFHOST_RELEASE_ROLE_ARN }}
+      INSTANCE_ID: ${{ vars.SELFHOST_INSTANCE_ID }}
+      API_URL: ${{ vars.SELFHOST_API_URL }}
+      ECR_REPOSITORY: academorix/backend-selfhost
+      RELEASE_DOCUMENT: academorix-shp-release
+      DB_INSTANCE_ID: academorix-shp-db
+      IMAGE_TAG_PARAMETER: /academorix/selfhost/production/image-tag
+    steps:
+      - name: Main only, and the Environment's variables (names only)
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          [ "${REF:-}" = refs/heads/main ] || { echo "::error::selfhost-release runs from main only"; exit 1; }
+          [[ "${ROLE_ARN:-}" =~ ^arn:aws:iam::[0-9]{12}:role/AcademorixSelfhostRelease-production$ ]] \
+            || { echo "::error::the production Environment variable SELFHOST_RELEASE_ROLE_ARN is not the release role's ARN (App stack output ReleaseRoleArn; RUNBOOK-PROD.md section 4b)"; exit 1; }
+          [[ "${INSTANCE_ID:-}" =~ ^i-[0-9a-f]{8,17}$ ]] \
+            || { echo "::error::the production Environment variable SELFHOST_INSTANCE_ID is not an instance id (App stack output HostInstanceId)"; exit 1; }
+          [[ "${API_URL:-}" =~ ^https://[a-z0-9.-]+$ ]] \
+            || { echo "::error::the production Environment variable SELFHOST_API_URL is not an https origin"; exit 1; }
+          if [ "$INTERIM_EU" = true ]; then
+            echo "::warning::INTERIM EU REGION $REGION: personal data is stored OUTSIDE THE GCC (FIG-88, 3 Dec; RUNBOOK-PROD.md section 1a)."
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.sha }}
+          fetch-depth: 0 # smoke.sh at the sha; the ancestor check reads development
+          persist-credentials: false
+      - name: The checkout is the sha, and the sha is on development
+        run: |
+          set -euo pipefail
+          [ "$(git rev-parse HEAD)" = "$SHA" ] || { echo "::error::the checkout is not $SHA"; exit 1; }
+          git merge-base --is-ancestor "$SHA" refs/remotes/origin/development \
+            || { echo "::error::$SHA is not on development"; exit 1; }
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: selfhost-images
+          path: ${{ runner.temp }}/selfhost-images
+      - name: Load the build job's images (checked against its SHA-256)
+        env:
+          DIGEST: ${{ needs.build.outputs.digest }}
+        run: |
+          set -euo pipefail
+          ARCHIVE="$RUNNER_TEMP/selfhost-images/images.tar.gz"
+          [[ "${DIGEST:-}" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::the build job handed over no SHA-256"; exit 1; }
+          echo "$DIGEST  $ARCHIVE" | sha256sum -c --quiet - \
+            || { echo "::error::the image archive is not the one the build job made"; exit 1; }
+          gunzip -c "$ARCHIVE" | docker load >/dev/null
+          for i in "academorix-backend:$SHA" "academorix-scheduler:$SHA" "academorix-migrate:$SHA"; do
+            docker image inspect "$i" >/dev/null || { echo "::error::$i is not in the archive"; exit 1; }
+          done
+          echo "Loaded the three images of ${SHA:0:12}."
       - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
         with:
           role-to-assume: ${{ vars.SELFHOST_RELEASE_ROLE_ARN }}
@@ -259,7 +352,7 @@ jobs:
           REPO="$ACCOUNT.dkr.ecr.$REGION.amazonaws.com/$ECR_REPOSITORY"
           aws ecr get-login-password | docker login --username AWS --password-stdin "${REPO%%/*}" >/dev/null
           docker tag "academorix-backend:$SHA" "$REPO:$SHA"
-          docker build -q -t "$REPO:scheduler-$SHA" infra/selfhost/scheduler >/dev/null
+          docker tag "academorix-scheduler:$SHA" "$REPO:scheduler-$SHA"
           docker tag "academorix-migrate:$SHA" "$REPO:migrate-$SHA"
           for t in "$SHA" "scheduler-$SHA" "migrate-$SHA"; do
             # Immutable tags: a tag an earlier attempt of this sha pushed stays as it is.
@@ -307,10 +400,11 @@ jobs:
           source "$RUNNER_TEMP/release-ssm.sh"
           smoke "$API_URL"
       # AUTOMATIC ROLLBACK: whenever the tag was moved and anything after it failed (the restart, the health wait or
-      # the smoke). The job fails either way; this step only puts the previous release back.
+      # the smoke), or the run was cancelled or hit timeout-minutes (GitHub cancels the job then) after the move.
+      # The job fails either way; this step only puts the previous release back.
       - name: Roll back to the previous tag
         id: rollback
-        if: failure() && steps.settag.outcome == 'success'
+        if: (failure() || cancelled()) && steps.settag.outcome == 'success'
         env:
           PREV: ${{ steps.previous.outputs.tag }}
         run: |

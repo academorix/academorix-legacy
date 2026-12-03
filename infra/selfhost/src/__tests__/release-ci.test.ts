@@ -171,3 +171,62 @@ describe("release document in the App stack", () => {
     );
   });
 });
+
+// CTO ruling 3 Dec (checked live: use_immutable_subject true, include_claim_keys
+// [repo, context, job_workflow_ref]): the role trusts this one subject and nothing else.
+const FULL_SUBJECT =
+  "repo:academorix@298895523/academorix-legacy@1394036842:environment:production:job_workflow_ref:academorix/academorix-legacy/.github/workflows/selfhost-release.yml@refs/heads/main";
+
+describe("release role trust subject", () => {
+  it("is the repository's immutable subject for selfhost-release.yml from main, in full", () => {
+    assert.equal(RELEASE.subject, FULL_SUBJECT);
+    assert.ok(!/[*?]/.test(RELEASE.subject), "no wildcard");
+    assert.ok(
+      RELEASE.subject.startsWith("repo:academorix@298895523/academorix-legacy@1394036842:"),
+    );
+    assert.ok(
+      RELEASE.subject.endsWith(
+        ":job_workflow_ref:academorix/academorix-legacy/.github/workflows/selfhost-release.yml@refs/heads/main",
+      ),
+    );
+    assert.ok(RELEASE.subject.includes(":environment:production:"));
+    assert.ok(!RELEASE.subject.includes("figentra"), "the repository owner is academorix");
+  });
+
+  for (const region of ["me-south-1", "eu-south-1"] as SelfhostRegion[])
+    it(`is the role's only sub condition, StringEquals, in the synthesised App stack (${region})`, () => {
+      const cdkJson = JSON.parse(readFileSync(new URL("cdk.json", ROOT), "utf8")) as {
+        context: Record<string, unknown>;
+      };
+      const app = new App({
+        context: {
+          ...cdkJson.context,
+          account: "000000000000",
+          region,
+          ...(region.startsWith("eu-") ? { interimEu: "true" } : {}),
+        },
+        outdir: mkdtempSync(join(tmpdir(), "selfhost-release-trust-")),
+      });
+      buildSelfhostApp(
+        app,
+        (k) => app.node.tryGetContext(k) as unknown,
+        () => {},
+      );
+      const t = app.synth().getStackByName(stackIds.app).template as {
+        Resources: Record<string, { Type: string; Properties: Record<string, unknown> }>;
+      };
+      const roles = Object.values(t.Resources).filter(
+        (r) => r.Type === "AWS::IAM::Role" && r.Properties.RoleName === RELEASE.roleName,
+      );
+      assert.equal(roles.length, 1);
+      const doc = roles[0]!.Properties.AssumeRolePolicyDocument as {
+        Statement: { Condition: Record<string, Record<string, unknown>> }[];
+      };
+      assert.equal(doc.Statement.length, 1);
+      assert.deepEqual(Object.keys(doc.Statement[0]!.Condition), ["StringEquals"]);
+      assert.equal(
+        doc.Statement[0]!.Condition.StringEquals!["token.actions.githubusercontent.com:sub"],
+        FULL_SUBJECT,
+      );
+    });
+});

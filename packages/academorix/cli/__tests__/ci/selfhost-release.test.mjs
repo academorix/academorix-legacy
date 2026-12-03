@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: pins .github/workflows/selfhost-release.yml, the one-click production release of the Plan B self-hosted backend (ACA-3137; owner yes FIG-88, 3 Dec; infra/selfhost/RUNBOOK-PROD.md §4b): dispatch only; Environment production; id-token write on the release job and nothing else; the OIDC subject and audience the release role trusts match the job; the region choice and the interim EU guard; the box gate and the approval; the order build → snapshot → migrate → tag → restart → smoke, and the automatic rollback when anything after the tag move fails; no secret read or printed.
+// Purpose: pins .github/workflows/selfhost-release.yml, the one-click production release of the Plan B self-hosted backend (ACA-3137; owner yes FIG-88, 3 Dec; CTO fix round r2, 3 Dec; infra/selfhost/RUNBOOK-PROD.md §4b): dispatch only, from main only (first step); Environment production; id-token write on the release job and nothing else; a separate build job without id-token builds the three images and hands them over as an artifact checked by SHA-256, and the release job needs it and runs no install or build; the release role's exact immutable subject (selfhost-release.yml@refs/heads/main, Environment production) and audience; the region choice and the interim EU guard; the box gate and the approval; the order load → credentials → snapshot → migrate → tag → restart → smoke, and the automatic rollback when anything fails, or the run is cancelled or times out, after the tag move; no secret read or printed.
 // Boundary: reads the workflow, infra/selfhost/src/config.ts and infra/selfhost/smoke.sh as text; runs the guard step and the release helper in bash with fake aws / sleep / smoke on PATH. No network, no AWS, no GitHub.
 // Runtime: node --test
 // Governing contract: infra/selfhost/RUNBOOK-PROD.md §4b
@@ -18,6 +18,7 @@ const text = readFileSync(FILE, "utf8");
 const wf = parse(text);
 const jobs = wf.jobs;
 const release = jobs.release;
+const build = jobs.build;
 const steps = release.steps;
 const config = readFileSync(join(repo, "infra", "selfhost", "src", "config.ts"), "utf8");
 const bash = spawnSync("bash", ["-c", "command -v bash"], { encoding: "utf8" }).stdout.trim();
@@ -29,10 +30,10 @@ const stepIndex = (id) => steps.findIndex((s) => s.id === id);
 const stepById = (id) => steps.find((s) => s.id === id);
 const usesIndex = (prefix) => steps.findIndex((s) => String(s.uses ?? "").startsWith(prefix));
 
-/** A string constant of infra/selfhost/src/config.ts, read as text (`key: "value"` inside RELEASE). */
+/** A string constant of infra/selfhost/src/config.ts, read as text (`key: "value"` inside RELEASE; the value may sit on the next line). */
 const releaseField = (key) => {
   const block = /export const RELEASE = \{([\s\S]*?)\} as const;/.exec(config)?.[1] ?? "";
-  return new RegExp(`\\n\\s+${key}: "([^"]+)"`).exec(block)?.[1];
+  return new RegExp(`\\n\\s+${key}:\\s+"([^"]+)"`).exec(block)?.[1];
 };
 
 test("dispatch only: nothing on a push, a pull request, a schedule or another workflow", () => {
@@ -71,6 +72,10 @@ test("two releases never overlap", () => {
 test("permissions: none at the top; id-token write on the release job only, with contents read and nothing else", () => {
   assert.deepEqual(wf.permissions, {});
   assert.deepEqual(release.permissions, { "id-token": "write", contents: "read" });
+  // The build job: contents read only, no id-token, no Environment (no AWS credential can exist in it).
+  assert.deepEqual(build.permissions, { contents: "read" });
+  assert.equal(build.permissions["id-token"], undefined);
+  assert.equal(build.environment, undefined);
   for (const [id, job] of Object.entries(jobs)) {
     if (id === "release") continue;
     assert.notEqual(job.permissions?.["id-token"], "write", `${id} holds id-token: write`);
@@ -83,7 +88,7 @@ test("permissions: none at the top; id-token write on the release job only, with
 test("the release job: Environment production, the deploy runner line, the guard, the approval and the box gate on the sha", () => {
   assert.equal(release.environment, "production");
   assert.equal(release["runs-on"], "${{ needs.box-gate.outputs.deploy-runner }}");
-  assert.deepEqual([...release.needs].sort(), ["approve-production", "box-gate", "guard"]);
+  assert.deepEqual([...release.needs].sort(), ["approve-production", "box-gate", "build", "guard"]);
   assert.equal(release.if, undefined, "no always(): every need must succeed");
   assert.equal(jobs["box-gate"].uses, "./.github/workflows/box-gate.yml");
   assert.equal(jobs["box-gate"].with.sha, "${{ inputs.sha }}");
@@ -93,12 +98,17 @@ test("the release job: Environment production, the deploy runner line, the guard
   assert.equal(jobs.guard["runs-on"], "ubuntu-latest");
 });
 
-test("the release role's trust matches this job: exact subject for Environment production, audience sts.amazonaws.com", () => {
-  assert.equal(releaseField("subject"), "repo:academorix/academorix-legacy:environment:production");
+const FULL_SUBJECT =
+  "repo:academorix@298895523/academorix-legacy@1394036842:environment:production:job_workflow_ref:academorix/academorix-legacy/.github/workflows/selfhost-release.yml@refs/heads/main";
+
+test("the release role's trust matches this job: the exact immutable subject (this file, main, Environment production), audience sts.amazonaws.com", () => {
+  // CTO ruling 3 Dec (checked live: use_immutable_subject true, include_claim_keys [repo, context, job_workflow_ref]).
+  assert.equal(releaseField("subject"), FULL_SUBJECT);
   assert.equal(
     releaseField("subject"),
-    `repo:academorix/academorix-legacy:environment:${release.environment}`,
+    `repo:academorix@298895523/academorix-legacy@1394036842:environment:${release.environment}:job_workflow_ref:academorix/academorix-legacy/.github/workflows/${FILE.split("/").pop()}@refs/heads/main`,
   );
+  assert.doesNotMatch(releaseField("subject"), /[*?]/, "no wildcard");
   assert.equal(releaseField("audience"), "sts.amazonaws.com");
   assert.equal(releaseField("roleName"), "AcademorixSelfhostRelease-production");
   const creds = steps.find((s) =>
@@ -152,6 +162,34 @@ test("no secret is read or printed", () => {
     /curl[^\n]*(\s-X\s|--request|\s-d\s|--data|-F\s|--form|-T\s|--upload)/,
   );
   assert.match(smoke, /GET \/ HEAD only/);
+});
+
+// --- main only -----------------------------------------------------------------------------------------------
+
+test("the first step refuses a dispatch on any ref but main; the release job checks it again", () => {
+  const first = jobs.guard.steps[0];
+  assert.equal(first.id, "ref");
+  assert.equal(first.env.REF, "${{ github.ref }}");
+  const run = (REF) =>
+    spawnSync(bash, ["-c", first.run], { encoding: "utf8", env: { PATH: process.env.PATH, REF } });
+  assert.equal(run("refs/heads/main").status, 0);
+  for (const ref of [
+    "",
+    "refs/heads/development",
+    "refs/heads/main-x",
+    "refs/tags/main",
+    "refs/heads/feature/main",
+    "main",
+  ]) {
+    const r = run(ref);
+    assert.equal(r.status, 1, ref);
+    assert.match(r.stdout, /::error::selfhost-release runs from main only/);
+  }
+  // Every other job waits for the guard: build and approve-production directly, release through both.
+  assert.ok(build.needs.includes("guard"));
+  assert.ok(release.needs.includes("guard"));
+  assert.match(steps[0].run, /\[ "\$\{REF:-\}" = refs\/heads\/main \]/);
+  assert.equal(steps[0].env.REF, "${{ github.ref }}");
 });
 
 // --- the guard ------------------------------------------------------------------------------------------------
@@ -234,12 +272,106 @@ test("the guard and the release job each check that the sha is on development", 
 
 // --- the order and the rollback -------------------------------------------------------------------------------
 
-test("order: build before any AWS credential, then previous tag → push → snapshot → migrate → tag → restart → smoke → rollback", () => {
-  const build = steps.findIndex((s) => s.name === "Build the images at the sha");
+test("the build job builds the three images at the sha and hands them over by artifact with their SHA-256", () => {
+  assert.equal(build["runs-on"], "ubuntu-latest", "not the deploy runner line");
+  assert.deepEqual([...build.needs].sort(), ["box-gate", "guard"]);
+  const bs = build.steps;
+  const co = bs.find((s) => String(s.uses ?? "").startsWith("actions/checkout@"));
+  assert.equal(co.with.ref, "${{ inputs.sha }}");
+  assert.equal(co.with["persist-credentials"], false);
+  const img = bs.find((s) => s.name === "Build the images at the sha");
+  assert.match(img.run, /infra\/selfhost\/build-image\.sh "\$SHA"/);
+  assert.equal(img.env.SELFHOST_REGION, "${{ inputs.region }}");
+  const sched = bs.find((s) => s.name === "Build the scheduler image at the sha");
+  assert.match(
+    sched.run,
+    /docker build -q -t "academorix-scheduler:\$SHA" infra\/selfhost\/scheduler/,
+  );
+  const save = bs.find((s) => s.id === "save");
+  assert.match(
+    save.run,
+    /docker save "academorix-backend:\$SHA" "academorix-scheduler:\$SHA" "academorix-migrate:\$SHA"/,
+  );
+  assert.match(save.run, /echo "digest=\$DIGEST" >> "\$GITHUB_OUTPUT"/);
+  assert.equal(build.outputs.digest, "${{ steps.save.outputs.digest }}");
+  const up = bs.find((s) => String(s.uses ?? "").startsWith("actions/upload-artifact@"));
+  assert.equal(up.with.name, "selfhost-images");
+  assert.equal(up.with["if-no-files-found"], "error");
+  assert.equal(up.with["retention-days"], 1);
+  assert.ok(bs.indexOf(up) > bs.indexOf(save));
+  // Nothing in the build job can reach AWS.
+  for (const s of bs) {
+    assert.doesNotMatch(String(s.uses ?? ""), /configure-aws-credentials/);
+    assert.doesNotMatch(String(s.run ?? ""), /\baws /);
+  }
+});
+
+test("the release job runs no install and no build: it loads the build job's archive, checked, before the credentials", () => {
+  for (const s of steps) {
+    const u = String(s.uses ?? "");
+    const r = String(s.run ?? "");
+    assert.ok(!/^(pnpm\/action-setup|actions\/setup-node)@/.test(u), u);
+    assert.doesNotMatch(
+      r,
+      /build-image\.sh|docker build|pnpm |npm |encore\.dev\/install|curl /,
+      s.name,
+    );
+  }
+  const dl = usesIndex("actions/download-artifact@");
+  const load = steps.findIndex(
+    (s) => s.name === "Load the build job's images (checked against its SHA-256)",
+  );
   const creds = usesIndex("aws-actions/configure-aws-credentials@");
-  assert.ok(build > 0 && creds > build, "the build runs before the role is assumed");
-  assert.match(steps[build].run, /infra\/selfhost\/build-image\.sh "\$SHA"/);
-  assert.equal(steps[build].env.SELFHOST_REGION, "${{ inputs.region }}");
+  assert.ok(
+    dl > 0 && load > dl && creds > load,
+    "download, check and load before the role is assumed",
+  );
+  assert.equal(steps[dl].with.name, "selfhost-images");
+  assert.equal(steps[load].env.DIGEST, "${{ needs.build.outputs.digest }}");
+  assert.match(steps[load].run, /echo "\$DIGEST {2}\$ARCHIVE" \| sha256sum -c --quiet -/);
+  assert.ok(
+    steps[load].run.indexOf("sha256sum -c") < steps[load].run.indexOf("docker load"),
+    "checked before it is loaded",
+  );
+});
+
+test("the archive check refuses an archive that is not the build job's", () => {
+  const load = steps.find(
+    (s) => s.name === "Load the build job's images (checked against its SHA-256)",
+  );
+  const dir = mkdtempSync(join(tmp, "load-"));
+  const bin = join(dir, "bin");
+  mkdirSync(bin);
+  mkdirSync(join(dir, "selfhost-images"));
+  writeFileSync(join(dir, "selfhost-images", "images.tar.gz"), "the archive");
+  writeFileSync(
+    join(bin, "docker"),
+    `#!/usr/bin/env bash\n[ "$1" = load ] && cat >/dev/null\necho "docker $*" >> "${join(dir, "calls")}"\n`,
+  );
+  writeFileSync(join(bin, "gunzip"), "#!/usr/bin/env bash\necho tar\n");
+  for (const f of ["docker", "gunzip"]) chmodSync(join(bin, f), 0o755);
+  const digest = spawnSync("sha256sum", [join(dir, "selfhost-images", "images.tar.gz")], {
+    encoding: "utf8",
+  }).stdout.split(" ")[0];
+  const run = (DIGEST) =>
+    spawnSync(bash, ["-c", load.run], {
+      encoding: "utf8",
+      env: { PATH: `${bin}:${process.env.PATH}`, RUNNER_TEMP: dir, SHA, DIGEST },
+    });
+  const ok = run(digest);
+  assert.equal(ok.status, 0, ok.stdout + ok.stderr);
+  for (const bad of ["", "0".repeat(64), digest.toUpperCase(), digest.slice(1)]) {
+    const r = run(bad);
+    assert.equal(r.status, 1, bad);
+  }
+  assert.match(
+    run("0".repeat(64)).stdout,
+    /::error::the image archive is not the one the build job made/,
+  );
+});
+
+test("order: credentials, then previous tag → push → snapshot → migrate → tag → restart → smoke → rollback", () => {
+  const creds = usesIndex("aws-actions/configure-aws-credentials@");
   const order = [
     "previous",
     "push",
@@ -274,7 +406,7 @@ test("the snapshot: the one instance, available first, pre-<sha12>-<run>-<attemp
 test("the push: the three tags of the sha into the one repository, immutable tags never overwritten", () => {
   const s = stepById("push").run;
   for (const t of ['"$SHA"', '"scheduler-$SHA"', '"migrate-$SHA"']) assert.ok(s.includes(t), t);
-  assert.match(s, /docker build -q -t "\$REPO:scheduler-\$SHA" infra\/selfhost\/scheduler/);
+  assert.match(s, /docker tag "academorix-scheduler:\$SHA" "\$REPO:scheduler-\$SHA"/);
   assert.match(
     s,
     /describe-images --repository-name "\$ECR_REPOSITORY" --image-ids "imageTag=\$t"/,
@@ -297,7 +429,7 @@ test("the tag moves only after the migration, and the restart and smoke follow i
 
 test("the rollback: runs when anything after the tag move fails, restores the previous tag, restarts, smokes again", () => {
   const rb = stepById("rollback");
-  assert.equal(rb.if, "failure() && steps.settag.outcome == 'success'");
+  assert.equal(rb.if, "(failure() || cancelled()) && steps.settag.outcome == 'success'");
   assert.equal(rb.env.PREV, "${{ steps.previous.outputs.tag }}");
   const r = rb.run;
   const put = r.indexOf(
@@ -312,6 +444,34 @@ test("the rollback: runs when anything after the tag move fails, restores the pr
   assert.equal(rb["continue-on-error"], undefined);
   for (const id of ["restart", "smoke"])
     assert.equal(stepById(id)["continue-on-error"], undefined, id);
+});
+
+test("the rollback also runs when the run is cancelled or times out after the tag moved, never before", () => {
+  const cond = stepById("rollback").if;
+  /** GitHub's step condition, evaluated for one job state (a timeout cancels the job). */
+  const runs = ({ failed, cancelled, settag }) =>
+    Function(
+      `return ${cond
+        .replace("failure()", String(failed))
+        .replace("cancelled()", String(cancelled))
+        .replace("steps.settag.outcome == 'success'", String(settag === "success"))};`,
+    )();
+  assert.doesNotMatch(
+    cond.replace(/failure\(\)|cancelled\(\)|steps\.settag\.outcome == 'success'|[()|&\s]/g, ""),
+    /./,
+  );
+  // After the tag moved: a failure, a cancel or a timeout all roll back.
+  assert.equal(runs({ failed: true, cancelled: false, settag: "success" }), true);
+  assert.equal(runs({ failed: false, cancelled: true, settag: "success" }), true);
+  // Nothing failed: the release stands.
+  assert.equal(runs({ failed: false, cancelled: false, settag: "success" }), false);
+  // The tag never moved (failed or cancelled before it, or the put itself failed): nothing to roll back.
+  for (const settag of ["skipped", "failure", "cancelled", ""])
+    for (const [failed, cancelled] of [
+      [true, false],
+      [false, true],
+    ])
+      assert.equal(runs({ failed, cancelled, settag }), false, `${settag} ${failed} ${cancelled}`);
 });
 
 test("the summary: sha, region, tags, snapshot id, smoke result, rollback yes/no, always", () => {
@@ -425,10 +585,13 @@ test("the runbook documents the one-click release: dispatch, approval, rollback,
     "/approve",
     "box-gate/green",
     "AcademorixSelfhostRelease-production",
-    "repo:academorix/academorix-legacy:environment:production",
+    FULL_SUBJECT,
     "rollback",
     "bootstrap.sh",
   ])
     assert.ok(s.includes(n), n);
   assert.doesNotMatch(s, /arn:aws:iam::\d{12}:/, "no account id or role value in the runbook");
+  assert.match(s, /cancelled or\s+hits its time limit after the tag moved/);
+  assert.match(s, /\*\*no\*\* `id-token: write`/);
+  assert.match(s, /refuses a dispatch on any other ref/);
 });

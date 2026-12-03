@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: the one-click production release's AWS side (ACA-3137; owner yes FIG-88, 3 Dec): the IAM role the GitHub job `selfhost-release.yml` assumes through the account's GitHub OIDC provider (exact subject `repo:academorix/academorix-legacy:environment:production`, audience sts.amazonaws.com), and the SSM Command document the host runs for each release step (`migrate`: the one-shot migration container; `restart`: systemctl restart academorix, then wait until the app answers /health on the released tag).
+// Purpose: the one-click production release's AWS side (ACA-3137; owner yes FIG-88, 3 Dec): the IAM role the GitHub job `selfhost-release.yml` assumes through the account's GitHub OIDC provider (exact immutable subject `repo:academorix@298895523/academorix-legacy@1394036842:environment:production:job_workflow_ref:academorix/academorix-legacy/.github/workflows/selfhost-release.yml@refs/heads/main`: this one workflow file, run from main, in Environment production; audience sts.amazonaws.com), and the SSM Command document the host runs for each release step (`migrate`: the one-shot migration container; `restart`: systemctl restart academorix, then wait until the app answers /health on the released tag).
 // Boundary: least privilege, resource-scoped: ECR push to the one repository, a pre-release snapshot of the one RDS instance, Run Command of this one document on the one host, the one image-tag parameter. No secret, no iam:*, no sts:AssumeRole; the role carries academorix-selfhost-boundary (app.ts). The OIDC provider is imported by ARN, never created here (infra/platform owns it).
 // Runtime: node (CDK synth)
 // Governing contract: infra/selfhost/RUNBOOK-PROD.md §4b
@@ -164,7 +164,8 @@ export class SelfhostReleaseCi extends Construct {
       content: releaseDocument(props.repository.repositoryUri, region),
     });
 
-    // Trust: the GitHub OIDC provider only, audience and subject matched EXACTLY (StringEquals).
+    // Trust: the GitHub OIDC provider only, audience and subject matched EXACTLY (StringEquals). The
+    // subject is the repository's immutable one and names selfhost-release.yml on refs/heads/main.
     this.role = new iam.Role(this, "Role", {
       roleName: RELEASE.roleName,
       maxSessionDuration: Duration.hours(RELEASE.maxSessionHours),

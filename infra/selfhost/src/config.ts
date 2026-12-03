@@ -289,10 +289,15 @@ export const RELEASE = {
   /** The only audience the role accepts (aws-actions/configure-aws-credentials asks for this one). */
   audience: "sts.amazonaws.com",
   /**
-   * The only OIDC subject the role trusts, matched EXACTLY (StringEquals, no wildcard): a job of
-   * this repository bound to the GitHub Environment `production` (owner approval, main only).
+   * The only OIDC subject the role trusts, matched EXACTLY (StringEquals, no wildcard). The
+   * repository uses GitHub's immutable, customised subject (CTO checked live, 3 Dec:
+   * use_immutable_subject true, include_claim_keys [repo, context, job_workflow_ref]; repository
+   * academorix/academorix-legacy, owner id 298895523, repository id 1394036842). So the subject
+   * names the owner and repository by id, the Environment `production` (owner approval) and the
+   * one workflow file run from `main`: no other workflow, ref or Environment can assume the role.
    */
-  subject: "repo:academorix/academorix-legacy:environment:production",
+  subject:
+    "repo:academorix@298895523/academorix-legacy@1394036842:environment:production:job_workflow_ref:academorix/academorix-legacy/.github/workflows/selfhost-release.yml@refs/heads/main",
   /** The SSM Command document the host runs for a release step (`migrate` | `restart`). */
   document: `${NAME_PREFIX}-release`,
   /** Every pre-release RDS snapshot starts with this (`pre-<sha12>-<run id>-<attempt>`). */

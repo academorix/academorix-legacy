@@ -125,7 +125,12 @@ import { LAND_DOCS } from "./docs/land";
 import { LOCAL_LIBRARY } from "./library";
 import { LOCAL_DOCS, LOCAL_NAVIGATION, LOCAL_SITE_SETTINGS } from "./local.constant";
 import { isPinned } from "./legal-pin.constant";
-import { SITE_SETTINGS_ROOT, docRoot, withLegalEnglish } from "./legal-text.constant";
+import {
+  SITE_SETTINGS_ROOT,
+  docRoot,
+  withLegalEnglish,
+  withRepoHostingWords,
+} from "./legal-text.constant";
 import { isRenderableDoc, warnOldShape } from "./shape.constant";
 import type {
   AnyDoc,
@@ -212,6 +217,20 @@ function guarded<T extends DocType>(doc: DocTypeMap[T]): DocTypeMap[T] {
   return drawable(doc) ? doc : (LOCAL_BY_KEY.get(`${doc._type}:${doc.slug}`) as DocTypeMap[T]);
 }
 
+/**
+ * ACA-3137 wave e3 (CTO ruling 3 Dec 2026): Sanity writes are blocked, so a dataset document can still
+ * name the former hosting place (the Contact map's `flight.doha` and `flight.mapHome`). Every hosting
+ * claim in a dataset document shows the repository's signed words (`withRepoHostingWords`): the
+ * snapshot's document of the same type and slug, drafted into `locale` by its dictionary. A document
+ * with no snapshot twin stays as it is.
+ */
+async function repoHosting<D extends AnyDoc>(doc: D, locale: Locale = DEFAULT_LOCALE): Promise<D> {
+  const twin = LOCAL_BY_KEY.get(`${doc._type}:${doc.slug}`);
+  if (!twin || twin === doc) return doc;
+  const repo = locale === DEFAULT_LOCALE ? twin : await draft(twin, locale);
+  return withRepoHostingWords(doc, repo, docRoot(doc));
+}
+
 /* ------------------------------------------------------------------------------------ */
 
 /**
@@ -240,7 +259,11 @@ async function getAllEn<T extends DocType>(type: T): Promise<DocTypeMap[T][]> {
       params: { type, language: DEFAULT_LOCALE },
       tags: [`sanity:${type}`],
     });
-    const docs = repoCopies(res.docs.map((d) => guarded<T>(toDoc(d) as DocTypeMap[T])));
+    const docs = await Promise.all(
+      repoCopies(res.docs.map((d) => guarded<T>(toDoc(d) as DocTypeMap[T]))).map((d) =>
+        repoHosting(d),
+      ),
+    );
     // Redesign default 3: documents the redesign adds that the dataset has no copy of yet.
     const have = new Set(docs.map((d) => d.slug));
     const added = LAND_DOCS.filter(
@@ -270,7 +293,7 @@ async function getPageEn<T extends DocType>(type: T, slug: string): Promise<DocT
   }
   return orSnapshot(async () => {
     const res = await fetchDoc(type, slug, DEFAULT_LOCALE);
-    if (res.doc) return guarded<T>(toDoc(res.doc) as DocTypeMap[T]);
+    if (res.doc) return repoHosting(guarded<T>(toDoc(res.doc) as DocTypeMap[T]));
     // Redesign default 3 (see the header): a new document the dataset has no copy of yet.
     const added = landDoc(type, slug);
     if (added) noteSnapshotContent("redesign-default", `${type}:${slug}`);
@@ -375,7 +398,8 @@ export async function getAll<T extends DocType>(
   }
   return Promise.all(
     en.map(async (doc) => {
-      const localized = translated.get(doc.slug) ?? (await untranslated(doc, locale));
+      const own = translated.get(doc.slug);
+      const localized = own ? await repoHosting(own, locale) : await untranslated(doc, locale);
       const legal = withLegalEnglish(localized, doc, docRoot(doc), locale);
       return withCatalogue(localizeHrefs(legal, locale), locale);
     }),
@@ -403,7 +427,8 @@ export async function getPage<T extends DocType>(
   ]);
   const own = res?.doc ? (toDoc(res.doc) as DocTypeMap[T]) : null;
   if (own && drawable(own)) {
-    const legal = withLegalEnglish(own, en ?? undefined, docRoot(en ?? own), locale);
+    const signed = await repoHosting(own, locale);
+    const legal = withLegalEnglish(signed, en ?? undefined, docRoot(en ?? own), locale);
     return withCatalogue(localizeHrefs(legal, locale), locale);
   }
   if (!en) return null;
@@ -513,7 +538,13 @@ async function readSiteSettings(locale: Locale): Promise<SiteSettingsDoc> {
   // banner, forms' permission lines, legal notices) are the English settings' (`withLegalEnglish`).
   const englishRaw = own ? await fetchSettings(DEFAULT_LOCALE) : res;
   const english = englishRaw ? toSiteSettings(englishRaw) : LOCAL_SITE_SETTINGS;
-  const settings = withLegalEnglish(localized, english, SITE_SETTINGS_ROOT, locale);
+  // ACA-3137 wave e3, always (not a default): every hosting claim in the dataset's settings shows the
+  // snapshot's signed words (`withRepoHostingWords`); Sanity writes are blocked.
+  const settings = withRepoHostingWords(
+    withLegalEnglish(localized, english, SITE_SETTINGS_ROOT, locale),
+    await draft(LOCAL_SITE_SETTINGS, locale),
+    SITE_SETTINGS_ROOT,
+  );
   // Redesign default 1: the redesign's chrome copy, until the dataset's document has it.
   if (!settings.land) {
     noteSnapshotContent("redesign-default", "siteSettings.land");

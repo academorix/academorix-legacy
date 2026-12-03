@@ -345,3 +345,62 @@ export function withLegalEnglish<T>(
   overlay(out, english, root);
   return out;
 }
+
+/*
+ * Hosting claims from code, never from the dataset (ACA-3137 wave e3, CTO ruling of 3 Dec 2026). Sanity
+ * writes are blocked, so a dataset document or the dataset's site settings can still name the former
+ * place: the Contact map's `flight.doha` ("Doha, Qatar") and `flight.mapHome`, or any line that says
+ * where academy data is hosted. Each such value shows the repository's signed words (AWS in Milan,
+ * Italy, for now: legal v1.0.5) in every language, whatever the dataset holds.
+ */
+
+/** The fields whose words are always the repository's: the Contact map's stored-data mark and its read-out. */
+const REPO_HOSTING_FIELDS: readonly RegExp[] = [/\[\d+:companyFacts\]\.flight\.(?:doha|mapHome)$/];
+
+/** A text naming where academy data is hosted, now or before: English and Arabic. */
+const HOSTING_PLACE = /\b(?:Doha|Milan)\b|الدوحة|ميلانو/;
+
+/** Whether the value at `key` shows the repository's `repo` instead of the dataset's `value`. */
+function repoWins(key: string, value: unknown, repo: unknown): boolean {
+  if (repo === undefined) return false;
+  if (REPO_HOSTING_FIELDS.some((re) => re.test(key)) || isHostingClaimKey(key)) return true;
+  return (
+    typeof value === "string" &&
+    typeof repo === "string" &&
+    (HOSTING_PLACE.test(value) || HOSTING_PLACE.test(repo))
+  );
+}
+
+/** Puts the repository's value at every hosting claim under `key` into `node`, in place. */
+function overlayRepo(node: unknown, repo: unknown, key: string): void {
+  if (Array.isArray(node)) {
+    node.forEach((item, i) => {
+      const k = itemKey(key, i, item);
+      const twin = twinOf(repo, i, item);
+      if (repoWins(k, item, twin)) node[i] = structuredClone(twin);
+      else overlayRepo(item, twin, k);
+    });
+    return;
+  }
+  if (!isRecord(node)) return;
+  for (const [field, child] of Object.entries(node)) {
+    const k = fieldKey(key, field);
+    const twin = isRecord(repo) ? repo[field] : undefined;
+    if (repoWins(k, child, twin)) node[field] = structuredClone(twin);
+    else overlayRepo(child, twin, k);
+  }
+}
+
+/**
+ * `dataset` (a document or the site settings read from Sanity, in any language) with the
+ * repository's words (`repo`: the snapshot's twin, drafted into the same language) at every hosting
+ * claim under `root`: the fields `REPO_HOSTING_FIELDS` names, every tagged hosting claim
+ * (`LANDING_LEGAL_TEXTS.hostingClaims`) and every text that names Doha or Milan on either side. A
+ * value with no twin in `repo` stays as it is. Returns a copy; `dataset` is not changed.
+ */
+export function withRepoHostingWords<T>(dataset: T, repo: unknown, root: string): T {
+  if (repo === undefined || repo === null || repo === dataset) return dataset;
+  const out = structuredClone(dataset);
+  overlayRepo(out, repo, root);
+  return out;
+}

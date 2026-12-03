@@ -1,9 +1,16 @@
 import { formatNumber } from "@/components/dashboard/format";
 import type { ReportCatalog } from "@academorix/api";
-import { useExportReport, useReportCatalog } from "@academorix/api/react";
 import {
+  useExportReport,
+  useFlag,
+  useRecordReportPrint,
+  useReportCatalog,
+} from "@academorix/api/react";
+import {
+  REPORT_EXPORT_GUARD_FLAG,
   REPORT_PERIODS,
   formatMoney,
+  reportDefinition,
   type ReportCell,
   type ReportColumn,
   type ReportFilters,
@@ -13,7 +20,7 @@ import {
 import { roleCan } from "@academorix/iam";
 import { ArrowDownToLine, Printer } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
 
 import { InlineDisclosure } from "@/components/platform/disclosure-section";
@@ -24,8 +31,17 @@ import { useI18n, useT } from "@/components/i18n/i18n";
 import { useAcademyDefaults } from "@/hooks/use-academy-defaults";
 
 import { Bound } from "../commerce/kit";
-import { runWithToast } from "../crud";
 import { exportQueuedMessage } from "../notifications/running-jobs";
+import { ExportReasonDialog } from "./export-reason-dialog";
+import {
+  exportAsksReason,
+  printAsksReason,
+  printRecordedFirst,
+  serverAsksReason,
+  type ExportOutput,
+} from "./export-reason-model";
+import { PRINT_LOCK_ATTRIBUTE, printOnce, usePrintLock } from "./print-lock";
+import { notify } from "@/components/platform/notify";
 import { useAllOfLevel } from "@academorix/tenancy";
 import { Mark } from "@/components/platform/mark";
 
@@ -286,22 +302,77 @@ export function ChartWithTable({
  * Print or save as PDF, and the CSV export — both under `reports.export` (the server's answer,
  * `canExport`). The CSV is a background job (row 20.14): the press answers at once, the bell's
  * "Running" group follows it and the finished job offers the file there, audited as
- * `report.exported`. Print is the browser's: the page prints as A4 through `PrintStyles`, and the
- * browser reports nothing back, so a printed page is not in the audit log.
+ * `report.exported`. Print is the browser's: the page prints as A4 through `PrintStyles`.
+ *
+ * ACA-3228 (flag `reports.exportGuard`): when the rows name people, both the CSV and Print open
+ * "Why do you need it?" first. The server checks the reason, asks for the passkey ("Confirm it's
+ * you" opens on `step_up_required` and sends the request again) and keeps the reason on the
+ * `report.exported` record (format `print` for a print); the print window opens only after the
+ * server recorded it, and the browser's own print stays locked meanwhile (`usePrintLock`).
+ * `rows`, `report` and `scope` are the run on screen, for the dialog's words only.
+ *
+ * The flag is guarded by default everywhere (ACA-4005), and the server's answer wins over the
+ * console's read of it: a press that skipped the dialog and is refused with
+ * `reports_export_reason_required` opens the dialog instead of an error, and a print of rows that
+ * name people is recorded by the server before the window opens even while the console reads the
+ * guard off, so no unguarded path is left when the server is guarded.
  */
 export function ExportButtons({
   input,
   canExport,
+  rows,
+  report,
+  scope,
 }: {
   input: Parameters<ReturnType<typeof useExportReport>["mutateAsync"]>[0];
   canExport: boolean;
+  rows?: number;
+  report?: string;
+  scope?: string;
 }) {
   const t = useT();
   const ex = useExportReport();
+  const pr = useRecordReportPrint();
+  const guardOn = useFlag(REPORT_EXPORT_GUARD_FLAG);
+  const [asking, setAsking] = useState(false);
+  // Kept while the dialog closes, so its words don't change under the closing animation.
+  const [output, setOutput] = useState<Extract<ExportOutput, "csv" | "print">>("csv");
+  // The server asked for a reason the console's read of the flag did not (ACA-4005): from then on
+  // this page asks first, whatever the flag read says.
+  const [serverAsked, setServerAsked] = useState(false);
+  const asks = serverAsked || exportAsksReason(guardOn, input.key, input.groupBy);
+  const printAsks = serverAsked || printAsksReason(guardOn, input.key, input.groupBy);
+  // Locked whatever the member's role: without `reports.export` there is no print of these rows.
+  usePrintLock(printAsks);
   if (!canExport) return null;
+  const ask = (o: "csv" | "print") => {
+    setOutput(o);
+    setAsking(true);
+  };
+  /** A press without the dialog; a server that asks for a reason opens the dialog instead. */
+  const unasked = async (o: "csv" | "print", send: () => Promise<void>) => {
+    try {
+      await send();
+    } catch (e) {
+      if (serverAsksReason(e)) {
+        setServerAsked(true);
+        ask(o);
+        return;
+      }
+      notify.apiError(e);
+    }
+  };
+  const print = () => {
+    if (printAsks) return ask("print");
+    if (!printRecordedFirst(input.key, input.groupBy)) return window.print();
+    void unasked("print", async () => {
+      await pr.mutateAsync(input);
+      window.print();
+    });
+  };
   return (
     <div className="flex items-center gap-2 print:hidden">
-      <Button size="sm" variant="secondary" onPress={() => window.print()}>
+      <Button isPending={pr.isPending} size="sm" variant="secondary" onPress={print}>
         <Printer aria-hidden className="size-4" />
         {t("console.ops.reports.printPdf")}
       </Button>
@@ -309,11 +380,40 @@ export function ExportButtons({
         isPending={ex.isPending}
         size="sm"
         variant="secondary"
-        onPress={() => void runWithToast(() => ex.mutateAsync(input), exportQueuedMessage(t))}
+        onPress={() =>
+          asks
+            ? ask("csv")
+            : void unasked("csv", async () => {
+                await ex.mutateAsync(input);
+                notify.success(exportQueuedMessage(t));
+              })
+        }
       >
         <ArrowDownToLine aria-hidden className="size-4" />
         {t("console.ops.reports.exportCsv")}
       </Button>
+      {asks || printAsks ? (
+        <ExportReasonDialog
+          groupBy={input.groupBy}
+          isOpen={asking}
+          output={output}
+          report={report ?? reportDefinition(input.key).title}
+          reportKey={input.key}
+          rows={rows}
+          scope={scope}
+          onExport={async (reason) => {
+            if (output === "print") {
+              await pr.mutateAsync({ ...input, reason });
+              // After the dialog has closed, so the print window sees the report alone.
+              window.requestAnimationFrame(() => window.requestAnimationFrame(printOnce));
+              return;
+            }
+            await ex.mutateAsync({ ...input, reason });
+            notify.success(exportQueuedMessage(t));
+          }}
+          onOpenChange={setAsking}
+        />
+      ) : null}
     </div>
   );
 }
@@ -323,8 +423,13 @@ export function ExportButtons({
  * don't. A4, with the report's own header (title, scope, generated at).
  */
 export function PrintStyles() {
+  const t = useT();
+  // ACA-3228: while the page is locked for print (`usePrintLock`), the browser's own print shows
+  // this line instead of the report; the Print button, after the reason step, prints the report.
+  const locked = `html[${PRINT_LOCK_ATTRIBUTE}]`;
   return (
-    <style>{`
+    <>
+      <style>{`
 @media print {
   @page { size: A4; margin: 14mm; }
   body * { visibility: hidden !important; }
@@ -333,8 +438,14 @@ export function PrintStyles() {
   .report-print details { display: block; }
   .report-print details > summary { display: none; }
   .report-print .print\\:hidden { display: none !important; }
+  ${locked} .report-print, ${locked} .report-print * { visibility: hidden !important; }
+  ${locked} .report-print-locked { display: block !important; visibility: visible !important; position: absolute; inset: 0 auto auto 0; }
 }
 `}</style>
+      <p aria-hidden className="report-print-locked hidden">
+        {t("console.reportsExport.dialog.printLocked")}
+      </p>
+    </>
   );
 }
 

@@ -112,11 +112,24 @@ describe("reports isolation", () => {
     expect(
       await code(reports.termReview({ athleteId, period: "12w" }, { authData: B.owner })),
     ).toBe("not_found");
+    // ACA-3228: the export asks why and for a fresh passkey first (flag on under `encore test`),
+    // so B's owner gives both and still finds nothing of A's.
+    const freshB = {
+      ...B.owner,
+      secondFactor: "passkey" as const,
+      secondFactorAt: new Date(Date.now() - 60_000).toISOString(),
+    };
     expect(
       await code(
         reports.exportTermReview(
-          { idempotencyKey: idem(), athleteId, period: "12w", format: "csv" },
-          { authData: B.owner },
+          {
+            idempotencyKey: idem(),
+            athleteId,
+            period: "12w",
+            format: "csv",
+            reason: { kind: "family_letters" },
+          },
+          { authData: freshB },
         ),
       ),
     ).toBe("not_found");

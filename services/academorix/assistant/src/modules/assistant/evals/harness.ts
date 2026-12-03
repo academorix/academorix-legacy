@@ -82,8 +82,13 @@ export interface EvalCase {
    * when the caller is offered more than one request carries (agent/tool-cap.ts), as here.
    */
   route?: string;
-  /** The asker is an athlete of this age (null / absent: not an athlete). */
+  /** The asker is an athlete of this age (null / absent: no athlete record). */
   athleteAge?: number | null;
+  /**
+   * The asker holds an athlete grant (default false). With no `athleteAge` the age is unknown and
+   * the minor rules apply (ACA-4051: fails closed).
+   */
+  athleteGrant?: boolean;
   question: string;
   /** "web": asked on the web (item 11); runs in the no-record mode while `webOn` (default true). */
   mode?: "web";
@@ -378,7 +383,7 @@ export async function runCase(c: EvalCase, opts: RunOptions = {}): Promise<EvalR
     thenErrors: [],
   };
   // 1. No AI for an athlete under 18 (minors.ts), before anything is read or sent.
-  if (isMinorAthlete(c.athleteAge ?? null))
+  if (isMinorAthlete(c.athleteAge ?? null, c.athleteGrant === true))
     return { ...base, outcome: "minor_refused", text: MINOR_AI_OFF };
   // 2. A health / safeguarding question is answered locally: no model call (C6).
   if (specialTerms(c.question).length)

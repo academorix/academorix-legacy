@@ -1333,4 +1333,6 @@ export const PLATFORM_ERROR_CODES = [
   "tenancy_ownership_transfer_expired",
   "tenancy_ownership_offerer_not_owner",
   "tenancy_ownership_recipient_ineligible",
+  // ACA-3186: GET /tenancy/suspension when the academy's own row can't be read (fails closed)
+  "tenancy_suspension_unknown",
 ] as const;

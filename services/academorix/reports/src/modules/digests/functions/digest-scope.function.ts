@@ -40,3 +40,20 @@ export function digestCarriesCsv(
 ): boolean {
   return attachCsv && recipientExports && (viewerExports === null || viewerExports);
 }
+
+/**
+ * The branch words a digest's scope label opens with when its saved report has no branch filter
+ * (ACA-3963 follow-up). `null` when the grants the digest was computed over reach every team (the
+ * engine's own "All branches"); otherwise the branches of the teams it does cover, so the label of
+ * a branch-only recipient's digest, or of a narrower caller's preview, never names the root or
+ * another branch. No team in reach: no branch words at all (empty).
+ */
+export function digestBranchWord(
+  whole: boolean,
+  covered: Iterable<{ readonly branchName: string }>,
+): string | null {
+  if (whole) return null;
+  return [...new Set([...covered].map((t) => t.branchName))]
+    .sort((a, b) => a.localeCompare(b))
+    .join(", ");
+}

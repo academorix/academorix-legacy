@@ -344,6 +344,13 @@ describe("saved + scheduled reports", () => {
     );
     expect(narrowed.preview.rows).toEqual(mine.preview.rows);
     expect(narrowed.totalRows).toBe(mine.totalRows);
+    // the label names only the branch-only member's own branch, never the root or Marina
+    expect(own.scopeLabel).toMatch(/^All branches/);
+    for (const label of [narrowed.scopeLabel, mine.scopeLabel]) {
+      expect(label).toContain("Downtown");
+      expect(label).not.toContain("All branches");
+      expect(label).not.toContain("Marina");
+    }
     // a member without reports.view can't preview at all
     expect(
       await code(

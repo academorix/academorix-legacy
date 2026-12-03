@@ -366487,7 +366487,7 @@
      "ok"
     ]
    },
-   "source": "services/academorix/reports/src/modules/read_models/actions/internal.action.ts:569"
+   "source": "services/academorix/reports/src/modules/read_models/actions/internal.action.ts:573"
   },
   {
    "service": "reports",
@@ -366859,7 +366859,7 @@
      "updated"
     ]
    },
-   "source": "services/academorix/reports/src/modules/read_models/actions/internal.action.ts:479"
+   "source": "services/academorix/reports/src/modules/read_models/actions/internal.action.ts:483"
   },
   {
    "service": "reports",
@@ -367836,7 +367836,7 @@
    "response": {
     "type": "void"
    },
-   "source": "services/academorix/reports/src/modules/digests/actions/endpoints.action.ts:403"
+   "source": "services/academorix/reports/src/modules/digests/actions/endpoints.action.ts:408"
   },
   {
    "service": "reports",
@@ -368466,7 +368466,7 @@
      "ok"
     ]
    },
-   "source": "services/academorix/reports/src/modules/read_models/actions/internal.action.ts:560"
+   "source": "services/academorix/reports/src/modules/read_models/actions/internal.action.ts:564"
   },
   {
    "service": "reports",
@@ -370059,7 +370059,7 @@
     ],
     "name": "AthleteAttendanceWire"
    },
-   "source": "services/academorix/reports/src/modules/digests/actions/endpoints.action.ts:265"
+   "source": "services/academorix/reports/src/modules/digests/actions/endpoints.action.ts:270"
   },
   {
    "service": "reports",
@@ -371221,7 +371221,7 @@
     ],
     "name": "AttendanceAnalyticsWire"
    },
-   "source": "services/academorix/reports/src/modules/digests/actions/endpoints.action.ts:244"
+   "source": "services/academorix/reports/src/modules/digests/actions/endpoints.action.ts:249"
   },
   {
    "service": "reports",
@@ -371429,7 +371429,7 @@
     ],
     "name": "ReportCatalogWire"
    },
-   "source": "services/academorix/reports/src/modules/digests/actions/endpoints.action.ts:161"
+   "source": "services/academorix/reports/src/modules/digests/actions/endpoints.action.ts:166"
   },
   {
    "service": "reports",
@@ -371523,7 +371523,7 @@
     ],
     "name": "QueuedJob"
    },
-   "source": "services/academorix/reports/src/modules/digests/actions/endpoints.action.ts:319"
+   "source": "services/academorix/reports/src/modules/digests/actions/endpoints.action.ts:324"
   },
   {
    "service": "reports",
@@ -371576,7 +371576,7 @@
      "recipients"
     ]
    },
-   "source": "services/academorix/reports/src/modules/digests/actions/endpoints.action.ts:657"
+   "source": "services/academorix/reports/src/modules/digests/actions/endpoints.action.ts:662"
   },
   {
    "service": "reports",
@@ -372684,7 +372684,7 @@
     ],
     "name": "ReportRunWire"
    },
-   "source": "services/academorix/reports/src/modules/digests/actions/endpoints.action.ts:292"
+   "source": "services/academorix/reports/src/modules/digests/actions/endpoints.action.ts:297"
   },
   {
    "service": "reports",
@@ -372734,7 +372734,7 @@
      "removed"
     ]
    },
-   "source": "services/academorix/reports/src/modules/digests/actions/endpoints.action.ts:589"
+   "source": "services/academorix/reports/src/modules/digests/actions/endpoints.action.ts:594"
   },
   {
    "service": "reports",
@@ -372871,7 +372871,7 @@
      "reports"
     ]
    },
-   "source": "services/academorix/reports/src/modules/digests/actions/endpoints.action.ts:488"
+   "source": "services/academorix/reports/src/modules/digests/actions/endpoints.action.ts:493"
   },
   {
    "service": "reports",
@@ -373058,7 +373058,7 @@
     ],
     "name": "SavedReportViewWire"
    },
-   "source": "services/academorix/reports/src/modules/digests/actions/endpoints.action.ts:517"
+   "source": "services/academorix/reports/src/modules/digests/actions/endpoints.action.ts:522"
   },
   {
    "service": "reports",
@@ -373207,7 +373207,7 @@
     ],
     "name": "ReportDigestWire"
    },
-   "source": "services/academorix/reports/src/modules/digests/actions/endpoints.action.ts:952"
+   "source": "services/academorix/reports/src/modules/digests/actions/endpoints.action.ts:963"
   },
   {
    "service": "reports",
@@ -373558,7 +373558,7 @@
     ],
     "name": "ReportScheduleViewWire"
    },
-   "source": "services/academorix/reports/src/modules/digests/actions/endpoints.action.ts:755"
+   "source": "services/academorix/reports/src/modules/digests/actions/endpoints.action.ts:760"
   },
   {
    "service": "reports",
@@ -373743,7 +373743,7 @@
     ],
     "name": "OwnerSnapshotWire"
    },
-   "source": "services/academorix/reports/src/modules/digests/actions/endpoints.action.ts:445"
+   "source": "services/academorix/reports/src/modules/digests/actions/endpoints.action.ts:450"
   },
   {
    "service": "reports",
@@ -373845,7 +373845,7 @@
      "written"
     ]
    },
-   "source": "services/care/safety/src/modules/read_model/actions/internal.action.ts:757"
+   "source": "services/care/safety/src/modules/read_model/actions/internal.action.ts:763"
   },
   {
    "service": "safety",
@@ -373896,7 +373896,7 @@
      "familyConsentRequired"
     ]
    },
-   "source": "services/care/safety/src/modules/read_model/actions/internal.action.ts:714"
+   "source": "services/care/safety/src/modules/read_model/actions/internal.action.ts:720"
   },
   {
    "service": "safety",
@@ -374064,7 +374064,7 @@
      "id"
     ]
    },
-   "source": "services/care/safety/src/modules/read_model/actions/internal.action.ts:446"
+   "source": "services/care/safety/src/modules/read_model/actions/internal.action.ts:452"
   },
   {
    "service": "safety",
@@ -374353,7 +374353,7 @@
     ],
     "name": "CareContextWire"
    },
-   "source": "services/care/safety/src/modules/read_model/actions/internal.action.ts:591"
+   "source": "services/care/safety/src/modules/read_model/actions/internal.action.ts:597"
   },
   {
    "service": "safety",
@@ -374791,7 +374791,7 @@
      "blocked"
     ]
    },
-   "source": "services/care/safety/src/modules/read_model/actions/internal.action.ts:1603"
+   "source": "services/care/safety/src/modules/read_model/actions/internal.action.ts:1609"
   },
   {
    "service": "safety",
@@ -374837,7 +374837,7 @@
      "blocked"
     ]
    },
-   "source": "services/care/safety/src/modules/read_model/actions/internal.action.ts:1581"
+   "source": "services/care/safety/src/modules/read_model/actions/internal.action.ts:1587"
   },
   {
    "service": "safety",
@@ -375114,7 +375114,7 @@
      "written"
     ]
    },
-   "source": "services/care/safety/src/modules/read_model/actions/internal.action.ts:878"
+   "source": "services/care/safety/src/modules/read_model/actions/internal.action.ts:884"
   },
   {
    "service": "safety",
@@ -375372,7 +375372,7 @@
      "userIds"
     ]
    },
-   "source": "services/care/safety/src/modules/read_model/actions/internal.action.ts:537"
+   "source": "services/care/safety/src/modules/read_model/actions/internal.action.ts:543"
   },
   {
    "service": "safety",
@@ -375530,7 +375530,7 @@
      "allowed"
     ]
    },
-   "source": "services/care/safety/src/modules/read_model/actions/internal.action.ts:1025"
+   "source": "services/care/safety/src/modules/read_model/actions/internal.action.ts:1031"
   },
   {
    "service": "safety",
@@ -375640,7 +375640,7 @@
      "allowed"
     ]
    },
-   "source": "services/care/safety/src/modules/read_model/actions/internal.action.ts:1059"
+   "source": "services/care/safety/src/modules/read_model/actions/internal.action.ts:1065"
   },
   {
    "service": "safety",
@@ -375800,7 +375800,7 @@
      "decisions"
     ]
    },
-   "source": "services/care/safety/src/modules/read_model/actions/internal.action.ts:1121"
+   "source": "services/care/safety/src/modules/read_model/actions/internal.action.ts:1127"
   },
   {
    "service": "safety",
@@ -376015,7 +376015,7 @@
      "ok"
     ]
    },
-   "source": "services/care/safety/src/modules/read_model/actions/internal.action.ts:513"
+   "source": "services/care/safety/src/modules/read_model/actions/internal.action.ts:519"
   },
   {
    "service": "safety",
@@ -376059,7 +376059,7 @@
      "allowed"
     ]
    },
-   "source": "services/care/safety/src/modules/read_model/actions/internal.action.ts:926"
+   "source": "services/care/safety/src/modules/read_model/actions/internal.action.ts:932"
   },
   {
    "service": "safety",
@@ -376175,7 +376175,7 @@
     ],
     "name": "EndGuardianPickupWire"
    },
-   "source": "services/care/safety/src/modules/read_model/actions/internal.action.ts:398"
+   "source": "services/care/safety/src/modules/read_model/actions/internal.action.ts:404"
   },
   {
    "service": "safety",
@@ -376256,7 +376256,7 @@
     ],
     "name": "RatioCheckResult"
    },
-   "source": "services/care/safety/src/modules/read_model/actions/internal.action.ts:1172"
+   "source": "services/care/safety/src/modules/read_model/actions/internal.action.ts:1178"
   },
   {
    "service": "safety",
@@ -376304,7 +376304,7 @@
      "coachedTeamIds"
     ]
    },
-   "source": "services/care/safety/src/modules/read_model/actions/internal.action.ts:1135"
+   "source": "services/care/safety/src/modules/read_model/actions/internal.action.ts:1141"
   },
   {
    "service": "safety",
@@ -376704,7 +376704,7 @@
      "allowed"
     ]
    },
-   "source": "services/care/safety/src/modules/read_model/actions/internal.action.ts:1085"
+   "source": "services/care/safety/src/modules/read_model/actions/internal.action.ts:1091"
   },
   {
    "service": "safety",
@@ -376769,7 +376769,7 @@
      "staff"
     ]
    },
-   "source": "services/care/safety/src/modules/read_model/actions/internal.action.ts:1215"
+   "source": "services/care/safety/src/modules/read_model/actions/internal.action.ts:1221"
   },
   {
    "service": "safety",
@@ -376863,7 +376863,7 @@
      "staff"
     ]
    },
-   "source": "services/care/safety/src/modules/read_model/actions/internal.action.ts:1287"
+   "source": "services/care/safety/src/modules/read_model/actions/internal.action.ts:1293"
   },
   {
    "service": "safety",
@@ -376934,7 +376934,7 @@
      "staff"
     ]
    },
-   "source": "services/care/safety/src/modules/read_model/actions/internal.action.ts:1342"
+   "source": "services/care/safety/src/modules/read_model/actions/internal.action.ts:1348"
   },
   {
    "service": "safety",
@@ -377021,7 +377021,7 @@
      "id"
     ]
    },
-   "source": "services/care/safety/src/modules/read_model/actions/internal.action.ts:500"
+   "source": "services/care/safety/src/modules/read_model/actions/internal.action.ts:506"
   },
   {
    "service": "safety",
@@ -377062,7 +377062,7 @@
      "written"
     ]
    },
-   "source": "services/care/safety/src/modules/read_model/actions/internal.action.ts:818"
+   "source": "services/care/safety/src/modules/read_model/actions/internal.action.ts:824"
   },
   {
    "service": "safety",
@@ -377094,7 +377094,7 @@
      "withConsent"
     ]
    },
-   "source": "services/care/safety/src/modules/read_model/actions/internal.action.ts:985"
+   "source": "services/care/safety/src/modules/read_model/actions/internal.action.ts:991"
   },
   {
    "service": "safety",
@@ -377138,7 +377138,7 @@
      "allowed"
     ]
    },
-   "source": "services/care/safety/src/modules/read_model/actions/internal.action.ts:953"
+   "source": "services/care/safety/src/modules/read_model/actions/internal.action.ts:959"
   },
   {
    "service": "safety",
@@ -451136,7 +451136,7 @@
     ],
     "name": "AcademyPlanWire"
    },
-   "source": "services/platform/tenancy/src/modules/tenancy/actions/plans.action.ts:779"
+   "source": "services/platform/tenancy/src/modules/tenancy/actions/plans.action.ts:789"
   },
   {
    "service": "tenancy",
@@ -460475,7 +460475,7 @@
      "plan"
     ]
    },
-   "source": "services/platform/tenancy/src/modules/tenancy/actions/plans.action.ts:733"
+   "source": "services/platform/tenancy/src/modules/tenancy/actions/plans.action.ts:743"
   },
   {
    "service": "tenancy",
@@ -465270,7 +465270,7 @@
      "restored"
     ]
    },
-   "source": "services/platform/tenancy/src/modules/tenancy/actions/plans.action.ts:849"
+   "source": "services/platform/tenancy/src/modules/tenancy/actions/plans.action.ts:859"
   },
   {
    "service": "tenancy",
@@ -490240,7 +490240,7 @@
     ],
     "name": "AcademySuspensionFacts"
    },
-   "source": "services/platform/tenancy/src/modules/tenancy/actions/plans.action.ts:696"
+   "source": "services/platform/tenancy/src/modules/tenancy/actions/plans.action.ts:700"
   },
   {
    "service": "tenancy",

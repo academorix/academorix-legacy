@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { digestCarriesCsv, digestCovers, holdsPath } from "../functions/digest-scope.function";
+import {
+  digestBranchWord,
+  digestCarriesCsv,
+  digestCovers,
+  holdsPath,
+  type GrantHolder,
+} from "../functions/digest-scope.function";
 
 /*
  * ACA-3963: `previewReportDigest` needs only `reports.view` and ran over the RECIPIENT's grants,
@@ -59,5 +65,65 @@ describe("whether a digest carries the CSV", () => {
     expect(digestCarriesCsv(true, true, true)).toBe(true);
     expect(digestCarriesCsv(true, true, false)).toBe(false);
     expect(digestCarriesCsv(true, false, true)).toBe(false);
+  });
+});
+
+describe("a digest's scope label never names the recipient's wider scope", () => {
+  // Lukas's batch-48 review: a branch-only recipient's digest label never shows the root or
+  // another branch. `inReach` is loadStore's own team filter (`visible` per team, `whole` =
+  // every team visible); the full label over real grants is the Encore case in reports.test.ts.
+  const teams = [
+    { scopePath: u10, branchName: "Downtown" },
+    { scopePath: `${branch1}.u12`, branchName: "Downtown" },
+    { scopePath: marina, branchName: "Marina" },
+  ];
+  const words = (recipient: GrantHolder, viewer: GrantHolder | null) => {
+    const covers = digestCovers(recipient, viewer);
+    const inReach = teams.filter((t) => covers(t.scopePath));
+    return digestBranchWord(
+      teams.every((t) => covers(t.scopePath)),
+      inReach,
+    );
+  };
+  const narrow = (word: string | null) => {
+    expect(word).not.toBeNull();
+    expect(word).not.toContain("All branches");
+    expect(word).not.toContain("Marina");
+    expect(word).not.toContain(academy);
+  };
+
+  it("the owner's digest covers every team, so it keeps the engine's All branches", () => {
+    expect(words(owner, null)).toBeNull();
+  });
+
+  it("a branch-only recipient's digest names only their own branch, once", () => {
+    const word = words(branchManager, null);
+    narrow(word);
+    expect(word).toBe("Downtown");
+  });
+
+  it("a narrower caller's preview of the owner's digest names only the caller's branch", () => {
+    const word = words(owner, branchManager);
+    narrow(word);
+    expect(word).toBe("Downtown");
+    // and a wider caller previewing the branch manager never widens it
+    expect(words(branchManager, owner)).toBe("Downtown");
+  });
+
+  it("no team in reach: no branch words at all", () => {
+    const word = words(branchManager, { grantedPaths: [branch2] });
+    narrow(word);
+    expect(word).toBe("");
+  });
+
+  it("several covered branches are each named once, sorted", () => {
+    expect(
+      digestBranchWord(false, [
+        { branchName: "Marina" },
+        { branchName: "Downtown" },
+        { branchName: "Marina" },
+      ]),
+    ).toBe("Downtown, Marina");
+    expect(digestBranchWord(true, [{ branchName: "Downtown" }])).toBeNull();
   });
 });

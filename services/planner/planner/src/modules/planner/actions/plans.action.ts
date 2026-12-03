@@ -34,6 +34,7 @@ import {
 } from "../functions/plan-input.function";
 import { getOrm } from "../../../database/orm";
 import { assertPlansOn, venueOr404 } from "../functions/venue-link.function";
+import { attachSitePlan, signSitePlan, sitePlanOf } from "../functions/site-plan.function";
 
 /*
  * Planner by Academorix, row P3 (plan a new venue or a change as a draft) and row P13 (`canPlan`). A plan is the plot, up to
@@ -53,6 +54,36 @@ export interface PlanPlotWire {
   d: number;
   /** Degrees clockwise from north of the plot's long side; null = not set. */
   bearingDeg: number | null;
+  /** Where the size came from (the plot step, ACA-3919): `satellite`, `site_plan` or `typed`. */
+  source: string;
+  /** The traced corners in degrees (satellite only); null otherwise. */
+  trace: { lat: number; lng: number }[] | null;
+  /** The traced outline's area in square metres (satellite only, worked out by the server); null otherwise. */
+  areaSqm: number | null;
+  /** The uploaded site plan's file id (site plan only); its link comes from `GET /planner/plans/:id/site-plan`. */
+  sitePlanFileId: string | null;
+  /** Whether the academy rents the plot; null = not said. */
+  rented: boolean | null;
+  /** How many gates the plot has; null = not said. */
+  gates: number | null;
+}
+
+/** A stored plot as the wire carries it (plans made before the plot step read as typed). */
+function plotWire(plot: PlanPlot): PlanPlotWire {
+  return {
+    w: plot.w,
+    d: plot.d,
+    bearingDeg: plot.bearingDeg ?? null,
+    source: plot.source ?? "typed",
+    trace:
+      plot.source === "satellite" && plot.trace
+        ? plot.trace.map((c) => ({ lat: c.lat, lng: c.lng }))
+        : null,
+    areaSqm: plot.source === "satellite" ? (plot.areaSqm ?? null) : null,
+    sitePlanFileId: sitePlanOf(plot),
+    rented: plot.rented ?? null,
+    gates: plot.gates ?? null,
+  };
 }
 
 export interface PlannedSpaceWire {
@@ -136,7 +167,7 @@ function wire(row: Plan, options: PlanOption[], mayPlan: boolean): PlanWire {
     name: row.name,
     status: row.status,
     venueId: row.venueId ?? null,
-    plot: { w: plot.w, d: plot.d, bearingDeg: plot.bearingDeg ?? null },
+    plot: plotWire(plot),
     assumptions: row.assumptions,
     evidence: row.evidence as DemandEvidence,
     options: [...options].sort(byKey).map((o) => ({
@@ -229,7 +260,7 @@ export const plans = api(
               name: r.name,
               status: r.status,
               venueId: r.venueId ?? null,
-              plot: { w: plot.w, d: plot.d, bearingDeg: plot.bearingDeg ?? null },
+              plot: plotWire(plot),
               optionKeys: options
                 .filter((o) => o.planId === r.id)
                 .map((o) => o.key)
@@ -256,6 +287,43 @@ export const plan = api(
         if (!row) throw notFound();
         return wire(row, await optionsOf(em, row.id), canPlan(a).canPlan);
       });
+    }),
+);
+
+// --- the plot step's site plan (ACA-3919) --------------------------------------------------------------
+
+export interface SitePlanLinkWire {
+  planId: string;
+  fileId: string;
+  /** A short-lived signed link to the site plan; null while the file is still being checked for viruses. */
+  url: string | null;
+}
+
+/**
+ * A link to the plan's uploaded site plan, for whoever may read the plan (`viewer`); anyone else gets `not_found`. A plan
+ * with no site plan, or whose file is gone, answers `planner_site_plan_not_found`.
+ */
+export const sitePlanLink = api(
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/planner/plans/:id/site-plan",
+  },
+  async (req: { id: string }): Promise<SitePlanLinkWire> =>
+    guard(async () => {
+      const a = viewer();
+      const orm = await getOrm();
+      const row = await withTenant(orm, a, (em) => em.findOne(PlanRow, { id: req.id as never }));
+      if (!row) throw notFound();
+      const fileId = sitePlanOf(row.plot as PlanPlot);
+      const noPlan = () =>
+        coded.notFound("planner_site_plan_not_found", "this plan has no site plan");
+      if (!fileId) throw noPlan();
+      const signed = await signSitePlan(row.id, fileId);
+      if (signed.gone) throw noPlan();
+      return { planId: row.id, fileId, url: signed.url };
     }),
 );
 
@@ -372,7 +440,10 @@ export interface CreatePlanRequest {
   name: string;
   /** The live venue this plan changes; omit or null for a new venue. */
   venueId?: string | null;
-  /** `{ w, d, bearingDeg? }` in metres and degrees. */
+  /**
+   * `{ w, d, bearingDeg? }` in metres and degrees, plus the plot step's `source` (satellite, site_plan, typed), `trace`
+   * (satellite: corners in degrees; the server works out the sizes), `sitePlanFileId` (site_plan), `rented` and `gates`.
+   */
   plot: unknown;
   /** Any subset of the engine's `Assumptions`; money in integer minor units. */
   assumptions?: unknown;
@@ -402,9 +473,11 @@ export const createPlan = api(
           const evidence = req.evidence === undefined ? NO_EVIDENCE : parseEvidence(req.evidence);
           const options = parseOptions(req.options ?? []);
           const venue = req.venueId ? await venueOr404(a, req.venueId) : null;
+          const id = newPublicId("venuePlan");
+          // The uploaded site plan becomes this plan's (files checks it is the caller's own clean upload).
+          await attachSitePlan(id, null, plot);
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
-            const id = newPublicId("venuePlan");
             const now = new Date();
             const row = em.create(PlanRow, {
               id: id as never,
@@ -433,6 +506,7 @@ export const createPlan = api(
               { field: "options", after: options.length, class: "public" },
               { field: "spaces", after: spaceCount(options), class: "public" },
               { field: "venueLinked", after: venue !== null, class: "public" },
+              { field: "plotSource", after: plot.source ?? "typed", class: "public" },
             ],
             idempotencyKey: req.idempotencyKey,
           });
@@ -483,6 +557,15 @@ export const updatePlan = api(
           const options = req.options === undefined ? undefined : parseOptions(req.options);
           const venue = req.venueId ? await venueOr404(a, req.venueId) : null;
           const orm = await getOrm();
+          // A plot that names a site plan the plan does not hold yet: hand the file to the plan first (files checks it is
+          // the caller's own clean upload, and that no other plan holds it). The version check below still guards the change.
+          if (plot !== undefined && sitePlanOf(plot)) {
+            const current = await withTenant(orm, a, (em) =>
+              em.findOne(PlanRow, { id: req.id as never }),
+            );
+            if (!current) throw notFound();
+            await attachSitePlan(current.id, current.plot as PlanPlot, plot);
+          }
           const changed = FIELDS.filter((f) => req[f] !== undefined);
           let scopePath = venue?.scopePath ?? a.grantedPaths[0] ?? "root";
           const out = await withTenant(orm, a, async (em) => {

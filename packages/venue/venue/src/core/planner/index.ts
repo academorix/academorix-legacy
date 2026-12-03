@@ -10,3 +10,4 @@ export * from "./pack";
 export * from "./standard";
 export * from "./to-model";
 export * from "./rule-book";
+export * from "./plot-trace";

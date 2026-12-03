@@ -28,6 +28,7 @@ export namespace planner {
             this.plan = this.plan.bind(this)
             this.planAdvice = this.planAdvice.bind(this)
             this.plans = this.plans.bind(this)
+            this.sitePlanLink = this.sitePlanLink.bind(this)
             this.updatePlan = this.updatePlan.bind(this)
         }
 
@@ -85,6 +86,16 @@ export namespace planner {
             return await resp.json() as {
     plans: PlanSummaryWire[]
 }
+        }
+
+        /**
+         * A link to the plan's uploaded site plan, for whoever may read the plan (`viewer`); anyone else gets `not_found`. A plan
+         * with no site plan, or whose file is gone, answers `planner_site_plan_not_found`.
+         */
+        public async sitePlanLink(id: string): Promise<SitePlanLinkWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/planner/plans/${encodeURIComponent(id)}/site-plan`)
+            return await resp.json() as SitePlanLinkWire
         }
 
         public async updatePlan(id: string, params: UpdatePlanRequest): Promise<PlanWire> {
@@ -279,6 +290,39 @@ export namespace planner {
          * Degrees clockwise from north of the plot's long side; null = not set.
          */
         bearingDeg: number | null
+
+        /**
+         * Where the size came from (the plot step, ACA-3919): `satellite`, `site_plan` or `typed`.
+         */
+        source: string
+
+        /**
+         * The traced corners in degrees (satellite only); null otherwise.
+         */
+        trace: {
+    lat: number
+    lng: number
+}[] | null
+
+        /**
+         * The traced outline's area in square metres (satellite only, worked out by the server); null otherwise.
+         */
+        areaSqm: number | null
+
+        /**
+         * The uploaded site plan's file id (site plan only); its link comes from `GET /planner/plans/:id/site-plan`.
+         */
+        sitePlanFileId: string | null
+
+        /**
+         * Whether the academy rents the plot; null = not said.
+         */
+        rented: boolean | null
+
+        /**
+         * How many gates the plot has; null = not said.
+         */
+        gates: number | null
     }
 
     export interface PlanSummaryWire {
@@ -349,6 +393,15 @@ export namespace planner {
          * How many equal parts it splits into for sessions; absent = not split.
          */
         parts?: number
+    }
+
+    export interface SitePlanLinkWire {
+        planId: string
+        fileId: string
+        /**
+         * A short-lived signed link to the site plan; null while the file is still being checked for viruses.
+         */
+        url: string | null
     }
 
     export interface UpdatePlanRequest {

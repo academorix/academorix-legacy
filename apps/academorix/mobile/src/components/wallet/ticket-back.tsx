@@ -1,7 +1,7 @@
 /*
  * TicketBack: the back of a trial or event ticket (MobileWalletTickets 3, 4, 15): the QR the door
- * reader scans, the short code under it (for the person at the door who types it), and how to use
- * the ticket. A ticket that is used or cancelled shows no code at all, only what happened.
+ * reader scans and the short code under it (for the person at the door who types it). It makes no
+ * gate or scan claim (unit condition B1). A used or cancelled ticket shows no code, only what happened.
  *
  * Props-driven. `code` is the server's ticket code, held by the caller in memory only: it is drawn
  * here and never logged, stored or put in a test id. The back says what it admits as a count and
@@ -76,16 +76,6 @@ export function TicketBack({ facts, code = null, shortCode = null, testID }: Tic
             code={shortCode}
             label={t("mobile.walletTicket.back.codeLabel")}
           />
-        </View>
-      ) : null}
-      {scannable ? (
-        <View className="w-full gap-1 border-t border-border pt-3">
-          <Text className="font-body-semibold text-sm text-foreground">
-            {t("mobile.walletTicket.back.howTitle")}
-          </Text>
-          <Text className="font-body text-sm text-muted">
-            {t("mobile.walletTicket.back.how", { academy: facts.academyName })}
-          </Text>
         </View>
       ) : null}
     </Card>

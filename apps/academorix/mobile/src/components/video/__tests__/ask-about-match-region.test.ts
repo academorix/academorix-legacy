@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
  * tests do, and by every catalogue.
  */
 const read = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
-const root = "../../../../";
+const root = "../../../../../../../";
 type Catalogue = Record<string, string>;
 const catalogue = (file: string): Catalogue =>
   JSON.parse(read(`${root}packages/figentra/i18n/${file}`));

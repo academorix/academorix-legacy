@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Academorix file contract:
-# Purpose: the CDK bootstrap of the production-selfhost app in the KS account, in one region: a GCC region (me-central-1 by default, me-south-1) or, only with --interim-eu, an interim EU region: eu-south-1 Milan (preferred) or eu-west-3 Paris (fallback) (ACA-3137 part B, CTO rulings 2 Dec, owner FIG-88 3 Dec): its own qualifier `acashp` and toolkit stack, with CloudFormation limited to bootstrap/cdk-execution-policy.json and bounded by the selfhost permissions boundary bootstrap/selfhost-boundary.json (`academorix-selfhost-boundary`).
+# Purpose: the CDK bootstrap of the production-selfhost app in the KS account, in one region: a GCC region (me-central-1 by default, me-south-1) or, only with --interim-eu, an interim EU region: eu-south-1 Milan (preferred) or eu-west-3 Paris (fallback) (ACA-3137 part B, CTO rulings 2 Dec, owner FIG-88 3 Dec): its own qualifier `acashp` and toolkit stack, with CloudFormation limited to the execution policy `academorix-selfhost-cdk-execution` and bounded by the selfhost permissions boundary `academorix-selfhost-boundary`. Two document pairs (CTO, 3 Dec): the DEFAULT pair bootstrap/selfhost-boundary.json + bootstrap/cdk-execution-policy.json (GCC only), and the EU-interim pair bootstrap/selfhost-boundary-eu-interim.json + bootstrap/cdk-execution-policy-eu-interim.json (GCC plus eu-south-1, eu-west-3), applied only with --interim-eu.
 # Boundary: PREPARED ONLY - AWAITING THE OWNER'S YES (RUNBOOK-PROD.md section 2). No agent runs it. It refuses to run without OWNER_YES_FIG88 (the FIG-88 entry recording the owner's yes) and an explicit ACCOUNT. infra/platform's bootstrap files and its boundary `academorix-cdk-boundary` are not touched.
 # Runtime: bash (a person with admin credentials for the KS account; the CTO, after the owner's yes)
 # Governing contract: infra/selfhost/RUNBOOK-PROD.md
@@ -16,19 +16,33 @@
 # `... bootstrap.sh me-south-1`; interim EU: `... bootstrap.sh eu-south-1 --interim-eu` (Paris:
 # `... bootstrap.sh eu-west-3 --interim-eu`). eu-south-1, like me-south-1, is an opt-in region: the
 # account must have it enabled first (RUNBOOK-PROD.md §1a, §2). The qualifier and the toolkit stack
-# name are the same in every region (CDK bootstrap resources are per region); the two IAM policies
-# are global and allow the four regions, so a second region's run only re-applies them.
+# name are the same in every region (CDK bootstrap resources are per region).
+#
+# The two IAM policies are GLOBAL (one document each for every region), so the run's flag picks the
+# documents it applies:
+#   - without --interim-eu (a GCC region): the DEFAULT pair, selfhost-boundary.json and
+#     cdk-execution-policy.json, which allow me-central-1 and me-south-1 only;
+#   - with --interim-eu (an EU region): the EU-interim pair, selfhost-boundary-eu-interim.json and
+#     cdk-execution-policy-eu-interim.json, which allow the two GCC regions plus eu-south-1 and
+#     eu-west-3.
+# The last run wins for every region: a GCC run re-applies the GCC-only documents and so takes the
+# EU regions out of the boundary again (step 1 of the move back, RUNBOOK-PROD.md §1a). While a
+# stack still runs in an EU region, a GCC run cuts it off; run the GCC bootstrap only when the
+# move back starts.
 #
 # It:
 #   1. checks the credentials are for ACCOUNT;
-#   2. creates / updates the IAM policy `academorix-selfhost-boundary` from selfhost-boundary.json:
+#   2. creates / updates the IAM policy `academorix-selfhost-boundary` from selfhost-boundary.json
+#      (or selfhost-boundary-eu-interim.json with --interim-eu):
 #      the ceiling of the CloudFormation execution role and of every role the stacks create (the
-#      listed services only with aws:RequestedRegion in me-central-1 / me-south-1 / eu-south-1 / eu-west-3, iam / sts exempt; denies on
+#      listed services only with aws:RequestedRegion in me-central-1 / me-south-1, plus eu-south-1 /
+#      eu-west-3 in the EU-interim document, iam / sts exempt; denies on
 #      Organizations, account, billing, Cost Explorer, budget writes, users, access keys, login
 #      profiles, changes to this policy and removing a boundary; iam:CreateRole and
 #      iam:PutRolePermissionsBoundary only with this boundary);
 #   3. creates / updates the IAM policy `academorix-selfhost-cdk-execution` from
-#      cdk-execution-policy.json (attached to the CloudFormation execution role);
+#      cdk-execution-policy.json (or cdk-execution-policy-eu-interim.json with --interim-eu;
+#      attached to the CloudFormation execution role);
 #   4. creates the edge reader IAM users (READER_USERS) with that boundary and no policy or key:
 #      the boundary denies iam:CreateUser to CloudFormation, so the Data stack only attaches their
 #      read policy by name;
@@ -56,6 +70,10 @@ done
 REGION="${POSITIONAL[0]:-${SELFHOST_REGION:-me-central-1}}"
 case "$INTERIM" in "" | 0) INTERIM="" ;; 1) ;; *) echo "refused: INTERIM_EU must be 1 or unset" >&2; exit 2 ;; esac
 CTX_INTERIM=()
+# The DEFAULT (GCC-only) document pair; the EU-interim pair replaces it below only with the flag.
+BOUNDARY_DOC=bootstrap/selfhost-boundary.json
+POLICY_DOC=bootstrap/cdk-execution-policy.json
+REGIONS_TEXT="GCC only: me-central-1, me-south-1"
 case "$REGION" in
   me-central-1 | me-south-1)
     if [ -n "$INTERIM" ]; then
@@ -70,6 +88,9 @@ case "$REGION" in
     fi
     echo "!!!!! WARNING: INTERIM EU REGION $REGION: personal data would be stored OUTSIDE THE GCC (residency gap). No real academy data (no Oryx import) until the owner signs the interim wording (RUNBOOK-PROD.md section 1a). !!!!!" >&2
     CTX_INTERIM=(-c interimEu=true)
+    BOUNDARY_DOC=bootstrap/selfhost-boundary-eu-interim.json
+    POLICY_DOC=bootstrap/cdk-execution-policy-eu-interim.json
+    REGIONS_TEXT="GCC (me-central-1, me-south-1) and interim EU (eu-south-1, eu-west-3)"
     ;;
   *)
     echo "refused: region '$REGION' is not a GCC region; production-selfhost runs in me-central-1 or me-south-1 only (residency rule; eu-south-1 or eu-west-3 only as an interim EU region with --interim-eu)." >&2
@@ -107,13 +128,13 @@ upsert_policy() {
   fi
 }
 
-echo "== IAM policies $BOUNDARY_NAME + $POLICY_NAME (FIG-88: $OWNER_YES_FIG88)"
+echo "== IAM policies $BOUNDARY_NAME ($BOUNDARY_DOC) + $POLICY_NAME ($POLICY_DOC): $REGIONS_TEXT (FIG-88: $OWNER_YES_FIG88)"
 upsert_policy "$BOUNDARY_NAME" \
-  "Academorix production-selfhost permissions boundary (ACA-3137): GCC (me-central-1, me-south-1) and interim EU (eu-south-1, eu-west-3) only, no account or billing changes, no users or keys" \
-  bootstrap/selfhost-boundary.json
+  "Academorix production-selfhost permissions boundary (ACA-3137): $REGIONS_TEXT, no account or billing changes, no users or keys" \
+  "$BOUNDARY_DOC"
 upsert_policy "$POLICY_NAME" \
-  "Academorix production-selfhost CDK execution (ACA-3137): listed services in me-central-1 / me-south-1 / eu-south-1 / eu-west-3 (interim EU), our roles only" \
-  bootstrap/cdk-execution-policy.json
+  "Academorix production-selfhost CDK execution (ACA-3137): listed services in $REGIONS_TEXT, our roles only" \
+  "$POLICY_DOC"
 
 echo "== edge reader users (boundary $BOUNDARY_NAME, no policy, no key)"
 for user in "${READER_USERS[@]}"; do

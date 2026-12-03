@@ -43,9 +43,11 @@ export const INTERIM_REGIONS = [
 export type SelfhostRegion = GccRegion | InterimRegion;
 
 /**
- * Every region the bootstrap policies allow (`aws:RequestedRegion`): the two GCC regions and the
- * two interim EU regions. The IAM policies are global, so the interim gate lives in the scripts
- * and in {@link parseRegion}, not in the policies.
+ * Every region a selfhost stack may run in: the two GCC regions and the two interim EU regions.
+ * The bootstrap has two global IAM document pairs (CTO, 3 Dec): the default pair allows
+ * {@link GCC_REGIONS} only; the EU-interim pair (`*-eu-interim.json`, applied only by
+ * `bootstrap.sh <eu> --interim-eu`) allows all of these. The interim gate lives in the scripts, in
+ * {@link parseRegion} and in that choice of pair.
  */
 export const SELFHOST_REGIONS = [
   ...GCC_REGIONS,
@@ -154,8 +156,9 @@ export const ssmPaths = {
 
 /**
  * The permissions boundary of production-selfhost (IAM ruling, CTO 2 Dec): its own policy
- * `academorix-selfhost-boundary` (document `bootstrap/selfhost-boundary.json`, created by
- * `bootstrap/bootstrap.sh`). It bounds the CloudFormation execution role
+ * `academorix-selfhost-boundary` (document `bootstrap/selfhost-boundary.json`, GCC only, or its
+ * EU-interim twin `bootstrap/selfhost-boundary-eu-interim.json` applied only by
+ * `bootstrap.sh <eu> --interim-eu`; created by `bootstrap/bootstrap.sh`). It bounds the CloudFormation execution role
  * (`--custom-permissions-boundary`) and every role the stacks create (`app.ts` applies it to each
  * stack). infra/platform's `academorix-cdk-boundary` is a different policy and is not used here.
  */

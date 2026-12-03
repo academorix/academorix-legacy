@@ -133,21 +133,37 @@ warning names the region. Every stack also carries the CDK warning
 `@academorix/selfhost:interim-eu-residency-gap`: it is printed at each synth and deploy, and
 `--strict` would turn it into an error, so the interim deploy runs without `--strict`. The Data
 stack's description says `INTERIM EU, OUTSIDE THE GCC`. The bootstrap and the SSM sync print their
-own warning. The bootstrap policies are global IAM documents and allow both EU regions next to the
-two GCC regions (§2). The interim gate lives in the tools above, not in IAM.
+own warning.
+
+**Two bootstrap policy pairs (CTO, 3 Dec).** The two bootstrap IAM policies are global: one document
+each, for every region. So the bootstrap keeps two document pairs and the interim flag picks one:
+
+| Pair | Files | `aws:RequestedRegion` | Applied by |
+| --- | --- | --- | --- |
+| default (GCC only) | `bootstrap/selfhost-boundary.json`, `bootstrap/cdk-execution-policy.json` | me-central-1, me-south-1 | `bootstrap.sh` without `--interim-eu` |
+| EU-interim | `bootstrap/selfhost-boundary-eu-interim.json`, `bootstrap/cdk-execution-policy-eu-interim.json` | me-central-1, me-south-1, eu-south-1, eu-west-3 | `bootstrap.sh <eu> --interim-eu` only |
+
+The two pairs differ only in those region lists (`iam.test.ts` checks it). The last bootstrap run
+sets the documents for every region: a GCC run re-applies the default pair and takes the EU regions
+out of IAM again. So while the interim stack runs in an EU region, do not bootstrap a GCC region
+until the move back starts (below), or the EU stack loses its rights. The EU regions are allowed in
+IAM only while the EU-interim pair is applied; the interim gate is in the tools above and in that
+choice of pair.
 
 **Defaults.** AZs `a,b,c` in both EU regions (`-c azs=` overrides). Sizes and engine as in §1.
 
-**eu-south-1 is an opt-in region**, like me-south-1. Before the bootstrap, a person with admin
-rights enables it for the KS account (the owner is enabling it; `account:EnableRegion` is denied by
-the selfhost boundary, so no stack can). eu-west-3 is not an opt-in region.
+**eu-south-1 is an opt-in region**, like me-south-1. It is **enabled** for the KS account (CTO
+checked, 3 Dec). A region is enabled by a person with admin rights: `account:EnableRegion` is denied
+by the selfhost boundary, so no stack can. eu-west-3 is not an opt-in region.
 
-**Offerings in Milan are not guessed.** The defaults (m7i.xlarge, db.t4g.large, cache.t4g.small,
-PostgreSQL 18) stay as they are. If eu-south-1 does not offer one of them, the CTO sends the
-replacement and it goes in as `-c instanceType=` / `-c rdsInstanceType=` / `-c cacheNodeType=` /
-`-c pgMajor=` (§1). `cdk synth` runs CloudFormation's template validation; when it warns that a
-type is not valid in the region, that warning stays visible in the synth log and is not
-suppressed: it is the signal to ask the CTO.
+**Milan offers the defaults: no override needed for eu-south-1** (CTO checked, 3 Dec). eu-south-1
+offers m7i.xlarge (EC2), RDS PostgreSQL 18.7 on db.t4g.large and ElastiCache cache.t4g.small, so the
+defaults (`-c instanceType=m7i.xlarge`, `-c rdsInstanceType=t4g.large`,
+`-c cacheNodeType=cache.t4g.small`, `-c pgMajor=18`) deploy there as they are. Should a later check
+show a gap, the CTO sends the replacement and it goes in as one of those `-c` values (§1).
+`cdk synth` runs CloudFormation's template validation; when it warns that a type is not valid in
+the region, that warning stays visible in the synth log and is not suppressed: it is the signal to
+ask the CTO.
 
 **vCPU headroom: 4.** The KS account's EC2 on-demand standard vCPU quota in eu-west-3 is probably
 4; the CTO checks eu-south-1's after the region is enabled. The defaults fit 4: the host
@@ -192,7 +208,8 @@ SELFHOST_REGION=eu-south-1 INTERIM_EU=1 infra/selfhost/build-image.sh --ecr-tags
 **Moving back to a GCC region.** The move back is a new deploy, never a copy (§8 point 1). When
 me-south-1 answers again, or me-central-1 recovers, and the owner gives his word:
 
-1. bootstrap the GCC region (`bootstrap.sh me-south-1`), sync the secrets there
+1. bootstrap the GCC region (`bootstrap.sh me-south-1`, no `--interim-eu`: this re-applies the
+   default GCC-only policy pair, which takes the EU regions out of IAM), sync the secrets there
    (`--region me-south-1`), build and push the image to that region's ECR;
 2. deploy the stacks there with `-c region=me-south-1` and no `interimEu` (§1, §10);
 3. move the tunnel to the new host, then destroy the interim EU stacks. Turn off deletion
@@ -228,8 +245,9 @@ a separate owner decision and gets its own runbook. Until then nothing is copied
    - `bootstrap/selfhost-boundary.json` (IAM policy `academorix-selfhost-boundary`, IAM rulings
      CTO 2 Dec): the permissions boundary of the CloudFormation execution role **and of every
      role the stacks create**. It allows the services below only with `aws:RequestedRegion` in
-     `me-central-1` or `me-south-1` (the GCC regions) or `eu-south-1` / `eu-west-3` (the interim EU
-     regions, §1a)
+     `me-central-1` or `me-south-1` (the GCC regions). Its EU-interim twin
+     `bootstrap/selfhost-boundary-eu-interim.json`, applied only by `bootstrap.sh <eu> --interim-eu`,
+     adds `eu-south-1` / `eu-west-3` (the interim EU regions, §1a) and nothing else
      and denies every other region for everything
      except `iam:*` and `sts:*`
      (global); it denies `organizations:*`, `account:*`, `billing:*`, `aws-portal:*`, `ce:*`, the
@@ -241,13 +259,14 @@ a separate owner decision and gets its own runbook. Until then nothing is copied
      (`PermissionsBoundary`), so every role CloudFormation creates carries it. It is separate from
      `infra/platform`'s `academorix-cdk-boundary`, which selfhost neither uses nor changes.
    - `bootstrap/cdk-execution-policy.json` (IAM policy `academorix-selfhost-cdk-execution`):
-     allows, in me-central-1, me-south-1, eu-south-1 and eu-west-3 (interim EU, §1a) only, EC2, SNS, SQS, ECR, SSM parameters, RDS, ElastiCache, S3,
+     allows, in me-central-1 and me-south-1 only (its EU-interim twin
+     `bootstrap/cdk-execution-policy-eu-interim.json` adds eu-south-1 and eu-west-3, §1a), EC2, SNS, SQS, ECR, SSM parameters, RDS, ElastiCache, S3,
      CloudWatch, Logs, KMS, Secrets Manager, Firehose and Lambda (the VPC default-security-group
      custom resource); IAM only for `Academorix*` roles and instance profiles and the inline
      policies of the `academorix-shp-*` reader users. Its denies: no users, access keys or other
      long-lived credentials, every new role carries `academorix-selfhost-boundary`, pass only our
      roles, no managed-policy changes, no CDK bootstrap role changes, no account or Organizations
-     changes, secret values only of `academorix/*` in those four regions.
+     changes, secret values only of `academorix/*` in those regions.
    - `bootstrap/bootstrap.sh`: creates or updates the boundary and the execution policy, creates
      the edge reader user `academorix-shp-brand-assets-reader` with the boundary and no policy or
      key (the boundary denies `iam:CreateUser` to CloudFormation; the Data stack only attaches its
@@ -259,7 +278,8 @@ a separate owner decision and gets its own runbook. Until then nothing is copied
      `@aws-cdk/core:bootstrapQualifier` to `acashp`, so a deploy before this bootstrap fails
      instead of running under the platform's broader policy. It refuses to run without
      `OWNER_YES_FIG88` (the FIG-88 entry with the owner's yes) and an explicit `ACCOUNT`. The two IAM
-     policies are global, so bootstrapping a second region only re-applies them; the qualifier and
+     policies are global, so bootstrapping a second region re-applies them, and the pair it
+     applies (default, or EU-interim with `--interim-eu`) holds for every region (§1a); the qualifier and
      toolkit stack name are the same in every region:
 
      ```bash

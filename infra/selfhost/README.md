@@ -63,7 +63,9 @@ as the fallback. Both are outside the GCC, and every tool refuses either without
 --interim-eu`, `build-image.sh` with `INTERIM_EU=1`, and the edge reader's `INTERIM_EU` var (Paris: the same with
 eu-west-3). With the flag, each tool warns loudly, naming the region. No real academy data goes in until the owner
 signs interim wording. eu-south-1 is an opt-in region, enabled for the account first. `up.sh` (staging) stays GCC
-only. The gap, the opt-in and vCPU notes and the move back: RUNBOOK-PROD.md §1a.
+only. The bootstrap IAM policies come in two pairs: the default pair (`bootstrap/selfhost-boundary.json`,
+`bootstrap/cdk-execution-policy.json`) allows the GCC regions only; `bootstrap.sh <eu> --interim-eu` applies the
+EU-interim pair (`*-eu-interim.json`), which adds the two EU regions. The gap, the opt-in and vCPU notes and the move back: RUNBOOK-PROD.md §1a.
 
 No value is ever written into this folder: `.env` (infra values) and `app.env` (non-secret config) stay on the
 host (git-ignored); the Encore secrets are read by NAME from SSM into `SECRET_JSON` on tmpfs on both hosts; the tunnel

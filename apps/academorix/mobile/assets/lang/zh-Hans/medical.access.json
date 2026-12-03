@@ -1,0 +1,30 @@
+{
+  "reason": {
+    "title": "为什么要打开这张卡？",
+    "body": "这会与你的姓名一起记录。孩子的监护人会在“谁查看过”中看到。",
+    "label": "原因",
+    "placeholder": "选择一个原因",
+    "pickFirst": "选择一个原因以打开这张卡。",
+    "open": "打开这张卡",
+    "cancel": "取消"
+  },
+  "reasons": {
+    "preSessionCheck": "课前检查",
+    "injuryFollowUp": "伤病跟进",
+    "clearanceReview": "放行复核",
+    "emergency": "紧急情况",
+    "familyRequest": "家人要求"
+  },
+  "logged": {
+    "openedAt": "打开于 {time}",
+    "reason": "原因：{reason}。家人可在“谁查看过”中看到。"
+  },
+  "team": {
+    "subtitle": "仅显示状态。详情一次只打开一张卡。",
+    "filter": "按状态筛选",
+    "any": "任何状态",
+    "injured": "受伤",
+    "expired": "已过期",
+    "noMatch": "没有处于此状态的人。"
+  }
+}

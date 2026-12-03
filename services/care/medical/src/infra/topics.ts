@@ -17,7 +17,10 @@ export interface MedicalStatusChangedV1 {
   athleteId: string;
   /** available | injured | cleared */
   status: string;
-  /** Coach-safe words ("Ankle — not cleared to play"); never a diagnosis. */
+  /**
+   * Coach-safe words: "Not cleared to play" while injured, the return-to-play restrictions once
+   * cleared. Never a diagnosis: an injury's label never leaves medical here (ACA-3992).
+   */
   statusNote: string | null;
   /** valid | expired | unknown — the pre-participation clearance (eligibility). */
   clearance: string;

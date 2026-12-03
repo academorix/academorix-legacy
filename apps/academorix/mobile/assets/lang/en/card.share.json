@@ -1,0 +1,17 @@
+{
+  "sheet": {
+    "title": "Share {name}'s card",
+    "body": "An image you can save or send. It stays yours to share.",
+    "bodyText": "A message you can send. It stays yours to share.",
+    "shareImage": "Share image",
+    "shareMessage": "Share message",
+    "previewA11y": "The picture that leaves your phone: {name}'s card, with a drawn character."
+  },
+  "checks": {
+    "label": "Privacy checks",
+    "firstName": "First name only. No team or academy name.",
+    "drawn": "A drawn character, not a photo.",
+    "noPicture": "No picture: there is no photo consent for one.",
+    "link": "A public link that stops working on its own."
+  }
+}

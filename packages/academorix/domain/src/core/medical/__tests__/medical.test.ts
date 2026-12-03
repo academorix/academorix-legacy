@@ -237,7 +237,10 @@ describe("profile access", () => {
       expect(a).toMatchObject({ allowed: true, scope: "emergency", cardScope: "emergency" });
       const p = profileForScope(full, a)!;
       expect(p.card.allergies).toEqual(full.card.allergies);
-      expect(p.card.emergencyContacts).toEqual(full.card.emergencyContacts);
+      // ACA-3195: the on-duty coach gets each number masked for the screen, still dialable.
+      expect(p.card.emergencyContacts).toEqual([
+        { ...full.card.emergencyContacts[0], phoneMasked: "+97150••••22" },
+      ]);
       expect(p.emergencyPlan).toEqual(full.emergencyPlan);
       expect(p.card.conditions).toEqual([]);
       expect(p.card.medications).toEqual([]);
@@ -250,7 +253,10 @@ describe("profile access", () => {
       const a = medicalProfileAccess({ ...base, medicalSharing: true });
       expect(a).toMatchObject({ allowed: true, scope: "emergency", cardScope: "full" });
       const p = profileForScope(full, a)!;
-      expect(p.card).toEqual(full.card);
+      expect(p.card).toEqual({
+        ...full.card,
+        emergencyContacts: [{ ...full.card.emergencyContacts[0], phoneMasked: "+97150••••22" }],
+      });
       expect(p.emergencyPlan).toEqual(full.emergencyPlan);
       expect(p.immunisations).toEqual([]);
       expect(p.clinicalNotes).toBe("");
@@ -269,6 +275,14 @@ describe("profile access", () => {
     it("guardians and medical staff see the whole card whatever the consent", () => {
       expect(medicalProfileAccess({ ...base, isGuardian: true }).cardScope).toBe("full");
       expect(medicalProfileAccess({ ...base, canReadProfile: true }).cardScope).toBe("full");
+    });
+
+    it("ACA-3195: only the on-duty read masks the numbers; guardians and medical staff do not", () => {
+      for (const who of [{ isGuardian: true }, { canReadProfile: true }]) {
+        const p = profileForScope(full, medicalProfileAccess({ ...base, ...who }))!;
+        expect(p.card.emergencyContacts).toEqual(full.card.emergencyContacts);
+        expect(p.card.emergencyContacts[0]).not.toHaveProperty("phoneMasked");
+      }
     });
   });
 });

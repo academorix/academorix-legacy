@@ -37,12 +37,11 @@ export function clearanceReading(r: ClearanceFacts, _today?: string): ClearanceR
   return { state: "cleared", reason: "in_date", date: r.clearanceExpiresOn };
 }
 
-export type RosterAlertId =
-  | "injured"
-  | "clearance_lapsed"
-  | "no_clearance"
-  | "severe_allergy"
-  | "immunisations_due";
+/**
+ * The roster's alerts: status words only (CTO ruling R1, 3 Dec). The roster carries no clinical
+ * value, so no allergy or immunisation alert can come from it; those open per athlete.
+ */
+export type RosterAlertId = "injured" | "clearance_lapsed" | "no_clearance";
 
 export interface RosterAlert {
   id: RosterAlertId;
@@ -53,8 +52,6 @@ export interface RosterAlert {
 
 export interface RosterAlertFacts extends ClearanceFacts {
   status: { status: "available" | "injured" | "cleared" };
-  severeAllergy: boolean | null;
-  immunisationsDue: number | null;
 }
 
 export interface ClearanceRowFacts {
@@ -76,22 +73,15 @@ export function clearanceRowState(c: ClearanceRowFacts): "cleared" | "not_cleare
 }
 
 /**
- * Whether the server sent this person the clinical columns. It leaves both null for a role without
- * clinical access, and then "no alerts" would claim more than the screen knows (Y1).
+ * Most urgent first, from the status words alone (R1). No alert here never means "nothing
+ * clinical": the roster never carries clinical values (Y1), so the screen says so.
  */
-export const clinicalShown = (r: Pick<RosterAlertFacts, "severeAllergy" | "immunisationsDue">) =>
-  r.severeAllergy !== null || r.immunisationsDue !== null;
-
-/** Most urgent first. Clinical alerts need the server to have sent the clinical columns. */
 export function rosterAlerts(r: RosterAlertFacts, today: string): RosterAlert[] {
   const out: RosterAlert[] = [];
   if (r.status.status === "injured") out.push({ id: "injured", tone: "danger" });
-  if (r.severeAllergy === true) out.push({ id: "severe_allergy", tone: "danger" });
   const c = clearanceReading(r, today);
   if (c.reason === "lapsed") out.push({ id: "clearance_lapsed", tone: "warning" });
   if (c.reason === "none") out.push({ id: "no_clearance", tone: "warning" });
-  if (r.immunisationsDue !== null && r.immunisationsDue > 0)
-    out.push({ id: "immunisations_due", tone: "warning", count: r.immunisationsDue });
   return out;
 }
 

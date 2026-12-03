@@ -247,6 +247,8 @@ mobile.cardPhoto.withdraw
 mobile.cardPhoto.withdrawA11y
 mobile.cardPhoto.withdrawBody
 mobile.cardPhoto.withdrawTitle
+mobile.cardShare.checks.label
+mobile.cardShare.checks.noPicture
 mobile.community.live.confirmCamera
 mobile.community.rules.accept
 mobile.community.rules.consent

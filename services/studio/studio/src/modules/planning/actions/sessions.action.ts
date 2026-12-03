@@ -25,6 +25,7 @@ import {
   PlanRow,
 } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
+import { storedStatusNote } from "../../boards/functions/availability.function";
 import { archiveFormation } from "./formations.action";
 import { linkEvent } from "./plans.action";
 import {
@@ -462,6 +463,7 @@ export const myRole = api(
 
 // --- medical status read model ------------------------------------------------------------------
 
+/** Studio's medical words. ACA-3992: an injured athlete's note is never stored (no injury label). */
 export const _medical = new Subscription(medicalStatusChanged, "studio-medical-status", {
   handler: async (m) => {
     const orm = await getOrm();
@@ -472,7 +474,7 @@ export const _medical = new Subscription(medicalStatusChanged, "studio-medical-s
         if (r.updatedAt > at) return;
         Object.assign(r, {
           status: m.status,
-          statusNote: m.statusNote,
+          statusNote: storedStatusNote(m.status, m.statusNote),
           clearance: m.clearance,
           updatedAt: at,
         });
@@ -481,7 +483,7 @@ export const _medical = new Subscription(medicalStatusChanged, "studio-medical-s
           athleteId: m.athleteId as never,
           tenantId: m.tenantId as never,
           status: m.status,
-          statusNote: m.statusNote,
+          statusNote: storedStatusNote(m.status, m.statusNote),
           clearance: m.clearance,
           updatedAt: at,
         });

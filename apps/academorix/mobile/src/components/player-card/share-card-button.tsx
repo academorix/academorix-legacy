@@ -160,84 +160,88 @@ function CardShareSheet({
         <BottomSheet.Portal>
           <BottomSheet.Overlay />
           <BottomSheet.Content snapPoints={["90%"]} enableDynamicSizing={false}>
-            <BottomSheetScrollView
-              contentContainerClassName="gap-4 pb-8"
-              showsVerticalScrollIndicator={false}
-            >
-              <View className="flex-row items-start justify-between gap-3">
-                <View className="flex-1 gap-1">
-                  <BottomSheet.Title className="font-heading-semibold text-xl">
-                    {t("mobile.cardShare.sheet.title", { name: isolate(firstName) })}
-                  </BottomSheet.Title>
-                  <Text className="font-body text-sm text-muted">
-                    {gate.image
-                      ? t("mobile.cardShare.sheet.body")
-                      : t("mobile.cardShare.sheet.bodyText")}
-                  </Text>
-                </View>
-                <BottomSheet.Close />
-              </View>
-
-              {gate.image ? (
-                // Exactly what leaves the phone: this view is the one the share snapshots.
-                <View
-                  accessible
-                  accessibilityRole="image"
-                  accessibilityLabel={t("mobile.cardShare.sheet.previewA11y", {
-                    name: isolate(firstName),
-                  })}
-                  testID="cardShare.preview"
-                  className="items-center"
-                >
-                  <View
-                    accessibilityElementsHidden
-                    importantForAccessibility="no-hide-descendants"
-                    style={{ width: "100%", maxWidth: 360 }}
-                  >
-                    <View ref={snapshot} collapsable={false} className="bg-background p-3">
-                      {picture}
-                    </View>
-                  </View>
-                </View>
-              ) : null}
-
-              <View
-                accessible
-                accessibilityLabel={`${t("mobile.cardShare.checks.label")}: ${checksText.join(" ")}`}
-                testID="cardShare.checks"
-                className="gap-2"
-              >
-                {checks.map((c, i) => (
-                  <View
-                    key={c}
-                    testID={`cardShare.check.${c}`}
-                    className="flex-row items-start gap-2"
-                  >
-                    <Icon
-                      as={CHECK_ICON[c]}
-                      size={16}
-                      color={c === "noPicture" ? "muted" : "success"}
-                    />
-                    <Text className="flex-1 font-body text-sm text-foreground">
-                      {/* A consent line a catalogue leaves out shows the approved English, marked. */}
-                      <FallbackText k={`mobile.cardShare.checks.${c}`} text={checksText[i] ?? ""} />
+            {/* The gorhom scroll view is not a React Native core view, so Uniwind does not read a
+                `contentContainerClassName` on it: the gap and padding sit on one inner View. */}
+            <BottomSheetScrollView showsVerticalScrollIndicator={false}>
+              <View className="gap-4 pb-8">
+                <View className="flex-row items-start justify-between gap-3">
+                  <View className="flex-1 gap-1">
+                    <BottomSheet.Title className="font-heading-semibold text-xl">
+                      {t("mobile.cardShare.sheet.title", { name: isolate(firstName) })}
+                    </BottomSheet.Title>
+                    <Text className="font-body text-sm text-muted">
+                      {gate.image
+                        ? t("mobile.cardShare.sheet.body")
+                        : t("mobile.cardShare.sheet.bodyText")}
                     </Text>
                   </View>
-                ))}
-              </View>
+                  <BottomSheet.Close />
+                </View>
 
-              <BusyButton
-                busy={busy}
-                size="lg"
-                variant="primary"
-                isDisabled={busy || !online}
-                testID="cardShare.share"
-                onPress={() => void onShare()}
-                accessibilityLabel={shareLabel}
-              >
-                <Icon as={Share} size={16} color="accent-foreground" />
-                <Button.Label className="font-body-semibold">{shareLabel}</Button.Label>
-              </BusyButton>
+                {gate.image ? (
+                  // Exactly what leaves the phone: this view is the one the share snapshots.
+                  <View
+                    accessible
+                    accessibilityRole="image"
+                    accessibilityLabel={t("mobile.cardShare.sheet.previewA11y", {
+                      name: isolate(firstName),
+                    })}
+                    testID="cardShare.preview"
+                    className="items-center"
+                  >
+                    <View
+                      accessibilityElementsHidden
+                      importantForAccessibility="no-hide-descendants"
+                      style={{ width: "100%", maxWidth: 360 }}
+                    >
+                      <View ref={snapshot} collapsable={false} className="bg-background p-3">
+                        {picture}
+                      </View>
+                    </View>
+                  </View>
+                ) : null}
+
+                <View
+                  accessible
+                  accessibilityLabel={`${t("mobile.cardShare.checks.label")}: ${checksText.join(" ")}`}
+                  testID="cardShare.checks"
+                  className="gap-2"
+                >
+                  {checks.map((c, i) => (
+                    <View
+                      key={c}
+                      testID={`cardShare.check.${c}`}
+                      className="flex-row items-start gap-2"
+                    >
+                      <Icon
+                        as={CHECK_ICON[c]}
+                        size={16}
+                        color={c === "noPicture" ? "muted" : "success"}
+                      />
+                      <Text className="flex-1 font-body text-sm text-foreground">
+                        {/* A consent line a catalogue leaves out shows the approved English, marked. */}
+                        <FallbackText
+                          k={`mobile.cardShare.checks.${c}`}
+                          text={checksText[i] ?? ""}
+                        />
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+
+                <BusyButton
+                  busy={busy}
+                  size="lg"
+                  variant="primary"
+                  isDisabled={busy || !online}
+                  testID="cardShare.share"
+                  onPress={() => void onShare()}
+                  accessibilityLabel={shareLabel}
+                >
+                  <Icon as={Share} size={16} color="accent-foreground" />
+                  <Button.Label className="font-body-semibold">{shareLabel}</Button.Label>
+                </BusyButton>
+              </View>
             </BottomSheetScrollView>
           </BottomSheet.Content>
         </BottomSheet.Portal>

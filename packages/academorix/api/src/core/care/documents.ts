@@ -15,6 +15,7 @@
  */
 import type {
   DocumentRejection,
+  DocumentOpenReason,
   DocumentReviewState,
   DocumentTemplate,
   Id,
@@ -110,6 +111,16 @@ export interface SignableDocument extends SignatureRequestView {
   signerName: { firstName: string; lastName: string } | null;
 }
 
+/** A child's document opened from its record (`openDocument`): a link that lasts five minutes. */
+export interface OpenedDocument {
+  documentId: Id<"document">;
+  /** The private link; shown inside the console only, never offered to copy. */
+  url: string;
+  expiresAt: Iso;
+  /** Whether the family's access log got a line (not for the child's own guardian). */
+  loggedForFamily: boolean;
+}
+
 export interface DocumentsApi {
   documentQueue(query?: {
     state?: DocumentReviewState | "all";
@@ -123,6 +134,15 @@ export interface DocumentsApi {
   rejectDocument(
     input: Idempotent & { documentId: Id<"document">; reason: string },
   ): Promise<QueueDocument>;
+  /**
+   * Open a child's document from its record, reason first (ACA-3225): the reason goes to the
+   * child's access log (the guardians read it) and the audit chain before the five-minute
+   * private link is returned. A read: never cached, never refetched; each call is a new line.
+   */
+  openDocument(
+    documentId: Id<"document">,
+    query: { reason: DocumentOpenReason; note?: string },
+  ): Promise<OpenedDocument>;
   /** Fill the record's file slot (guardian for their child, or staff); clears a rejection. */
   attachDocumentFile(
     input: Idempotent & { documentId: Id<"document">; file: FileInput },

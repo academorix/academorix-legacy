@@ -1,0 +1,97 @@
+{
+  "action": {
+    "pay": "Gecikmiş faturayı öde",
+    "contactSupport": "Destekle iletişime geç",
+    "toSafety": "Çocuk güvenliğine git",
+    "backToPickup": "Teslim almaya dön",
+    "takeRegisters": "Bugünün yoklamalarını al"
+  },
+  "banner": {
+    "title": "{academy} askıya alındı.",
+    "body": "Çocuk güvenliği açık kalır; diğer her şey Academorix desteği akademiyi geri açana kadar duraklatıldı.",
+    "unpaidTitle": "{academy}, yenileme ödenmediği için askıya alındı.",
+    "unpaidBody": "Her şeyi hemen geri açmak için ödeyin. Bu sırada çocuk güvenliği açık kalır."
+  },
+  "home": {
+    "title": "Bu akademi askıya alındı",
+    "body": "{academy} erişimi duraklatıldı. Çocukları güvende tutan işlemler ve gerektirdikleri kayıtlar, zaten erişimi olan kişilere açık kalır.",
+    "openTitle": "Çocuk güvenliği için açık",
+    "neverLocked": "Bir plan ya da faturalama nedeniyle asla kilitlenmez"
+  },
+  "tile": {
+    "registers": {
+      "title": "Yoklamalar",
+      "count": "{count, plural, =0 {Bugün alınacak kalmadı} one {Bugün alınacak #} other {Bugün alınacak #}}"
+    },
+    "checkIn": {
+      "title": "Giriş ve teslim",
+      "body": "Gelişler, kodlar, teslimler"
+    },
+    "visitors": {
+      "title": "Ziyaretçi kaydı",
+      "body": "Şu anda tesiste kimler var"
+    },
+    "concern": {
+      "title": "Endişe bildir",
+      "body": "Koruma sorumlusuna"
+    },
+    "incidents": {
+      "title": "Olaylar ve yaralanmalar",
+      "body": "Bildirim, onay, oyuna dönüş"
+    },
+    "medical": {
+      "title": "Sağlık kartları",
+      "body": "Görevde, seans süresi içinde"
+    },
+    "emergency": {
+      "title": "Acil durum uyarıları",
+      "body": "Gönder, yoklama, kapat"
+    },
+    "safeguarding": {
+      "title": "Koruma vakaları",
+      "body": "Yalnızca sorumlu nöbet listesi"
+    }
+  },
+  "paused": {
+    "title": "Askıdayken duraklatıldı",
+    "nothingDeleted": "Hiçbir şey silinmez",
+    "chip": "Duraklatıldı",
+    "pageTitle": "Akademi askıdayken bu sayfa duraklatıldı",
+    "pageBody": "Akademi geri açıldığında yeniden açılır. Yoklamalar, giriş, teslim, endişe bildirimleri, olaylar, sağlık kartları ve acil durum uyarıları çalışmaya devam eder.",
+    "money": {
+      "title": "Finans",
+      "body": "Faturalar, ödemeler, cüzdanlar"
+    },
+    "messages": {
+      "title": "Mesajlar ve kampanyalar",
+      "body": "Çocuk güvenliği bildirimleri gelmeye devam eder"
+    },
+    "schedule": {
+      "title": "Program değişiklikleri",
+      "body": "Seanslar planlandığı gibi yapılır"
+    },
+    "people": {
+      "title": "Kişiler ve takımlar",
+      "body": "Yalnızca güvenlik ekranlarında okunur"
+    },
+    "settings": {
+      "title": "Ayarlar",
+      "body": "Güvenlik ayarları dahil"
+    }
+  },
+  "settings": {
+    "title": "Güvenlik ayarları",
+    "body": "Akademi askıdayken güvenlik ayarları açılamaz. Önceden belirlenen kurallar girişte ve resepsiyonda geçerli olmaya devam eder."
+  },
+  "why": {
+    "title": "Neden ve kim yardım edebilir",
+    "by": "Tarafından",
+    "byOperator": "Academorix desteği",
+    "byRenewal": "Ödenmemiş yenileme",
+    "unpaidSince": "Şu tarihten beri ödenmedi",
+    "body": "Akademinizin sahibine sorun ya da Academorix desteğiyle iletişime geçin."
+  },
+  "inbox": {
+    "notice": "Akademi askıdayken çocuk güvenliği bildirimleri buraya gelmeye devam eder."
+  }
+}

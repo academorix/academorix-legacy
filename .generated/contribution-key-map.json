@@ -70,6 +70,271 @@
     },
     {
       "kind": "locale",
+      "from": "console.care.suspended.action.backToPickup",
+      "to": "academorix.care.suspended::action.backToPickup"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.suspended.action.contactSupport",
+      "to": "academorix.care.suspended::action.contactSupport"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.suspended.action.pay",
+      "to": "academorix.care.suspended::action.pay"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.suspended.action.takeRegisters",
+      "to": "academorix.care.suspended::action.takeRegisters"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.suspended.action.toSafety",
+      "to": "academorix.care.suspended::action.toSafety"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.suspended.banner.body",
+      "to": "academorix.care.suspended::banner.body"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.suspended.banner.title",
+      "to": "academorix.care.suspended::banner.title"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.suspended.banner.unpaidBody",
+      "to": "academorix.care.suspended::banner.unpaidBody"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.suspended.banner.unpaidTitle",
+      "to": "academorix.care.suspended::banner.unpaidTitle"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.suspended.home.body",
+      "to": "academorix.care.suspended::home.body"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.suspended.home.neverLocked",
+      "to": "academorix.care.suspended::home.neverLocked"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.suspended.home.openTitle",
+      "to": "academorix.care.suspended::home.openTitle"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.suspended.home.title",
+      "to": "academorix.care.suspended::home.title"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.suspended.inbox.notice",
+      "to": "academorix.care.suspended::inbox.notice"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.suspended.paused.chip",
+      "to": "academorix.care.suspended::paused.chip"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.suspended.paused.messages.body",
+      "to": "academorix.care.suspended::paused.messages.body"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.suspended.paused.messages.title",
+      "to": "academorix.care.suspended::paused.messages.title"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.suspended.paused.money.body",
+      "to": "academorix.care.suspended::paused.money.body"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.suspended.paused.money.title",
+      "to": "academorix.care.suspended::paused.money.title"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.suspended.paused.nothingDeleted",
+      "to": "academorix.care.suspended::paused.nothingDeleted"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.suspended.paused.pageBody",
+      "to": "academorix.care.suspended::paused.pageBody"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.suspended.paused.pageTitle",
+      "to": "academorix.care.suspended::paused.pageTitle"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.suspended.paused.people.body",
+      "to": "academorix.care.suspended::paused.people.body"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.suspended.paused.people.title",
+      "to": "academorix.care.suspended::paused.people.title"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.suspended.paused.schedule.body",
+      "to": "academorix.care.suspended::paused.schedule.body"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.suspended.paused.schedule.title",
+      "to": "academorix.care.suspended::paused.schedule.title"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.suspended.paused.settings.body",
+      "to": "academorix.care.suspended::paused.settings.body"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.suspended.paused.settings.title",
+      "to": "academorix.care.suspended::paused.settings.title"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.suspended.paused.title",
+      "to": "academorix.care.suspended::paused.title"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.suspended.settings.body",
+      "to": "academorix.care.suspended::settings.body"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.suspended.settings.title",
+      "to": "academorix.care.suspended::settings.title"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.suspended.tile.checkIn.body",
+      "to": "academorix.care.suspended::tile.checkIn.body"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.suspended.tile.checkIn.title",
+      "to": "academorix.care.suspended::tile.checkIn.title"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.suspended.tile.concern.body",
+      "to": "academorix.care.suspended::tile.concern.body"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.suspended.tile.concern.title",
+      "to": "academorix.care.suspended::tile.concern.title"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.suspended.tile.emergency.body",
+      "to": "academorix.care.suspended::tile.emergency.body"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.suspended.tile.emergency.title",
+      "to": "academorix.care.suspended::tile.emergency.title"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.suspended.tile.incidents.body",
+      "to": "academorix.care.suspended::tile.incidents.body"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.suspended.tile.incidents.title",
+      "to": "academorix.care.suspended::tile.incidents.title"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.suspended.tile.medical.body",
+      "to": "academorix.care.suspended::tile.medical.body"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.suspended.tile.medical.title",
+      "to": "academorix.care.suspended::tile.medical.title"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.suspended.tile.registers.count",
+      "to": "academorix.care.suspended::tile.registers.count"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.suspended.tile.registers.title",
+      "to": "academorix.care.suspended::tile.registers.title"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.suspended.tile.safeguarding.body",
+      "to": "academorix.care.suspended::tile.safeguarding.body"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.suspended.tile.safeguarding.title",
+      "to": "academorix.care.suspended::tile.safeguarding.title"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.suspended.tile.visitors.body",
+      "to": "academorix.care.suspended::tile.visitors.body"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.suspended.tile.visitors.title",
+      "to": "academorix.care.suspended::tile.visitors.title"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.suspended.why.body",
+      "to": "academorix.care.suspended::why.body"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.suspended.why.by",
+      "to": "academorix.care.suspended::why.by"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.suspended.why.byOperator",
+      "to": "academorix.care.suspended::why.byOperator"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.suspended.why.byRenewal",
+      "to": "academorix.care.suspended::why.byRenewal"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.suspended.why.title",
+      "to": "academorix.care.suspended::why.title"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.suspended.why.unpaidSince",
+      "to": "academorix.care.suspended::why.unpaidSince"
+    },
+    {
+      "kind": "locale",
       "from": "console.community.videoConsent.kindDescription",
       "to": "academorix.community::videoConsent.kindDescription"
     },
@@ -130,6 +395,86 @@
     },
     {
       "kind": "locale",
+      "from": "console.documents.open.cancel",
+      "to": "academorix.documents::open.cancel"
+    },
+    {
+      "kind": "locale",
+      "from": "console.documents.open.confirm",
+      "to": "academorix.documents::open.confirm"
+    },
+    {
+      "kind": "locale",
+      "from": "console.documents.open.hint",
+      "to": "academorix.documents::open.hint"
+    },
+    {
+      "kind": "locale",
+      "from": "console.documents.open.noteLabel",
+      "to": "academorix.documents::open.noteLabel"
+    },
+    {
+      "kind": "locale",
+      "from": "console.documents.open.noteRequired",
+      "to": "academorix.documents::open.noteRequired"
+    },
+    {
+      "kind": "locale",
+      "from": "console.documents.open.reason.checkingUpload",
+      "to": "academorix.documents::open.reason.checkingUpload"
+    },
+    {
+      "kind": "locale",
+      "from": "console.documents.open.reason.familyAsked",
+      "to": "academorix.documents::open.reason.familyAsked"
+    },
+    {
+      "kind": "locale",
+      "from": "console.documents.open.reason.other",
+      "to": "academorix.documents::open.reason.other"
+    },
+    {
+      "kind": "locale",
+      "from": "console.documents.open.reasonRequired",
+      "to": "academorix.documents::open.reasonRequired"
+    },
+    {
+      "kind": "locale",
+      "from": "console.documents.open.subtitle",
+      "to": "academorix.documents::open.subtitle"
+    },
+    {
+      "kind": "locale",
+      "from": "console.documents.open.title",
+      "to": "academorix.documents::open.title"
+    },
+    {
+      "kind": "locale",
+      "from": "console.documents.open.why",
+      "to": "academorix.documents::open.why"
+    },
+    {
+      "kind": "locale",
+      "from": "console.documents.viewer.logged",
+      "to": "academorix.documents::viewer.logged"
+    },
+    {
+      "kind": "locale",
+      "from": "console.documents.viewer.loggedAudit",
+      "to": "academorix.documents::viewer.loggedAudit"
+    },
+    {
+      "kind": "locale",
+      "from": "console.documents.viewer.loggedTitle",
+      "to": "academorix.documents::viewer.loggedTitle"
+    },
+    {
+      "kind": "locale",
+      "from": "console.documents.viewer.title",
+      "to": "academorix.documents::viewer.title"
+    },
+    {
+      "kind": "locale",
       "from": "error.code.ai_athlete_data_needs_bedrock",
       "to": "academorix.errors::ai_athlete_data_needs_bedrock"
     },
@@ -177,6 +522,101 @@
       "kind": "locale",
       "from": "console.settings.organization.ssoSetup.title",
       "to": "academorix.organization.sso::title"
+    },
+    {
+      "kind": "locale",
+      "from": "console.people.athleteCharacter.askHint",
+      "to": "academorix.people::athleteCharacter.askHint"
+    },
+    {
+      "kind": "locale",
+      "from": "console.people.athleteCharacter.canChange",
+      "to": "academorix.people::athleteCharacter.canChange"
+    },
+    {
+      "kind": "locale",
+      "from": "console.people.athleteCharacter.cannotChange",
+      "to": "academorix.people::athleteCharacter.cannotChange"
+    },
+    {
+      "kind": "locale",
+      "from": "console.people.athleteCharacter.change",
+      "to": "academorix.people::athleteCharacter.change"
+    },
+    {
+      "kind": "locale",
+      "from": "console.people.athleteCharacter.chosen",
+      "to": "academorix.people::athleteCharacter.chosen"
+    },
+    {
+      "kind": "locale",
+      "from": "console.people.athleteCharacter.chosenBy",
+      "to": "academorix.people::athleteCharacter.chosenBy"
+    },
+    {
+      "kind": "locale",
+      "from": "console.people.athleteCharacter.chosenByFamily",
+      "to": "academorix.people::athleteCharacter.chosenByFamily"
+    },
+    {
+      "kind": "locale",
+      "from": "console.people.athleteCharacter.chosenByFamilyOn",
+      "to": "academorix.people::athleteCharacter.chosenByFamilyOn"
+    },
+    {
+      "kind": "locale",
+      "from": "console.people.athleteCharacter.column",
+      "to": "academorix.people::athleteCharacter.column"
+    },
+    {
+      "kind": "locale",
+      "from": "console.people.athleteCharacter.noneYet",
+      "to": "academorix.people::athleteCharacter.noneYet"
+    },
+    {
+      "kind": "locale",
+      "from": "console.people.athleteCharacter.notChosen",
+      "to": "academorix.people::athleteCharacter.notChosen"
+    },
+    {
+      "kind": "locale",
+      "from": "console.people.athleteCharacter.staffNote",
+      "to": "academorix.people::athleteCharacter.staffNote"
+    },
+    {
+      "kind": "locale",
+      "from": "console.people.athleteCharacter.title",
+      "to": "academorix.people::athleteCharacter.title"
+    },
+    {
+      "kind": "locale",
+      "from": "console.people.athleteCharacter.who",
+      "to": "academorix.people::athleteCharacter.who"
+    },
+    {
+      "kind": "locale",
+      "from": "console.people.athleteCharacter.whoAthlete",
+      "to": "academorix.people::athleteCharacter.whoAthlete"
+    },
+    {
+      "kind": "locale",
+      "from": "console.people.athleteCharacter.whoCoaches",
+      "to": "academorix.people::athleteCharacter.whoCoaches"
+    },
+    {
+      "kind": "locale",
+      "from": "console.people.athleteCharacter.whoGuardians",
+      "to": "academorix.people::athleteCharacter.whoGuardians"
+    },
+    {
+      "kind": "locale",
+      "from": "console.people.athleteCharacter.whoOwners",
+      "to": "academorix.people::athleteCharacter.whoOwners"
+    },
+    {
+      "kind": "locale",
+      "from": "console.people.athleteCharacter.whoStaff",
+      "to": "academorix.people::athleteCharacter.whoStaff"
     },
     {
       "kind": "locale",

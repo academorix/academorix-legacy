@@ -41,6 +41,10 @@ export const AthleteRow = defineEntity({
     photoUrl: p.text().nullable(),
     /** The chosen character avatar: preset ids only (`parseAvatarConfig`); null = default. */
     avatar: p.json<Record<string, unknown>>().nullable(),
+    /** Who saved the current choice (a guardian or the athlete themself); null with no choice (ACA-3346). */
+    avatarChosenByUserId: publicIdRef("user").nullable(),
+    /** When the current choice was saved; set and cleared with `avatarChosenByUserId`. */
+    avatarChosenAt: p.datetime().columnType("timestamptz").nullable(),
     status: p.text(),
     personId: publicIdRef("person").nullable(),
     medicalNotes: p.text().nullable(),

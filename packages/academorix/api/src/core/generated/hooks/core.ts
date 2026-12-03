@@ -8,7 +8,7 @@ import { announcementsSending } from "../../platform/notifications";
 import { endpointSpecs } from "../query-keys";
 
 /*
- * core: hooks for 53 registry endpoint(s). Tenant and scope are never parameters
+ * core: hooks for 54 registry endpoint(s). Tenant and scope are never parameters
  * (the session decides them); writes add their idempotency key and refresh what they declare.
  */
 
@@ -31,6 +31,10 @@ export const useLockAttendanceMutation = (options?: EndpointMutationOptions) =>
 /** `POST /attendance/:eventId/marks` (attendance.markAthlete); the idempotency key is added here. Refreshes: sessionWrites, attendance, event, coachToday, team, athlete, events, registers, audit. */
 export const useMarkAttendanceMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.markAttendance, (api, input: In<"markAttendance">) => api.markAttendance(input), options);
+
+/** `GET /attendance/today` (attendance.myRegistersToday). Idle while `enabled` is false. */
+export const useMyRegistersToday = (enabled = true) =>
+  useEndpointQuery(E.myRegistersToday, {}, (api) => api.myRegistersToday(), { enabled });
 
 /** `PUT /attendance/:eventId/reject` (attendance.rejectAttendance); the idempotency key is added here. Refreshes: sessionWrites, attendance, event, coachToday, registers, audit. */
 export const useRejectAttendanceMutation = (options?: EndpointMutationOptions) =>

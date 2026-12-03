@@ -72,6 +72,38 @@ describe("reports isolation", () => {
     ).toBe("not_found");
   });
 
+  it("digest preview (ACA-3963): B previewing A's schedule is not_found", async () => {
+    const s = await reports.saveReportSchedule(
+      {
+        idempotencyKey: idem(),
+        savedReportId: savedA,
+        cadence: "weekly",
+        weekday: 1,
+        dayOfMonth: 1,
+        hour: 7,
+        recipientUserIds: [A.owner.userID],
+        attachCsv: true,
+        active: true,
+      },
+      { authData: A.owner },
+    );
+    expect(
+      await code(
+        reports.previewReportDigest(
+          { scheduleId: s.id, recipientUserId: A.owner.userID },
+          { authData: B.owner },
+        ),
+      ),
+    ).toBe("not_found");
+    expect(
+      await code(reports.previewReportDigest({ scheduleId: s.id }, { authData: B.owner })),
+    ).toBe("not_found");
+    // A's own owner still previews it (the miss above is isolation, not a broken preview).
+    expect(
+      (await reports.previewReportDigest({ scheduleId: s.id }, { authData: A.owner })).scheduleId,
+    ).toBe(s.id);
+  });
+
   it("term review (row 2.33): B lists none of A's athletes and opens / exports none", async () => {
     const aIds = new Set([...A.u10.athletes, ...A.u12.athletes, ...A.marina.athletes]);
     const listed = (await reports.termReviewAthletes({ authData: B.owner })).athletes;

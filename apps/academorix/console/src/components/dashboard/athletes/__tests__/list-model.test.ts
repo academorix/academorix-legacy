@@ -7,13 +7,22 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
-import { GRID_COLUMN_IDS, attendanceTone, gridColumns, viewCount } from "../list-model.ts";
+import {
+  GRID_COLUMN_IDS,
+  attendanceTone,
+  characterChosen,
+  gridColumns,
+  viewCount,
+} from "../list-model.ts";
 
 const view = readFileSync(new URL("../../athletes-view.tsx", import.meta.url), "utf8");
 
 describe("athletes grid columns", () => {
-  it("are the board's: athlete, team, attendance, fees, status", () => {
-    assert.deepEqual([...GRID_COLUMN_IDS], ["name", "team", "attendance", "balance", "status"]);
+  it("are the boards': athlete, team, character, attendance, fees, status", () => {
+    assert.deepEqual(
+      [...GRID_COLUMN_IDS],
+      ["name", "team", "character", "attendance", "balance", "status"],
+    );
   });
 
   it("keep the board's order and skip what is not a grid column", () => {
@@ -25,12 +34,13 @@ describe("athletes grid columns", () => {
       "name",
       "sport",
       "attendance",
+      "character",
       "team",
     ];
     const shown = gridColumns(all.map((id) => ({ id })));
     assert.deepEqual(
       shown.map((c) => c.id),
-      ["name", "team", "attendance", "balance", "status"],
+      ["name", "team", "character", "attendance", "balance", "status"],
     );
   });
 
@@ -39,6 +49,26 @@ describe("athletes grid columns", () => {
       gridColumns([{ id: "status" }, { id: "name" }]).map((c) => c.id),
       ["name", "status"],
     );
+  });
+});
+
+describe("athlete character (ACA-3346)", () => {
+  it("is chosen only when the server's avatar names a character", () => {
+    assert.equal(characterChosen({ character: "zayd" }), true);
+    assert.equal(characterChosen(null), false);
+    assert.equal(characterChosen(undefined), false);
+    assert.equal(characterChosen({ style: "kit", extras: [] }), false);
+    assert.equal(characterChosen({ character: "" }), false);
+    assert.equal(characterChosen({ character: 7 }), false);
+  });
+
+  it("never puts a photo in a list row: the row's face is the character", () => {
+    const photo = view.slice(
+      view.indexOf("function Photo("),
+      view.indexOf("function Photo(") + 900,
+    );
+    assert.doesNotMatch(photo, /photoUrl/);
+    assert.match(photo, /pickedFace\(row\.athlete\.avatar/);
   });
 });
 

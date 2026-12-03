@@ -31,6 +31,24 @@
   `runExpiryReminders` and `expiryRemindersDaily` (`reminders.ts`); `pendingSignatureCountsInternal` (`family.ts`);
   the demo endpoints (`demo-data.ts`, `demo-purge.ts`). `order.test.ts` pins the order of the writes.
 
+## Opening a child's document (ACA-3225)
+
+- Staff open a document's file only through `openDocument` (`GET /documents/:documentId/open`, hand-written in
+  `open.action.ts`): a reason from the closed list (`checking_upload`, `family_asked`, `other` with a few words;
+  `@academorix/domain` `checkDocumentOpen`; the reason word in the query, the Other note in the
+  `X-Document-Open-Note` header, percent-encoded, never in the URL, since URLs reach logs), then a signed link (files `ownedFileUrl`: this document's own clean
+  file, five minutes), then the family's access-log line (safety `recordDocumentAccess`, built from the closed list
+  by `documentOpenLine`; none for the child's own guardian) and `record.viewed` on the audit chain.
+  A failed log write fails the call: the link is never returned unlogged.
+- Who may: the child's guardians and `documents.manage` at the document's node; anyone else gets `not_found`, as if
+  it did not exist. The athlete's own login is not a reader, at any age (the file's readers are the guardians,
+  `attachDocumentFile`; the PII table's row for document files).
+- The platform flag `documents.openWithReason` (on in development and staging, off in production until its staging
+  run) closes the old way round: with it on, files' generic `downloadUrl` refuses a `document` file to a reader
+  whose only right is `documents.manage` (`files_document_opens_from_its_record`); the granted readers (the
+  guardians) still open it there, and its uploader only until it is attached to a document: a staff uploader opens
+  an attached document from its record like any staff member. Only a stored OFF keeps the old route (fails closed).
+
 ## PII
 
 | Data                                                                 | Table               | Class    | Notes                                                            |

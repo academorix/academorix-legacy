@@ -633,6 +633,61 @@ describe("saved + scheduled reports", () => {
     expect((await preview(totals.id)).csv).not.toBeNull();
   });
 
+  it("ACA-3963: a preview runs over the CALLER's grants, never a wider recipient's", async () => {
+    const s = await reports.saveReportSchedule(
+      {
+        idempotencyKey: idem(),
+        savedReportId: savedId,
+        cadence: "weekly",
+        weekday: 1,
+        dayOfMonth: 1,
+        hour: 7,
+        recipientUserIds: [w.owner.userID, w.branchManager.userID],
+        attachCsv: true,
+        active: true,
+      },
+      { authData: w.owner },
+    );
+    // the owner's own digest covers the whole academy (Marina included) …
+    const own = await reports.previewReportDigest(
+      { scheduleId: s.id, recipientUserId: w.owner.userID },
+      { authData: w.owner },
+    );
+    expect(own.preview.rows.map((r) => r[0])).toContain("U10 Marina");
+    expect(own.csv?.csv).toContain("U10 Marina");
+    // … but the branch manager previewing the owner's digest sees only their own branch
+    const narrowed = await reports.previewReportDigest(
+      { scheduleId: s.id, recipientUserId: w.owner.userID },
+      { authData: w.branchManager },
+    );
+    expect(narrowed.preview.rows.map((r) => r[0])).not.toContain("U10 Marina");
+    expect(narrowed.totalRows).toBeLessThan(own.totalRows);
+    expect(narrowed.csv?.csv ?? "").not.toContain("U10 Marina");
+    // and their preview equals what they could run themself
+    const mine = await reports.previewReportDigest(
+      { scheduleId: s.id, recipientUserId: w.branchManager.userID },
+      { authData: w.branchManager },
+    );
+    expect(narrowed.preview.rows).toEqual(mine.preview.rows);
+    expect(narrowed.totalRows).toBe(mine.totalRows);
+    // the label names only the branch-only member's own branch, never the root or Marina
+    expect(own.scopeLabel).toMatch(/^All branches/);
+    for (const label of [narrowed.scopeLabel, mine.scopeLabel]) {
+      expect(label).toContain("Downtown");
+      expect(label).not.toContain("All branches");
+      expect(label).not.toContain("Marina");
+    }
+    // a member without reports.view can't preview at all
+    expect(
+      await code(
+        reports.previewReportDigest(
+          { scheduleId: s.id, recipientUserId: w.owner.userID },
+          { authData: w.coach },
+        ),
+      ),
+    ).toBe("permission_denied");
+  });
+
   it("removing a saved report takes its schedules with it", async () => {
     expect(
       await code(

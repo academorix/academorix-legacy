@@ -96,7 +96,11 @@ export const saveAthleteAvatar = api(
                 "only the athlete's guardians or the athlete can change their avatar",
               );
             athleteInner.avatar = avatar as Record<string, unknown> | null;
-            athleteInner.updatedAt = new Date();
+            // Who chose it and when (ACA-3346): the record names them; a reset clears both.
+            const now = new Date();
+            athleteInner.avatarChosenByUserId = avatar ? a.userID : null;
+            athleteInner.avatarChosenAt = avatar ? now : null;
+            athleteInner.updatedAt = now;
             await em.flush();
             return athleteInner;
           });

@@ -67,6 +67,7 @@ import {
   loadStore,
   ownerSnapshot as snapshot,
   runReport as run,
+  scopeLabel,
   type Store,
 } from "../../reports/services/engine.service";
 import {
@@ -96,6 +97,11 @@ import type { ActionContext } from "#lib/kit/action";
 import { readStoredAuthData } from "#lib/stored-auth-data";
 import { gate } from "../../reports/functions/gate.function";
 import { callerName } from "./caller-name";
+import {
+  digestBranchWord,
+  digestCarriesCsv,
+  digestCovers,
+} from "../functions/digest-scope.function";
 
 /*
  * Reports & analytics. `reports.view` for every report; revenue + arrears also need
@@ -1085,8 +1091,20 @@ export async function withIndex(
 }
 
 /**
+ * Who previews a digest (ACA-3963): their session grants and whether they may export. A preview
+ * never shows more than the viewer could run themself.
+ */
+export interface DigestViewer {
+  grantedPaths: readonly string[];
+  exports: boolean;
+}
+
+/**
  * The digest one recipient would get, re-checking their permissions and computing the report
- * over THEIR grants (a branch manager's digest only covers their branch).
+ * over THEIR grants (a branch manager's digest only covers their branch). With a `viewer` (a
+ * preview, ACA-3963) the report is narrowed to the paths the viewer's grants cover too, and the
+ * CSV needs the viewer's export permission as well, so a view-only member previewing a wider
+ * recipient's digest sees only their own scope.
  */
 export async function buildDigest(
   em: Em,
@@ -1095,6 +1113,7 @@ export async function buildDigest(
   rep: SavedReportRec,
   recipientUserId: string,
   now: Date,
+  viewer: DigestViewer | null = null,
 ): Promise<ReportDigestWire & { recipient: { name: string; email: string } }> {
   const acc = await recipientAccess(recipientUserId, tenantId);
   if (!mayReceive(acc, rep.reportKey))
@@ -1102,7 +1121,13 @@ export async function buildDigest(
       "reports_this_recipient_can_no_longer_open_this",
       "This recipient can no longer open this report — it won't be sent to them",
     );
-  const store = await loadStore(em, (path) => coversPath({ grantedPaths: acc.grantedPaths }, path));
+  const store = await loadStore(
+    em,
+    digestCovers(
+      { grantedPaths: acc.grantedPaths },
+      viewer && { grantedPaths: viewer.grantedPaths },
+    ),
+  );
   const r = run(
     store,
     {
@@ -1114,13 +1139,22 @@ export async function buildDigest(
   );
   const person = await em.findOne(RptPersonRow, { userId: recipientUserId as never });
   // ACA-3228 (flag `reports.exportGuard`): no CSV for a report that names people (link only, also
-  // for a schedule saved before the guard) or past the 10,000-row stop.
-  const attach = s.attachCsv && acc.export && (await digestMayAttachCsv(rep, r.table.rows.length));
+  // for a schedule saved before the guard) or past the 10,000-row stop. The CSV also needs the
+  // recipient's export permission and, in a preview, the viewer's too (ACA-3963).
+  const attach =
+    digestCarriesCsv(s.attachCsv, acc.export, viewer && viewer.exports) &&
+    (await digestMayAttachCsv(rep, r.table.rows.length));
+  // "All branches" only when the digest's grants reach every team; a branch-only recipient's (or
+  // a narrower caller's preview) label names only the branches it covers (ACA-3963).
+  const branchWord = digestBranchWord(store.whole, store.teams.values());
   return {
     scheduleId: s.id,
     recipientUserId,
     reportTitle: rep.name,
-    scopeLabel: r.scopeLabel,
+    scopeLabel:
+      branchWord === null
+        ? r.scopeLabel
+        : scopeLabel(store, cleanFilters(store, r.filters), r.range, branchWord),
     periodLabel: `${r.range.from} – ${r.range.to}`,
     highlights: r.highlights,
     preview: {
@@ -1165,6 +1199,9 @@ export const previewReportDigest = api(
             "reports_not_recipient_of_this_schedule",
             "Not a recipient of this schedule",
           );
+        // The caller must be able to run this report themself (finance on their node), and the
+        // preview runs over THEIR grants as well as the recipient's (ACA-3963).
+        needReport(a, rep.reportKey);
         const { recipient: _r, ...digest } = await buildDigest(
           em,
           a.tenantID,
@@ -1172,6 +1209,10 @@ export const previewReportDigest = api(
           rep,
           recipient,
           new Date(),
+          {
+            grantedPaths: a.grantedPaths,
+            exports: can(a, "reports.export", reportNode(a, "reports.export")),
+          },
         );
         return digest;
       });

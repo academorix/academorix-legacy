@@ -18,6 +18,7 @@ import {
   rtpStatus,
   LEGACY_UNATTRIBUTED_ATTESTATION,
   adultCountedEntries,
+  consentKindsShownTo,
   countedDecisions,
   guardianDecides,
   legacyRecordedAfterAdult,
@@ -381,13 +382,16 @@ export async function consentView(
 ): Promise<ConsentCenterWire> {
   const athleteId = x.id as string;
   const entries = await consentEntries(em, [athleteId]);
+  // ACA-3163: an adult athlete reading their own never sees a kind whose only signed words are a
+  // guardian's (community video), in the list or the history; a guardian sees every visible kind.
+  const shown = consentKindsShownTo(visible, asSelf ? "self" : "guardian");
   return {
     athleteId,
     athleteName: fullName(x),
     current: consentSet(entries, athleteId, x, photo),
-    visibleKinds: [...visible],
+    visibleKinds: shown,
     history: entries
-      .filter((e) => CONSENT_CENTER_KINDS.includes(e.kind) && visible.includes(e.kind))
+      .filter((e) => CONSENT_CENTER_KINDS.includes(e.kind) && shown.includes(e.kind))
       .sort((a, b) => b.at.localeCompare(a.at)),
     viewer: asSelf ? "self" : "guardian",
     canDecide: asSelf || guardianDecidesConsent(x.dateOfBirth),

@@ -573,6 +573,11 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "GET /tenancy/plan",
     impl: (c) => () => wire(c.enc.tenancy.academyPlan()),
   },
+  academySuspension: {
+    service: "tenancy",
+    endpoint: "GET /tenancy/suspension",
+    impl: (c) => () => wire(c.enc.tenancy.academySuspension()),
+  },
   readiness: {
     service: "tenancy",
     endpoint: "GET /tenancy/readiness",

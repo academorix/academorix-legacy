@@ -58,6 +58,24 @@
       }
     },
     {
+      "key": "care.suspended",
+      "kind": "locale_namespace",
+      "product": "academorix",
+      "unit": "apps/academorix/console",
+      "ownerModule": "care",
+      "source": "apps/academorix/console/src/modules/care/care.suspended.locale.ts",
+      "declaration": {
+        "id": "care.suspended",
+        "surfaces": [
+          "console",
+          "desktop"
+        ],
+        "visibility": "module",
+        "legal": [],
+        "movedFrom": "console.care.suspended"
+      }
+    },
+    {
       "key": "common",
       "kind": "locale_namespace",
       "product": "platform",
@@ -109,6 +127,24 @@
         "visibility": "module",
         "legal": [],
         "movedFrom": "mobile.community"
+      }
+    },
+    {
+      "key": "documents",
+      "kind": "locale_namespace",
+      "product": "academorix",
+      "unit": "apps/academorix/console",
+      "ownerModule": "documents",
+      "source": "apps/academorix/console/src/modules/documents/documents.locale.ts",
+      "declaration": {
+        "id": "documents",
+        "surfaces": [
+          "console",
+          "desktop"
+        ],
+        "visibility": "module",
+        "legal": [],
+        "movedFrom": "console.documents"
       }
     },
     {
@@ -199,6 +235,25 @@
         "visibility": "module",
         "legal": [],
         "movedFrom": "console.reportsExport"
+      }
+    },
+    {
+      "key": "residency",
+      "kind": "locale_namespace",
+      "product": "academorix",
+      "unit": "packages/academorix/domain",
+      "ownerModule": "residency",
+      "source": "packages/academorix/domain/src/modules/residency/residency.locale.ts",
+      "declaration": {
+        "id": "residency",
+        "surfaces": [
+          "web",
+          "ops",
+          "docs"
+        ],
+        "visibility": "module",
+        "legal": [],
+        "movedFrom": null
       }
     },
     {

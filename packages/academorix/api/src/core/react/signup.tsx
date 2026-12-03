@@ -53,6 +53,7 @@ export const signupKeys = {
 export {
   useAcademyBilling,
   useAcademyPlan,
+  useAcademySuspension,
   useBuyAiTopUpMutation as useBuyAiTopUp,
   useBuyVideoTopUpMutation as useBuyVideoTopUp,
   useCreateAcademyMutation as useCreateAcademy,

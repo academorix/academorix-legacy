@@ -11,5 +11,26 @@
       "noSafeguardingLead": "请先在“设置”→“儿童保护”中指定一名儿童保护负责人",
       "noSafeguardingLead.action": "打开儿童保护设置"
     }
+  },
+  "athleteCharacter": {
+    "column": "角色",
+    "chosen": "已选择",
+    "notChosen": "尚未选择",
+    "chosenBy": "角色由 {name} 选择，{date}",
+    "chosenByFamily": "角色由家庭选择",
+    "chosenByFamilyOn": "角色由家庭选择，{date}",
+    "noneYet": "尚未选择角色。显示其默认角色。",
+    "title": "角色",
+    "staffNote": "只有孩子的监护人和运动员本人可以在家庭应用中选择角色。档案会显示角色，但不提供编辑。如需请家庭选择，请给监护人发消息。",
+    "who": "谁",
+    "change": "更改角色",
+    "whoGuardians": "孩子的监护人",
+    "whoAthlete": "运动员",
+    "whoCoaches": "教练",
+    "whoStaff": "控制台员工",
+    "whoOwners": "所有者和管理员",
+    "canChange": "可以更改",
+    "cannotChange": "不能更改",
+    "askHint": "员工可以请求，但不能代家庭选择。"
   }
 }

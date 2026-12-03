@@ -1327,6 +1327,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     expires: "2027-03-31",
     reason: "waits for the owner's decision on a UAE-resident OCR provider or an exception",
   },
+  "documents.openWithReason": {
+    owner: "safety",
+    expires: "2027-03-31",
+    reason:
+      "staff open a child's document only from its record, reason first; the generic signed download refuses them a document file (ACA-3225): on in development and staging, off in production until its staging run; then on for good and removed",
+    removal: "services/care/documents/AGENTS.md (Opening a child's document)",
+  },
   "community.externalPublishing.available": {
     owner: "owner",
     expires: "2026-12-31",

@@ -201,6 +201,7 @@ export const OPS_ROUTE_SERVES = {
   // documents
   documentQueue: fits<Serves<Wire<"documents", "documentQueue">, Out<"documentQueue">>>(true),
   rejectDocument: fits<Serves<Wire<"documents", "rejectDocument">, Out<"rejectDocument">>>(true),
+  openDocument: fits<Serves<Wire<"documents", "openDocument">, Out<"openDocument">>>(true),
   attachDocumentFile:
     fits<Serves<Wire<"documents", "attachDocumentFile">, Out<"attachDocumentFile">>>(true),
   myDocuments: fits<Serves<Wire<"documents", "myDocuments">, Out<"myDocuments">>>(true),

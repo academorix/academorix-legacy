@@ -297,6 +297,7 @@ export function AcademyStep({ onCreated }: { onCreated: (name: string) => void }
         {regionPicker && regions ? (
           // One live region per cell, so the choice is fixed to it; the others are shown disabled.
           <RegionChoice
+            cellInterim={regions.cellInterim}
             cellRegion={regions.cellRegion}
             value={regions.cellRegion}
             onChange={() => undefined}

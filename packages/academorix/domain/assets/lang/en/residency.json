@@ -1,0 +1,30 @@
+{
+  "region": {
+    "eu_milan": "European Union (Milan, Italy)",
+    "eu_paris": "Paris, France",
+    "uae": "United Arab Emirates",
+    "bhr": "Bahrain",
+    "ksa": "Saudi Arabia",
+    "eu_sweden_staging": "EU (Sweden), staging"
+  },
+  "city": {
+    "eu_milan": "Milan",
+    "eu_paris": "Paris"
+  },
+  "status": {
+    "active": "Active",
+    "active_temporary": "Active (temporary)",
+    "paused": "Paused due to current circumstances"
+  },
+  "banner": {
+    "placed": "Interim EU hosting ({place}, {cloudRegion})",
+    "unplaced": "Interim EU hosting"
+  },
+  "list": {
+    "title": "Where academy data is hosted"
+  },
+  "fallback": {
+    "line": "Academy data, including backups, is hosted with Amazon Web Services (AWS), in one location at a time.",
+    "status": "See current status"
+  }
+}

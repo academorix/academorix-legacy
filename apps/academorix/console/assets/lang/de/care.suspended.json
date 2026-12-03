@@ -1,0 +1,97 @@
+{
+  "action": {
+    "pay": "Überfällige Rechnung bezahlen",
+    "contactSupport": "Support kontaktieren",
+    "toSafety": "Zum Kinderschutz",
+    "backToPickup": "Zurück zur Abholung",
+    "takeRegisters": "Heutige Anwesenheitslisten führen"
+  },
+  "banner": {
+    "title": "{academy} ist gesperrt.",
+    "body": "Der Kinderschutz bleibt offen; alles andere ruht, bis der Academorix-Support die Akademie wiederherstellt.",
+    "unpaidTitle": "{academy} ist gesperrt, weil die Verlängerung nicht bezahlt ist.",
+    "unpaidBody": "Bezahlen Sie sie, um sofort alles wiederherzustellen. Der Kinderschutz bleibt bis dahin offen."
+  },
+  "home": {
+    "title": "Diese Akademie ist gesperrt",
+    "body": "Der Zugang zu {academy} ruht. Was Kinder schützt, und die Daten, die dafür nötig sind, bleiben für die Personen offen, die bereits Zugriff haben.",
+    "openTitle": "Offen für den Kinderschutz",
+    "neverLocked": "Nie durch einen Tarif oder die Abrechnung gesperrt"
+  },
+  "tile": {
+    "registers": {
+      "title": "Anwesenheitslisten",
+      "count": "{count, plural, =0 {Heute keine mehr offen} one {# heute zu führen} other {# heute zu führen}}"
+    },
+    "checkIn": {
+      "title": "Check-in und Abholung",
+      "body": "Ankünfte, Codes, Übergaben"
+    },
+    "visitors": {
+      "title": "Besucherliste",
+      "body": "Wer gerade vor Ort ist"
+    },
+    "concern": {
+      "title": "Bedenken melden",
+      "body": "An die Kinderschutzbeauftragten"
+    },
+    "incidents": {
+      "title": "Vorfälle und Verletzungen",
+      "body": "Meldung, Freigabe, Rückkehr ins Training"
+    },
+    "medical": {
+      "title": "Medizinische Karten",
+      "body": "Im Dienst, im Zeitfenster der Einheit"
+    },
+    "emergency": {
+      "title": "Notfallalarme",
+      "body": "Senden, Appell, Abschließen"
+    },
+    "safeguarding": {
+      "title": "Kinderschutzfälle",
+      "body": "Nur für den Bereitschaftsplan"
+    }
+  },
+  "paused": {
+    "title": "Während der Sperre pausiert",
+    "nothingDeleted": "Nichts wird gelöscht",
+    "chip": "Pausiert",
+    "pageTitle": "Diese Seite ruht, solange die Akademie gesperrt ist",
+    "pageBody": "Sie öffnet sich wieder, sobald die Akademie wiederhergestellt ist. Anwesenheitslisten, Check-in, Abholung, Meldungen, Vorfälle, medizinische Karten und Notfallalarme funktionieren weiter.",
+    "money": {
+      "title": "Finanzen",
+      "body": "Rechnungen, Zahlungen, Guthaben"
+    },
+    "messages": {
+      "title": "Nachrichten und Kampagnen",
+      "body": "Kinderschutz-Hinweise kommen weiter an"
+    },
+    "schedule": {
+      "title": "Planänderungen",
+      "body": "Einheiten finden wie geplant statt"
+    },
+    "people": {
+      "title": "Personen und Teams",
+      "body": "Nur in den Kinderschutz-Bildschirmen lesbar"
+    },
+    "settings": {
+      "title": "Einstellungen",
+      "body": "Einschließlich der Kinderschutz-Einstellungen"
+    }
+  },
+  "settings": {
+    "title": "Kinderschutz-Einstellungen",
+    "body": "Kinderschutz-Einstellungen lassen sich nicht öffnen, solange die Akademie gesperrt ist. Die bereits festgelegten Regeln gelten am Eingang und am Empfang weiter."
+  },
+  "why": {
+    "title": "Grund und wer helfen kann",
+    "by": "Durch",
+    "byOperator": "Academorix-Support",
+    "byRenewal": "Unbezahlte Verlängerung",
+    "unpaidSince": "Unbezahlt seit",
+    "body": "Fragen Sie die Inhaberin oder den Inhaber Ihrer Akademie oder kontaktieren Sie den Academorix-Support."
+  },
+  "inbox": {
+    "notice": "Solange die Akademie gesperrt ist, kommen Kinderschutz-Hinweise weiterhin hier an."
+  }
+}

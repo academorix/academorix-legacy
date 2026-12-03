@@ -7,7 +7,7 @@ on its host, and production needs the owner's own word (`RUNBOOK-PROD.md` §10).
 | Environment | Shape | Runbook | Crons |
 | --- | --- | --- | --- |
 | **staging-selfhost** (Part A) | docker compose on one KS host, test data only | [`RUNBOOK.md`](RUNBOOK.md) | [`CRONS.md`](CRONS.md) |
-| **production-selfhost** (Part B) | AWS CDK app in one GCC region (KS account; `-c region=`, default me-central-1, **production in me-south-1, Bahrain**, while me-central-1 is impaired; **interim: eu-south-1, Milan (eu-west-3, Paris, as fallback), with `-c interimEu=true`** while me-south-1 is unreachable, outside the GCC, RUNBOOK-PROD.md §1a): VPC, RDS, ElastiCache, SNS/SQS, S3, one EC2 host behind a Cloudflare Tunnel | [`RUNBOOK-PROD.md`](RUNBOOK-PROD.md) | [`CRONS-PROD.md`](CRONS-PROD.md) |
+| **production-selfhost** (Part B) | AWS CDK app in one GCC region (KS account; `-c region=`, default me-central-1, **production in me-south-1, Bahrain**, while me-central-1 is impaired; **interim: eu-south-1, Milan (eu-west-3, Paris, as fallback), with `-c interimEu=true`** while me-south-1 is unreachable, outside the GCC, RUNBOOK-PROD.md §1a): VPC, RDS, ElastiCache, SNS/SQS, S3, one EC2 host behind a Cloudflare Tunnel; the assistant's inbound mail through SES Mail Manager in the same region, off unless `-c mailInboundAddress=` (§11) | [`RUNBOOK-PROD.md`](RUNBOOK-PROD.md) | [`CRONS-PROD.md`](CRONS-PROD.md) |
 
 ## Crons: one design for both
 
@@ -46,7 +46,7 @@ pnpm --filter @academorix/infra-selfhost synth               # offline synth, pl
 SELFHOST_REGION=me-south-1 pnpm --filter @academorix/infra-selfhost synth   # the same in me-south-1 (production)
 SELFHOST_REGION=eu-south-1 SELFHOST_INTERIM_EU=true pnpm --filter @academorix/infra-selfhost synth  # interim EU, Milan (warns: outside the GCC)
 SELFHOST_REGION=eu-west-3 SELFHOST_INTERIM_EU=true pnpm --filter @academorix/infra-selfhost synth   # interim EU fallback, Paris
-pnpm --filter @academorix/infra-selfhost test                # IAM assertions at synth for the three regions (boundary, no wildcard Allow, per-stage SSM, kms:ViaService, exact parameter read list, optional sentry-dsn); region and AZs (GCC only, no me-central-1 string in a me-south-1 synth); image contents (no tests or test fixtures)
+pnpm --filter @academorix/infra-selfhost test                # IAM assertions at synth for the three regions (boundary, no wildcard Allow, per-stage SSM, kms:ViaService, exact parameter read list, optional sentry-dsn); region and AZs (GCC only, no me-central-1 string in a me-south-1 synth); image contents (no tests or test fixtures); mail ingress (off without `-c mailInboundAddress=`, in the stack's region, no Lambda)
 ```
 
 **Region (GCC only).** The CDK app takes `-c region=me-central-1|me-south-1` (default me-central-1; anything else
@@ -61,13 +61,13 @@ impaired, so production goes to **eu-south-1 (Milan)**, the owner's choice, for 
 as the fallback. Both are outside the GCC, and every tool refuses either without an explicit flag:
 `-c interimEu=true` (CDK), `bootstrap.sh eu-south-1 --interim-eu`, `sync-to-selfhost-ssm.sh --region eu-south-1
 --interim-eu`, `build-image.sh` with `INTERIM_EU=1`, and the edge reader's `INTERIM_EU` var (Paris: the same with
-eu-west-3). With the flag, each tool warns loudly, naming the region. No real academy data goes in until the owner
-signs interim wording. eu-south-1 is an opt-in region, enabled for the account first. `up.sh` (staging) refuses
+eu-west-3). With the flag, each tool warns loudly, naming the region. The owner signed the interim EU package
+(FIG-88, 3 Dec): personal data is served from the EU under it. eu-south-1 is an opt-in region, enabled for the account first. `up.sh` (staging) refuses
 both. Staging alone (test data only; CTO, 3 Dec) may keep its SSM parameters in eu-north-1, the staging box's
 region: `SSM_REGION=eu-north-1` with `INTERIM_EU=1` in `.env`, and `sync-to-selfhost-ssm.sh --stage staging --region
 eu-north-1 --interim-eu`; production is refused eu-north-1 in every combination (RUNBOOK.md Provision 4). The bootstrap IAM policies come in two pairs: the default pair (`bootstrap/selfhost-boundary.json`,
 `bootstrap/cdk-execution-policy.json`) allows the GCC regions only; `bootstrap.sh <eu> --interim-eu` applies the
-EU-interim pair (`*-eu-interim.json`), which adds the two EU regions. The gap, the opt-in and vCPU notes: RUNBOOK-PROD.md §1a; the move back to GCC (step 1 re-applies the default pair): §1b.
+EU-interim pair (`*-eu-interim.json`), which adds the two EU regions. The gap, the opt-in and vCPU notes: RUNBOOK-PROD.md §1a; the move back to GCC (`bootstrap.sh <gcc> --prepare-move-back` for the Gulf toolkit under the EU-interim pair, data first, then the EU teardown through the bootstrap roles with `-c euTeardown=true -c moveBack=true` (interim EU only; protections and RETAIN off, `src/teardown.ts`; no custom resource or Lambda, so every EU bucket is emptied by name before `cdk destroy`), the deletion check, the EU toolkit stack and its staging bucket deleted, `bootstrap.sh <gcc> --move-back` last; a GCC bootstrap is refused while the EU bootstrap is in place, and every Gulf run that checks the EU fails closed if eu-south-1 is disabled): §1b.
 
 No value is ever written into this folder: `.env` (infra values) and `app.env` (non-secret config) stay on the
 host (git-ignored); the Encore secrets are read by NAME from SSM into `SECRET_JSON` on tmpfs on both hosts; the tunnel

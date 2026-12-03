@@ -12,17 +12,20 @@ import type { Construct } from "constructs";
 
 import {
   ALARM_TOPIC,
+  bucketName,
   CARE_FILES_GUARD,
   CRON_GATEWAY,
   dlqName,
   ECR_REPOSITORY,
   LOG_GROUPS,
+  MAIL_INGRESS,
   NAME_PREFIX,
   queueName,
   SELFHOST_MARKER,
   ssmPaths,
   TUNNEL_TOKEN_NAME,
   topicName,
+  videoBucketName,
   type SelfhostConfig,
   type SelfhostRegion,
 } from "./config.ts";
@@ -74,6 +77,12 @@ export const APP_LOG_GROUP = LOG_GROUPS.app;
 export const HOST_ENV = {
   /** JSON object name → value of every Encore secret (infra-config `"secrets": {"$env": "SECRET_JSON"}`). */
   secretJson: "SECRET_JSON",
+  /**
+   * The configured self-host region (the stack's `-c region`), for the services that sign their own
+   * AWS calls (service-kit `selfHostRegion`: the keyless video store, the inbound mail store, the
+   * document-scanning gate). A name, never a secret.
+   */
+  awsRegion: "AWS_REGION",
   dbPassword: "ACADEMORIX_DB_PASSWORD",
   cacheAuth: (cache: string) =>
     `ACADEMORIX_CACHE_AUTH_${cache.toUpperCase().replace(/[^A-Z0-9]+/g, "_")}`,
@@ -85,6 +94,14 @@ export const HOST_ENV = {
 
 /** The value-free environment tag Sentry events of this host carry (ADR 0008: no user, IP or PII). */
 export const SENTRY_ENVIRONMENT = "production-selfhost";
+
+/**
+ * The app's host-region variable (ACA-3137): `academorix-up` passes the stack's region in it, and the
+ * backend reads it (services/platform/service-kit/selfhost-region.ts, the same name). In an interim EU
+ * region (eu-south-1 Milan, eu-west-3 Paris) the app reports that place and holds `residency.interimEu`
+ * on.
+ */
+export const SELFHOST_REGION_ENV = "ACADEMORIX_SELFHOST_REGION";
 
 /** Props of {@link SelfhostAppStack}. */
 export interface SelfhostAppStackProps extends StackProps {
@@ -207,10 +224,16 @@ export class SelfhostAppStack extends Stack {
     allow("DecryptImageLayers", ["kms:Decrypt"], [data.dataKey.keyArn], {
       StringEquals: viaService("ecr"),
     });
+    // The match video bucket (x7; not created here, config.ts `videoBucketName`): the files service
+    // opens it keyless with this role, so it is encrypted with the same data key (bucket key on).
+    const videoBucketArn = `arn:aws:s3:::${assertVideoBucket(resources, c.account)}`;
     allow("ObjectsKey", ["kms:Decrypt", "kms:GenerateDataKey"], [data.dataKey.keyArn], {
       StringEquals: {
         ...viaService("s3"),
-        "kms:EncryptionContext:aws:s3:arn": data.buckets.map((b) => b.bucketArn),
+        "kms:EncryptionContext:aws:s3:arn": [
+          ...data.buckets.map((b) => b.bucketArn),
+          videoBucketArn,
+        ],
       },
     });
     // ecr:GetAuthorizationToken has no resource-level permission: AWS requires `*`.
@@ -262,6 +285,31 @@ export class SelfhostAppStack extends Stack {
       ["s3:ListBucket"],
       data.buckets.map((b) => b.bucketArn),
     );
+    // The match video bucket, keyless (x7, CTO 3 Dec: no IAM user keys on a self-host): the calls of
+    // the files service's S3 video store (multipart upload, head / read, delete, tenant erasure by
+    // prefix, presigned part and read links signed with this role's session). Video only, so list is
+    // on the bucket (the prefixes are `<tenant uuid>/video|skills/` and `derived/`, one per academy).
+    // `s3:ResourceAccount` keeps the grant on this account's bucket even if the name were taken.
+    const ownAccount = { StringEquals: { "s3:ResourceAccount": c.account } };
+    allow("VideoObjects", VIDEO_OBJECT_ACTIONS, [`${videoBucketArn}/*`], ownAccount);
+    allow("VideoList", VIDEO_LIST_ACTIONS, [videoBucketArn], ownAccount);
+    // ACA-3137: the assistant's inbound mail. Read and delete under the rule's prefix only (never
+    // put: only Mail Manager writes there), list that prefix only, and decrypt with the data key
+    // only via S3 for this one bucket.
+    if (data.mail) {
+      const mail = data.mail.bucket;
+      allow("ListInboundMail", ["s3:ListBucket"], [mail.bucketArn], {
+        StringEquals: { "s3:prefix": `${MAIL_INGRESS.prefix}/` },
+      });
+      allow(
+        "ReadDeleteInboundMail",
+        ["s3:GetObject", "s3:DeleteObject"],
+        [mail.arnForObjects(`${MAIL_INGRESS.prefix}/*`)],
+      );
+      allow("DecryptInboundMail", ["kms:Decrypt"], [data.dataKey.keyArn], {
+        StringEquals: { ...viaService("s3"), "kms:EncryptionContext:aws:s3:arn": mail.bucketArn },
+      });
+    }
     // The one log group, in the ARN form CloudFormation returns for it (`…:log-group:<name>:*`).
     allow(
       "Logs",
@@ -283,7 +331,11 @@ export class SelfhostAppStack extends Stack {
       machineImage,
       securityGroup: data.hostSg,
       role: this.role,
-      requireImdsv2: true,
+      // IMDSv2 only, and a PUT hop limit of 2: the app container (Docker bridge, one hop more) takes
+      // this role's credentials from the instance metadata (the Encore runtime's AWS calls, the
+      // keyless video store of x7 and the assistant's inbound-mail poll), pinned here so a custom AMI cannot fall back to a limit of 1.
+      httpTokens: ec2.HttpTokens.REQUIRED,
+      httpPutResponseHopLimit: IMDS_HOP_LIMIT,
       associatePublicIpAddress: false,
       detailedMonitoring: true,
       userData,
@@ -314,6 +366,33 @@ export class SelfhostAppStack extends Stack {
       ],
     });
   }
+}
+
+/** IMDSv2 PUT hop limit of the host: 2 so the containers on the Docker bridge reach it. */
+export const IMDS_HOP_LIMIT = 2;
+
+/** The S3 calls of the files service's video store on the video bucket's objects (x7). */
+export const VIDEO_OBJECT_ACTIONS = [
+  "s3:GetObject",
+  "s3:PutObject",
+  "s3:DeleteObject",
+  "s3:AbortMultipartUpload",
+  "s3:ListMultipartUploadParts",
+];
+
+/** The S3 calls of the video store on the video bucket itself (prefix listing, in-flight uploads). */
+export const VIDEO_LIST_ACTIONS = ["s3:ListBucket", "s3:ListBucketMultipartUploads"];
+
+/**
+ * The video bucket's name, checked against the Encore buckets so the two can never be the same
+ * bucket (an Encore bucket named `video` would take it).
+ * @throws when an Encore bucket would get the video bucket's name.
+ */
+export function assertVideoBucket(resources: EncoreResources, account: string): string {
+  const name = videoBucketName(account);
+  if (resources.buckets.some((b) => bucketName(b.name, account) === name))
+    throw new Error(`an Encore bucket takes the video bucket's name ${name}`);
+  return name;
 }
 
 /** The host role's Pub/Sub name patterns (see {@link assertPubsubNames}). */
@@ -358,6 +437,35 @@ export function hostParameterNames(): string[] {
     ssmPaths.betterstackHeartbeatUrl,
     ssmPaths.sentryDsn,
     `${ssmPaths.endpoints}/db-host`,
+  ];
+}
+
+/**
+ * The declared Encore secret names (names only, never a value), checked to be plain identifiers so
+ * they can sit in academorix-up as a single-quoted JSON list.
+ * @throws when a name holds anything but letters and digits, or the list is empty.
+ */
+export function declaredSecretNames(resources: EncoreResources): string[] {
+  const names = [...new Set(resources.secrets.map((s) => s.name))].sort();
+  if (names.length === 0) throw new Error("encore-resources.json declares no secret");
+  for (const n of names)
+    if (!/^[A-Za-z][A-Za-z0-9]*$/.test(n)) throw new Error(`secret name ${n} is not an identifier`);
+  return names;
+}
+
+/**
+ * The SECRET_JSON part of `academorix-up` (ACA-3137 x7, absent secret = OFF). Every SecureString
+ * under `<root>/secrets` becomes one entry (the tunnel token left out), and every DECLARED secret
+ * that SSM does not hold becomes `""`: SSM cannot store an empty value, and a declared secret missing
+ * from SECRET_JSON is "not set" to the Encore runtime (a direct read throws), while `""` is exactly
+ * an empty Encore secret, which every reader (`readAppSecret`) takes as unset, so its provider is
+ * off and refuses. The values stay in the pipe; only the names are on jq's command line.
+ */
+export function secretJsonUp(resources: EncoreResources): string[] {
+  const declared = JSON.stringify(declaredSecretNames(resources));
+  return [
+    `DECLARED='${declared}'`,
+    `SJ=$(aws ssm get-parameters-by-path --region "$REGION" --path "$ROOT/secrets" --with-decryption --recursive --output json | jq -c --argjson d "$DECLARED" '([.Parameters[] | {key: (.Name | split("/") | last), value: .Value} | select(.key != "${TUNNEL_TOKEN_NAME}")] | from_entries) as $s | ($d | map({key: ., value: ""}) | from_entries) + $s')`,
   ];
 }
 
@@ -497,14 +605,16 @@ export function hostBootstrap(
     "install -d -m 700 /run/academorix",
     "umask 077",
     "ENV=/run/academorix/app.env",
-    // Every Encore secret under <root>/secrets, minus the tunnel token (not an Encore secret).
-    `SJ=$(aws ssm get-parameters-by-path --region "$REGION" --path "$ROOT/secrets" --with-decryption --recursive --output json | jq -c '[.Parameters[] | {key: (.Name | split("/") | last), value: .Value} | select(.key != "${TUNNEL_TOKEN_NAME}")] | from_entries')`,
+    // Every Encore secret under <root>/secrets, minus the tunnel token (not an Encore secret); every
+    // DECLARED secret SSM does not hold is "" (absent = off, {@link secretJsonUp}).
+    ...secretJsonUp(resources),
     `DBP=$(${sm("academorix/selfhost/production/db-app")})`,
     ...cacheVars.map((v) => v.read),
     sentry.read,
     "{",
     `  printf '%s=%s\\n' ${HOST_ENV.secretJson} "$SJ"`,
     `  printf '%s=%s\\n' ${HOST_ENV.dbPassword} "$DBP"`,
+    `  printf '%s=%s\\n' ${HOST_ENV.awsRegion} "$REGION"`,
     ...cacheVars.map((v) => `  ${v.print}`),
     ...sentry.print,
     '} > "$ENV.new"',
@@ -519,7 +629,9 @@ export function hostBootstrap(
     `LOG="--log-driver awslogs --log-opt awslogs-region=$REGION --log-opt awslogs-group=${APP_LOG_GROUP}"`,
     "# No -p: the app is reachable only on the private Docker network, by cloudflared and the scheduler.",
     "# ACADEMORIX_SELFHOST=1 is the marker the cron gateway needs; without it every cron call answers not_found.",
-    `docker run -d --name academorix-app --restart always --network academorix --env-file "$ENV" -e PORT=8080 -e ${SELFHOST_MARKER.name}=${SELFHOST_MARKER.value} --read-only --tmpfs /tmp $LOG --log-opt awslogs-stream=app "$REPO:$TAG"`,
+    "# ACADEMORIX_SELFHOST_REGION is the stack's region: in an interim EU region the app reports that",
+    "# place and holds residency.interimEu on (RUNBOOK-PROD.md section 12, ACA-3137).",
+    `docker run -d --name academorix-app --restart always --network academorix --env-file "$ENV" -e PORT=8080 -e ${SELFHOST_MARKER.name}=${SELFHOST_MARKER.value} -e ${SELFHOST_REGION_ENV}="$REGION" --read-only --tmpfs /tmp $LOG --log-opt awslogs-stream=app "$REPO:$TAG"`,
     // Token mode: the ingress (cloudflare/tunnel-ingress.production.json, set by the CTO through the
     // Cloudflare API) answers 404 for /internal/cron/* before the app rule.
     tunnel.run,

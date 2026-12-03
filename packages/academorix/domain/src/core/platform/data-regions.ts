@@ -26,6 +26,17 @@
  * EVERY processor (not only the twelve policies below) is listed in `processors.ts` and re-exported from here: the single
  * source of the Data residency page and of /trust (`PROCESSOR_CATALOGUE`, `processorGroups`).
  *
+ * INTERIM hosting (ACA-3137, owner via the CTO, FIG-88, 3 Dec 2026): `INTERIM_REGION_REGISTRY` lists
+ * the places a cell may run in meanwhile (AWS EU Milan eu-south-1, Paris eu-west-3 as the fallback).
+ * They are not data regions: a cell there serves an existing region and only reports its true place
+ * (`withInterimHosting`, `regionForEncoreEnv`'s `selfhostRegion`); `residency-display.ts` is what
+ * /trust, residency.json and the Ops banner show while one is active.
+ *
+ * STAGING place label (ACA-3137 wave h4, CTO 3 Dec 2026): `STAGING_REGION_REGISTRY` holds "EU (Sweden),
+ * staging" (AWS eu-north-1), the self-hosted staging box. Test data only: it is valid for the exact
+ * `staging-selfhost` environment alone (`stagingRegionForEncoreEnv`), refused for every other environment
+ * (`selfhostRegionRefused`), and in no production list, /trust, residency.json or legal text.
+ *
  * Read it through the helpers below; never compare region ids in a screen. The services resolve
  * their own region from the Encore environment name (`regionForEncoreEnv`, used by
  * `services/platform/service-kit/env-config.ts` `currentRegion()`).
@@ -147,6 +158,19 @@ export interface DataRegion {
   /** The public API origin per stage (no trailing slash); null = none yet. */
   readonly apiOrigin: { readonly staging: string | null; readonly production: string | null };
   readonly processors: { readonly [K in ProcessorKey]: ProcessorPolicy };
+  /**
+   * Set only on the region a cell reports while it runs in an INTERIM hosting place
+   * (`INTERIM_REGION_REGISTRY`, ACA-3137): which interim entry moved its `cloudRegion`, `hosting`
+   * and `processors`. Absent everywhere else, so every registry entry reads as before.
+   */
+  readonly interim?: { readonly key: InterimRegionKey; readonly label: LocalisedName };
+}
+
+/** A name in every catalogue locale the registry carries. */
+export interface LocalisedName {
+  readonly en: string;
+  readonly ar: string;
+  readonly ru: string;
 }
 
 const OFF = (note: string): ProcessorPolicy => ({ use: "off", location: null, note });
@@ -320,6 +344,332 @@ export const DATA_REGION_REGISTRY: readonly DataRegion[] = [
 /** Every region id, in display order. */
 export const DATA_REGION_IDS: readonly DataRegionId[] = DATA_REGION_REGISTRY.map((r) => r.id);
 
+/* ------------------------------------------------------------------ interim hosting (ACA-3137) */
+
+/**
+ * An interim hosting entry's key. Written out (never computed from the registry) so Encore's parser
+ * reads it on wire types: `eu-milan` (AWS eu-south-1, the owner's choice) and `eu-paris` (AWS
+ * eu-west-3, the fallback).
+ */
+export type InterimRegionKey = "eu-milan" | "eu-paris";
+
+/**
+ * An INTERIM hosting place (owner via the CTO, FIG-88, 3 Dec 2026; the owner signed the interim EU
+ * package the same day): a cell that serves an existing data region (`serves`) from a cloud region
+ * the published legal texts did not name before. It is not a data region of its own: an academy's
+ * region (`tenants.data_region`) stays the one it was created in, sign-up, the AI residency gate and
+ * the tenancy cell check keep comparing that id, and nothing migrates. What changes while a cell
+ * runs there is what the cell REPORTS about where it is: its cloud region, its hosting place and its
+ * processor policy (`regionForEncoreEnv` returns the served region with these three taken from the
+ * entry and `interim` set). The words are data (a place and a label), never a legal sentence.
+ */
+export interface InterimRegion {
+  readonly key: InterimRegionKey;
+  readonly interim: true;
+  /** The operators' label ("EU (Italy)"); the display words are the `residency` locale namespace's. */
+  readonly label: LocalisedName;
+  readonly cloud: "aws";
+  /** The cloud region the cell runs in. */
+  readonly cloudRegion: string;
+  /** The data region whose academies the cell serves meanwhile (their region id does not change). */
+  readonly serves: DataRegionId;
+  /** Where the data is hosted while the cell runs here (same shape as `DataRegion.hosting`). */
+  readonly hosting: NonNullable<DataRegion["hosting"]>;
+  /**
+   * The processor policy while the cell runs here. Rule (ACA-3137): the strictest policy of a
+   * region in service, `uae`, copied use for use, nothing extra allowed (Bedrock eu-north-1 and
+   * Textract stay as they are there, although the EU is no longer abroad: widening them is the
+   * owner's decision, not this entry's). An `in_region` row runs inside the cell, so its location
+   * is the cell's cloud region. `ksa` and `bhr` are all `off` only because they are not open: a
+   * placeholder, not a policy. Nothing is switched off for the interim place either: medical and
+   * every other module keep their own flags (owner, 3 Dec: medical stays on in the EU).
+   */
+  readonly processors: { readonly [K in ProcessorKey]: ProcessorPolicy };
+  /** The platform flag that is on while a cell runs here (`residency.interimEu`, packages/academorix/api flags.ts). */
+  readonly flag: "residency.interimEu";
+  /**
+   * The one line the backend logs at startup while the cell runs here ("Interim EU hosting (Milan,
+   * eu-south-1)"). Neutral plain words, no personal data. The Ops banner says the same from the
+   * `residency` locale namespace (`banner`), in the operator's language.
+   */
+  readonly notice: string;
+}
+
+/** The served region's policy, use for use, with `in_region` rows moved into the interim cell. */
+function interimProcessors(
+  served: DataRegionId,
+  cloudRegion: string,
+): { readonly [K in ProcessorKey]: ProcessorPolicy } {
+  const base = DATA_REGION_REGISTRY.find((r) => r.id === served)!.processors;
+  const out = {} as { [K in ProcessorKey]: ProcessorPolicy };
+  for (const key of Object.keys(base) as ProcessorKey[]) {
+    const p = base[key];
+    out[key] = {
+      ...p,
+      location: p.use === "in_region" ? cloudRegion : p.location,
+      note: `Interim cell (${cloudRegion}): the ${served} policy, use for use, nothing extra allowed. ${p.note}`,
+    };
+  }
+  return out;
+}
+
+/**
+ * The interim hosting entries, the owner's choice first (FIG-88, 3 Dec 2026): AWS EU Milan
+ * (eu-south-1), with Paris (eu-west-3) kept as the fallback. Both serve the `uae` region. Which one
+ * a cell reports follows the region it runs in (`interimRegionForEncoreEnv`), so the active entry
+ * is always the running one; Paris shows only while a cell runs there. The owner signed the interim
+ * EU package on 3 Dec: real academy data may be imported (no import refusal), and medical stays on.
+ */
+export const INTERIM_REGION_REGISTRY: readonly InterimRegion[] = [
+  {
+    key: "eu-milan",
+    interim: true,
+    label: {
+      en: "EU (Italy)",
+      ar: "الاتحاد الأوروبي (إيطاليا)",
+      ru: "ЕС (Италия)",
+    },
+    cloud: "aws",
+    cloudRegion: "eu-south-1",
+    serves: "uae",
+    hosting: {
+      country: "IT",
+      name: { en: "Milan, Italy", ar: "ميلانو، إيطاليا", ru: "Милан, Италия" },
+      // A place, not a legal sentence.
+      note: {
+        en: "Data stored in Milan, Italy (temporary)",
+        ar: "البيانات مخزّنة في ميلانو، إيطاليا (مؤقتًا)",
+        ru: "Данные хранятся в Милане, Италия (временно)",
+      },
+      stored: {
+        en: "Data stored in Milan, Italy",
+        ar: "البيانات مخزّنة في ميلانو، إيطاليا",
+        ru: "Данные хранятся в Милане, Италия",
+      },
+      storedIn: {
+        en: "data stored in Italy",
+        ar: "البيانات مخزّنة في إيطاليا",
+        ru: "данные хранятся в Италии",
+      },
+    },
+    processors: interimProcessors("uae", "eu-south-1"),
+    flag: "residency.interimEu",
+    notice: "Interim EU hosting (Milan, eu-south-1)",
+  },
+  {
+    key: "eu-paris",
+    interim: true,
+    label: {
+      en: "EU (France)",
+      ar: "الاتحاد الأوروبي (فرنسا)",
+      ru: "ЕС (Франция)",
+    },
+    cloud: "aws",
+    cloudRegion: "eu-west-3",
+    serves: "uae",
+    hosting: {
+      country: "FR",
+      name: { en: "Paris, France", ar: "باريس، فرنسا", ru: "Париж, Франция" },
+      // A place, not a legal sentence.
+      note: {
+        en: "Data stored in Paris, France (temporary)",
+        ar: "البيانات مخزّنة في باريس، فرنسا (مؤقتًا)",
+        ru: "Данные хранятся в Париже, Франция (временно)",
+      },
+      stored: {
+        en: "Data stored in Paris, France",
+        ar: "البيانات مخزّنة في باريس، فرنسا",
+        ru: "Данные хранятся в Париже, Франция",
+      },
+      storedIn: {
+        en: "data stored in France",
+        ar: "البيانات مخزّنة في فرنسا",
+        ru: "данные хранятся во Франции",
+      },
+    },
+    processors: interimProcessors("uae", "eu-west-3"),
+    flag: "residency.interimEu",
+    notice: "Interim EU hosting (Paris, eu-west-3)",
+  },
+];
+
+/** One interim entry by key; undefined for any other key (an empty or unset build value included). */
+export function interimRegion(key: string | null | undefined): InterimRegion | undefined {
+  return key ? INTERIM_REGION_REGISTRY.find((r) => r.key === key) : undefined;
+}
+
+/**
+ * The self-hosted Encore environment names, exactly (ACA-3137 wave h5, CTO 3 Dec): the infra config's
+ * `env_name` for the production image (`build-image.sh <sha> --env-name production-selfhost`,
+ * RUNBOOK-PROD.md section 12) and for staging (`gen-infra-config.mjs`'s default, the name `up.sh` and
+ * docker-compose.yml run under, `STAGING_SELFHOST_ENV_NAME`). Written out, never computed.
+ */
+export type SelfhostEnvName = "production-selfhost" | "staging-selfhost";
+
+/** The production self-hosted environment name (the one the interim EU rule is pinned to). */
+export const PRODUCTION_SELFHOST_ENV_NAME = "production-selfhost";
+
+/** Both self-hosted environment names, checked against the written-out union. */
+export const SELFHOST_ENV_NAMES = [
+  "production-selfhost",
+  "staging-selfhost",
+] as const satisfies readonly SelfhostEnvName[];
+
+/**
+ * Whether an Encore environment name is a self-hosted one: exactly `production-selfhost` or
+ * `staging-selfhost` (ACA-3137 wave h5). No pattern, no case folding, no trimming: a lookalike
+ * (`selfhost-dev`, `my-selfhost`, `production-selfhost-x`, `PRODUCTION-SELFHOST`), an empty name and
+ * an unset one are not self-hosted, so the host region is never read for them.
+ */
+export function isSelfhostEnvName(envName: string | null | undefined): envName is SelfhostEnvName {
+  return envName === "production-selfhost" || envName === "staging-selfhost";
+}
+
+/**
+ * The interim entry a cell runs in: a self-hosted environment whose host says it runs in an
+ * interim entry's cloud region (`ACADEMORIX_SELFHOST_REGION`, set by the host's `academorix-up`,
+ * infra/selfhost RUNBOOK-PROD.md). Undefined for any other environment, and for a self-hosted one
+ * whose region is unset or any other (me-central-1, me-south-1).
+ */
+export function interimRegionForEncoreEnv(
+  envName: string | null | undefined,
+  selfhostRegion: string | null | undefined,
+): InterimRegion | undefined {
+  if (!isSelfhostEnvName(envName)) return undefined;
+  const r = selfhostRegion?.trim().toLowerCase();
+  return r ? INTERIM_REGION_REGISTRY.find((e) => e.cloudRegion === r) : undefined;
+}
+
+/**
+ * `region` as a cell running in `interim` reports it: the same id, name and status (the academy's
+ * region does not change), with the interim entry's cloud region, hosting place and processor
+ * policy, and `interim` set. `region` unchanged when the entry serves another region.
+ */
+export function withInterimHosting(region: DataRegion, interim: InterimRegion): DataRegion {
+  if (interim.serves !== region.id) return region;
+  return {
+    ...region,
+    cloudRegion: interim.cloudRegion,
+    hosting: interim.hosting,
+    processors: interim.processors,
+    interim: { key: interim.key, label: interim.label },
+  };
+}
+
+/**
+ * The registry as a cell reports it (ACA-3137): `cell` (its own region, as `regionForEncoreEnv`
+ * answers it) in place of the registry's entry with the same id while it runs on interim hosting, so
+ * every reader of the registry by id (the AI data-flow view's storage place) names the running place,
+ * never Doha. The registry itself, the same array, when `cell` is not interim.
+ */
+export function hostedRegistry(
+  cell: DataRegion,
+  registry: readonly DataRegion[] = DATA_REGION_REGISTRY,
+): readonly DataRegion[] {
+  if (!cell.interim) return registry;
+  return registry.map((r) => (r.id === cell.id ? cell : r));
+}
+
+/**
+ * A region by id as a cell on interim hosting shows it (the landing's /trust, with the interim key the
+ * API's public `GET /platform/residency` names at request time, wave h3): `dataRegion(id)` itself, the
+ * same object, when `interimKey` is empty or names no entry, so the default page is unchanged.
+ */
+export function hostedDataRegion(
+  id: string,
+  interimKey: string | null | undefined,
+): DataRegion | undefined {
+  const region = dataRegion(id);
+  const interim = interimRegion(interimKey);
+  return region && interim ? withInterimHosting(region, interim) : region;
+}
+
+/* -------------------------------------------------- the staging place label (ACA-3137 wave h4) */
+
+/**
+ * A staging place's key. Written out (never computed) so a wire type can carry it. One entry:
+ * `eu-sweden-staging`, the staging self-hosted box in AWS eu-north-1 (Stockholm).
+ */
+export type StagingRegionKey = "eu-sweden-staging";
+
+/**
+ * The exact Encore environment name of the self-hosted STAGING stack: the infra config's `env_name`
+ * (`infra/selfhost/gen-infra-config.mjs` default, used by `up.sh` and `docker-compose.yml`). Matched
+ * exactly, never by pattern: `production-selfhost` and every other name contain no match.
+ */
+export const STAGING_SELFHOST_ENV_NAME = "staging-selfhost";
+
+/**
+ * A STAGING place label (CTO, 3 Dec 2026, wave h4): where the self-hosted staging stack runs, so its
+ * public residency answer (`GET /platform/residency`) names the true place of its TEST DATA. Not a data
+ * region and not an interim hosting entry: it serves no academy, has no hosting text, no processor policy
+ * and no flag, and it is in no list a production page, /trust, residency.json, a legal text or the Oryx
+ * import reads (`DATA_REGION_REGISTRY` and `INTERIM_REGION_REGISTRY` never hold it, `interimRegion` and
+ * `parseResidencyStatus` never answer it). It is active only for the exact staging self-hosted
+ * environment name in its own cloud region (`stagingRegionForEncoreEnv`); its cloud region is refused
+ * for every other environment, production above all (`selfhostRegionRefused`).
+ */
+export interface StagingRegion {
+  readonly key: StagingRegionKey;
+  /** The operators' label ("EU (Sweden), staging"); the display words are the `residency` namespace's. */
+  readonly label: LocalisedName;
+  readonly cloud: "aws";
+  /** The cloud region the staging stack runs in. */
+  readonly cloudRegion: string;
+  /** The ONE Encore environment name it is valid for (exact match). */
+  readonly envName: typeof STAGING_SELFHOST_ENV_NAME;
+  readonly stage: "staging";
+  /** Staging holds test data only; this label is never a statement about academy data. */
+  readonly testDataOnly: true;
+}
+
+/** The staging place labels. One: the staging self-hosted box in AWS EU Stockholm (eu-north-1). */
+export const STAGING_REGION_REGISTRY: readonly StagingRegion[] = [
+  {
+    key: "eu-sweden-staging",
+    label: {
+      en: "EU (Sweden), staging",
+      ar: "الاتحاد الأوروبي (السويد)، بيئة الاختبار",
+      ru: "ЕС (Швеция), тестовая среда",
+    },
+    cloud: "aws",
+    cloudRegion: "eu-north-1",
+    envName: STAGING_SELFHOST_ENV_NAME,
+    stage: "staging",
+    testDataOnly: true,
+  },
+];
+
+/**
+ * The staging place a cell runs in: ONLY when `envName` is exactly the staging self-hosted name
+ * (`staging-selfhost`) and the host says it runs in that entry's cloud region (`ACADEMORIX_SELFHOST_REGION`,
+ * trimmed, any case). Undefined for every other environment (production-selfhost, production-aws, prod,
+ * staging-aws, staging, a local run, a name merely containing `staging-selfhost`) and every other region.
+ */
+export function stagingRegionForEncoreEnv(
+  envName: string,
+  selfhostRegion: string | null | undefined,
+): StagingRegion | undefined {
+  const r = selfhostRegion?.trim().toLowerCase();
+  if (!r) return undefined;
+  return STAGING_REGION_REGISTRY.find((e) => e.envName === envName && e.cloudRegion === r);
+}
+
+/**
+ * Whether the host region is REFUSED for this environment: it is a staging place's cloud region
+ * (eu-north-1) and the environment is not that place's exact staging self-hosted name. Production can
+ * never pick a staging place: a cell for which this holds reports no place at all (its public residency
+ * answer is "unavailable"), never the staging label and never that region as where academy data is.
+ */
+export function selfhostRegionRefused(
+  envName: string,
+  selfhostRegion: string | null | undefined,
+): boolean {
+  const r = selfhostRegion?.trim().toLowerCase();
+  if (!r || !STAGING_REGION_REGISTRY.some((e) => e.cloudRegion === r)) return false;
+  return stagingRegionForEncoreEnv(envName, r) === undefined;
+}
+
 /**
  * Where academy data is hosted, in full: the privacy policy's "International transfers" clause
  * (v1.0 §10). Not the help centre (ACA-2124: help.academorix.com is not served yet).
@@ -360,15 +710,24 @@ export function liveDataRegions(
 /**
  * The region an Encore environment serves, by its name. An unknown name (a local run, a test,
  * a preview) belongs to the default region, so with one region every environment is the UAE.
+ *
+ * A self-hosted environment whose host runs in an interim entry's cloud region (`selfhostRegion`,
+ * ACA-3137: production-selfhost in eu-south-1 or eu-west-3) reports the served region with the
+ * interim entry's cloud region, hosting place and processor policy (`withInterimHosting`): Milan
+ * or Paris never reports as me-central-1 or Doha. Without `selfhostRegion` the answer is exactly as before.
+ * A staging place (`STAGING_REGION_REGISTRY`, eu-north-1) never changes this answer: it is a label for the
+ * staging cell's public residency answer only, and no production environment can pick it.
  */
 export function regionForEncoreEnv(
   envName: string,
   registry: readonly DataRegion[] = DATA_REGION_REGISTRY,
+  selfhostRegion?: string | null,
 ): DataRegion {
-  return (
+  const region =
     registry.find((r) => r.environments.some((e) => e.name === envName)) ??
-    defaultDataRegion(registry)
-  );
+    defaultDataRegion(registry);
+  const interim = interimRegionForEncoreEnv(envName, selfhostRegion);
+  return interim ? withInterimHosting(region, interim) : region;
 }
 
 /** A region's display name in a catalogue locale (English for any other). */

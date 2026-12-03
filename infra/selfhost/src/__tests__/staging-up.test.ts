@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: proves the staging bring-up (up.sh + docker-compose.yml + gen-infra-config.mjs) reads its values BY NAME from SSM and keeps them off disk, argv and logs (ACA-3137): every Encore secret under /academorix/selfhost/staging/secrets/ goes into SECRET_JSON in a tmpfs env file (the infra config reads {"$env": "SECRET_JSON"}, as production), the cron key into the scheduler's own tmpfs env file, the Cloudflare Tunnel token only into a tmpfs file (mode 0400) for cloudflared's --token-file; app.env carries no secret.
+// Purpose: proves the staging bring-up (up.sh + docker-compose.yml + gen-infra-config.mjs) reads its values BY NAME from SSM and keeps them off disk, argv and logs (ACA-3137): every Encore secret under /academorix/selfhost/staging/secrets/ goes into SECRET_JSON in a tmpfs env file, and every declared one SSM does not hold goes in as "" (absent = off, x7) (the infra config reads {"$env": "SECRET_JSON"}, as production), the cron key into the scheduler's own tmpfs env file, the Cloudflare Tunnel token only into a tmpfs file (mode 0400) for cloudflared's --token-file; app.env carries no secret.
 // The SSM region comes from SSM_REGION in .env (default me-central-1; GCC only), with eu-north-1 (the staging box's region, test data only) only beside INTERIM_EU=1 (CTO, 3 Dec).
 // Boundary: no AWS and no docker: up.sh runs from a temp copy with stub `aws` and `docker` first on PATH; throwaway values made per run; the run folder is a fresh folder under /dev/shm (tmpfs).
 // Runtime: node --test (type stripping), from infra/selfhost: `pnpm test` (Linux; skipped without /dev/shm)
@@ -68,11 +68,19 @@ function runUp(
   onDisk = false,
   files: Record<string, string> = {},
   env: Record<string, string> = {},
+  withNames = true,
 ) {
   const dir = mkdtempSync(join(tmpdir(), "selfhost-up-"));
   const bin = join(dir, "bin");
   mkdirSync(bin);
   copyFileSync(fileURLToPath(new URL("up.sh", ROOT)), join(dir, "up.sh"));
+  // The declared secret names up.sh reads (src/generated/encore-resources.json, names only).
+  mkdirSync(join(dir, "src/generated"), { recursive: true });
+  if (withNames)
+    copyFileSync(
+      fileURLToPath(new URL("src/generated/encore-resources.json", ROOT)),
+      join(dir, "src/generated/encore-resources.json"),
+    );
   writeFileSync(join(dir, ".env"), "APP_SHA=abc\n");
   for (const [f, body] of Object.entries(files)) writeFileSync(join(dir, f), body);
   writeFileSync(join(dir, "params.json"), JSON.stringify(params));
@@ -128,6 +136,20 @@ const regionsOf = (aws: string[]) =>
     return a[a.indexOf("--region") + 1];
   });
 
+/** The secret names the backend declares (encore-resources.json), as up.sh reads them. */
+const DECLARED = (
+  JSON.parse(read("src/generated/encore-resources.json")) as { secrets: { name: string }[] }
+).secrets.map((s) => s.name);
+
+/** SECRET_JSON as up.sh wrote it into the tmpfs env file. */
+const secretJson = (runDir: string) => {
+  const body = readFileSync(join(runDir, "app-secrets.env"), "utf8");
+  return JSON.parse(body.slice("SECRET_JSON=".length)) as Record<string, string>;
+};
+/** The entries that carry a value (absent declared secrets are ""). */
+const valued = (sj: Record<string, string>) =>
+  Object.fromEntries(Object.entries(sj).filter(([, v]) => v !== ""));
+
 const stagingParams = (extra: Record<string, string> = {}) => ({
   [`${SECRETS}/CronGatewayKey`]: VALUES.CronGatewayKey,
   [`${SECRETS}/StripeTestSecretKey`]: VALUES.StripeTestSecretKey,
@@ -151,7 +173,7 @@ describe("staging SECRET_JSON loader (as production's academorix-up)", { skip },
     assert.ok(
       body.startsWith("SECRET_JSON=") && body.endsWith("\n") && body.split("\n").length === 2,
     );
-    assert.deepEqual(JSON.parse(body.slice("SECRET_JSON=".length)), {
+    assert.deepEqual(valued(JSON.parse(body.slice("SECRET_JSON=".length))), {
       CronGatewayKey: VALUES.CronGatewayKey,
       StripeTestSecretKey: VALUES.StripeTestSecretKey,
     });
@@ -168,6 +190,33 @@ describe("staging SECRET_JSON loader (as production's academorix-up)", { skip },
       assert.ok(!`${r.stdout}${r.stderr}${r.docker}`.includes(v), "no value printed or on argv");
     }
     assert.ok(!r.env.includes("CRON_GATEWAY_KEY="), "an old key line leaves .env");
+  });
+
+  it('gives every DECLARED secret that SSM does not hold the value "" (absent = off), keeps the rest', () => {
+    // SSM cannot store an empty value, so a secret that is off is simply absent there.
+    const absent = ["TelegramAssistantBotToken", "UnifonicAppSid", "UaePassClientSecret"];
+    for (const n of absent) assert.ok(DECLARED.includes(n), `${n} is declared`);
+    const r = runUp(stagingParams(), ["app"]);
+    assert.equal(r.status, 0, r.stderr);
+    const sj = secretJson(r.runDir);
+    for (const n of DECLARED) assert.ok(Object.hasOwn(sj, n), `${n} is in SECRET_JSON`);
+    for (const n of absent) assert.equal(sj[n], "", `${n} is "" (off)`);
+    assert.equal(sj.StripeTestSecretKey, VALUES.StripeTestSecretKey, "a held value is kept");
+    assert.equal(sj.CronGatewayKey, VALUES.CronGatewayKey, "the cron gateway key is kept");
+    assert.ok(!Object.hasOwn(sj, "CloudflareTunnelToken"), "the tunnel token stays out");
+    const held = ["StripeTestSecretKey", "CronGatewayKey"];
+    assert.equal(Object.keys(sj).length, new Set([...DECLARED, ...held]).size);
+    const missing = DECLARED.filter((n) => !held.includes(n)).length;
+    assert.match(r.stdout, new RegExp(`up: ${missing} declared secret\\(s\\) absent under `));
+    assert.ok(r.stdout.includes("TelegramAssistantBotToken"), "names only are printed");
+    for (const v of everyValue) assert.ok(!`${r.stdout}${r.stderr}${r.docker}`.includes(v));
+  });
+
+  it("stops before compose when the declared secret names cannot be read", () => {
+    const r = runUp(stagingParams(), ["app"], false, {}, {}, false);
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /cannot read the declared secret names/);
+    assert.equal(r.docker, "");
   });
 
   it("refuses an app.env that holds a SECRET_ line", () => {
@@ -268,6 +317,21 @@ describe(
         assert.ok(!existsSync(join(r.runDir, "app-secrets.env")), env);
         assert.ok(!existsSync(join(r.dir, "x")), "the .env line is never run");
       }
+    });
+
+    it("compose passes the staging box's region to the app; the example documents it empty (wave h4)", () => {
+      const example = read("compose.env.example");
+      assert.match(example, /^ACADEMORIX_SELFHOST_REGION=$/m);
+      assert.match(example, /EU \(Sweden\), staging/);
+      assert.match(example, /staging-selfhost alone/);
+      const compose = read("docker-compose.yml");
+      const app = compose.slice(compose.indexOf("\n  app:\n"), compose.indexOf("\n  scheduler:\n"));
+      assert.match(app, /^ {6}ACADEMORIX_SELFHOST_REGION: \$\{ACADEMORIX_SELFHOST_REGION:-\}$/m);
+      assert.equal(
+        compose.match(/^ *ACADEMORIX_SELFHOST_REGION:/gm)?.length,
+        1,
+        "the app service only",
+      );
     });
 
     it("compose.env.example documents SSM_REGION (default me-central-1) and INTERIM_EU, both empty", () => {

@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import {
   CHANNEL_COPY,
   channelForm,
@@ -17,30 +19,41 @@ import {
   type UntrustedSource,
 } from "./adapter";
 import type { ChannelReply, LinkedCaller, TurnOutcomeWord, TurnRecord } from "./brain";
+import { evaluateDmarc, normalDomain, type TxtLookup } from "./dmarc";
 import { heldReasons } from "./fallback";
 import type { ReplyLocale } from "./link-rule";
 import { meterReply } from "./send-rule";
 
 /*
- * ACA-2738 — the Academorix Assistant by email. Pure: no Encore import (the internal endpoint the
- * SES webhook hands mail to, the cache and the sender are channels/email.ts).
+ * ACA-2738 — the Academorix Assistant by email. Pure: no Encore import (the poll the cron runs, the
+ * cache, the object store and the sender are channels/email.ts and channels/mail-store.ts).
  *
- * Inbound arrives through the existing SES path: SES receives mail for the assistant's address, a
- * receipt rule publishes it (the whole message, at most 150 KB) to an SNS topic, and the one SES
- * webhook (services/platform/notifications/src/modules/notifications/actions/ses-webhook.action.ts) verifies the SNS signature, the
- * certificate host and the topic before it hands a "Received" notification from the configured
- * inbound topic to the assistant. Here, one received email at a time (`handleEmailInbound`), in
- * this order:
- *   1. the channel is configured (`email.assistantInbound.address`; "" = off, nothing is read);
- *   2. it is SES's "Received" notification (`readSesReceived`) addressed to the assistant's address;
- *   3. SES's verdicts: SPF, DKIM and DMARC must PASS (DMARC is what ties a passing SPF or DKIM
+ * ACA-3137 (CTO ruling 2 Dec, FIG-88): inbound mail stays in the configured self-host region. SES
+ * Mail Manager in that region receives mail for the assistant's address (an OPEN ingress point whose
+ * traffic policy denies every recipient but that address), and its rule set's ONE action writes the
+ * raw message to a private, SSE-KMS bucket in the same region, only when Mail Manager's SPF and DKIM
+ * verdicts are PASS (infra/selfhost/src/mail-ingress.ts). The app polls that prefix every minute
+ * (`pollStoredEmails`), reads each object once and deletes it after the parse, whatever the outcome.
+ * The SES receipt rule / SNS path is gone. Here, one stored email at a time (`handleEmailInbound`),
+ * in this order:
+ *   1. the channel is configured (`email.assistantInbound`; "" = off, nothing is read);
+ *   2. it is a stored message (`readStoredEmail`) under the rule's prefix, i.e. addressed to the
+ *      assistant's address;
+ *   3. the verdicts: SPF, DKIM and DMARC must PASS (DMARC is what ties a passing SPF or DKIM
  *      domain to the From address the link is checked against: without it anyone with a domain of
  *      their own could sign mail "from" a linked address), and spam and virus must not FAIL. An
- *      unauthenticated email is never answered (no backscatter to a forged address);
+ *      unauthenticated email is never answered (no backscatter to a forged address). Mail Manager
+ *      gives SPF and DKIM only (`mailManagerVerdicts`); it has no DMARC pass result, so DMARC is
+ *      COMPUTED IN THE APP (ACA-3137, CTO ruling 3 Dec, channels/dmarc.ts `evaluateDmarc`): the
+ *      SPF MAIL FROM domain (the trusted Return-Path) or every DKIM d= domain aligned with the From
+ *      domain per the `_dmarc` TXT record (organisational-domain fallback, relaxed / strict per
+ *      aspf / adkim), failing closed on no record and on any DNS error or timeout. No paid scan
+ *      add-on: the scan requirement is met by the ATTACHMENTS-NOT-PROCESSED rule (below), so the
+ *      virus verdict reads `NOT_PROCESSED`;
  *   4. exactly one From address, not the assistant's own and not a machine (Auto-Submitted,
  *      Precedence, list headers, a delivery report, mailer-daemon / no-reply): no mail loops;
- *   5. fresh (five minutes since SES received it, `replayVerdict`) and once (SES's message id,
- *      recorded by the caller; a record that can't be made processes nothing);
+ *   5. fresh (five minutes since Mail Manager stored it, `replayVerdict`) and once (the object's
+ *      id, recorded by the caller; a record that can't be made processes nothing);
  *   6. the brain (channels/brain.ts `runChannelMessage` with the linking ports): STOP / UNLINK first,
  *      the person and the academy from the live, verified email link only (the shared ACA-2718
  *      linking flow answers anyone else: a sign-in link, then the 6-digit code mailed back), THE gate
@@ -51,9 +64,18 @@ import { meterReply } from "./send-rule";
  * own words: the text/plain part (else the HTML part as text), cut at the first quoted reply ("On …
  * wrote:", an Outlook header block, "-----Original Message-----"), without `>` lines or the
  * signature; the subject only when the body says nothing. Quoted text from others never reaches the
- * model. Attachments are never decoded or read (the reply says so); a message/rfc822 part is an
- * attachment too. A reply email never approves: the adapter only ever hands the brain a question,
- * never an approval, a press or an answer to an ask.
+ * model. A reply email never approves: the adapter only ever hands the brain a question, never an
+ * approval, a press or an answer to an ask.
+ *
+ * ATTACHMENTS: NOT PROCESSED (ACA-3137, the scan rule). An attachment (a named part, a
+ * `Content-Disposition: attachment`, any part that isn't text/plain or text/html, an attached
+ * message/rfc822 email, an image) is COUNTED and nothing else: its body is never transfer-decoded,
+ * charset-decoded, parsed, opened, stored, logged or handed to the brain, the model, an audit, a
+ * metric or any provider (`walk` returns before touching it; `ReceivedEmail` carries only the
+ * count, and the reply says attachments weren't read). The raw object is held in memory for the one
+ * parse and deleted from the bucket right after it. So there is no file for a virus or spam scan to
+ * protect, and the gate's scan requirement is satisfied by this rule (`ATTACHMENTS_NOT_PROCESSED`),
+ * with no paid Mail Manager add-on. The only body used is the text above, after the existing cuts.
  *
  * ACA-2738, email is strict (CTO ruling 4, 30 Nov). Email never gets write tools, whatever DMARC
  * says: every email body is untrusted (`email_body` on every question here, and the server marks
@@ -76,8 +98,12 @@ import { meterReply } from "./send-rule";
  * subject or a body.
  */
 
-/** The largest SES notification content read (SES's SNS action carries at most 150 KB). */
-export const EMAIL_MAX_CONTENT = 400 * 1024;
+/**
+ * The largest stored message read (raw bytes). Mail Manager's traffic policy refuses larger mail
+ * (`MAIL_MAX_BYTES` in infra/selfhost/src/config.ts, the same number); a larger object is deleted
+ * unread. Only text parts are ever decoded; attachments are counted.
+ */
+export const EMAIL_MAX_RAW = 10 * 1024 * 1024;
 
 /** The longest question handed to the brain (the rest is cut). */
 export const EMAIL_MAX_QUESTION = 4000;
@@ -86,7 +112,10 @@ export const EMAIL_MAX_QUESTION = 4000;
 const MAX_DEPTH = 6;
 const MAX_PARTS = 64;
 
-/** SES's verdict words (`PASS`, `FAIL`, `GRAY`, `PROCESSING_FAILED`, `DISABLED`), or `MISSING`. */
+/**
+ * Verdict words (`PASS`, `FAIL`, `GRAY`, `PROCESSING_FAILED`, `DISABLED`), or `MISSING`; the virus
+ * verdict is `NOT_PROCESSED` for Mail Manager mail (`ATTACHMENTS_NOT_PROCESSED`).
+ */
 export interface EmailVerdicts {
   spf: string;
   dkim: string;
@@ -97,15 +126,23 @@ export interface EmailVerdicts {
 
 /** One email as the rules read it (nothing else of the message is kept). */
 export interface ReceivedEmail {
-  /** SES's message id: the dedupe key. */
+  /** The stored object's id: the dedupe key. */
   messageId: string;
-  /** When SES received it (epoch ms; NaN when SES didn't say). */
+  /** When Mail Manager stored it (epoch ms; NaN when unknown). */
   receivedAt: number;
-  /** The envelope recipients SES accepted it for, lower case. */
+  /** The recipients Mail Manager's rule matched, lower case. */
   recipients: string[];
   verdicts: EmailVerdicts;
   /** The one From address, lower case, or null (none, several, or not an address). */
   from: string | null;
+  /**
+   * ACA-3137: the SPF MAIL FROM domain for DMARC: the Return-Path's domain, only when the message
+   * has exactly one Return-Path and it is the first header line (prepended by the receiving MTA);
+   * else null (aligns nothing).
+   */
+  spfDomain: string | null;
+  /** ACA-3137: every DKIM-Signature's d= domain, lower case ("" for one that can't be read). */
+  dkimDomains: string[];
   /** A machine sent it (auto-reply, list, bounce, delivery report). */
   automated: boolean;
   /** The subject, decoded. */
@@ -124,70 +161,77 @@ export interface ReceivedEmail {
   attachments: number;
 }
 
-// --- reading SES's notification -----------------------------------------------------------------
-
-const record = (v: unknown): Record<string, unknown> | null =>
-  typeof v === "object" && v !== null && !Array.isArray(v) ? { ...v } : null;
-
-const strings = (v: unknown): string[] =>
-  Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
-
-const verdictOf = (v: unknown): string => {
-  const status = record(v)?.status;
-  return typeof status === "string" && status ? status.toUpperCase() : "MISSING";
-};
-
-/** The message as a binary string (one character per byte), whatever SNS's encoding. */
-function rawBinary(content: string, encoding: "base64" | "utf8"): string {
-  return encoding === "base64"
-    ? Buffer.from(content, "base64").toString("latin1")
-    : Buffer.from(content, "utf8").toString("latin1");
+/** One raw message as Mail Manager stored it, with what the poll knows about it. */
+export interface StoredEmail {
+  /** The object key (its last segment, or a hash of the key, is the dedupe id). */
+  key: string;
+  /** The raw RFC 5322 message. */
+  raw: Uint8Array;
+  /** When the object was written (epoch ms, S3 LastModified; NaN when unknown). */
+  storedAt: number;
+  /** The recipients the rule matched: the configured address under the rule's prefix, else none. */
+  recipients: string[];
+  verdicts: EmailVerdicts;
 }
 
+// --- reading a stored message ---------------------------------------------------------------------
+
+/** Every verdict MISSING: what a message with no verdict source gets (fails closed). */
+export const NO_VERDICTS: EmailVerdicts = {
+  spf: "MISSING",
+  dkim: "MISSING",
+  dmarc: "MISSING",
+  spam: "MISSING",
+  virus: "MISSING",
+};
+
 /**
- * SES's "Received" notification (the SNS message body), or null for anything else: another
- * notification type, no message id, no content (an email over the SNS action's limit), too large.
+ * ACA-3137, the scan rule: the virus verdict of a stored email. Attachments are never processed
+ * (counted only, see the file header), so there is nothing a scan would protect; no paid add-on.
  */
-export function readSesReceived(message: string): ReceivedEmail | null {
-  if (message.length > EMAIL_MAX_CONTENT * 2) return null;
-  let v: unknown;
-  try {
-    v = JSON.parse(message);
-  } catch {
-    return null;
-  }
-  const n = record(v);
-  if (!n || n.notificationType !== "Received") return null;
-  const mail = record(n.mail);
-  const receipt = record(n.receipt);
-  const messageId = typeof mail?.messageId === "string" ? mail.messageId : "";
-  if (!mail || !receipt || !/^[A-Za-z0-9._-]{1,200}$/.test(messageId)) return null;
-  if (typeof n.content !== "string" || !n.content || n.content.length > EMAIL_MAX_CONTENT)
-    return null;
-  const encoding = record(receipt.action)?.encoding === "BASE64" ? "base64" : "utf8";
-  const parsed = parseMime(rawBinary(n.content, encoding));
-  const stamp =
-    typeof receipt.timestamp === "string"
-      ? receipt.timestamp
-      : typeof mail.timestamp === "string"
-        ? mail.timestamp
-        : "";
+export const ATTACHMENTS_NOT_PROCESSED = "NOT_PROCESSED";
+
+/**
+ * The verdicts Mail Manager vouches for, from where it stored the object. Its rule writes under
+ * `prefix` only when its SPF and DKIM verdicts are PASS (and only its role may write there), so an
+ * object under the prefix has SPF and DKIM PASS. Mail Manager has no DMARC pass result (its DMARC
+ * condition reads the sender domain's policy, not an aligned pass): DMARC stays MISSING here and is
+ * computed in the app (`handleEmailInbound` with `EmailInboundDeps.dmarcLookup`, channels/dmarc.ts).
+ * No spam verdict (MISSING, never FAIL); the virus verdict is `ATTACHMENTS_NOT_PROCESSED`. Anything
+ * outside the prefix has no verdict at all.
+ */
+export function mailManagerVerdicts(key: string, prefix: string): EmailVerdicts {
+  const p = prefix.replace(/\/+$/, "");
+  if (!p || !key.startsWith(`${p}/`)) return { ...NO_VERDICTS };
+  return { ...NO_VERDICTS, spf: "PASS", dkim: "PASS", virus: ATTACHMENTS_NOT_PROCESSED };
+}
+
+/** The dedupe id of an object: its last key segment when id-shaped, else a hash of the key. */
+export function storedEmailId(key: string): string {
+  const last = key.split("/").pop() ?? "";
+  return /^[A-Za-z0-9._-]{1,200}$/.test(last) && !/^\.+$/.test(last)
+    ? last
+    : createHash("sha256").update(key).digest("hex").slice(0, 40);
+}
+
+/** A stored message as the rules read it, or null (empty, too large, no key). */
+export function readStoredEmail(o: StoredEmail): ReceivedEmail | null {
+  if (!o.key || o.raw.byteLength === 0 || o.raw.byteLength > EMAIL_MAX_RAW) return null;
+  const parsed = parseMime(Buffer.from(o.raw).toString("latin1"));
   return {
-    messageId,
-    receivedAt: Date.parse(stamp),
-    recipients: strings(receipt.recipients).map((r) => r.trim().toLowerCase()),
-    verdicts: {
-      spf: verdictOf(receipt.spfVerdict),
-      dkim: verdictOf(receipt.dkimVerdict),
-      dmarc: verdictOf(receipt.dmarcVerdict),
-      spam: verdictOf(receipt.spamVerdict),
-      virus: verdictOf(receipt.virusVerdict),
-    },
+    messageId: storedEmailId(o.key),
+    receivedAt: o.storedAt,
+    recipients: o.recipients.map((r) => r.trim().toLowerCase()),
+    verdicts: { ...o.verdicts },
     ...parsed,
   };
 }
 
-/** SPF, DKIM and DMARC passed, and neither the spam nor the virus scan failed. */
+/**
+ * SPF, DKIM and DMARC passed, and neither the spam nor the virus scan failed. For Mail Manager mail
+ * DMARC is the in-app verdict (`withDmarc`); spam is MISSING and virus `NOT_PROCESSED` (the
+ * attachments-not-processed rule meets the scan requirement), neither of which is FAIL.
+ */
 export function emailAuthenticated(v: EmailVerdicts): boolean {
   return (
     v.spf === "PASS" &&
@@ -204,6 +248,10 @@ interface Head {
   headers: Map<string, string>;
   /** How many times each header name appeared. */
   counts: Map<string, number>;
+  /** Every value of each header name, in order (unfolded). */
+  all: Map<string, string[]>;
+  /** The first header line's name, or null. */
+  first: string | null;
   body: string;
 }
 
@@ -212,23 +260,34 @@ function splitHead(raw: string): Head {
   const text = raw.replace(/\r\n/g, "\n");
   const headers = new Map<string, string>();
   const counts = new Map<string, number>();
-  if (text.startsWith("\n")) return { headers, counts, body: text.slice(1) };
+  const all = new Map<string, string[]>();
+  let first: string | null = null;
+  if (text.startsWith("\n")) return { headers, counts, all, first, body: text.slice(1) };
   const end = text.indexOf("\n\n");
   const head = end < 0 ? text : text.slice(0, end);
   const body = end < 0 ? "" : text.slice(end + 2);
   let current = "";
+  let open: { values: string[]; at: number } | null = null;
   for (const line of head.split("\n")) {
     if (/^[ \t]/.test(line)) {
       if (current) headers.set(current, `${headers.get(current) ?? ""} ${line.trim()}`.trim());
+      if (open) open.values[open.at] = `${open.values[open.at] ?? ""} ${line.trim()}`.trim();
       continue;
     }
     const i = line.indexOf(":");
     if (i <= 0) {
       current = "";
+      open = null;
+      first ??= "";
       continue;
     }
     const name = line.slice(0, i).trim().toLowerCase();
+    first ??= name;
     counts.set(name, (counts.get(name) ?? 0) + 1);
+    const values = all.get(name) ?? [];
+    values.push(line.slice(i + 1).trim());
+    all.set(name, values);
+    open = { values, at: values.length - 1 };
     if (headers.has(name)) {
       current = "";
       continue;
@@ -236,7 +295,7 @@ function splitHead(raw: string): Head {
     headers.set(name, line.slice(i + 1).trim());
     current = name;
   }
-  return { headers, counts, body };
+  return { headers, counts, all, first, body };
 }
 
 /** A structured header: its value and its parameters (names lower case, quotes removed). */
@@ -374,7 +433,8 @@ function walk(raw: string, depth: number, out: Extracted): void {
   }
   const isText = type.value === "text/plain" || type.value === "text/html";
   const named = disposition.params.has("filename") || type.params.has("name");
-  // Files, images, attached emails, calendar invites: never decoded or read.
+  // ATTACHMENTS: NOT PROCESSED (ACA-3137). Files, images, attached emails, calendar invites: counted,
+  // and the body is never transfer-decoded, charset-decoded, parsed, kept or handed on.
   if (!isText || named || disposition.value === "attachment") {
     out.attachments++;
     return;
@@ -402,6 +462,36 @@ export function singleAddress(v: string | undefined): string | null {
   return /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(a) ? a : null;
 }
 
+/**
+ * ACA-3137: a DKIM-Signature's d= domain, lower case, or "" when it has none, several or an
+ * unreadable one (then it aligns nothing: DMARC fails closed).
+ */
+export function dkimSignatureDomain(v: string): string {
+  const ds = v
+    .split(";")
+    .map((t) => {
+      const i = t.indexOf("=");
+      return i < 0
+        ? null
+        : { k: t.slice(0, i).replace(/\s+/g, "").toLowerCase(), v: t.slice(i + 1) };
+    })
+    .filter((t): t is { k: string; v: string } => t !== null && t.k === "d");
+  if (ds.length !== 1) return "";
+  return normalDomain((ds[0]?.v ?? "").replace(/\s+/g, "")) ?? "";
+}
+
+/**
+ * ACA-3137: the SPF MAIL FROM domain, from the Return-Path the receiving MTA prepends: only when
+ * there is exactly one Return-Path and it is the message's first header line (a sender's own
+ * Return-Path lower down, or a second one, is never trusted); the null sender `<>` has none.
+ */
+function returnPathDomain(head: Pick<Head, "all" | "first">): string | null {
+  const values = head.all.get("return-path") ?? [];
+  if (values.length !== 1 || head.first !== "return-path") return null;
+  const address = singleAddress(values[0]);
+  return address ? normalDomain(address.slice(address.lastIndexOf("@") + 1)) : null;
+}
+
 const MACHINE_SENDER =
   /^(?:mailer-daemon|postmaster|no-?reply|do-?not-?reply|bounces?)(?:[+.-][^@]*)?@/;
 
@@ -427,6 +517,8 @@ function parseMime(
 ): Pick<
   ReceivedEmail,
   | "from"
+  | "spfDomain"
+  | "dkimDomains"
   | "automated"
   | "subject"
   | "locale"
@@ -436,7 +528,8 @@ function parseMime(
   | "htmlOnly"
   | "attachments"
 > {
-  const { headers, counts } = splitHead(raw);
+  const head = splitHead(raw);
+  const { headers, counts } = head;
   const out: Extracted = { plain: null, html: null, attachments: 0 };
   walk(raw, 0, out);
   // Several From headers: refused (DMARC reads one; a second could be the one a client shows).
@@ -447,6 +540,8 @@ function parseMime(
   const language = headers.get("content-language")?.split(",")[0]?.trim();
   return {
     from,
+    spfDomain: returnPathDomain(head),
+    dkimDomains: (head.all.get("dkim-signature") ?? []).map(dkimSignatureDomain),
     automated: machineSent(headers, from, type),
     subject: decodeHeaderWords(headers.get("subject") ?? "").trim(),
     ...(language ? { locale: language } : {}),
@@ -771,8 +866,15 @@ export function emailReplyProps(
 export interface EmailInboundDeps {
   /** The assistant's inbound address, or null when the email channel isn't set up here. */
   address(): string | null;
-  /** Record SES's message id once; false when it was already seen. Throwing processes nothing. */
+  /** Record the stored email's id once; false when it was already seen. Throwing processes nothing. */
   firstSighting(messageId: string): Promise<boolean>;
+  /**
+   * ACA-3137: the DNS TXT lookup DMARC is computed with in the app (live: channels/dmarc.ts
+   * `dnsTxtLookup`; a fake in tests). When this port is wired (always, live) the in-app verdict
+   * REPLACES whatever DMARC word the stored email carried, and null means no lookup here: MISSING
+   * (fail closed). Left out only by unit tests of the other rules, which then use the given words.
+   */
+  dmarcLookup?(): TxtLookup | null;
   now(): number;
   /** The brain (channels/brain.ts `runChannelMessage` with the adapter and the linking ports). */
   run(email: ReceivedEmail): Promise<ChannelReply<EmailPiece>>;
@@ -799,19 +901,46 @@ export interface EmailInboundResult {
   sent: number;
 }
 
-/** One SES "Received" notification, answered as the rules above say. */
+/**
+ * ACA-3137: the email's verdicts with DMARC computed in the app (channels/dmarc.ts `evaluateDmarc`
+ * over Mail Manager's SPF + DKIM, the trusted Return-Path domain and every DKIM d=, and the From
+ * domain's `_dmarc` record). `lookup` undefined = the given words (unit tests of the other rules);
+ * null = no lookup here (MISSING). Never throws: an error is PROCESSING_FAILED (fail closed).
+ */
+export async function withDmarc(
+  email: Pick<ReceivedEmail, "verdicts" | "from" | "spfDomain" | "dkimDomains">,
+  lookup: TxtLookup | null | undefined,
+): Promise<EmailVerdicts> {
+  if (lookup === undefined) return { ...email.verdicts };
+  const fromDomain = email.from ? email.from.slice(email.from.lastIndexOf("@") + 1) : null;
+  const dmarc = await evaluateDmarc(
+    {
+      fromDomain,
+      spf: email.verdicts.spf,
+      spfDomain: email.spfDomain,
+      dkim: email.verdicts.dkim,
+      dkimDomains: email.dkimDomains,
+    },
+    lookup,
+  ).catch(() => ({ result: "PROCESSING_FAILED" as const }));
+  return { ...email.verdicts, dmarc: dmarc.result };
+}
+
+/** One stored email, answered as the rules above say. */
 export async function handleEmailInbound(
   deps: EmailInboundDeps,
-  req: { message: string },
+  req: { email: StoredEmail | null },
 ): Promise<EmailInboundResult> {
   const done = (outcome: EmailInboundOutcome, sent = 0): EmailInboundResult => ({ outcome, sent });
   const address = deps.address()?.trim().toLowerCase() ?? "";
   if (!address) return done("not_configured");
-  const email = readSesReceived(req.message);
+  const email = req.email ? readStoredEmail(req.email) : null;
   if (!email) return done("not_an_email");
   if (!email.recipients.includes(address)) return done("not_addressed");
-  // Never answer mail whose sender isn't proven: no backscatter to a forged address.
-  if (!emailAuthenticated(email.verdicts)) return done("unauthenticated");
+  // Never answer mail whose sender isn't proven: no backscatter to a forged address. DMARC is
+  // computed here, in the app (ACA-3137), whenever the lookup port is wired (always, live).
+  const verdicts = await withDmarc(email, deps.dmarcLookup ? deps.dmarcLookup() : undefined);
+  if (!emailAuthenticated(verdicts)) return done("unauthenticated");
   if (!email.from) return done("no_sender");
   if (email.automated || email.from === address) return done("automated");
   if (replayVerdict(`em:${email.messageId}`, email.receivedAt, new Set(), deps.now()) !== "accept")
@@ -827,10 +956,133 @@ export async function handleEmailInbound(
   if (!props) return done(reply.outcome);
   const key = `assistant-email:${email.messageId}`;
   const sent = await deps.send(email.from, props, key).catch(() => false);
-  // ACA-2751: the reply email (SES's per-message price), recorded as the linked person, once per
+  // ACA-2751: the reply email (the provider's per-message price), recorded as the linked person, once per
   // received email (the send's idempotency key is the record's id).
   if (sent) await meterReply(reply, 1, key);
   return done(reply.outcome, sent ? 1 : 0);
+}
+
+// --- the poll over the inbound-mail bucket (ACA-3137) ----------------------------------------------
+
+/** One object as the store lists it (key, bytes, LastModified epoch ms). */
+export interface StoredObjectRef {
+  key: string;
+  size: number;
+  lastModified: number;
+}
+
+/** The private bucket Mail Manager writes to (channels/mail-store.ts live; a fake in tests). */
+export interface MailStore {
+  /** Objects under the rule's prefix, oldest first or in any order (at most `max`). */
+  list(prefix: string, max: number): Promise<StoredObjectRef[]>;
+  /** The object's bytes, or null when it is gone. */
+  get(key: string): Promise<Uint8Array | null>;
+  /** Delete the object (a missing one is no error). */
+  remove(key: string): Promise<void>;
+}
+
+/** What the poll needs (channels/email.ts; fakes in tests). */
+export interface MailPollDeps {
+  /** The rule set's S3 prefix ("" = off). */
+  prefix(): string;
+  /** The store, or null when the bucket isn't configured here (off). */
+  store(): MailStore | null;
+  /** The inbound handler's dependencies (the address among them). */
+  inbound: EmailInboundDeps;
+  /** Value-free log: an event word and counts / outcome words only, never a key, address or text. */
+  log(event: string, fields: Record<string, number | string>): void;
+}
+
+/** What one poll did (counts and outcome words only). */
+export interface MailPollResult {
+  /** Objects read and handled. */
+  read: number;
+  /** Objects deleted (every handled one, and every one over the size cap). */
+  deleted: number;
+  outcomes: Record<string, number>;
+}
+
+/** The most objects one poll handles (the cron runs every minute). */
+export const MAIL_POLL_MAX = 20;
+
+/**
+ * One poll of the inbound-mail bucket: each stored email under the prefix is read once, handled
+ * (`handleEmailInbound`, verdicts from `mailManagerVerdicts` plus the in-app DMARC) and then
+ * DELETED, whatever the outcome (answered, refused, failed). An object over `EMAIL_MAX_RAW` is
+ * deleted unread. An object that can't be read is left for the next poll; the bucket's lifecycle
+ * rule removes anything left after a day. Nothing is logged but counts and outcome words.
+ */
+export async function pollStoredEmails(
+  deps: MailPollDeps,
+  max = MAIL_POLL_MAX,
+): Promise<MailPollResult> {
+  const result: MailPollResult = { read: 0, deleted: 0, outcomes: {} };
+  const count = (o: string) => {
+    result.outcomes[o] = (result.outcomes[o] ?? 0) + 1;
+  };
+  const address = deps.inbound.address()?.trim().toLowerCase() ?? "";
+  const prefix = deps.prefix().replace(/\/+$/, "");
+  const store = deps.store();
+  if (!address || !prefix || !store) {
+    count("not_configured");
+    return result;
+  }
+  let refs: StoredObjectRef[];
+  try {
+    refs = await store.list(`${prefix}/`, max);
+  } catch {
+    deps.log("assistant email poll: list failed", { stage: "list" });
+    count("list_failed");
+    return result;
+  }
+  const remove = async (key: string) => {
+    try {
+      await store.remove(key);
+      result.deleted++;
+    } catch {
+      count("delete_failed");
+    }
+  };
+  for (const ref of refs.filter((r) => r.key.startsWith(`${prefix}/`)).slice(0, max)) {
+    if (ref.size > EMAIL_MAX_RAW) {
+      count("too_large");
+      await remove(ref.key);
+      continue;
+    }
+    let raw: Uint8Array | null;
+    try {
+      raw = await store.get(ref.key);
+    } catch {
+      count("unreadable");
+      continue;
+    }
+    if (!raw) continue;
+    result.read++;
+    try {
+      const r = await handleEmailInbound(deps.inbound, {
+        email: {
+          key: ref.key,
+          raw,
+          storedAt: ref.lastModified,
+          recipients: [address],
+          verdicts: mailManagerVerdicts(ref.key, prefix),
+        },
+      });
+      count(r.outcome);
+    } catch {
+      count("failed");
+    } finally {
+      // Deleted after the parse, whatever happened: the raw message is never kept.
+      await remove(ref.key);
+    }
+  }
+  if (result.read || result.deleted || Object.keys(result.outcomes).length)
+    deps.log("assistant email poll", {
+      read: result.read,
+      deleted: result.deleted,
+      ...result.outcomes,
+    });
+  return result;
 }
 
 // --- a decision published for email ------------------------------------------------------------

@@ -25,8 +25,9 @@ All of it runs in **one region** in the KS account: a GCC region, or for now an 
   box 1) and me-central-1 is impaired. The owner ruled, through the CTO on FIG-88 (3 Dec), that
   production goes to an EU region "until we figure this out", and prefers Milan, the EU region
   closest to the Gulf. Both EU regions are **outside the GCC**: each needs `-c interimEu=true`,
-  every synth with it warns, naming the region, and no real academy data goes in until the owner
-  signs interim wording. The me-south-1 commands below stay valid for the move back (§1b).
+  every synth with it warns, naming the region. The owner signed the interim EU package (FIG-88,
+  3 Dec): personal data is served from the EU under it. The me-south-1 commands below stay valid
+  for the move back (§1b).
 
 - **Residency rule: GCC only.** `-c region=` accepts `me-central-1` (UAE) or `me-south-1` (Bahrain)
   and refuses anything else at synth (`src/config.ts` `GCC_REGIONS`). The bootstrap policies,
@@ -108,14 +109,12 @@ FIG-88 (3 Dec), that production goes to an EU region "until we figure this out".
 **eu-south-1 (Milan)**, the EU region closest to the Gulf. **eu-west-3 (Paris)** stays allowed as
 the fallback. Production runs in one of them, never both.
 
-**The gap.** Both EU regions are outside the GCC. Personal data stored there breaks the residency rule
-(§8 point 1; ADR 0044 §1) until the owner signs interim wording (sub-processor list, privacy
-notice, DPIA). Until that wording is signed:
-
-- **no real academy data** goes into this stack: no Oryx import, no real family, athlete or staff
-  record, only test data;
-- the stack runs as an interim production that is not open to academies;
-- the move back to a GCC region (§1b) stays the plan.
+**The interim package.** Both EU regions are outside the GCC, the residency rule's home (§8 point 1;
+ADR 0044 §1). The owner signed the interim EU package (sub-processor list, privacy notice, DPIA) on
+3 Dec (FIG-88): personal data is served from the EU under it, real academy data included (the Oryx
+import too), and the move back to a GCC region (§1b) stays the plan. The tools keep their interim
+flag and their warning (below); only the words are neutral now: "Interim EU hosting (<region>):
+personal data is served from the EU under the owner-signed interim package (FIG-88, 3 Dec)".
 
 **How the code holds the line.** Every tool refuses an EU region unless its interim flag is given.
 `--interim-eu` (or `INTERIM_EU=1`) given with a GCC region is refused too. `<eu>` below is
@@ -134,8 +133,8 @@ With the flag, the CDK synth prints the warning to stderr inside a frame of `!` 
 warning names the region. Every stack also carries the CDK warning
 `@academorix/selfhost:interim-eu-residency-gap`: it is printed at each synth and deploy, and
 `--strict` would turn it into an error, so the interim deploy runs without `--strict`. The Data
-stack's description says `INTERIM EU, OUTSIDE THE GCC`. The bootstrap and the SSM sync print their
-own warning.
+stack's description says `Interim EU hosting (<region>) under the owner-signed interim package`. The
+bootstrap and the SSM sync print their own warning.
 
 **Two bootstrap policy pairs (CTO, 3 Dec).** The two bootstrap IAM policies are global: one document
 each, for every region. So the bootstrap keeps two document pairs and the interim flag picks one:
@@ -147,8 +146,9 @@ each, for every region. So the bootstrap keeps two document pairs and the interi
 
 The two pairs differ only in those region lists (`iam.test.ts` checks it). The last bootstrap run
 sets the documents for every region: a GCC run re-applies the default pair and takes the EU regions
-out of IAM again. So while the interim stack runs in an EU region, do not bootstrap a GCC region
-until the move back starts (§1b), or the EU stack loses its rights. The EU regions are allowed in
+out of IAM again. So while the interim stack runs in an EU region, a GCC bootstrap would cut it off:
+`bootstrap.sh` refuses a GCC run while the EU bootstrap is in place (the EU guard, §1b), and the GCC
+re-apply is the last step of the move back (`bootstrap.sh <gcc> --move-back`). The EU regions are allowed in
 IAM only while the EU-interim pair is applied; the interim gate is in the tools above and in that
 choice of pair.
 
@@ -209,41 +209,202 @@ SELFHOST_REGION=eu-south-1 INTERIM_EU=1 infra/selfhost/build-image.sh --ecr-tags
 
 ## 1b. Move back to GCC: checklist
 
-The move back is a new deploy, never a copy (§8 point 1). Start it when me-south-1 answers again, or
-me-central-1 recovers, and the owner gives his word. `<gcc>` below is that region. Work the steps in
-this order (CTO ruling, 3 Dec):
+Start the move back when me-south-1 answers again, or me-central-1 recovers, and the owner gives his
+word. `<gcc>` below is that region, `<eu>` the interim EU region the stacks run in. The order keeps
+the EU stacks reachable until they are gone (CTO rulings, 3 Dec): the CDK work runs through the
+bootstrap roles while the EU-interim pair is applied, because that pair allows the GCC regions
+**and** the EU regions. The default (GCC-only) pair goes back on **last**. The bootstrap runs (steps
+1, 5 and 6) need the bootstrap's admin credentials, as every bootstrap run does (§2); the CTO runs
+them.
 
-1. **Re-apply the default (GCC-only) bootstrap policy pair.** This is always the first step. Run the
-   bootstrap for the GCC region **without** `--interim-eu` (and with no `INTERIM_EU` in the
-   environment):
+1. **Restore the data into the Gulf stacks while the EU-interim pair is still applied** (it covers
+   both).
+   - Bootstrap the Gulf region with `--prepare-move-back`. It keeps the EU-interim pair applied (it
+     never applies the default pair, so the EU stacks are not cut off), runs no EU guard (it is
+     allowed while EU stacks exist) and creates or updates the CDK toolkit stack in `<gcc>`. It is
+     refused with an EU region, with `--interim-eu` and with `--move-back`:
+
+     ```bash
+     OWNER_YES_FIG88=<entry> ACCOUNT=<KS account id> bash infra/selfhost/bootstrap/bootstrap.sh <gcc> --prepare-move-back
+     ```
+
+     Check, read-only, that the toolkit is there:
+     `aws cloudformation describe-stacks --region <gcc> --stack-name CDKToolkit-AcademorixSelfhost`.
+   - Sync the production secrets to the GCC region (`sync-to-selfhost-ssm.sh --stage production
+     --region <gcc>`, then `--check`). Build the image and push it to that region's ECR
+     (`SELFHOST_REGION=<gcc> infra/selfhost/build-image.sh --ecr-tags <sha>`, no `INTERIM_EU`).
+   - Deploy the stacks there with `-c region=<gcc>` and no `interimEu` (§1, §10).
+   - Restore the data into the Gulf database. Moving data between regions needs the owner's word
+     (§8 point 1), and snapshots and backups are never copied or shared to another region. The EU
+     stack holds real academy data under the owner-signed interim package (FIG-88, 3 Dec): moving it
+     to the Gulf is that word's decision, otherwise the Gulf stacks start empty.
+2. **Cut traffic over and verify.** Move the tunnel to the Gulf host, then run the smoke of §4 step 7
+   against it and check the monitoring hooks of §7. The Gulf restore is verified **before** step 3:
+   the teardown keeps no final snapshot and no backup in the EU (the signed text promises their
+   deletion).
+3. **Tear the EU stacks down through the bootstrap roles** with the teardown switch
+   `-c euTeardown=true -c moveBack=true`. The CDK app accepts it **only** with an interim EU region
+   and `-c interimEu=true`; it refuses it in every GCC region, without `moveBack` (the live interim
+   deploy) and refuses `moveBack` alone (`src/config.ts` `parseEuTeardown`, `eu-teardown.test.ts`).
+   First **deploy** the switch, so CloudFormation records the new policies, then **empty every EU
+   bucket by name**, then **destroy**:
 
    ```bash
-   OWNER_YES_FIG88=<entry> ACCOUNT=<KS account id> bash infra/selfhost/bootstrap/bootstrap.sh <gcc>
+   # a) deploy the teardown policies onto the EU stacks (termination protection off, Delete everywhere)
+   pnpm --filter @academorix/infra-selfhost exec cdk deploy --all \
+     -c account=<KS account id> -c region=<eu> -c interimEu=true -c azs=a,b,c \
+     -c instanceType=m7i.xlarge -c rdsInstanceType=t4g.large -c cacheNodeType=cache.t4g.small \
+     -c pgMajor=18 -c euTeardown=true -c moveBack=true
+   # b) empty every bucket of the EU stacks: every object version and delete marker, bucket by bucket.
+   #    The names come from the stacks themselves (Data: the access-log bucket last, after the Encore
+   #    buckets and the assistant's mail bucket that log into it; Monitor: FailedLogBatches, only with
+   #    betterStackLogs).
+   EU=<eu>
+   for S in AcademorixSelfhostData-production AcademorixSelfhostMonitor-production; do
+     aws cloudformation describe-stack-resources --region "$EU" --stack-name "$S" --output text \
+       --query "StackResources[?ResourceType=='AWS::S3::Bucket'].[LogicalResourceId,PhysicalResourceId]"
+   done | sort -k1,1 | awk '$1 ~ /^AccessLogs/ {last = last $2 "\n"; next} {print $2} END {printf "%s", last}' \
+     > eu-buckets.txt
+   cat eu-buckets.txt   # check every name: academorix-shp-…, all in <eu>; stop if one is not ours
+   # with the mail ingress (§11): its bucket must be in the list, by name; stop if it is missing
+   grep -x "academorix-shp-assistant-mail-<KS account id>" eu-buckets.txt
+   while read -r B; do
+     [ -n "$B" ] || continue
+     while [ "$(aws s3api list-object-versions --region "$EU" --bucket "${B:?}" --max-items 1000 \
+       --query 'sum([length(Versions || `[]`), length(DeleteMarkers || `[]`)])' --output text)" != "0" ]; do
+       aws s3api delete-objects --region "$EU" --bucket "${B:?}" --delete "$(aws s3api list-object-versions \
+         --region "$EU" --bucket "${B:?}" --max-items 1000 --output json \
+         --query '{Objects: [Versions || `[]`, DeleteMarkers || `[]`][].{Key: Key, VersionId: VersionId}, Quiet: `true`}')"
+     done
+     echo "emptied $B"
+   done < eu-buckets.txt
+   # c) delete the stacks, with the same context as a)
+   pnpm --filter @academorix/infra-selfhost exec cdk destroy --all \
+     -c account=<KS account id> -c region=<eu> -c interimEu=true -c azs=a,b,c \
+     -c instanceType=m7i.xlarge -c rdsInstanceType=t4g.large -c cacheNodeType=cache.t4g.small \
+     -c pgMajor=18 -c euTeardown=true -c moveBack=true
    ```
 
-   It applies the default pair, `bootstrap/selfhost-boundary.json` (`academorix-selfhost-boundary`)
-   and `bootstrap/cdk-execution-policy.json` (`academorix-selfhost-cdk-execution`). Their
-   `aws:RequestedRegion` lists only me-central-1 and me-south-1, without eu-south-1 and eu-west-3. It
-   comes first because those two IAM policies are **global**. While the EU-interim pair is applied,
-   every role under the boundary may act in the EU regions, whatever any interim flag says (§1a, "Two
-   bootstrap policy pairs"). Check it: the bootstrap prints `== IAM policies … (bootstrap/selfhost-boundary.json)
-   + … (bootstrap/cdk-execution-policy.json): …`, and the default version of each policy
-   (`aws iam get-policy` then `aws iam get-policy-version`, read-only) names no `eu-` region.
-2. Sync the production secrets to the GCC region (`sync-to-selfhost-ssm.sh --stage production --region
-   <gcc>`, then `--check`). Build the image and push it to that region's ECR
-   (`SELFHOST_REGION=<gcc> infra/selfhost/build-image.sh --ecr-tags <sha>`, no `INTERIM_EU`).
-3. Deploy the stacks there with `-c region=<gcc>` and no `interimEu` (§1, §10).
-4. Move the tunnel to the new host. Then destroy the interim EU stacks. Turn off deletion protection
-   and termination protection only for that teardown. Delete the interim region's snapshots, SSM
-   parameters and ECR images, so that no personal data stays outside the GCC. Step 1 has already
-   taken the EU regions out of the CDK roles' rights, so this teardown cannot run as a `cdk destroy`
-   through the bootstrap roles: the CTO decides how it runs, with administrator rights.
-5. Staging, if it moved its SSM to eu-north-1 (RUNBOOK.md Provision 4): set `SSM_REGION` back to a GCC
-   region, remove `INTERIM_EU` from the staging `.env`, and delete the eu-north-1 staging parameters.
-6. Record the move and the teardown in FIG-88.
+   Use the `-c` values of the EU deploy (§1a; add `-c betterStackLogs=true` and the other switches
+   if the deploy had them). If the EU deploy had the assistant's mail ingress (§11), a) and c) carry
+   the same `-c mailInboundAddress=<address>`: without it a) would remove the mail ingress under its
+   old `Retain` policy and leave `academorix-shp-assistant-mail-<KS account id>` behind in `<eu>`. The synth prints `EU TEARDOWN in <eu>` on stderr and every stack carries
+   the CDK warning `@academorix/selfhost:eu-teardown`. What the switch changes (`src/teardown.ts`):
 
-If the owner has signed the interim wording and real data went into an EU region, moving that data is
-a separate owner decision and gets its own runbook. Until then nothing is copied between regions.
+   | Resource (stack) | Outside the teardown | With `euTeardown` |
+   | --- | --- | --- |
+   | every stack | Data and Pubsub-* termination protection on | termination protection off |
+   | RDS `Db` (Data) | deletion protection on, `Snapshot` (final snapshot) | protection off, `Delete`, no final snapshot, automated backups deleted with it |
+   | KMS `DataKey`, `MessagingKey` (Data), `AlarmKey` (Monitor) | `Retain`, 30-day window | `Delete`: scheduled for deletion in 7 days (the minimum) |
+   | S3 access-log bucket and every Encore bucket (Data) | `Retain` | `Delete`; emptied by name in b) first |
+   | S3 `FailedLogBatches` (Monitor, with `betterStackLogs`) | `Delete` | `Delete`; emptied by name in b) first |
+   | S3 `academorix-shp-assistant-mail-<account>` (Data, with `mailInboundAddress`, §11) | `Retain` | `Delete`; emptied by name in b) first |
+   | Secrets Manager `DbMaster`, `DbApp`, `CacheAuth*` (Data) | `Retain` | `Delete` |
+   | log groups `DbLogs` (Data), `AppLogs` (App) | `Retain` | `Delete` |
+   | ECR `Repository` (App) | `Retain` | `Delete` with `EmptyOnDelete` |
+   | ElastiCache groups (Data) | CloudFormation's default | explicit `Delete`, no final snapshot |
+   | every other resource | CloudFormation's default | explicit `Delete` |
+
+   The teardown creates **no custom resource and no Lambda** (the KS account blocks Lambda; CTO,
+   3 Dec: zero custom resources, even here), so it does not use CDK's `autoDeleteObjects`: the
+   buckets are emptied by name in b), and CloudFormation then deletes them empty. ECR's
+   `EmptyOnDelete`, the KMS window and the `Delete` policies are plain CloudFormation.
+   `no-lambda.test.ts` checks the teardown synths too. Secrets Manager has no recovery-window
+   setting in CloudFormation or CDK; step 4 force-deletes a secret that is still pending. If a
+   bucket delete fails with `BucketNotEmpty` (a late access-log delivery, or mail Mail Manager
+   stored after b) while the ingress point still stood), run b) for that bucket again, then the
+   destroy again.
+
+   Not held by CloudFormation, so not deleted by the destroy (step 4 finds and removes them): the
+   SSM parameters under `/academorix/selfhost/production` in `<eu>` (the sync script wrote them),
+   and the `RDSOSMetrics` log group the service makes itself (OS-metric logs). The stacks create no
+   Lambda, so no `/aws/lambda/…` log group of ours is expected; step 4 deletes any it finds.
+4. **Confirm the deletion**, in the EU region, and record the result in FIG-88. Read-only first:
+   - `aws cloudformation describe-stacks --region <eu>` lists no `AcademorixSelfhost*` stack;
+   - `aws rds describe-db-snapshots` and `aws rds describe-db-instance-automated-backups` list no
+     snapshot or backup of our database (`academorix-shp-db`);
+   - every name in `eu-buckets.txt` is gone: `aws s3api head-bucket --bucket <name>` answers
+     `404 Not Found` for each (a `200` means it is still there; a `403` means the name exists and
+     is not ours to read: stop and ask the CTO);
+   - `aws s3api list-buckets`, `aws secretsmanager list-secrets --include-planned-deletion`,
+     `aws logs describe-log-groups`, `aws ecr describe-repositories` and
+     `aws ssm get-parameters-by-path --path /academorix/selfhost/production --recursive` find nothing
+     of ours in the region, and `aws kms list-aliases` shows our keys pending deletion or gone.
+
+   Whatever is left is deleted by the CTO, by name, in `<eu>` only:
+   `aws ssm delete-parameters --names …` for the SSM names found,
+   `aws secretsmanager delete-secret --force-delete-without-recovery --secret-id …` for a secret
+   still pending, `aws logs delete-log-group --log-group-name …` for the log groups above, and a
+   bucket still listed is emptied as in step 3 b) and deleted with `aws s3api delete-bucket`. Then
+   repeat the read-only checks.
+5. **Delete the EU toolkit stack and its staging bucket.** The toolkit stack
+   `CDKToolkit-AcademorixSelfhost` in `<eu>` has termination protection and keeps its staging bucket
+   on delete. The CTO, with the bootstrap's credentials:
+
+   ```bash
+   EU=<eu>
+   # the staging bucket's name, read before the stack goes
+   B="$(aws cloudformation describe-stacks --region "$EU" --stack-name CDKToolkit-AcademorixSelfhost \
+     --query "Stacks[0].Outputs[?OutputKey=='BucketName'].OutputValue" --output text)"
+   echo "$B"   # cdk-acashp-assets-<KS account id>-<eu>; stop here if it is empty or None
+   aws cloudformation update-termination-protection --region "$EU" \
+     --stack-name CDKToolkit-AcademorixSelfhost --no-enable-termination-protection
+   aws cloudformation delete-stack --region "$EU" --stack-name CDKToolkit-AcademorixSelfhost
+   aws cloudformation wait stack-delete-complete --region "$EU" --stack-name CDKToolkit-AcademorixSelfhost
+   # empty the retained, versioned staging bucket (every version and delete marker), then delete it
+   while [ "$(aws s3api list-object-versions --region "$EU" --bucket "${B:?}" --max-items 1000 \
+     --query 'sum([length(Versions || `[]`), length(DeleteMarkers || `[]`)])' --output text)" != "0" ]; do
+     aws s3api delete-objects --region "$EU" --bucket "${B:?}" --delete "$(aws s3api list-object-versions \
+       --region "$EU" --bucket "${B:?}" --max-items 1000 --output json \
+       --query '{Objects: [Versions || `[]`, DeleteMarkers || `[]`][].{Key: Key, VersionId: VersionId}, Quiet: `true`}')"
+   done
+   aws s3api delete-bucket --region "$EU" --bucket "${B:?}"
+   ```
+
+   Check, read-only: `aws cloudformation describe-stacks --region <eu>` lists no
+   `CDKToolkit-AcademorixSelfhost` and no stack with the qualifier `acashp`, `aws s3api list-buckets`
+   no `cdk-acashp-assets-*-<eu>`, and `aws ecr describe-repositories --region <eu>` no
+   `cdk-acashp-container-assets-*` (delete it with `aws ecr delete-repository --force` if it is left).
+   With the toolkit gone, the EU guard finds nothing in the EU, so later plain GCC runs pass.
+6. **LAST: re-apply the default (GCC-only) bootstrap pair** with `--move-back`:
+
+   ```bash
+   OWNER_YES_FIG88=<entry> ACCOUNT=<KS account id> bash infra/selfhost/bootstrap/bootstrap.sh <gcc> --move-back
+   ```
+
+   It applies `bootstrap/selfhost-boundary.json` (`academorix-selfhost-boundary`) and
+   `bootstrap/cdk-execution-policy.json` (`academorix-selfhost-cdk-execution`). Their
+   `aws:RequestedRegion` lists only me-central-1 and me-south-1. Those two IAM policies are
+   **global**, so this takes the EU regions out of every role under the boundary. Check it: the
+   bootstrap prints `== IAM policies … (bootstrap/selfhost-boundary.json) + …
+   (bootstrap/cdk-execution-policy.json): …`, and the default version of each policy
+   (`aws iam get-policy` then `aws iam get-policy-version`, read-only) names no `eu-` region.
+
+All of steps 3 to 6 must be done within the **90 days** the signed interim text promises: the EU
+copies are deleted, backups included.
+
+**The EU guard in `bootstrap.sh`.** Without `--interim-eu` or `--prepare-move-back`, the bootstrap
+first checks eu-south-1 and eu-west-3, read-only (`cloudformation describe-stacks`). It refuses to
+run while either region still holds the selfhost CDK toolkit stack (qualifier `acashp`) or any
+`AcademorixSelfhost*` stack. It fails closed: when the check cannot run (no credentials, a region
+error, a timeout) the run is refused too. Only `--move-back` (a GCC region, never with
+`--interim-eu`) skips the toolkit part of the check, and `--move-back` itself is refused while any
+`AcademorixSelfhost*` app stack is left in either EU region. `--interim-eu` and
+`--prepare-move-back` run no guard: both apply the EU-interim pair, which cuts nothing off.
+(`iam.test.ts`, "EU guard" and "--prepare-move-back".)
+
+**If eu-south-1 is ever disabled** (it is an opt-in region), its `describe-stacks` fails, so every
+Gulf bootstrap run that checks the EU (plain and `--move-back`) is refused: the guard fails closed.
+The CTO accepted this (3 Dec). What to do: re-enable eu-south-1 for the KS account (a person with
+admin rights; `account:EnableRegion` is denied by the selfhost boundary), wait until it shows
+`ENABLED`, and run the bootstrap again; or, if the region is to stay disabled, the CTO decides how
+to proceed. The guard is never bypassed or edited out for one run.
+
+After the move back:
+
+- Staging, if it moved its SSM to eu-north-1 (RUNBOOK.md Provision 4): set `SSM_REGION` back to a GCC
+  region, remove `INTERIM_EU` from the staging `.env`, and delete the eu-north-1 staging parameters.
+- Record the move, the teardown and the deletion check in FIG-88.
 
 
 > **No Lambda (3 Dec 2026).** The KS account blocks Lambda account-wide (ListFunctions is denied
@@ -251,7 +412,8 @@ a separate owner decision and gets its own runbook. Until then nothing is copied
 > restrict-default-SG custom resource). The selfhost stacks therefore create no Lambda and no
 > custom resource: `restrictDefaultSecurityGroup` is off, and the default SG is unused (every
 > resource attaches one of our own groups). `src/__tests__/no-lambda.test.ts` keeps it that way, so
-> logRetention, autoDeleteObjects or BucketDeployment cannot bring a Lambda back.
+> logRetention, autoDeleteObjects or BucketDeployment cannot bring a Lambda back; it covers the
+> move-back teardown synths (§1b step 3) too, whose buckets are emptied by name instead.
 
 ## 2. Before the first apply (CTO)
 
@@ -349,12 +511,37 @@ a separate owner decision and gets its own runbook. Until then nothing is copied
      IAM's policy size quotas; synth checks every generated name against them, and the alarm
      topic and every `-dlq` queue are denied explicitly. The host has no AWS managed policy
      (AmazonSSMManagedInstanceCore would allow every SSM parameter of the account).
+   - **No IAM user keys at runtime (ACA-3137 x7, CTO 3 Dec).** The boundary forbids users and access
+     keys, so the two key-pair secrets of the old IAM users stay **absent** in SSM (= `""` = off):
+     - **Video bucket** (`VideoBucketAwsAccessKeyId` / `VideoBucketAwsSecretAccessKey`): on a
+       self-host the files service never uses a key pair. It takes this host role's credentials from
+       the instance metadata (IMDSv2; the instance pins `HttpPutResponseHopLimit` 2 so the app
+       container on the Docker bridge reaches it) and signs with the session token, in the configured
+       self-host region (`academorix-up` writes it into the app's env as `AWS_REGION`). The role's
+       `VideoObjects` (GetObject, PutObject, DeleteObject, AbortMultipartUpload,
+       ListMultipartUploadParts on `arn:aws:s3:::academorix-shp-video-<account>/*`) and `VideoList`
+       (ListBucket, ListBucketMultipartUploads on the bucket) carry `s3:ResourceAccount` = this
+       account; `ObjectsKey` names the bucket ARN as the data key's encryption context. These stacks
+       do **not** create the bucket (production's video store stays `fake`, ADR 0088 R1); whoever
+       creates it makes it private, SSE-KMS with `alias/academorix-shp-data` and a bucket key, in the
+       configured self-host region, and maps it in `VIDEO_BUCKET_BY_ENV_NAME["production-selfhost"]`.
+     - **Document scanning** (`OcrAwsAccessKeyId` / `OcrAwsSecretAccessKey`): **off on a self-host**
+       with a clear status in every region, unless the configured self-host region offers Amazon
+       Textract AND the flag `documents.ocr.textract` is on. Of the self-host regions only eu-west-3
+       offers Textract (its endpoint list, checked 3 Dec 2026: not me-central-1, me-south-1 or
+       eu-south-1); there the engine would call Textract in that region, never another. Today it stays
+       off there too: the boundary forbids the key pair the engine signs with, and the host role has
+       no `textract:` action (a keyless engine and that grant are a separate CTO decision). While off,
+       `submitJob` answers `ocr_not_available` and a queued job ends `failed` / `not_configured` with
+       the log line "document scanning is off on this self-host: …" naming the reason.
+     The assistant's mail bucket (§11): read + delete on its `inbound/` prefix only, never put.
 3. **Quotas and offerings.** The EC2 on-demand standard quota in me-central-1 is 5 vCPU, and
    m7i.xlarge uses 4. In me-south-1 check the same quota, and that the region offers m7i.xlarge,
    db.t4g.large, cache.t4g.small, RDS PostgreSQL 18 and Valkey 7.2; when one is missing, the CTO
    names the replacement and it goes in as `-c instanceType=` / `-c rdsInstanceType=` /
    `-c cacheNodeType=` / `-c pgMajor=` (§1). Also check: 1 NAT gateway with its Elastic IP, RDS,
-   ElastiCache. In the interim EU region eu-west-3 the headroom is probably 4 vCPU; in eu-south-1
+   ElastiCache, and, before `-c mailInboundAddress=` (§11), that the region offers SES Mail Manager.
+   In the interim EU region eu-west-3 the headroom is probably 4 vCPU; in eu-south-1
    (opt-in, Milan) the CTO checks it, and the offerings above, once the region is enabled. The
    host is the only EC2 instance, so m7i.xlarge (4 vCPU) fits 4 (§1a).
 4. **Pin the AMI.** After the first deploy, pin it with `-c amiId=<ami-…>`. Without a pin,
@@ -442,8 +629,11 @@ a separate owner decision and gets its own runbook. Until then nothing is copied
   is the default and is not rewritten).
 
   - `/academorix/selfhost/production/secrets/<Name>` for each Encore `secret("Name")`.
-    `encore-resources.json` → `secrets` lists all 119 names. A name left unset makes that
-    feature's `readAppSecret()` see "unset".
+    `encore-resources.json` → `secrets` lists all 119 names. **Absent = off:** SSM cannot hold
+    an empty value, so a secret whose feature is off is simply not placed. `academorix-up` gives
+    every declared name it does not find the value `""` in `SECRET_JSON` (exactly an empty Encore
+    secret), so the app boots and that feature's `readAppSecret()` sees it unset: its provider is
+    off and refuses with "not configured". Never place the text `unset` or a dummy value instead.
   - `/academorix/selfhost/production/secrets/CloudflareTunnelToken`: the token of the
     production-selfhost tunnel (**token mode**, a remotely managed tunnel; the owner places it). It
     is not an Encore secret: `academorix-up` leaves it out of `SECRET_JSON`, writes it into the tmpfs
@@ -596,6 +786,43 @@ Run in this order. Every step on the host goes through **SSM Run Command**, neve
      history row.
    - It must print `INSERT 0 1` the first time. From then on the row holds across every restart and
      deploy; nothing else in this runbook writes it.
+
+   **First deploy in Milan only (4a-eu, the CTO does it): store `residency.interimEu` ON in Milan.**
+   The host rule already holds the flag on there (§12: env_name `production-selfhost` AND
+   `ACADEMORIX_SELFHOST_REGION=eu-south-1`); the stored row keeps it on and visible in Ops even if
+   the host stops saying its region. Right after 4a, the same statement with the flag's key and
+   reason, in `REGION=eu-south-1` (Paris: eu-west-3):
+
+   ```bash
+   REGION=eu-south-1   # the stack's region (interim production, Milan)
+   DBH=$(aws ssm get-parameter --region $REGION --name /academorix/selfhost/production/endpoints/db-host --query Parameter.Value --output text)
+   DBP=$(aws secretsmanager get-secret-value --region $REGION --secret-id academorix/selfhost/production/db-app --query SecretString --output text)
+   PGPASSWORD="$DBP" docker run --rm -i -e PGPASSWORD postgres:18.1-alpine \
+     psql -X -v ON_ERROR_STOP=1 "host=${DBH%:*} port=${DBH##*:} dbname=config user=academorix_app sslmode=require" <<'SQL'
+   WITH prior AS (
+     SELECT value FROM flag_overrides_global WHERE key = 'residency.interimEu'
+   ),
+   upserted AS (
+     INSERT INTO flag_overrides_global (key, value, updated_by, updated_at)
+     VALUES ('residency.interimEu', 'true'::jsonb,
+             '00000000-0000-0000-0000-000000000000'::uuid, now())
+     ON CONFLICT (key) DO UPDATE
+       SET value = EXCLUDED.value, updated_by = EXCLUDED.updated_by, updated_at = now()
+       WHERE flag_overrides_global.value IS DISTINCT FROM EXCLUDED.value
+     RETURNING key, value
+   )
+   INSERT INTO override_history (id, layer, subject, key, before, after, reason, actor,
+     idempotency_key, at)
+   SELECT gen_random_uuid(), 'global', NULL, u.key, (SELECT value FROM prior), u.value,
+          'production-selfhost first boot in the interim EU region: residency.interimEu stored on (ACA-3137, RUNBOOK-PROD 12), system actor',
+          '00000000-0000-0000-0000-000000000000'::uuid, NULL, now()
+     FROM upserted u;
+   SQL
+   unset DBP
+   ```
+
+   It must print `INSERT 0 1` the first time, and nothing on a second run. Not for a GCC region: there
+   the flag stays off.
 5. **Point the host at the new tag:**
    `aws ssm put-parameter --region me-south-1 --name /academorix/selfhost/production/image-tag --type String --overwrite --value <sha>`
    (the stack's region).
@@ -695,8 +922,8 @@ A failed restore test blocks the next release.
 
 1. **Region.** Everything stays in the stack's region, a GCC region only (me-south-1 for
    production while me-central-1 is impaired; §1). The interim EU regions (§1a), eu-south-1
-   (Milan) and eu-west-3 (Paris, fallback), are the one exception, by the owner's ruling. They
-   hold no real academy data until the owner signs the interim wording. Snapshots and backups are never copied or shared to another region or account.
+   (Milan) and eu-west-3 (Paris, fallback), are the one exception, by the owner's ruling, under the
+   interim EU package the owner signed (FIG-88, 3 Dec). Snapshots and backups are never copied or shared to another region or account.
    A move between regions is a new deploy, never a copy, and needs the owner's word.
 2. **Encryption.** RDS, snapshots, caches, buckets, logs, generated secrets, SecureStrings, SNS
    and SQS are all encrypted with the stack CMKs (`academorix-shp-data`,
@@ -795,9 +1022,96 @@ A failed restore test blocks the next release.
   A deploy without `-c region=me-south-1` targets me-central-1: never mix the two for one stack set.
   **Interim EU (§1a):** `CTX="-c account=<KS account id> -c region=eu-south-1 -c interimEu=true"`
   (Milan; Paris: `-c region=eu-west-3`).
-  Each stack then prints the residency-gap warning, which is expected. Deploy without `--strict`.
-  No real academy data goes in until the owner signs the interim wording.
+  Each stack then prints the interim EU hosting warning, which is expected. Deploy without `--strict`.
+  Personal data is served from the EU under the owner-signed interim package (FIG-88, 3 Dec).
 
   The tunnel ingress (`cloudflare/tunnel-ingress.production.json`, with the 404 rule for
   `/internal/cron/*` before the app rule) is set by the CTO through the Cloudflare API (§3) with the
   tunnel, before the first start; the tunnel token is in `secrets/CloudflareTunnelToken`.
+
+## 11. Assistant inbound mail (ACA-3137, in the configured self-host region)
+
+CTO ruling 2 Dec (FIG-88): the Academorix Assistant's inbound email stays **in the configured
+self-host region** (the stack's `-c region`): SES Mail Manager in that region receives it, and the
+bucket, the writer role's `kms:ViaService` and the rule-set ARN all name it; nothing is fixed to one
+region. The ACA-2738 SES receipt-rule / SNS path is dropped and its code removed. Before the first
+apply in a region the CTO checks that it offers SES Mail Manager (the interim EU package, owner-signed
+3 Dec, covers eu-south-1). Code: `src/mail-ingress.ts` (CDK), the app side in
+`services/academorix/assistant/src/modules/ai_consent/functions/channels/` (`email.ts`,
+`email-rule.ts`, `mail-store.ts`, `dmarc.ts`).
+
+**What synth builds** (Data stack, only with `-c mailInboundAddress=<address>`; without it nothing):
+
+| Piece | Setting |
+| --- | --- |
+| Ingress point `academorix-shp-assistant-mail` | OPEN (public MX), TLS REQUIRED, no archive |
+| Traffic policy | DEFAULT DENY; one ALLOW: recipient EQUALS the address; messages over 10 MB refused |
+| Rule set | one rule: recipient EQUALS the address AND SPF PASS AND DKIM PASS → its **only** action, WriteToS3 (prefix `inbound`, SSE-KMS with the data key, failure DROP). Mail matching no rule is not stored |
+| Bucket `academorix-shp-assistant-mail-<account>` | block all public access, owner-enforced, TLS only, SSE-KMS (data key + bucket key), **unversioned**, lifecycle: expire after **1 day** (S3's shortest), abort uploads after 1 day; bucket policy: only the writer role may `s3:PutObject`; RETAIN (no object-emptying custom resource), except in the move-back EU teardown (§1b step 3: `Delete`, emptied by name first) |
+| Writer role (SES) | trust: `ses.amazonaws.com`, `aws:SourceAccount` = the account, `aws:SourceArn` like `arn:aws:ses:<region>:<account>:mailmanager-rule-set/*`; `s3:PutObject` on `inbound/*`, `kms:Encrypt` + `kms:GenerateDataKey` on the data key via `s3.<region>` for this bucket only; selfhost boundary |
+| Host role | `s3:ListBucket` with `s3:prefix` = `inbound/`, `s3:GetObject` + `s3:DeleteObject` on `inbound/*`, `kms:Decrypt` via `s3.<region>` for this bucket only. Never `s3:PutObject` |
+| Host metadata | IMDSv2 required, hop limit 2 (the app container signs its S3 calls with the instance role, in the region `academorix-up` hands it as `AWS_REGION`) |
+
+No Lambda or custom resource (the KS account blocks Lambda; `no-lambda.test.ts` synthesises every
+region with the mail context too), no SNS, no new KMS key, nothing outside the stack's region. The
+boundary and the CloudFormation execution policy (both pairs) add `ses:*`, region-locked to the same
+regions as every other service there.
+
+**Retention.** The app polls `inbound/` every minute (cron `assistant-email-inbound`, through the
+cron gateway on the self-host) and deletes each object right after its parse, whatever the outcome.
+The 1-day lifecycle is the backstop for an object the app could not read. Nothing logs an address,
+subject, body or object key.
+
+**Verdicts.** The assistant answers only mail that passes SPF, DKIM **and DMARC** with no failed
+spam / virus scan. Mail Manager gives SPF and DKIM verdicts only (the rule stores only mail that
+passes both); it has **no DMARC pass result** and **no spam / virus verdict** without a paid Email
+Add-on. CTO ruling 3 Dec (ACA-3137): **DMARC is computed in the app**
+(`services/academorix/assistant/.../channels/dmarc.ts`): the Return-Path domain (SPF) or every DKIM
+`d=` (DKIM) aligned with the From domain per the `_dmarc` TXT record (organisational-domain
+fallback, relaxed / strict per `aspf` / `adkim`); no record, a DNS error or a timeout means never
+answered. **Attachments are not processed** (counted only, never decoded, stored or sent), which
+meets the scan requirement: no add-on is bought.
+
+**Owner / CTO steps (names only; nothing here is applied by an agent):**
+
+1. Choose the address on a domain or subdomain used for nothing else (for example
+   `ai@<inbound subdomain>`), and synth/deploy the Data stack with
+   `-c mailInboundAddress=<address>` (with the apply gate, §10), in the stack's region.
+2. DNS (Cloudflare, the inbound subdomain): **MX**, priority 10, target = the stack output
+   `AssistantMailIngressARecord` (the ingress point's A record). No other record points mail
+   elsewhere. Keep the existing SPF / DKIM / DMARC records of the sending domain unchanged.
+3. Set the entry of `EMAIL_ASSISTANT_INBOUND` that production-selfhost resolves to (`emailEnvKey`) in
+   `services/platform/service-kit/env-config.ts` to `{ address, bucket: <output AssistantMailBucket>, prefix: <output AssistantMailPrefix> }` (names,
+   not secrets) and deploy. Any empty value keeps the channel off (the default: inbound mail is OFF).
+4. First-apply checks (CTO): send a test mail from a mailbox that passes SPF + DKIM; confirm one
+   object appears under `inbound/` and is gone within two minutes (the poll deleted it); confirm
+   a mail to any other recipient is refused at SMTP (traffic policy); confirm the writer role was
+   assumed (CloudTrail `AssumeRole` by `ses.amazonaws.com`). Download that object once before the
+   poll deletes it (or with the poll paused) and confirm its **first header line is the
+   `Return-Path:`** Mail Manager prepends: the in-app DMARC trusts the Return-Path only there (a
+   different layout makes SPF alignment count for nothing, fail closed; DKIM alignment still works).
+5. `ai.channels.email` stays OFF in production until the residency register has the
+   `assistantInboundMail` row (ACA-3152) and the first-apply checks above pass.
+
+## 12. Interim EU hosting (eu-south-1 Milan, eu-west-3 Paris; ACA-3137)
+
+The owner chose AWS EU as an INTERIM production place (owner via the CTO, FIG-88, 3 Dec 2026): Milan
+(eu-south-1) first, Paris (eu-west-3) kept as the fallback (§1a). The owner signed the interim EU
+package the same day: real academy data may be imported (the Oryx import included), and medical stays
+on. The code only says where it runs; it refuses nothing:
+
+| What | Where | Behaviour |
+| --- | --- | --- |
+| Environment name (pinned) | `env_name` **`production-selfhost`** in the production image's infra config: build it with `infra/selfhost/build-image.sh <sha> --env-name production-selfhost` (`gen-infra-config.mjs`; its default is `staging-selfhost`) | The forced-on rule needs BOTH a self-hosted environment name AND an EU `ACADEMORIX_SELFHOST_REGION`; either alone leaves `residency.interimEu` as stored (off by default). Tested: `services/platform/service-kit/__tests__/residency-interim-rule.test.ts`. |
+| Host region | `academorix-up` passes `-e ACADEMORIX_SELFHOST_REGION="$REGION"` (the stack's region from `-c region`, `src/app-stack.ts`) | The backend reads it (`services/platform/service-kit/selfhost-region.ts`). Unset or a GCC region: nothing changes. |
+| Region entries | `INTERIM_REGION_REGISTRY` keys `eu-milan` (eu-south-1) and `eu-paris` (eu-west-3) (`packages/academorix/domain/src/core/platform/data-regions.ts`) | A self-hosted env in eu-south-1 or eu-west-3 reports the `uae` region id (academies keep their region) with that cloud region, hosting "Milan, Italy" or "Paris, France" and the `uae` processor policy copied use for use (nothing extra allowed; `in_region` rows inside the cell). The active entry is always the running one. |
+| Flag | `residency.interimEu` (`packages/academorix/api/src/core/flags.ts`), off by default everywhere | config holds it ON while the host rule applies (a stored OFF does not turn it off there); an operator can switch it ON anywhere. Ops lists it and shows a banner on every page naming the running region. |
+| Startup line | backend log, once per process | `Interim EU hosting (Milan, eu-south-1)` (or `(Paris, eu-west-3)`; fields: code, region, flag; no personal data). |
+| Imports | every importer | Run as anywhere else (owner signed, 3 Dec). |
+| Region display | `residencyDisplay` (`packages/academorix/domain/src/core/platform/residency-display.ts`), words in the `residency` locale namespace (`packages/academorix/domain/assets/lang/<locale>/residency.json`, en + ar) | The running EU region "Active (temporary)", then the UAE, Bahrain and Saudi Arabia "Paused due to current circumstances". |
+| Public status | `GET /platform/residency` (config service, `services/platform/config/src/modules/residency`), no auth, no tenant, `Cache-Control: public, max-age=300` | Exactly `{ active: { key, labelKey, providerRegion, temporary }, paused: [ { key, labelKey } ] }`: Milan (or Paris) active and temporary, the UAE, Bahrain and Saudi Arabia paused; off interim hosting the cell's own region, not temporary, nothing paused. No personal data, tenant data or hostname. |
+| /trust | read at request time from `GET /platform/residency` on the landing's `ACADEMORIX_API_URL` (ISR, five minutes; no build variable) | API up: the map shows the running EU place (its flag and pin, not the UAE's or Doha's) and the region display under it; the hub's flag follows. API down: "Academy data is hosted in one location at a time." with a link to the current status, and no Gulf region shown as where data is. The page's prose is content and changes with the signed texts (eutexts lane). |
+| Console / Ops | `GET /signup/data-regions` `cellInterim`, `GET /support/operator/flags` `interimRegion` | The console's and Ops' "data hosted in" chips and the Ops banner follow the running region. |
+| residency.json | `pnpm academorix gen residency-list --interim eu-milan --out <file>` | The same list plus `hostedIn` (Milan, eu-south-1) and `regions` (the display, en + ar words). The committed file stays the default list. |
+
+`EMAIL_SES_REGION` is not changed (inbound email is off).

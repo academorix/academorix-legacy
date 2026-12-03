@@ -26,7 +26,9 @@ import {
   ssmPaths,
   type SelfhostConfig,
 } from "./config.ts";
+import { AssistantMailIngress } from "./mail-ingress.ts";
 import type { EncoreResources } from "./resources.ts";
+import { removalUnlessTeardown } from "./teardown.ts";
 
 /** Props of {@link SelfhostDataStack}. */
 export interface SelfhostDataStackProps extends StackProps {
@@ -89,6 +91,11 @@ export class SelfhostDataStack extends Stack {
   readonly edgeReaderPolicies: iam.Policy[] = [];
   /** Plain-String endpoint parameters (db host, one per cache) read by the infra-config generator. */
   readonly endpointParams: ssm.StringParameter[] = [];
+  /**
+   * The assistant's inbound mail (ACA-3137): SES Mail Manager → private bucket, both in the stack's region. Built only when
+   * `mailInboundAddress` is in context (empty = off).
+   */
+  readonly mail: AssistantMailIngress | undefined;
 
   constructor(scope: Construct, id: string, props: SelfhostDataStackProps) {
     super(scope, id, props);
@@ -340,7 +347,9 @@ export class SelfhostDataStack extends Stack {
           abortIncompleteMultipartUploadAfter: Duration.days(1),
         },
       ],
-      removalPolicy: RemovalPolicy.RETAIN,
+      // RETAIN, except in the move-back teardown of the EU stacks (src/teardown.ts). Never
+      // autoDeleteObjects (a Lambda custom resource): the runbook empties the bucket by name.
+      removalPolicy: removalUnlessTeardown(c, RemovalPolicy.RETAIN),
     });
     // Every Encore bucket is private here, `public: true` ones included (brand-assets): reads go
     // through signed URLs or an edge reader, never a public bucket (RUNBOOK-PROD.md §8).
@@ -366,10 +375,21 @@ export class SelfhostDataStack extends Stack {
               expiredObjectDeleteMarker: true,
             },
           ],
-          removalPolicy: RemovalPolicy.RETAIN,
-          autoDeleteObjects: false,
+          // RETAIN, except in the move-back teardown of the EU stacks; emptied by the runbook,
+          // never by autoDeleteObjects (a Lambda custom resource).
+          removalPolicy: removalUnlessTeardown(c, RemovalPolicy.RETAIN),
         }),
     );
+
+    // --- the assistant's inbound mail (ACA-3137; the stack's region only, off without an address) --
+    this.mail = c.mailInboundAddress
+      ? new AssistantMailIngress(this, "AssistantMail", {
+          address: c.mailInboundAddress,
+          dataKey: this.dataKey,
+          accessLogs: logBucket,
+          config: c,
+        })
+      : undefined;
 
     // --- edge readers (public Encore buckets stay private; the Worker reads them signed) ----------
     props.resources.buckets.forEach((b, i) => {

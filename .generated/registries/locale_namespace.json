@@ -184,6 +184,25 @@
       }
     },
     {
+      "key": "residency",
+      "kind": "locale_namespace",
+      "product": "academorix",
+      "unit": "packages/academorix/domain",
+      "ownerModule": "residency",
+      "source": "packages/academorix/domain/src/modules/residency/residency.locale.ts",
+      "declaration": {
+        "id": "residency",
+        "surfaces": [
+          "web",
+          "ops",
+          "docs"
+        ],
+        "visibility": "module",
+        "legal": [],
+        "movedFrom": null
+      }
+    },
+    {
       "key": "video",
       "kind": "locale_namespace",
       "product": "academorix",

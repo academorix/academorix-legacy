@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: the production-selfhost region is a parameter (ACA-3137, owner FIG-88 3 Dec: production in me-south-1 while AWS reports me-central-1 impaired; GCC only): a `-c region=me-south-1` synth names me-south-1 everywhere and me-central-1 nowhere (templates and every other cloud-assembly file), a default synth stays in me-central-1 and never names me-south-1, every stack's environment follows the region, and the context overrides (instanceType, rdsInstanceType, cacheNodeType) reach the templates. The interim EU regions (owner FIG-88 3 Dec: me-south-1 unreachable; eu-south-1 Milan preferred, eu-west-3 Paris as fallback) are each refused without -c interimEu=true; with it every stack sits in that region, carries the residency-gap warning naming it (and the warning goes to stderr once), no file names any other selfhost region, a GCC synth never names an EU region, and the EC2 host stays the only instance at 4 vCPU by default.
+// Purpose: the production-selfhost region is a parameter (ACA-3137, owner FIG-88 3 Dec: production in me-south-1 while AWS reports me-central-1 impaired; GCC only): a `-c region=me-south-1` synth names me-south-1 everywhere and me-central-1 nowhere (templates and every other cloud-assembly file), a default synth stays in me-central-1 and never names me-south-1, every stack's environment follows the region, and the context overrides (instanceType, rdsInstanceType, cacheNodeType) reach the templates. The interim EU regions (owner FIG-88 3 Dec: me-south-1 unreachable; eu-south-1 Milan preferred, eu-west-3 Paris as fallback) are each refused without -c interimEu=true; with it every stack sits in that region, carries the residency-gap warning naming it (and the warning goes to stderr once), no file names any other selfhost region, a GCC synth never names an EU region, and the EC2 host stays the only instance at 4 vCPU by default. The assistant's mail ingress (-c mailInboundAddress) sits in the stack's region in all four, its ARNs and kms:ViaService name that region, and no file names another selfhost region.
 // Boundary: synth only, dummy account 000000000000, no AWS call.
 // Runtime: node --test (type stripping), from infra/selfhost: `pnpm test`
 // Governing contract: infra/selfhost/RUNBOOK-PROD.md §1
@@ -168,7 +168,12 @@ describe("production-selfhost interim EU regions (owner FIG-88 3 Dec)", () => {
       for (const f of s.files)
         for (const r of INTERIM_REGIONS) assert.ok(!f.text.includes(r), `${f.path} names ${r}`);
       for (const t of s.templates)
-        assert.ok(!t.warnings.some((w) => w.includes("INTERIM EU")), t.name);
+        assert.ok(
+          !t.warnings.some(
+            (w) => w.includes("Interim EU hosting") || w.includes(INTERIM_EU_ANNOTATION_ID),
+          ),
+          t.name,
+        );
     }
   });
 
@@ -208,15 +213,21 @@ for (const region of ["eu-south-1", "eu-west-3"] as const) {
           `${t.name} has no interim EU warning`,
         );
       assert.deepEqual(eu.warned, [warning]);
-      assert.match(warning, new RegExp(`^INTERIM EU REGION ${region} `));
-      assert.match(warning, /OUTSIDE THE GCC/);
-      assert.match(warning, /No real academy data \(no Oryx import\)/);
+      // Neutral since the owner signed the interim EU package (FIG-88, 3 Dec; wave h3).
+      assert.match(warning, new RegExp(`^Interim EU hosting \\(${region}\\): `));
+      assert.match(
+        warning,
+        /personal data is served from the EU under the owner-signed interim package \(FIG-88, 3 Dec\)/,
+      );
+      assert.doesNotMatch(warning, /real academy data|Oryx|until the owner signs|OUTSIDE THE GCC/i);
       const data = JSON.parse(eu.templates.find((t) => t.name === stackIds.data)?.text ?? "{}") as {
         Description?: string;
       };
       assert.match(
         data.Description ?? "",
-        new RegExp(`${region} only\\. INTERIM EU, OUTSIDE THE GCC`),
+        new RegExp(
+          `${region} only\\. Interim EU hosting \\(${region}\\) under the owner-signed interim package`,
+        ),
       );
     });
 
@@ -254,3 +265,36 @@ for (const region of ["eu-south-1", "eu-west-3"] as const) {
     });
   });
 }
+
+describe("the assistant's mail ingress follows the region (ACA-3137 m1, no fixed region)", () => {
+  for (const region of SELFHOST_REGIONS) {
+    const ctx = INTERIM_REGIONS.includes(region as (typeof INTERIM_REGIONS)[number])
+      ? { region, interimEu: "true" }
+      : { region };
+    const s = synth({ ...ctx, mailInboundAddress: "ai@mail.academorix.test" });
+
+    it(`${region}: Mail Manager and its bucket sit in ${region}, no file names another selfhost region`, () => {
+      const data = s.templates.find((t) => t.name === stackIds.data);
+      assert.ok(data, "the Data stack is synthesised");
+      assert.equal(data.region, region);
+      for (const type of [
+        "AWS::SES::MailManagerIngressPoint",
+        "AWS::SES::MailManagerRuleSet",
+        "AWS::SES::MailManagerTrafficPolicy",
+      ])
+        assert.equal(
+          resourcesOf(s.templates, stackIds.data).filter((r) => r.Type === type).length,
+          1,
+          type,
+        );
+      assert.ok(data.text.includes(`arn:aws:ses:${region}:`), "the rule-set ARN names the region");
+      assert.ok(
+        data.text.includes(`s3.${region}.amazonaws.com`),
+        "kms:ViaService names the region",
+      );
+      for (const f of s.files)
+        for (const r of SELFHOST_REGIONS)
+          if (r !== region) assert.ok(!f.text.includes(r), `${f.path} names ${r}`);
+    });
+  }
+});

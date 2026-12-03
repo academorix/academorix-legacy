@@ -4462,6 +4462,13 @@ export namespace tenancy {
         system?: boolean
     }
 
+    /**
+     * The interim EU entry a cell runs in, on the wire (ACA-3137): written out for Encore's parser, the
+     * same members as the domain's `InterimRegionKey`. The handler returns the domain key into it, so a
+     * new interim entry fails the typecheck until the wire names it too.
+     */
+    export type CellInterimWire = "eu-milan" | "eu-paris"
+
     export interface ChoosePlanRequest {
         idempotencyKey: string
         plan: string
@@ -5649,6 +5656,13 @@ export namespace tenancy {
          * Show the "where should your data be stored?" choice (flag `tenancy.signup.regionPicker`).
          */
         pickerEnabled: boolean
+
+        /**
+         * The interim EU entry this cell runs in (ACA-3137: `eu-milan` Milan eu-south-1, `eu-paris` Paris
+         * eu-west-3), or null. The console shows where `cellRegion`'s data is hosted from it
+         * (`hostedDataRegion`), so an EU cell never reads as Doha.
+         */
+        cellInterim?: CellInterimWire | null
     }
 
     export interface SlugAvailabilityWire {

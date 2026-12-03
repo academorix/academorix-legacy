@@ -32,6 +32,7 @@ export * from "../identity-verification";
 export * from "../document-processing";
 export * from "../errors/error-codes.error";
 export * from "../platform/data-regions";
+export * from "../platform/residency-display";
 export * from "../platform/platform-hosts";
 export * from "../site/status-file";
 export * from "../platform/retention";

@@ -78,13 +78,18 @@ The CTO provisions the machine (one KS host; 4 vCPU / 16 GB is plenty: see "Size
       `/academorix/selfhost/staging/secrets/CloudflareTunnelToken` (until it is there, the tunnel stays off),
       `/academorix/selfhost/staging/sentry-dsn` (optional) and `/academorix/selfhost/staging/betterstack/logs-token`
       with `…/betterstack/logs-endpoint` (optional);
-   2. the CTO grants the staging box's read-only principal the same rights in eu-north-1 (names only):
-      `ssm:GetParametersByPath` on `arn:aws:ssm:eu-north-1:<account>:parameter/academorix/selfhost/staging/secrets`
-      (and `…/secrets/*`), `ssm:GetParameter` on the named parameters above, and `kms:Decrypt` on their key with
-      `kms:ViaService` `ssm.eu-north-1.amazonaws.com`. This is an IAM grant outside the CDK app (staging is
-      compose, not CDK);
+   2. no grant is needed: the staging box's role already has SSM Get and `kms:Decrypt` rights
+      on `/academorix/selfhost/staging/*` in eu-north-1 (CTO, 3 Dec). That is an IAM grant outside the CDK app
+      (staging is compose, not CDK);
    3. on the staging host: add `SSM_REGION=eu-north-1` and `INTERIM_EU=1` to `.env`, then `./up.sh --key-only`
-      must print the warning and `up: SECRET_JSON refreshed … eu-north-1)`.
+      must print the warning and `up: SECRET_JSON refreshed … eu-north-1)`;
+   4. (ACA-3137 wave h4) to have staging say where it runs, add `ACADEMORIX_SELFHOST_REGION=eu-north-1` to `.env`
+      (the staging box's region; `docker-compose.yml` passes it to the app). The app's public
+      `GET /platform/residency` then answers "EU (Sweden), staging" as active (test data). The label is valid for
+      the env_name `staging-selfhost` alone (`STAGING_REGION_REGISTRY`, `stagingRegionForEncoreEnv` in
+      `packages/academorix/domain`); every other environment, production above all, is refused eu-north-1 (its
+      residency answer is 503 unavailable, `selfhostRegionRefused`). It is in no production list, /trust page,
+      residency.json or legal text, and it does not turn `residency.interimEu` on.
 
    Moving staging back: set `SSM_REGION=` (or `me-south-1`) and remove `INTERIM_EU` from `.env` once the GCC
    region answers again and its parameters are current. Then delete the eu-north-1 staging parameters, so that
@@ -94,7 +99,9 @@ The CTO provisions the machine (one KS host; 4 vCPU / 16 GB is plenty: see "Size
    `--region eu-west-3 --interim-eu`. `app.env.example` lists the 119 names. The owner
    fills them with **test-mode** values from the staging vault with
    `packages/academorix/cli/src/core/scripts/secrets/sync-to-selfhost-ssm.sh --stage staging [--region me-south-1 | --region eu-north-1 --interim-eu]` (never a production
-   value; a provider whose parameter is absent stays off). One of them is the cron gateway key
+   value; a provider whose parameter is absent stays off: SSM cannot hold an empty value, so `up.sh` gives every
+   name declared in `src/generated/encore-resources.json` that SSM does not hold the value `""` in `SECRET_JSON`,
+   exactly an empty Encore secret, and prints how many and which names, never a value). One of them is the cron gateway key
    `/academorix/selfhost/staging/secrets/CronGatewayKey`, a value from `openssl rand -hex 32` (32+ letters and
    digits): the app reads it inside `SECRET_JSON` and the scheduler gets it as `CRON_GATEWAY_KEY` (its own tmpfs env
    file), the one value both share. Give the host a read-only AWS principal (its instance role, or a named profile)

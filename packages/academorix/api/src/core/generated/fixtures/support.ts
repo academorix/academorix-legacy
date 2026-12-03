@@ -266,6 +266,7 @@ export const operatorFlagsFixture: Res<support.ServiceClient, "operatorFlags"> =
     },
   ],
   environment: "environment",
+  interimRegion: null,
 };
 
 /** `GET /support/operator/grants` (support.operatorGrants) */

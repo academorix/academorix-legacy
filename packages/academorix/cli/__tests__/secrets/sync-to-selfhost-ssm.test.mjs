@@ -432,6 +432,9 @@ for (const [EU, OTHER] of [
       assert.equal(/me-(central|south)-1/.test(r.argv), false, "no call names a GCC region");
       assert.equal(r.argv.includes(OTHER), false, `no call names ${OTHER}`);
       assert.match(r.stderr, new RegExp(`WARNING: interim EU region ${EU}: .*OUTSIDE THE GCC`));
+      // neutral since the owner signed the interim EU package (FIG-88, 3 Dec; honest region lane h3)
+      assert.match(r.stderr, /under the owner-signed interim EU package \(FIG-88, 3 Dec/);
+      assert.doesNotMatch(r.stderr, /real academy data|until the owner signs/i);
     }
 
     const check = run(["--stage", "production", "--check", "--region", EU, "--interim-eu", A], {

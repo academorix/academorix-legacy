@@ -70,7 +70,8 @@
       "types": "./dist/core/site/ai-mcp-cards.d.mts",
       "default": "./dist/core/site/ai-mcp-cards.mjs"
     },
-    "./locales/*/errors.json": "./assets/lang/*/errors.json"
+    "./locales/*/errors.json": "./assets/lang/*/errors.json",
+    "./locales/*/residency.json": "./assets/lang/*/residency.json"
   },
   "scripts": {
     "build": "tsdown",

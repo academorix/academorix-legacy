@@ -753,3 +753,25 @@ describe('the reserved "unset" secret (ACA-2736)', () => {
     expect(out).not.toMatch(/\bunset\b/);
   });
 });
+
+// --- ACA-3137 x7: a secret absent on a self-host (SECRET_JSON gives it "") -----------------------
+
+describe('a secret absent on a self-host: "" in SECRET_JSON is off, never a crash (ACA-3137)', () => {
+  // SSM cannot hold an empty value, so the self-host loaders give every declared secret SSM does not
+  // hold the value "" (infra/selfhost up.sh, academorix-up). The channel must refuse, not throw.
+  it("refuses every webhook request with 401 and runs nothing", async () => {
+    const h = webhook({ secret: () => "" });
+    const u = h.wire(message("hi"));
+    for (const presented of ["", null, SECRET])
+      expect(await h.post(u, presented)).toMatchObject({ status: 401, outcome: "unauthorized" });
+    expect(h.runs()).toBe(0);
+    expect(h.bot.sent).toHaveLength(0);
+  });
+
+  it("reports both secrets as missing, so the channel stays off", () => {
+    expect(telegramMissingFrom({ webhookSecret: "", botToken: "" })).toEqual([
+      "TelegramAssistantWebhookSecret",
+      "TelegramAssistantBotToken",
+    ]);
+  });
+});

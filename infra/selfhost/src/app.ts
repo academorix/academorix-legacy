@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: builds every production-selfhost stack (data, pub/sub chunks, app, monitor) in the region given in context (`-c region=`, default me-central-1; GCC only, or an interim EU region, eu-south-1 Milan first or eu-west-3 Paris as fallback, with `-c interimEu=true`, which warns loudly on stderr and on every stack, naming the region) for the account given in context (ACA-3137 part B).
+// Purpose: builds every production-selfhost stack (data, pub/sub chunks, app, monitor) in the region given in context (`-c region=`, default me-central-1; GCC only, or an interim EU region, eu-south-1 Milan first or eu-west-3 Paris as fallback, with `-c interimEu=true`, which warns loudly on stderr and on every stack, naming the region) for the account given in context (ACA-3137 part B). At the move back, `-c euTeardown=true -c moveBack=true` (interim EU only) synthesises the EU stacks for deletion (src/teardown.ts).
 // Boundary: synth only; the AZ names are recorded in context so synth makes no AWS call. Every role and user carries the permissions boundary academorix-selfhost-boundary.
 // Runtime: node (CDK synth)
 // Governing contract: infra/selfhost/RUNBOOK-PROD.md
@@ -20,6 +20,7 @@ import { SelfhostDataStack } from "./data-stack.ts";
 import { SelfhostMonitorStack } from "./monitor-stack.ts";
 import { packGroups, SelfhostPubsubStack, type TopicGroup } from "./pubsub-stack.ts";
 import { loadEncoreResources, type EncoreResources } from "./resources.ts";
+import { applyEuTeardown, euTeardownWarning } from "./teardown.ts";
 
 /** Every stack the app builds. */
 export interface SelfhostStacks {
@@ -72,7 +73,7 @@ export function buildSelfhostApp(
     resources,
     terminationProtection: true,
     description: interim
-      ? `Academorix production-selfhost (Plan B, ACA-3137): VPC, RDS, caches, buckets, keys. Holds personal data: ${region} only. INTERIM EU, OUTSIDE THE GCC: no real academy data until the owner signs the interim wording.`
+      ? `Academorix production-selfhost (Plan B, ACA-3137): VPC, RDS, caches, buckets, keys. Holds personal data: ${region} only. Interim EU hosting (${region}) under the owner-signed interim package (FIG-88, 3 Dec).`
       : `Academorix production-selfhost (Plan B, ACA-3137): VPC, RDS, caches, buckets, keys. Holds personal data: ${region} only.`,
   });
 
@@ -122,6 +123,13 @@ export function buildSelfhostApp(
   if (interimWarning !== undefined)
     for (const stack of all)
       Annotations.of(stack).addWarningV2(INTERIM_EU_ANNOTATION_ID, interimWarning);
+  // The move-back teardown (`-c euTeardown=true -c moveBack=true`, interim EU only; config.ts
+  // refuses it anywhere else): protections and RETAIN / SNAPSHOT off on every stack.
+  if (config.euTeardown) {
+    const teardownWarning = euTeardownWarning(region);
+    warn(teardownWarning);
+    applyEuTeardown(all, teardownWarning);
+  }
 
   return {
     config,

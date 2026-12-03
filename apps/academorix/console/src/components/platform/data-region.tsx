@@ -1,4 +1,10 @@
-import { dataRegionHosting, dataRegionName, type DataRegion } from "@academorix/domain";
+import { useSignupDataRegions } from "@academorix/api/react";
+import {
+  dataRegionHosting,
+  dataRegionName,
+  hostedDataRegion,
+  type DataRegion,
+} from "@academorix/domain";
 import { MapPin } from "@gravity-ui/icons";
 import { clsx } from "clsx";
 import { AE, BH, QA, SA } from "country-flag-icons/react/3x2";
@@ -53,13 +59,27 @@ export function DataRegionFlag({ region, className }: { region: DataRegion; clas
  */
 export function DataRegionHostingLabel({ region }: { region: DataRegion }) {
   const { locale } = useI18n();
-  const hosting = dataRegionHosting(region, locale);
+  const hosting = dataRegionHosting(useHostedRegion(region), locale);
   return (
     <span className="inline-flex items-start gap-2">
       <MapPin aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
       <span>{hosting ? hosting.name : dataRegionName(region, locale)}</span>
     </span>
   );
+}
+
+/**
+ * `region` as the cell holding it reports where its data is hosted (ACA-3137): on interim EU hosting
+ * the server names the running entry (`GET /signup/data-regions` `cellInterim`) and the cell's own
+ * region reads Milan or Paris (`hostedDataRegion`), never Doha; `region` itself everywhere else, and
+ * for every region the cell does not serve. The region's own name and flag never change.
+ */
+export function useHostedRegion(region: DataRegion): DataRegion;
+export function useHostedRegion(region: DataRegion | undefined): DataRegion | undefined;
+export function useHostedRegion(region: DataRegion | undefined): DataRegion | undefined {
+  const cell = useSignupDataRegions().data;
+  if (!region || !cell?.cellInterim || cell.cellRegion !== region.id) return region;
+  return hostedDataRegion(region.id, cell.cellInterim) ?? region;
 }
 
 /** Flag + full name, in the reader's language. */

@@ -298,6 +298,13 @@
           }
         },
         {
+          "id": "academorix.residency",
+          "files": {
+            "ar": "packages/academorix/domain/assets/lang/ar/residency.json",
+            "en": "packages/academorix/domain/assets/lang/en/residency.json"
+          }
+        },
+        {
           "id": "platform.common",
           "files": {
             "ar": "packages/figentra/i18n/assets/lang/ar/common.json",
@@ -666,6 +673,13 @@
           }
         },
         {
+          "id": "academorix.residency",
+          "files": {
+            "ar": "packages/academorix/domain/assets/lang/ar/residency.json",
+            "en": "packages/academorix/domain/assets/lang/en/residency.json"
+          }
+        },
+        {
           "id": "platform.common",
           "files": {
             "ar": "packages/figentra/i18n/assets/lang/ar/common.json",
@@ -724,6 +738,13 @@
             "tr": "packages/academorix/domain/assets/lang/tr/errors.json",
             "ur": "packages/academorix/domain/assets/lang/ur/errors.json",
             "zh-Hans": "packages/academorix/domain/assets/lang/zh-Hans/errors.json"
+          }
+        },
+        {
+          "id": "academorix.residency",
+          "files": {
+            "ar": "packages/academorix/domain/assets/lang/ar/residency.json",
+            "en": "packages/academorix/domain/assets/lang/en/residency.json"
           }
         },
         {

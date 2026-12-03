@@ -46,6 +46,11 @@ describe("the on-duty coach's medical card (ACA-3195)", () => {
     expect(view).toContain('t("mobile.medicalCard.notKept")');
   });
 
+  it("the status chips follow the model's rule, so an expired clearance still shows", () => {
+    expect(screen).toContain("const showStatus = showsStatusChips(p);");
+    expect(screen).not.toMatch(/showStatus = p\.access\.scope/);
+  });
+
   it("writes only the radius roles", () => {
     for (const s of [view, screen]) expect(s).not.toMatch(/\brounded-(?:sm|md|lg|xl|2xl|3xl)\b/);
   });

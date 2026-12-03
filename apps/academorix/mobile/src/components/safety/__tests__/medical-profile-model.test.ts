@@ -6,6 +6,7 @@ import {
   hasMedicalCard,
   isMedicalCardMissing,
   medicalCardFromProfile,
+  showsStatusChips,
 } from "../medical-profile-model";
 
 const card = {
@@ -93,5 +94,30 @@ describe("isMedicalCardMissing", () => {
   });
   it("denied access is Locked, never the missing-card panel", () => {
     expect(isMedicalCardMissing({ access: denied, card: null, empty: true })).toBe(false);
+  });
+});
+
+describe("showsStatusChips (ACA-3195)", () => {
+  const view = (
+    scope: MedicalProfileView["access"]["scope"],
+    status: MedicalProfileView["status"]["status"],
+    clearance: MedicalProfileView["clearance"],
+  ) => ({ access: { scope }, status: { status }, clearance }) as unknown as MedicalProfileView;
+
+  it("on duty, an available child with an expired clearance still shows the chips", () => {
+    expect(showsStatusChips(view("emergency", "available", "expired"))).toBe(true);
+  });
+  it("on duty, an available child with no clearance on file still shows the chips", () => {
+    expect(showsStatusChips(view("emergency", "available", "unknown"))).toBe(true);
+  });
+  it("on duty, an injured child shows the chips", () => {
+    expect(showsStatusChips(view("emergency", "injured", "valid"))).toBe(true);
+  });
+  it("on duty, an available child with a valid clearance carries no chips (board)", () => {
+    expect(showsStatusChips(view("emergency", "available", "valid"))).toBe(false);
+  });
+  it("every other reader sees the chips", () => {
+    expect(showsStatusChips(view("full", "available", "valid"))).toBe(true);
+    expect(showsStatusChips(view("status", "available", "valid"))).toBe(true);
   });
 });

@@ -9,7 +9,10 @@ import { Linking, Text, View } from "react-native";
 
 import { splitName } from "@/src/components/safety/labels";
 import { MedicalCardView } from "@/src/components/safety/medical-card-view";
-import { medicalCardFromProfile } from "@/src/components/safety/medical-profile-model";
+import {
+  medicalCardFromProfile,
+  showsStatusChips,
+} from "@/src/components/safety/medical-profile-model";
 import { Callout } from "@/src/components/safety/callout";
 import { Empty } from "@/src/components/ui/empty";
 import { CLEARANCE_WORD, INJURY_WORD, STATUS_TONE } from "@/src/components/care/medical-labels";
@@ -73,9 +76,9 @@ function Profile({ p, eventId }: { p: MedicalProfileView; eventId?: Id<"event"> 
   const [readAt] = useState(() => new Date().toISOString());
   const card = medicalCardFromProfile(p, readAt);
   const name = splitName(p.athleteName);
-  // The on-duty coach's card (board ShotMedicalCardPhone) carries no status chips while the child
-  // is available; any other reader, or a child who is not, still sees both words.
-  const showStatus = p.access.scope !== "emergency" || p.status.status !== "available";
+  // The on-duty coach's card (board ShotMedicalCardPhone) carries no status chips only while the
+  // child is available and the clearance is valid; an expired or unknown clearance always shows.
+  const showStatus = showsStatusChips(p);
   return (
     <>
       <View className="flex-row items-center gap-3">

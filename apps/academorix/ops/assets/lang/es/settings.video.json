@@ -1,0 +1,5 @@
+{
+  "cloudRunMicrosPerHour": {
+    "description": "Lo que cuesta una hora del trabajo de CPU de vídeo (8 vCPU, 32 GiB). Milán, esperando capacidad: todavía no se ejecuta ningún trabajo de CPU. Vacío hasta que se lea una tarifa: hasta entonces, las ejecuciones de CPU no tienen precio."
+  }
+}

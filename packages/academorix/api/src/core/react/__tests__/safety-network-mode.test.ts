@@ -27,15 +27,23 @@ describe("safety writes network mode (F40)", () => {
     ];
     expect(writes).toHaveLength(25);
     for (const [, hook, generated] of writes) expect(generated).toBe(`${hook}Mutation`);
-    // no write is built by hand but the family consent's, on the shared useIdempotentWrite
+    // no write is built by hand but the family consent's and the paper consent form's, on the
+    // shared useIdempotentWrite (the paper form, f4ca088c98, has no endpoint registry entry; stale
+    // since the structure transplant b7bd9e3c13 merged it into this file)
     expect(source.match(/useMutation\(/g) ?? []).toHaveLength(0);
-    expect(source.match(/useIdempotentWrite\(/g) ?? []).toHaveLength(1);
+    expect(source.match(/useIdempotentWrite\(/g) ?? []).toHaveLength(2);
   });
 
   it("the family consent write is always tried and never retried by the library", () => {
     const hook = source.slice(source.indexOf("function useFamilyConsentWrite"));
     expect(hook.slice(0, 400)).toContain('networkMode: "always"');
     expect(hook.slice(0, 400)).toContain("retry: false");
+  });
+
+  it("the paper consent form write is always tried and never retried by the library", () => {
+    const hook = source.slice(source.indexOf("export const useRecordPaperConsentForm"));
+    expect(hook.slice(0, 300)).toContain('networkMode: "always"');
+    expect(hook.slice(0, 300)).toContain("retry: false");
   });
 
   it("a write with a network mode is never retried by the library", () => {

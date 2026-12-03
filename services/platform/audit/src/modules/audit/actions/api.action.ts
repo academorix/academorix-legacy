@@ -5,7 +5,8 @@ import {
   decodeCursor,
   encodeCursor,
   isAuditAction,
-  redactEvent,
+  labelClass,
+  specialLabelTargets,
   type AuditEvent,
   type RetentionClass,
   type RevealGrant,
@@ -33,9 +34,8 @@ import {
   caseVisibleSql,
   notCaseKey,
   notReporterSql,
-  redactSafeguardingView,
-  withholdReporter,
 } from "../functions/safeguarding.function";
+import { eventView, listView } from "../functions/event-view.function";
 import type {
   AuditChainStatusWire,
   AuditEventViewWire,
@@ -51,22 +51,20 @@ function revealGrant(a: AuthData): RevealGrant {
 }
 
 /**
- * ACA-3192: lists (the log and a record's history) stay masked for EVERY reader, a holder of
- * `audit.reveal_pii` / `audit.reveal_special` too. Their grant only says who may reveal
- * (`canReveal`); the values come one event at a time through `revealAuditEvent`, with a stated
- * reason, and that reveal is itself logged (`record.viewed`).
- */
-const LIST_GRANT: RevealGrant = Object.freeze({ pii: false, special: false });
-
-/**
  * The restricted key to a safeguarding case (the DSL rota; never implied by owner / admin). Its
  * audit events are hidden from everyone else and redacted for the people who hold it (ACA-2200).
  */
 const canReadCases = (a: AuthData): boolean => can(a, "safeguarding.cases.read", null);
 
-function view(e: AuditEvent, grant: RevealGrant): AuditEventViewWire {
-  return withholdReporter(redactSafeguardingView(redactEvent(e, grant) as AuditEventViewWire));
-}
+/** One event as it leaves the server: redacted, and without the chain hashes (ACA-4009). */
+const view = (e: AuditEvent, grant: RevealGrant): AuditEventViewWire => eventView(e, grant);
+
+/**
+ * ACA-4003: the target types whose label is special category (a medical record's; an old injury's
+ * label is its diagnosis). The text search never looks at their label: lists are masked for every
+ * reader (ACA-3192), so a match would tell the searcher what the masked label says.
+ */
+const SPECIAL_LABEL_TYPES: readonly string[] = specialLabelTargets();
 
 interface AuditLogRequest {
   actorUserId?: Query<"actorUserId">;
@@ -142,11 +140,12 @@ export const auditLog = api(
           and.push({ [raw((al) => notReporterSql(al), [])]: [] });
         if (req.q?.trim()) {
           const like = `%${req.q.trim().replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+          const marks = SPECIAL_LABEL_TYPES.map(() => "?").join(", ");
           and.push({
             [raw(
               (al) =>
-                `(${al}.event->'actor'->>'name' ILIKE ? OR ${al}.event->'target'->>'label' ILIKE ? OR ${al}.action ILIKE ?)`,
-              [like, like, like],
+                `(${al}.event->'actor'->>'name' ILIKE ? OR (${al}.event->'target'->>'label' ILIKE ? AND ${al}.target_type NOT IN (${marks})) OR ${al}.action ILIKE ?)`,
+              [like, like, ...SPECIAL_LABEL_TYPES, like],
             )]: [],
           });
         }
@@ -173,7 +172,7 @@ export const auditLog = api(
           [tenantUuid, ...pred.params],
         );
         return {
-          items: page.map((r) => view(r.event as AuditEvent, LIST_GRANT)),
+          items: page.map((r) => listView(r.event as AuditEvent)),
           nextCursor: rows.length > limit ? encodeCursor(page.at(-1)!.seq) : null,
           chain: await chainStatus(em),
           canReveal: grant,
@@ -246,7 +245,7 @@ export const recordHistory = api(
           // (an athlete's history reaches the case through `athleteId`, a case's through its id).
           items: rows
             .filter((r) => caseEventShown(r.event as AuditEvent, !hideCases))
-            .map((r) => view(r.event as AuditEvent, LIST_GRANT)),
+            .map((r) => listView(r.event as AuditEvent)),
           canReveal: grant,
           chain: await chainStatus(em),
         };
@@ -299,7 +298,15 @@ export const revealAuditEvent = api(
               // child's id and first name.
               ...(isSafeguardingEvent(e)
                 ? caseTarget(e.target)
-                : { type: e.target.type, id: e.target.id, label: e.target.label }),
+                : {
+                    type: e.target.type,
+                    id: e.target.id,
+                    // ACA-4003: never copy a medical label (an old one may be a diagnosis).
+                    label:
+                      labelClass(e.target.type) === "special"
+                        ? AUDIT_TARGET_LABELS[e.target.type]
+                        : e.target.label,
+                  }),
               // A reveal of a case event never carries the child, even for an old event that does.
               athleteId: isSafeguardingEvent(e) ? null : (e.target.athleteId ?? null),
               eventId: null,

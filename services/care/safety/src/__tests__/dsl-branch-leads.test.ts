@@ -68,7 +68,10 @@ beforeAll(async () => {
     grants: [grant("dsl", w.u12.path)],
     name: "Uma Branch",
   });
-  await writeDslGrantAt(w.tenantId, u12Lead.userID, { scopeId: w.u12.id, scopePath: w.u12.path });
+  await writeDslGrantAt(w.tenantId, u12Lead.userID, {
+    scopeId: w.u12.scopeId,
+    scopePath: w.u12.path,
+  });
   await safety.syncPerson(
     { userId: u12Lead.userID, name: "Uma Branch", kind: "staff" },
     { authData: w.owner },

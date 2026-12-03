@@ -1,0 +1,30 @@
+{
+  "reason": {
+    "title": "为什么要打开这份医疗档案？",
+    "body": "这会与你的姓名一起记录。孩子的监护人会在“谁查看过”中看到。",
+    "label": "原因",
+    "placeholder": "选择一个原因",
+    "pickFirst": "选择一个原因以打开档案。",
+    "open": "打开档案",
+    "cancel": "取消"
+  },
+  "logged": "这次打开会与你的姓名和原因“{reason}”一起记录。孩子的监护人会在“谁查看过”中看到。",
+  "notKept": "关闭后不会保存在此设备上。",
+  "role": {
+    "medicalStaff": "医务人员"
+  },
+  "tabs": {
+    "profile": "档案",
+    "clearances": "放行与伤病"
+  },
+  "immunisations": {
+    "name": "名称",
+    "given": "接种日期",
+    "nextDue": "下次到期",
+    "overdue": "已逾期",
+    "dueSoon": "即将到期",
+    "none": "无"
+  },
+  "clinicalOnly": "仅限医务人员",
+  "rosterLogged": "打开运动员档案会连同你的姓名和所填原因记录在其访问日志中。"
+}

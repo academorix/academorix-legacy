@@ -1,5 +1,7 @@
 import { Service } from "encore.dev/service";
 
+import { assertSelfhostBoot } from "#lib/selfhost-boot";
+
 import { impersonationGuard } from "#lib/impersonation";
 import { registerEdgeProof, retryAfterHeader } from "#lib/rate-limit";
 import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "#lib/read-only";
@@ -7,6 +9,8 @@ import { supportRecorder } from "./src/modules/tenancy/functions/support-recorde
 import { readAppSecret } from "#lib/secrets";
 import { principalGuard } from "#lib/principal-guard";
 import { edgeWorkerSharedSecret } from "./src/infra/secrets";
+
+assertSelfhostBoot("tenancy");
 
 registerEdgeProof(() => readAppSecret(edgeWorkerSharedSecret));
 

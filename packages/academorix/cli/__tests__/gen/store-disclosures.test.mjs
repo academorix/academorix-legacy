@@ -13,6 +13,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import {
   PATHS,
+  REGION_COUNTRY,
   capabilityProduction,
   disclosureDrift,
   entryText,
@@ -353,4 +354,21 @@ test("the repository's store answers match the build today", () => {
     code: 0,
     out: "store disclosures: APP-PRIVACY.md and PLAY-CONSOLE.md match the build",
   });
+});
+
+// ACA-3982: the region map follows the region model. Every cloud region a cell can run in (the data
+// regions', the interim entries' and the staging place's `cloudRegion`) names its country, read from
+// the model's own source, so no active region is ever printed without one.
+test("REGION_COUNTRY names a country for every cloud region the region model can make active", () => {
+  const here = dirname(fileURLToPath(import.meta.url));
+  const model = readFileSync(
+    resolve(here, "../../../domain/src/core/platform/data-regions.ts"),
+    "utf8",
+  );
+  const regions = [...model.matchAll(/cloudRegion: "([a-z]{2}(?:-[a-z]+)+-\d{1,2})"/g)].map(
+    (m) => m[1],
+  );
+  assert.ok(regions.includes("eu-south-1") && regions.includes("eu-north-1"), regions.join(","));
+  for (const r of new Set(regions))
+    assert.ok(REGION_COUNTRY[r], `REGION_COUNTRY has no entry for ${r}`);
 });

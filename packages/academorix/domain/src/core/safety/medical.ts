@@ -32,6 +32,51 @@ export interface EmergencyContact {
   name: string;
   relationship: string;
   phone: string;
+  /**
+   * ACA-3195: the number as an on-duty coach's screen shows it (`maskPhone`), set by the server
+   * for an on-duty read only (`contactsForDuty`). `phone` stays, so the call button can dial it.
+   * Absent for guardians, an adult athlete and medical staff, who see the number in full.
+   */
+  phoneMasked?: string;
+}
+
+/**
+ * ACA-3195: a phone number as an on-duty coach's screen shows it. The country and area digits
+ * (five for an international "+" number, three for a local one) and the last two stay, every
+ * other digit is a bullet and the separators are kept: "+971 50 123 4511" reads
+ * "+971 50 ••• ••11". A number too short to keep its head and still hide three digits shows its
+ * last two only. Never adds or reorders a digit.
+ */
+export function maskPhone(raw: string): string {
+  const text = raw.trim();
+  const digits = text.replace(/\D/g, "").length;
+  const lead = text.startsWith("+") ? 5 : 3;
+  const head = digits - 2 - lead >= 3 ? lead : 0;
+  let seen = 0;
+  return text.replace(/\d/g, (d) => {
+    seen += 1;
+    return seen <= head || seen > digits - 2 ? d : "•";
+  });
+}
+
+/**
+ * ACA-3195: the card as an on-duty coach receives it: every emergency contact carries
+ * `phoneMasked` for the screen. The server applies this to on-duty reads only (the profile's
+ * `emergency` scope, the card's `on_duty` basis); guardians, an adult athlete and medical staff
+ * get the contacts as stored. Generic, so a server wire card keeps its own type.
+ */
+export function contactsForDuty<C extends { emergencyContacts: readonly EmergencyContact[] }>(
+  card: C,
+): C {
+  return {
+    ...card,
+    emergencyContacts: card.emergencyContacts.map((c) => ({
+      name: c.name,
+      relationship: c.relationship,
+      phone: c.phone,
+      phoneMasked: maskPhone(c.phone),
+    })),
+  };
 }
 
 export interface MedicalCard {

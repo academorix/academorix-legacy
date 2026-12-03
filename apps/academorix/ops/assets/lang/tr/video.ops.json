@@ -1,0 +1,11 @@
+{
+  "runs": {
+    "kind": {
+      "blur": "Yüz bulanıklaştırma"
+    },
+    "runner": {
+      "waiting": "Milano, kapasite bekleniyor"
+    },
+    "workerNote": "Video işleyici: Milano, kapasite bekleniyor. İstekler sırada bekler ve hazır olana kadar hiçbir işleyiciye bir şey gönderilmez."
+  }
+}

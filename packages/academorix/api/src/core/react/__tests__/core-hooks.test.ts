@@ -75,7 +75,7 @@ describe("generated core hooks", () => {
   });
 
   it("the hand file keeps the composites, the scope writes and the keyless calls, each with a reason", () => {
-    const src = read("index.tsx");
+    const src = read("../index.tsx");
     expect(src).toContain("Stays here, with its reason");
     for (const name of [
       "useMyTeams",

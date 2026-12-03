@@ -510,7 +510,10 @@ export const seedCare: DemoAreaSeed = async (ctx) => {
   // --- 9. medical: card (guardian), profiles + clinical notes, injuries, clearances --------
   await block("medical", async () => {
     if (!adam || !layla) throw new Error("no demo children");
-    const view = await medical.medicalProfile({ athleteId: adam.athleteId }, noor);
+    const view = await medical.medicalProfile(
+      { athleteId: adam.athleteId, reasonCode: "clearance_review" },
+      noor,
+    );
     if (view.profile?.immunisations.length) return null;
 
     // Saves name the version they replace (0 on a fresh record): read it, never assume it.
@@ -539,7 +542,9 @@ export const seedCare: DemoAreaSeed = async (ctx) => {
     );
 
     const profile = async (athleteId: string, key: string, notes: string, withCard: boolean) => {
-      const loaded = (await medical.medicalProfile({ athleteId }, noor)).profile;
+      const loaded = (
+        await medical.medicalProfile({ athleteId, reasonCode: "clearance_review" }, noor)
+      ).profile;
       return medical.updateMedicalProfile(
         {
           idempotencyKey: ctx.key("care-profile", key),
@@ -643,7 +648,8 @@ export const seedCare: DemoAreaSeed = async (ctx) => {
         },
         noor,
       );
-      const open = v.injuries.find((i) => i.label === "Left ankle sprain" && i.status === "open");
+      // ACA-3500: the write answers an acknowledgement; its `recordId` is the injury (same on a re-run).
+      const open = v.recordId ? { id: v.recordId } : null;
       if (open)
         await medical.recordClearance(
           {
@@ -672,7 +678,10 @@ export const seedCare: DemoAreaSeed = async (ctx) => {
       ]),
     );
     if (rows.get("injury_entries") || !otherGirl) return null;
-    const view = await medical.medicalProfile({ athleteId: otherGirl.athleteId }, noor);
+    const view = await medical.medicalProfile(
+      { athleteId: otherGirl.athleteId, reasonCode: "injury_follow_up" },
+      noor,
+    );
     const ankle = view.injuries.find((i) => i.label === "Left ankle sprain");
     if (!ankle) throw new Error("the ankle sprain is missing (the medical block records it)");
     const entries = [

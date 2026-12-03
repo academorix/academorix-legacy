@@ -44,7 +44,7 @@ describe("generated sign-up hooks", () => {
   });
 
   it("the hand file keeps the account calls the server takes no key for, each with a reason", () => {
-    const src = read("signup.tsx");
+    const src = read("../signup.tsx");
     expect(src).toContain("Stays here, with its reason");
     for (const name of ["useRegisterAccount", "useVerifyAccount", "useSignupStatus"])
       expect(src).toContain(`export const ${name}`);

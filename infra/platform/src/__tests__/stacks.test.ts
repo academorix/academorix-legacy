@@ -491,9 +491,9 @@ describe("upload malware scanning", () => {
 
     it(`${stage}: the scan-staging bucket matches the app's SCAN_BUCKET_BY_ENV_NAME`, () => {
       const name = bucketNames.scanStaging(stage);
-      expect(scanTs).toContain(
-        `"${ENCORE_ENV[stage]}": { bucket: "${name}", region: "me-central-1" }`,
-      );
+      // ACA-3982: the app names the bucket; its region is the cell's active region (the region model),
+      // which for this stage's Encore environment is the stack's own region.
+      expect(scanTs).toContain(`"${ENCORE_ENV[stage]}": "${name}"`);
       tpl.hasResourceProperties("AWS::S3::Bucket", {
         BucketName: name,
         LifecycleConfiguration: {

@@ -1,0 +1,19 @@
+{
+  "reason": {
+    "title": "Warum öffnest du diese Karte?",
+    "body": "Das wird mit deinem Namen protokolliert. Die Erziehungsberechtigten des Kindes sehen es unter „Wer hat es angesehen“.",
+    "label": "Grund",
+    "pickFirst": "Wähle einen Grund, um die Karte zu öffnen.",
+    "open": "Karte öffnen"
+  },
+  "reasons": {
+    "preSessionCheck": "Check vor dem Training",
+    "injuryFollowUp": "Verletzungs-Nachsorge",
+    "clearanceReview": "Freigabe prüfen",
+    "emergency": "Notfall",
+    "familyRequest": "Die Familie hat darum gebeten"
+  },
+  "logged": {
+    "reason": "Grund: {reason}. Wird der Familie unter „Wer hat es angesehen“ angezeigt."
+  }
+}

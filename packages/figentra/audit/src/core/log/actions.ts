@@ -2671,6 +2671,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "story_draft.discarded": a("Story draft discarded", "communication", "team", "transition"),
   // reports & analytics
   "report.exported": a("Report exported (CSV)", "reports", "report", "export", "access"),
+  // ACA-3966: an on-screen run that returned rows naming people (a page of up to 200, or the
+  // drop-out risk list); the record keeps the report, filters (ids) and row counts, never a row.
+  "report.viewed": a("Report rows viewed", "reports", "report", "view", "access"),
   "report.saved": a("Saved report changed", "reports", "report", "update"),
   "report_schedule.saved": a("Report schedule changed", "reports", "report_schedule", "update"),
   // A member's account erased: reports' directory row, saved-report owner name and an adult
@@ -2727,6 +2730,16 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "clearance.recorded": a("Medical clearance recorded", "medical", "clearance", "create"),
   "injury.recorded": a("Injury recorded", "medical", "injury", "create"),
   "injury.updated": a("Injury timeline updated", "medical", "injury", "update"),
+  // ACA-3500 f6: one internal entry per medical list read (team status, roster): the list, its team
+  // or roster reach and the athlete count. Status words are no record read (R1): never an athlete
+  // on the target, a name or an id list, and never a line in a family's access log.
+  "medical_status_list.viewed": a(
+    "Medical status list viewed",
+    "medical",
+    "team",
+    "view",
+    "access",
+  ),
   // scheduling + attendance (agent-be-ops)
   "session.created": a("Session scheduled", "scheduling", "session", "create"),
   // The upcoming-sessions import of a migrating academy (ACA-686): one record per run, counts and ids only.

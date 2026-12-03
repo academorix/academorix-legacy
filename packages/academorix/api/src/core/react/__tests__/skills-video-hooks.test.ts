@@ -91,6 +91,6 @@ describe("generated skills, trial video and match video hooks", () => {
 
   it("the hand files keep the uploads and a bearer-link POST, each with a reason", () => {
     for (const file of ["skills.tsx", "trial-video.tsx", "video.tsx"])
-      expect(read(file)).toContain("Stays here, with its reason");
+      expect(read(`../${file}`)).toContain("Stays here, with its reason");
   });
 });

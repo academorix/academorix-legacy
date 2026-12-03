@@ -1,3 +1,5 @@
+import { shareableCard, type PlayerCardView, type ShareDecision } from "@academorix/domain";
+
 /*
  * Share rules the share sheet applies before anything leaves the phone — pure, so they are
  * unit-tested (`share.test.ts`). The permission itself is never decided here: it comes from
@@ -6,6 +8,20 @@
  * with who is looking. The public name is `publicShareName` from `@academorix/domain` — the
  * same helper the server's snapshot uses.
  */
+
+/**
+ * The card as the shared PICTURE shows it (ACA-3607): the consent decision's own rule
+ * (`shareableCard` from `@academorix/domain`, the one the console's share uses), with the first
+ * name alone even on an adult's card. No group, no age group ("vs U10"), no surname. Throws when
+ * the decision refuses the share, so the picture can't be built without the check.
+ */
+export function sharePictureCard<C extends PlayerCardView>(
+  card: C,
+  firstName: string,
+  decision: ShareDecision,
+): C {
+  return shareableCard(card, { firstName }, decision, { firstNameOnly: true });
+}
 
 /** What the share control shows for one achievement. */
 export type ShareGate =
@@ -39,6 +55,29 @@ export function shareGate(input: {
  */
 export function shortPublicName(input: { minor: boolean; viewerIsSubject: boolean }): boolean {
   return input.minor || !input.viewerIsSubject;
+}
+
+/** One privacy check the card share sheet lists (ACA-3607, board MobileFamilyPlayerCard frame 9). */
+export type CardShareCheck = "firstName" | "drawn" | "noPicture" | "link";
+
+/**
+ * The privacy checks the card share sheet lists, each one true of what leaves the phone:
+ * - `firstName`: the name is shortened (`short`, see `shortPublicName`), so the picture, the
+ *   caption and the link's snapshot carry the first name alone (`cardShareName`), never a team or
+ *   academy name;
+ * - `drawn`: a picture goes, and it carries the drawn character only (`sharePortrait`);
+ * - `noPicture`: no photo consent, so no picture goes at all (an adult's caption-only share);
+ * - `link`: a public link that expires goes with it.
+ */
+export function cardShareChecks(input: {
+  gate: Extract<ShareGate, { kind: "allowed" }>;
+  short: boolean;
+}): CardShareCheck[] {
+  const out: CardShareCheck[] = [];
+  if (input.short) out.push("firstName");
+  out.push(input.gate.image ? "drawn" : "noPicture");
+  if (input.gate.link) out.push("link");
+  return out;
 }
 
 /** The share sheet's text: the message, then the link on its own line (when there is one). */

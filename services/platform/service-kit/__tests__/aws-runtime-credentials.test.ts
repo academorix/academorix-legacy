@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
 import {
@@ -9,7 +11,7 @@ import {
   runtimeCredentials,
   SELFHOST_REGION_ENV,
   SELFHOST_REGIONS,
-  selfHostRegion,
+  activeSelfHostRegion,
   type CredentialsFetch,
 } from "../aws-runtime-credentials";
 
@@ -146,23 +148,158 @@ describe("RuntimeCredentials (cache)", () => {
 });
 
 describe("runningSelfHosted", () => {
-  it("is the marker ACADEMORIX_SELFHOST=1 or a selfhost environment name", () => {
+  it("is the marker ACADEMORIX_SELFHOST=1 or an exact self-hosted environment name", () => {
     expect(runningSelfHosted({ ACADEMORIX_SELFHOST: "1" }, "production")).toBe(true);
     expect(runningSelfHosted({}, "production-selfhost")).toBe(true);
     expect(runningSelfHosted({}, "staging-selfhost")).toBe(true);
     expect(runningSelfHosted({ ACADEMORIX_SELFHOST: "true" }, "production-aws")).toBe(false);
+    // ACA-3982 r2: the one marker helper, exactly "1" (no trimming).
+    expect(runningSelfHosted({ ACADEMORIX_SELFHOST: " 1 " }, "production-aws")).toBe(false);
     expect(runningSelfHosted({}, "staging-aws")).toBe(false);
+  });
+
+  /** The same refusals as the residency tests (`isSelfhostEnvName`, data-regions-interim.test.ts). */
+  const LOOKALIKES: readonly (string | null | undefined)[] = [
+    "selfhost-dev",
+    "my-selfhost",
+    "production-selfhost-x",
+    "PRODUCTION-SELFHOST",
+    "Production-Selfhost",
+    "Production-SelfHost",
+    "STAGING-SELFHOST",
+    "staging-selfhost-2",
+    "my-staging-selfhost",
+    " production-selfhost",
+    "production-selfhost ",
+    "production-self-host",
+    "production-self-hosted",
+    "staging-self-host",
+    "prod-selfhost",
+    "Prod-Self-Host",
+    "prodselfhost2",
+    "selfhost",
+    "self-host",
+    "selfhost-demo",
+    "",
+    undefined,
+    null,
+  ];
+
+  it("refuses every lookalike, an empty and an unset name (ACA-3973: exact names, no pattern)", () => {
+    for (const name of LOOKALIKES) {
+      expect(runningSelfHosted({}, name), JSON.stringify(name)).toBe(false);
+      for (const marker of ["", "0", "true", "yes", "11"])
+        expect(runningSelfHosted({ ACADEMORIX_SELFHOST: marker }, name), JSON.stringify(name)).toBe(
+          false,
+        );
+    }
+  });
+
+  it("the marker, not the name, makes a lookalike self-hosted", () => {
+    for (const name of LOOKALIKES)
+      expect(runningSelfHosted({ ACADEMORIX_SELFHOST: "1" }, name), JSON.stringify(name)).toBe(
+        true,
+      );
   });
 });
 
-describe("selfHostRegion", () => {
-  it("is the configured self-host region from AWS_REGION, any of the four", () => {
-    for (const r of SELFHOST_REGIONS) expect(selfHostRegion({ [SELFHOST_REGION_ENV]: r })).toBe(r);
-    expect(selfHostRegion({ AWS_REGION: " eu-south-1\n" })).toBe("eu-south-1");
+describe("activeSelfHostRegion (ACA-3982 r3): the ACTIVE region, never AWS_REGION alone", () => {
+  const HOST = "ACADEMORIX_SELFHOST_REGION";
+  const marked = { ACADEMORIX_SELFHOST: "1" };
+
+  it("is the host's active region on a self-host, AWS_REGION unset or agreeing", () => {
+    for (const r of SELFHOST_REGIONS)
+      for (const name of ["production-selfhost", "staging-selfhost"]) {
+        if (name === "staging-selfhost" && r.startsWith("eu-")) continue; // staging's own rule
+        expect(activeSelfHostRegion({ ...marked, [HOST]: r }, name), `${name} ${r}`).toBe(r);
+        expect(
+          activeSelfHostRegion({ ...marked, [HOST]: r, [SELFHOST_REGION_ENV]: r }, name),
+          `${name} ${r} + AWS_REGION`,
+        ).toBe(r);
+      }
+    expect(
+      activeSelfHostRegion(
+        { ...marked, [HOST]: " EU-SOUTH-1\n", AWS_REGION: "eu-south-1" },
+        "production-selfhost",
+      ),
+    ).toBe("eu-south-1");
   });
 
-  it("is null when unset or not a self-host region (the caller refuses, never a default)", () => {
-    for (const v of [undefined, "", "eu-west-1", "us-east-1", "eu-north-1", "ME-CENTRAL-1"])
-      expect(selfHostRegion({ AWS_REGION: v })).toBeNull();
+  it("production-selfhost + eu-south-1 is eu-south-1; the GCC pair still resolves when it is active", () => {
+    expect(activeSelfHostRegion({ ...marked, [HOST]: "eu-south-1" }, "production-selfhost")).toBe(
+      "eu-south-1",
+    );
+    expect(activeSelfHostRegion({ ...marked, [HOST]: "me-central-1" }, "production-selfhost")).toBe(
+      "me-central-1",
+    );
+  });
+
+  it("never reads AWS_REGION alone: no host region is null whatever AWS_REGION says", () => {
+    for (const r of [...SELFHOST_REGIONS, "eu-west-1"])
+      for (const name of ["production-selfhost", "staging-selfhost"])
+        expect(activeSelfHostRegion({ ...marked, AWS_REGION: r }, name), `${name} ${r}`).toBeNull();
+  });
+
+  it("is null when the host region is unknown or AWS_REGION disagrees (fail closed)", () => {
+    for (const v of [
+      "",
+      " ",
+      "us-east-1",
+      "eu-west-1",
+      "eu-south-1x",
+      "eu-south-1; rm",
+      "me-central-2",
+    ])
+      expect(activeSelfHostRegion({ ...marked, [HOST]: v }, "production-selfhost"), v).toBeNull();
+    expect(
+      activeSelfHostRegion(
+        { ...marked, [HOST]: "eu-south-1", AWS_REGION: "eu-west-3" },
+        "production-selfhost",
+      ),
+    ).toBeNull();
+    expect(
+      activeSelfHostRegion(
+        { ...marked, [HOST]: "eu-south-1", AWS_REGION: "me-central-1" },
+        "production-selfhost",
+      ),
+    ).toBeNull();
+  });
+
+  it("ACA-3982 waves r6, r7: no region of the unsigned-region gate is a self-host region", () => {
+    expect([...SELFHOST_REGIONS]).toEqual(["me-central-1", "eu-south-1"]);
+    const gate = readFileSync(
+      new URL("../../../../infra/selfhost/unsigned-regions.txt", import.meta.url),
+      "utf8",
+    )
+      .split("\n")
+      .filter((l) => l !== "" && !l.startsWith("#"));
+    expect(gate).toEqual(expect.arrayContaining(["eu-west-3", "me-south-1"]));
+    for (const r of gate)
+      expect((SELFHOST_REGIONS as readonly string[]).includes(r), r).toBe(false);
+  });
+
+  it("ACA-3982 waves r6, r7: me-south-1 and eu-west-3 are never active (fail closed)", () => {
+    for (const r of ["me-south-1", "eu-west-3", " EU-WEST-3 "])
+      for (const name of ["production-selfhost", "staging-selfhost"]) {
+        expect(activeSelfHostRegion({ ...marked, [HOST]: r }, name), `${name} ${r}`).toBeNull();
+        expect(
+          activeSelfHostRegion({ ...marked, [HOST]: r, AWS_REGION: r.trim().toLowerCase() }, name),
+          `${name} ${r} + AWS_REGION`,
+        ).toBeNull();
+      }
+  });
+
+  it("is null for staging's own place (not a self-host region of the CDK app)", () => {
+    expect(
+      activeSelfHostRegion({ ...marked, [HOST]: "eu-north-1" }, "staging-selfhost"),
+    ).toBeNull();
+  });
+
+  it("is null off a self-host (Encore Cloud, local, a lookalike without the marker)", () => {
+    for (const name of ["production", "production-aws", "staging-aws", "local", "selfhost-dev"])
+      expect(
+        activeSelfHostRegion({ [HOST]: "eu-south-1", AWS_REGION: "eu-south-1" }, name),
+        name,
+      ).toBeNull();
   });
 });

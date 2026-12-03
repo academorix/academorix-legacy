@@ -1,0 +1,30 @@
+{
+  "reason": {
+    "title": "Bakit mo bubuksan ang medical profile na ito?",
+    "body": "Itinatala ito kasama ang pangalan mo. Nakikita ito ng mga guardian ng bata sa Sino ang tumingin.",
+    "label": "Dahilan",
+    "placeholder": "Pumili ng dahilan",
+    "pickFirst": "Pumili ng dahilan para buksan ang profile.",
+    "open": "Buksan ang profile",
+    "cancel": "Kanselahin"
+  },
+  "logged": "Itinatala ang pagbukas na ito kasama ang pangalan mo at ang dahilang \"{reason}\". Nakikita ito ng mga guardian ng bata sa Sino ang tumingin.",
+  "notKept": "Hindi ito itinatago sa device na ito pagkasara mo.",
+  "role": {
+    "medicalStaff": "Medical staff"
+  },
+  "tabs": {
+    "profile": "Profile",
+    "clearances": "Mga clearance at pinsala"
+  },
+  "immunisations": {
+    "name": "Pangalan",
+    "given": "Ibinigay",
+    "nextDue": "Susunod na takda",
+    "overdue": "Lampas na",
+    "dueSoon": "Malapit nang takda",
+    "none": "Wala"
+  },
+  "clinicalOnly": "Medical staff lang",
+  "rosterLogged": "Itinatala sa access log ng atleta ang pagbukas mo, kasama ang pangalan mo at ang dahilang ibinigay mo."
+}

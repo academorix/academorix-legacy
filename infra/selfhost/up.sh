@@ -13,10 +13,13 @@
 #                                # after a reboot every compose command needs this first: tmpfs is empty)
 #
 # SSM region: SSM_REGION in .env (compose.env.example; default me-central-1; the environment's
-# SELFHOST_SSM_REGION overrides it for one run). GCC only: me-central-1 or me-south-1, with one exception for
+# SELFHOST_SSM_REGION overrides it for one run). GCC only: me-central-1, with one exception for
 # this staging stack (TEST DATA ONLY; CTO ruling, 3 Dec): eu-north-1, where the staging box lives, accepted
 # only with INTERIM_EU=1 in .env and announced with a warning. INTERIM_EU with a GCC region, and every other
-# region, is refused before any AWS call. .env is read line by line for these two names, never sourced.
+# region, is refused before any AWS call; so is every region of the unsigned-region gate
+# (unsigned-regions.txt: eu-west-3, me-south-1; ACA-3982 waves r6, r7), named here because the staging
+# host may hold only part of this folder (a test keeps the two lists equal). .env is read line by line
+# for these two names, never sourced.
 # Env (names only): SELFHOST_SSM_REGION, SECRETS_PATH, SENTRY_DSN_PARAM,
 # TUNNEL_TOKEN_PARAM, BETTERSTACK_LOGS_TOKEN_PARAM and BETTERSTACK_LOGS_ENDPOINT_PARAM (defaults: the names
 # above), SELFHOST_RUN_DIR, SELFHOST_SECRET_NAMES (default src/generated/encore-resources.json: the declared
@@ -56,8 +59,12 @@ region=${region:-me-central-1}
 interim_eu=$(env_line INTERIM_EU)
 [ "$interim_eu" != 0 ] || interim_eu=""
 case "$region:$interim_eu" in
-  me-central-1: | me-south-1:) ;;
-  me-central-1:* | me-south-1:*)
+  eu-west-3:* | me-south-1:*)
+    echo "up: SSM region $region is refused: it needs a new owner signature before any use (runway.yaml regions.data does not list it; ACA-3982)" >&2
+    exit 1
+    ;;
+  me-central-1:) ;;
+  me-central-1:*)
     echo "up: INTERIM_EU in .env is only for the interim staging region eu-north-1; SSM region $region is a GCC region (remove INTERIM_EU from .env)" >&2
     exit 1
     ;;
@@ -65,11 +72,11 @@ case "$region:$interim_eu" in
     echo "up: WARNING: SSM region eu-north-1 (interim, staging TEST DATA ONLY): these secrets are read from OUTSIDE THE GCC (RUNBOOK.md Provision 4)" >&2
     ;;
   eu-north-1:*)
-    echo "up: SSM region eu-north-1 is not a GCC region (me-central-1 or me-south-1); staging may read it only with INTERIM_EU=1 in .env" >&2
+    echo "up: SSM region eu-north-1 is not a GCC region (me-central-1); staging may read it only with INTERIM_EU=1 in .env" >&2
     exit 1
     ;;
   *)
-    echo "up: SSM region '$region' is not a GCC region (me-central-1 or me-south-1; staging also eu-north-1 with INTERIM_EU=1)" >&2
+    echo "up: SSM region '$region' is not a GCC region (me-central-1; staging also eu-north-1 with INTERIM_EU=1)" >&2
     exit 1
     ;;
 esac

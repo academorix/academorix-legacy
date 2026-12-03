@@ -16,6 +16,8 @@
  *                       every topic + subscription, S3-compatible object storage (MinIO or R2), and the
  *                       secrets as {"$env": "SECRET_JSON"} (one JSON object, name → value, which up.sh loads
  *                       from SSM by path, as production-selfhost's academorix-up) — env var NAMES only.
+ *   env-name            the exact Encore environment name (--env-name: production-selfhost, or staging-selfhost,
+ *                       the default), one line; build-image.sh bakes it into the migration image.
  *   migrations.tsv      `<db>\t<number>\t<path under services/>` in apply order, read by migrate.sh.
  *   buckets.tsv         `<physical bucket>\t<public|private>`, read by the compose minio-init step.
  *   crons.json          every cron job with its endpoint's path and access.
@@ -56,6 +58,16 @@ const REPO = resolve(HERE, "../..");
  * @property {string} publicBaseUrl public URL root for public buckets (`<root>/<bucket>`)
  * @property {boolean} writeDocs also write the committed app.env.example and CRONS.md table
  */
+
+/**
+ * The two self-hosted Encore environment names, exactly (ACA-3982 wave r4, CTO 3 Dec). The backend
+ * reads its environment name from the image (`appMeta().environment.name` is this config's `env_name`,
+ * baked in by `encore build docker`; no environment variable sets it), and its boot check lets a
+ * container with `ACADEMORIX_SELFHOST=1` start only under one of these, so an image built under any
+ * other name would never boot on a self-host. Written out; a test holds it equal to the region model's
+ * `SELFHOST_ENV_NAMES` (packages/academorix/domain data-regions.ts).
+ */
+export const SELFHOST_ENV_NAMES = Object.freeze(["production-selfhost", "staging-selfhost"]);
 
 /**
  * Parses `--flag value` arguments over the compose defaults.
@@ -130,6 +142,10 @@ export function parseArgs(argv) {
   }
   if (!["development", "production", "test", "ephemeral"].includes(o.envType))
     throw new Error("bad --env-type");
+  if (!SELFHOST_ENV_NAMES.includes(o.envName))
+    throw new Error(
+      `--env-name must be exactly ${SELFHOST_ENV_NAMES.join(" or ")}: the self-host boot check refuses an image built under any other name (ACA-3982)`,
+    );
   return o;
 }
 
@@ -460,6 +476,7 @@ export function main(argv) {
   mkdirSync(o.out, { recursive: true });
   const config = buildInfraConfig(meta, o, appFile.id);
   writeFileSync(join(o.out, "infra-config.json"), `${JSON.stringify(config, null, 2)}\n`);
+  writeFileSync(join(o.out, "env-name"), `${o.envName}\n`);
   writeFileSync(join(o.out, "migrations.tsv"), migrationPlan(meta));
   if (o.profile === "compose") checkComposeAliases(meta, o);
   const bucketLines = meta.buckets.map(

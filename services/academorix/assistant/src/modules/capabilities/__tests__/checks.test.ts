@@ -9,6 +9,8 @@ import {
 
 describe("checkDraft", () => {
   const ok = { pass: true, expected: "en", foreignWords: 0 };
+  // f73a362ad9 (ACA-1310) added the layout-claims check to every draft's results.
+  const noLayoutClaim = { pass: true, phrases: [] };
   it("records every result on the draft; any failed check fails the draft", () => {
     expect(checkDraft("Strong first touch.", "Task: brief", "en", 1)).toEqual({
       pass: true,
@@ -16,6 +18,7 @@ describe("checkDraft", () => {
       leak: { pass: true, terms: [] },
       ratings: { pass: true, phrases: [] },
       language: ok,
+      layout: noLayoutClaim,
     });
     expect(checkDraft("Out with a knee injury.", "Task: brief", "en", 2)).toEqual({
       pass: false,
@@ -23,6 +26,7 @@ describe("checkDraft", () => {
       leak: { pass: false, terms: ["injur"] },
       ratings: { pass: true, phrases: [] },
       language: ok,
+      layout: noLayoutClaim,
     });
     expect(checkDraft("Omar is a 6/10, a solid term.", "Task: brief", "en", 1)).toMatchObject({
       pass: false,

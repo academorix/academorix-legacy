@@ -29,7 +29,11 @@ describe("release images: <sha>, scheduler-<sha>, migrate-<sha> in one repositor
       [fileURLToPath(new URL("build-image.sh", ROOT)), "--ecr-tags", SHA],
       {
         encoding: "utf8",
-        env: { PATH: process.env.PATH ?? "/usr/bin:/bin", ECR_REPO: REPO },
+        env: {
+          PATH: process.env.PATH ?? "/usr/bin:/bin",
+          ECR_REPO: REPO,
+          SELFHOST_REGION: "me-central-1",
+        },
       },
     );
     assert.equal(r.status, 0, r.stderr);
@@ -57,34 +61,51 @@ describe("release images: <sha>, scheduler-<sha>, migrate-<sha> in one repositor
     const PATH = process.env.PATH ?? "/usr/bin:/bin";
     const tags = (env: Record<string, string>) =>
       spawnSync("bash", [script, "--ecr-tags", SHA], { encoding: "utf8", env: { PATH, ...env } });
-    const central = tags({});
+    // ACA-3982 wave r6: no default region; unset or empty is refused, with or without ECR_REPO
+    for (const env of [{}, { SELFHOST_REGION: "" }, { ECR_REPO: REPO }] as Record<
+      string,
+      string
+    >[]) {
+      const none = tags(env);
+      assert.equal(none.status, 2, JSON.stringify(env));
+      assert.match(none.stderr, /SELFHOST_REGION is required/);
+      assert.match(none.stderr, /no default/);
+      assert.equal(none.stdout, "");
+    }
+    const central = tags({ SELFHOST_REGION: "me-central-1" });
     assert.equal(central.status, 0, central.stderr);
     assert.ok(
       central.stdout.includes(
         `<account>.dkr.ecr.me-central-1.amazonaws.com/${ECR_REPOSITORY}:${SHA}`,
       ),
     );
-    const south = tags({ SELFHOST_REGION: "me-south-1" });
-    assert.equal(south.status, 0, south.stderr);
-    assert.ok(
-      south.stdout.includes(`<account>.dkr.ecr.me-south-1.amazonaws.com/${ECR_REPOSITORY}:${SHA}`),
-    );
-    assert.ok(!south.stdout.includes("me-central-1"));
+    assert.ok(!central.stdout.includes("me-south-1"));
     const foreign = tags({ SELFHOST_REGION: "eu-west-1" });
     assert.equal(foreign.status, 2);
     assert.match(foreign.stderr, /not a GCC region/);
     assert.equal(foreign.stdout, "");
   });
 
-  it("build-image.sh takes the interim EU regions eu-south-1 and eu-west-3 only with INTERIM_EU=1", () => {
+  it("build-image.sh takes the interim EU region eu-south-1 only with INTERIM_EU=1; eu-west-3 and me-south-1 never", () => {
     const script = fileURLToPath(new URL("build-image.sh", ROOT));
     const PATH = process.env.PATH ?? "/usr/bin:/bin";
     const tags = (env: Record<string, string>) =>
       spawnSync("bash", [script, "--ecr-tags", SHA], { encoding: "utf8", env: { PATH, ...env } });
-    for (const [region, other] of [
-      ["eu-south-1", "eu-west-3"],
-      ["eu-west-3", "eu-south-1"],
-    ] as const) {
+    // ACA-3982 waves r6, r7: the unsigned-region gate (eu-west-3, me-south-1) refuses with or without INTERIM_EU
+    for (const region of ["eu-west-3", "me-south-1"])
+      for (const env of [
+        { SELFHOST_REGION: region },
+        { SELFHOST_REGION: region, INTERIM_EU: "1" },
+      ] as Record<string, string>[]) {
+        const r = tags(env);
+        assert.equal(r.status, 2, JSON.stringify(env));
+        assert.match(
+          r.stderr,
+          new RegExp(`'${region}' needs a new owner signature before any use`),
+        );
+        assert.equal(r.stdout, "");
+      }
+    for (const [region, other] of [["eu-south-1", "eu-west-3"]] as const) {
       const eu = tags({ SELFHOST_REGION: region, INTERIM_EU: "1" });
       assert.equal(eu.status, 0, eu.stderr);
       assert.ok(
@@ -104,8 +125,8 @@ describe("release images: <sha>, scheduler-<sha>, migrate-<sha> in one repositor
       }
     }
     for (const [env, why] of [
-      [{ SELFHOST_REGION: "me-south-1", INTERIM_EU: "1" }, /only for an interim EU region/],
-      [{ INTERIM_EU: "1" }, /only for an interim EU region/],
+      [{ SELFHOST_REGION: "me-central-1", INTERIM_EU: "1" }, /only for the interim EU region/],
+      [{ INTERIM_EU: "1" }, /only for the interim EU region/],
       [{ SELFHOST_REGION: "eu-west-1", INTERIM_EU: "1" }, /not a GCC region/],
       [{ SELFHOST_REGION: "eu-central-1", INTERIM_EU: "1" }, /not a GCC region/],
     ] as [Record<string, string>, RegExp][]) {
@@ -114,7 +135,11 @@ describe("release images: <sha>, scheduler-<sha>, migrate-<sha> in one repositor
       assert.match(r.stderr, why, JSON.stringify(env));
       assert.equal(r.stdout, "");
     }
-    assert.equal(tags({ INTERIM_EU: "0" }).status, 0, "INTERIM_EU=0 is the same as unset");
+    assert.equal(
+      tags({ SELFHOST_REGION: "me-central-1", INTERIM_EU: "0" }).status,
+      0,
+      "INTERIM_EU=0 is the same as unset",
+    );
   });
 
   it("build-image.sh prints them after every build", () => {
@@ -126,7 +151,8 @@ describe("release images: <sha>, scheduler-<sha>, migrate-<sha> in one repositor
   it("RUNBOOK-PROD §4 pushes all three to the one repository and migrates with migrate-<sha>", () => {
     const doc = read("RUNBOOK-PROD.md");
     const s4 = doc.slice(doc.indexOf("## 4. Deploy a new release"), doc.indexOf("## 5. Roll back"));
-    assert.ok(s4.includes("REGION=me-south-1"), "production pushes to its region (me-south-1)");
+    // The region line itself is the runbook's (the EU-texts lane owns its words; ACA-3982 wave r7).
+    assert.match(s4, /REGION=[a-z]+-[a-z]+-\d/, "production pushes to its region");
     assert.ok(s4.includes(`REPO=<account>.dkr.ecr.$REGION.amazonaws.com/${ECR_REPOSITORY}`));
     assert.ok(
       s4.includes(
@@ -134,7 +160,7 @@ describe("release images: <sha>, scheduler-<sha>, migrate-<sha> in one repositor
       ),
     );
     assert.ok(s4.includes('docker tag academorix-migrate:<sha> "$REPO:migrate-<sha>"'));
-    assert.match(s4, /docker run --rm [^\n]*\\\n[^\n]*"\$REPO:migrate-<sha>"/);
+    assert.match(s4, /docker run --rm [^\n]*\\\n(?:[^\n]*\\\n)*[^\n]*"\$REPO:migrate-<sha>"/);
     const s2 = doc.slice(doc.indexOf("## 2. Before the first apply"), doc.indexOf("## 3. Secrets"));
     assert.ok(s2.includes('docker pull "$REPO:migrate-<sha>"'), "first-apply check pulls it too");
   });

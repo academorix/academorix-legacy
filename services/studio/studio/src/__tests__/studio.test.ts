@@ -97,11 +97,13 @@ describe("studio access", () => {
     const s = await studio.studioSquad({ teamId: w.u10.id }, { authData: w.headCoach });
     expect(s.players).toHaveLength(w.u10.athletes.length);
     const hurt = s.players.find((p) => p.athleteId === w.u10.athletes[1])!;
+    // ACA-3992: a row stored before medical stopped publishing the label still never shows it.
     expect(hurt).toMatchObject({
       availability: "unavailable",
-      availabilityNote: "Ankle — not cleared to play",
+      availabilityNote: "Not cleared to play",
       medicalStatus: "injured",
     });
+    expect(JSON.stringify(s)).not.toMatch(/ankle/i);
   });
 });
 

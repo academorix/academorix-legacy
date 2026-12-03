@@ -46,6 +46,7 @@ import {
   type RoutedCase,
 } from "../../safeguarding/actions/case-routing.action";
 import { recordAudit, recordSystemAudit } from "../../safety/functions/audit-publish.function";
+import { incidentReportedAudit } from "../functions/incident-audit.function";
 import { idempotencyStore } from "../../../infra/cache";
 import { leadsNode } from "../../safeguarding/functions/lead-scope.function";
 import { noticeLeads } from "../../safeguarding/actions/lead-scope.action";
@@ -1184,22 +1185,20 @@ export const reportIncident = api(
           recipientUserIds: guardians,
         };
         staffPush = { incidentId: i.id, scopePath: x.scopePath, reportedBy: a.userID };
-        await recordAudit(a, a.tenantID, {
-          action: "incident.reported",
-          scopePath: x.scopePath,
-          target: {
-            type: "incident",
-            id: i.id,
-            label: req.kind,
+        // ACA-4009 h2: a neutral label ("Incident record"), the kind in the special diff only.
+        await recordAudit(
+          a,
+          a.tenantID,
+          incidentReportedAudit({
+            incidentId: i.id,
             athleteId: x.id,
+            scopePath: x.scopePath,
+            kind: req.kind,
+            suspectedConcussion: req.suspectedConcussion,
             eventId: req.eventId ?? null,
-          },
-          changes: [
-            { field: "kind", after: req.kind, class: "internal" },
-            { field: "suspectedConcussion", after: req.suspectedConcussion, class: "special" },
-          ],
-          idempotencyKey: req.idempotencyKey,
-        });
+            idempotencyKey: req.idempotencyKey,
+          }),
+        );
         await em.flush();
         return (await incidentViews(em, a, [i]))[0]!;
       });

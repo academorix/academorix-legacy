@@ -14,11 +14,14 @@
  *   if the act had one) and nothing else is asked. A flag that can't be read applies the policy.
  * - Never inside a support session (`actingFor`): an operator never proves the member's factor, so
  *   these acts stay closed there (`requireFresh` refuses).
- * - An academy API key (no person to prove a factor) is refused an always-asked act and passes the
+ * - Only a member's own sign-in can confirm (ACA-3962; step-up-rule.ts `stepUpCallerKind`). An
+ *   academy API key (no person to prove a factor) is refused an always-asked act and passes the
  *   academy's own rows (the key itself was made behind a strong confirmation and carries its own
- *   permissions). AuthData the server built itself (a seed, a job, a test world) passes, as for the
- *   enrolment rule, except on an act that already had a guard (`whenOff` given): it refuses what
- *   that guard refused before.
+ *   permissions). A delegated member with no session (a chat's approved write, an outside app over
+ *   OAuth, a job acting as the member) is refused every act that asks, payout and payroll
+ *   included. AuthData the server built itself (a seed, a SYSTEM actor, a test world: it carries
+ *   `actorLabel` and no delegation mark) passes, as for the enrolment rule, except on an act that
+ *   already had a guard (`whenOff` given): it refuses what that guard refused before.
  * - The academy's rows are read only for an optional act; a read that fails asks (fail closed).
  * - Each kind of change has its own window (board: "Deleting a team in that time would still
  *   ask"): after the fresh check, identity's ledger (`claim`, identity.claimStepUpProof) must say the
@@ -41,10 +44,15 @@ import {
   STEP_UP_REQUIRED,
   STEP_UP_STRONG_REQUIRED,
   requireFresh,
-  secondFactorRuleApplies,
   type SecondFactorEnrolledCall,
 } from "./step-up";
-import { freshWindowMs, type FreshCaller } from "./step-up-rule";
+import {
+  freshWindowMs,
+  stepUpCallerAnswer,
+  stepUpCallerKind,
+  type FreshCaller,
+  type StepUpCaller,
+} from "./step-up-rule";
 
 /** What a service asks identity's step-up ledger: may the session's latest proof confirm `act`? */
 export interface StepUpClaimRequest {
@@ -77,6 +85,10 @@ export interface StepUpForOptions {
 /** The refusal an API key gets for an always-asked act. */
 export const STEP_UP_PERSON_ONLY = "a person signed in as themself confirms this; an API key can't";
 
+/** The refusal a delegated member with no session gets for an act that asks (ACA-3962). */
+export const STEP_UP_SESSION_ONLY =
+  "confirm this yourself from your own signed-in session; a connected app, a chat or a job acting for you can't";
+
 /** Whether the policy applies now (the flag's stored answer; an unreadable flag applies it). */
 export async function stepUpPolicyOn(readers: Pick<StepUpPolicyReaders, "flag">): Promise<boolean> {
   try {
@@ -88,7 +100,7 @@ export async function stepUpPolicyOn(readers: Pick<StepUpPolicyReaders, "flag">)
 
 /** `permission_denied` (`step_up_required` and friends) unless the act's confirmation is fresh. */
 export async function requireStepUpFor(
-  a: FreshCaller & Pick<AuthData, "method" | "sessionRef">,
+  a: FreshCaller & StepUpCaller & Pick<AuthData, "method" | "sessionRef">,
   action: StepUpAction,
   readers: StepUpPolicyReaders,
   opts: StepUpForOptions = {},
@@ -98,12 +110,6 @@ export async function requireStepUpFor(
     return;
   }
   const always = isStepUpAlwaysAction(action);
-  // An act that already had a guard (`whenOff`) keeps refusing what that guard refused.
-  if (!a.actingFor && !opts.whenOff && !secondFactorRuleApplies(a)) {
-    if (a.method === "api_key" && always)
-      throw coded.permissionDenied("step_up_required", STEP_UP_PERSON_ONLY);
-    return;
-  }
   let policy = null;
   if (!always) {
     try {
@@ -113,7 +119,19 @@ export async function requireStepUpFor(
     }
   }
   const demand = stepUpDemand(action, { policy, amountMinor: opts.amountMinor });
-  if (!demand) return;
+  // Only a member's own sign-in can confirm (ACA-3962): an API key is refused the always-asked
+  // acts, a delegated member with no session every act that asks, and server-built AuthData
+  // passes unless the act already had a guard (step-up-rule.ts `stepUpCallerAnswer`).
+  const answer = stepUpCallerAnswer(stepUpCallerKind(a), {
+    always,
+    asks: demand !== null,
+    hadGuard: !!opts.whenOff,
+  });
+  if (answer === "refuse_api_key")
+    throw coded.permissionDenied("step_up_required", STEP_UP_PERSON_ONLY);
+  if (answer === "refuse_no_session")
+    throw coded.permissionDenied("step_up_required", STEP_UP_SESSION_ONLY);
+  if (answer === "pass" || !demand) return;
   await requireFresh(a, demand.factor, {
     windowMinutes: demand.windowMinutes,
     enrolled: readers.enrolled,

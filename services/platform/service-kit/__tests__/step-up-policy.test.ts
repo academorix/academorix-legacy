@@ -1,13 +1,21 @@
 /**
  * @file step-up-policy.test.ts
  * @description `requireStepUpFor` (ACA-3565): the flag, today's guard while it is off, the support
- * session, API keys, server-built AuthData, the act's own window, the academy's rows and identity's
- * ledger (each kind of change its own window).
+ * session, API keys, server-built AuthData, a delegated member with no session (ACA-3962), the act's
+ * own window, the academy's rows and identity's ledger (each kind of change its own window).
  */
-import { DEFAULT_STEP_UP_POLICY, errorCodeOf } from "@academorix/domain";
+import {
+  DEFAULT_STEP_UP_POLICY,
+  STEP_UP_ALWAYS_ACTIONS,
+  STEP_UP_OPTIONAL_ACTIONS,
+  errorCodeOf,
+  type StepUpPolicy,
+} from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
 import {
+  STEP_UP_PERSON_ONLY,
+  STEP_UP_SESSION_ONLY,
   requireStepUpFor,
   stepUpPolicyOn,
   type StepUpClaimRequest,
@@ -133,6 +141,7 @@ describe("requireStepUpFor", () => {
       sessionRef: null,
       secondFactorAt: null,
       actingFor: null,
+      actorLabel: "Calendar sync",
     };
     expect(await codeOf(requireStepUpFor(job, "closeAcademy", on, { now }))).toBeNull();
     // An act that had a guard before keeps refusing it.
@@ -251,5 +260,147 @@ describe("requireStepUpFor: each kind of change has its own window", () => {
       "step_up_required",
     );
     expect(asked).toBe(0);
+  });
+});
+
+describe("requireStepUpFor: only a member's own sign-in confirms (ACA-3962)", () => {
+  // Every "Also ask for these" row on, refunds from 1.00: every act asks.
+  const everyRowOn: StepUpPolicy = {
+    refunds: { on: true, minutes: 10, amountMinor: 100 },
+    teamDelete: { on: true, minutes: 10 },
+    messageAllFamilies: { on: true, minutes: 30 },
+    roleChange: { on: true, minutes: 5 },
+  };
+  const rowsOn: StepUpPolicyReaders = { ...on, policy: async () => everyRowOn };
+  const rowsOff: StepUpPolicyReaders = { ...on, policy: async () => DEFAULT_STEP_UP_POLICY };
+
+  const messageOf = async (p: Promise<unknown>): Promise<string | null> => {
+    try {
+      await p;
+      return null;
+    } catch (e) {
+      return e instanceof Error ? e.message : "thrown";
+    }
+  };
+
+  const noSession = { sessionRef: null, secondFactorAt: null, actingFor: null } as const;
+  const delegated: Record<string, Caller> = {
+    "a chat's approved write": {
+      ...noSession,
+      method: "bearer",
+      readOnly: false,
+      aiChannelWrite: { channel: "whatsapp", linkId: "acl_x" },
+    },
+    "an outside app over OAuth": { ...noSession, method: "bearer" },
+    "a job reading as the member": {
+      ...noSession,
+      method: "bearer",
+      purpose: "ai.workflow.coach_brief",
+      readOnly: true,
+    },
+    // A proof copied onto it changes nothing: there is no session for the ledger to check.
+    "one carrying a proof": {
+      ...noSession,
+      method: "bearer",
+      secondFactor: "passkey",
+      secondFactorAt: ago(10_000),
+    },
+  };
+
+  it("refuses a delegated member with no session each always-asked act, payout and payroll included", async () => {
+    for (const [who, caller] of Object.entries(delegated))
+      for (const act of STEP_UP_ALWAYS_ACTIONS) {
+        expect(await codeOf(requireStepUpFor(caller, act, rowsOn, { now })), `${who} ${act}`).toBe(
+          "step_up_required",
+        );
+        expect(await messageOf(requireStepUpFor(caller, act, rowsOn, { now }))).toContain(
+          STEP_UP_SESSION_ONLY,
+        );
+      }
+  });
+
+  it("refuses it the academy's rows that ask (refunds, roles, announcements, team delete)", async () => {
+    for (const [who, caller] of Object.entries(delegated))
+      for (const act of STEP_UP_OPTIONAL_ACTIONS)
+        expect(
+          await codeOf(requireStepUpFor(caller, act, rowsOn, { now, amountMinor: 145_000 })),
+          `${who} ${act}`,
+        ).toBe("step_up_required");
+    // A row that can't be read asks, so it refuses too (fail closed).
+    const broken: StepUpPolicyReaders = {
+      ...on,
+      policy: async () => {
+        throw new Error("settings down");
+      },
+    };
+    expect(
+      await codeOf(
+        requireStepUpFor(delegated["an outside app over OAuth"]!, "roleChange", broken, { now }),
+      ),
+    ).toBe("step_up_required");
+  });
+
+  it("lets it through a row the academy left off (nobody is asked)", async () => {
+    for (const act of STEP_UP_OPTIONAL_ACTIONS)
+      expect(
+        await codeOf(
+          requireStepUpFor(delegated["a chat's approved write"]!, act, rowsOff, {
+            now,
+            amountMinor: 145_000,
+          }),
+        ),
+      ).toBeNull();
+  });
+
+  it("never asks identity's ledger for a delegated member", async () => {
+    let asked = 0;
+    const ledger: StepUpPolicyReaders = {
+      ...rowsOn,
+      claim: async () => {
+        asked += 1;
+        return { ok: true };
+      },
+    };
+    await codeOf(
+      requireStepUpFor(delegated["one carrying a proof"]!, "payoutBank", ledger, { now }),
+    );
+    expect(asked).toBe(0);
+  });
+
+  it("refuses an API key every always-asked act and lets it through the academy's own rows", async () => {
+    const key: Caller = {
+      method: "api_key",
+      sessionRef: null,
+      secondFactorAt: null,
+      actingFor: null,
+    };
+    for (const act of STEP_UP_ALWAYS_ACTIONS) {
+      expect(await codeOf(requireStepUpFor(key, act, rowsOn, { now })), act).toBe(
+        "step_up_required",
+      );
+      expect(await messageOf(requireStepUpFor(key, act, rowsOn, { now }))).toContain(
+        STEP_UP_PERSON_ONLY,
+      );
+    }
+    // Even with an older guard on the act (close, ownership transfer).
+    const whenOff = () => undefined;
+    expect(await codeOf(requireStepUpFor(key, "closeAcademy", rowsOn, { now, whenOff }))).toBe(
+      "step_up_required",
+    );
+    for (const act of STEP_UP_OPTIONAL_ACTIONS)
+      expect(
+        await codeOf(requireStepUpFor(key, act, rowsOn, { now, amountMinor: 145_000 })),
+        act,
+      ).toBeNull();
+  });
+
+  it("still refuses server-built AuthData that carries a delegation mark", async () => {
+    const marked: Caller = {
+      ...delegated["a job reading as the member"]!,
+      actorLabel: "Calendar sync",
+    };
+    expect(await codeOf(requireStepUpFor(marked, "payrollBankFile", rowsOn, { now }))).toBe(
+      "step_up_required",
+    );
   });
 });

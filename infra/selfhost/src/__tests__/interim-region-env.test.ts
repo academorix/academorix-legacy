@@ -29,15 +29,18 @@ test("the backend reads the same variable name", () => {
 test("every interim EU region the stack accepts reports an interim place in the backend", async () => {
   // development's region model (config.ts INTERIM_REGIONS: eu-south-1) and the domain's SIGNED interim
   // entries (INTERIM_REGION_REGISTRY cloudRegion with `signed: true`) name the same regions, so a stack
-  // there reports its true place and holds residency.interimEu on (wave h2). ACA-3982 wave r6: the
-  // domain's unsigned entries are exactly the regions this stack refuses (UNSIGNED_REGIONS, eu-west-3).
+  // there reports its true place and holds residency.interimEu on (wave h2). ACA-3982 waves r6, r7: every
+  // unsigned domain entry (eu-west-3) is in the gate this stack refuses (UNSIGNED_REGIONS, which also
+  // holds me-south-1, no interim entry).
   const { INTERIM_REGIONS, GCC_REGIONS, UNSIGNED_REGIONS } = await import("../config.ts");
   const domain = read("../../../../packages/academorix/domain/src/core/platform/data-regions.ts");
   const signed = registryRegions(domain, "INTERIM_REGION_REGISTRY", true);
   const unsigned = registryRegions(domain, "INTERIM_REGION_REGISTRY", false);
   assert.deepEqual([...signed].sort(), [...INTERIM_REGIONS].sort());
   assert.deepEqual([...INTERIM_REGIONS], ["eu-south-1"]);
-  assert.deepEqual([...unsigned].sort(), [...UNSIGNED_REGIONS].sort());
+  assert.deepEqual([...unsigned], ["eu-west-3"]);
+  for (const r of unsigned)
+    assert.ok(UNSIGNED_REGIONS.includes(r), `${r} is in the unsigned-region gate`);
   for (const gcc of GCC_REGIONS) {
     assert.ok(!signed.includes(gcc), `${gcc} is no interim place`);
     assert.ok(!unsigned.includes(gcc), `${gcc} is no interim place`);

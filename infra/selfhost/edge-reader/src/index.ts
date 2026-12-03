@@ -9,9 +9,10 @@ export interface Env {
   /** The private bucket's physical name (`academorix-shp-brand-assets-<account>`). */
   BUCKET: string;
   /**
-   * The bucket's region, the stack's `-c region=`: me-central-1 or me-south-1 (GCC only,
-   * {@link GCC_REGIONS}), or the interim EU region (eu-south-1) only while INTERIM_EU is "true".
-   * eu-west-3 is refused with or without it (ACA-3982 wave r6: it needs a new owner signature).
+   * The bucket's region, the stack's `-c region=`: me-central-1 (GCC only, {@link GCC_REGIONS}), or
+   * the interim EU region (eu-south-1) only while INTERIM_EU is "true". Every region of the
+   * unsigned-region gate (infra/selfhost/unsigned-regions.txt: eu-west-3, me-south-1; ACA-3982 waves
+   * r6, r7) is refused with or without it.
    */
   REGION: string;
   /**
@@ -41,13 +42,14 @@ declare const caches: {
 /**
  * The only regions the bucket may be in (residency rule: GCC only; src/config.ts GCC_REGIONS, kept
  * here because the Worker bundles nothing from the CDK app). Any other REGION answers a bare 502
- * and no S3 request is made.
+ * and no S3 request is made. me-south-1 is not one (ACA-3982 wave r7, the unsigned-region gate; a
+ * test keeps this list free of every gate entry).
  */
-export const GCC_REGIONS: readonly string[] = ["me-central-1", "me-south-1"];
+export const GCC_REGIONS: readonly string[] = ["me-central-1"];
 
 /**
  * The interim EU region (src/config.ts INTERIM_REGIONS): admitted only with INTERIM_EU "true".
- * eu-west-3 is not one (ACA-3982 wave r6, src/config.ts UNSIGNED_REGIONS): it answers a bare 502.
+ * eu-west-3 is not one (ACA-3982 wave r6, the unsigned-region gate): it answers a bare 502.
  */
 export const INTERIM_REGIONS: readonly string[] = ["eu-south-1"];
 

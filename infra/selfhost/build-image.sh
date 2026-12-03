@@ -48,10 +48,13 @@
 #                      when set, its `.dkr.ecr.<region>.` must be SELFHOST_REGION's (ACA-3982 wave r6)
 #   SELFHOST_REGION    REQUIRED for `--ecr-tags` and `--stack production` (ACA-3982 wave r6: no default region;
 #                      unset or empty is refused before anything runs). A `--stack staging` build may leave it
-#                      unset: its ECR-TAG lines then name `<region>` (staging pushes nothing). GCC only:
-#                      anything else is refused, except the owner's interim EU region (FIG-88, 3 Dec)
-#                      eu-south-1 together with INTERIM_EU=1. eu-west-3 is refused with or without
-#                      INTERIM_EU (it needs a new owner signature; runway.yaml regions.data does not list it).
+#                      unset: its ECR-TAG lines then name `<region>` (staging pushes nothing). GCC only
+#                      (me-central-1): anything else is refused, except the owner's interim EU region
+#                      (FIG-88, 3 Dec) eu-south-1 together with INTERIM_EU=1. Every region in the
+#                      unsigned-region gate infra/selfhost/unsigned-regions.txt (eu-west-3, me-south-1;
+#                      ACA-3982 waves r6, r7) is refused first, with or without INTERIM_EU (runway.yaml
+#                      regions.data does not list it; it needs the owner's signature); an unreadable gate
+#                      refuses every set region.
 #   INTERIM_EU=1       admits SELFHOST_REGION=eu-south-1 (outside the GCC; RUNBOOK-PROD.md §1a); refused with
 #                      any other region
 #   KEEP_RUN=1         keep the run folder (to inspect the bundle or re-run a step)
@@ -62,13 +65,24 @@ set -euo pipefail
 SELFHOST_REGION="${SELFHOST_REGION:-}"
 INTERIM_EU="${INTERIM_EU:-}"
 [ "$INTERIM_EU" != 0 ] || INTERIM_EU=""
+# ACA-3982 waves r6, r7: a set region in the ONE unsigned-region gate (infra/selfhost/unsigned-regions.txt,
+# src/config.ts UNSIGNED_REGIONS reads the same file) is refused first, with or without INTERIM_EU. An
+# unreadable gate refuses (fail closed).
+if [ -n "$SELFHOST_REGION" ]; then
+  gate_rc=0
+  grep -qxF -- "$SELFHOST_REGION" "$(dirname "$0")/unsigned-regions.txt" || gate_rc=$?
+  case "$gate_rc" in
+    0) echo "build-image: REFUSED: SELFHOST_REGION '$SELFHOST_REGION' needs a new owner signature before any use (runway.yaml regions.data does not list it; ACA-3982), with or without INTERIM_EU" >&2; exit 2 ;;
+    1) ;;
+    *) echo "build-image: REFUSED: the unsigned-region gate infra/selfhost/unsigned-regions.txt could not be read; it fails closed (ACA-3982)" >&2; exit 2 ;;
+  esac
+fi
 case "$SELFHOST_REGION:$INTERIM_EU" in
-  : | me-central-1: | me-south-1: | eu-south-1:1) ;;
-  eu-west-3:*) echo "build-image: REFUSED: SELFHOST_REGION 'eu-west-3' needs a new owner signature before any use (runway.yaml regions.data does not list it; ACA-3982), with or without INTERIM_EU" >&2; exit 2 ;;
+  : | me-central-1: | eu-south-1:1) ;;
   :*) echo "build-image: INTERIM_EU is only for the interim EU region (eu-south-1); SELFHOST_REGION is unset" >&2; exit 2 ;;
-  me-central-1:* | me-south-1:*) echo "build-image: INTERIM_EU is only for the interim EU region (eu-south-1); $SELFHOST_REGION is a GCC region (unset INTERIM_EU)" >&2; exit 2 ;;
-  eu-south-1:*) echo "build-image: SELFHOST_REGION '$SELFHOST_REGION' is not a GCC region (me-central-1 or me-south-1); it is an interim EU region and needs INTERIM_EU=1" >&2; exit 2 ;;
-  *) echo "build-image: SELFHOST_REGION '$SELFHOST_REGION' is not a GCC region (me-central-1 or me-south-1)" >&2; exit 2 ;;
+  me-central-1:*) echo "build-image: INTERIM_EU is only for the interim EU region (eu-south-1); $SELFHOST_REGION is a GCC region (unset INTERIM_EU)" >&2; exit 2 ;;
+  eu-south-1:*) echo "build-image: SELFHOST_REGION '$SELFHOST_REGION' is not a GCC region (me-central-1); it is an interim EU region and needs INTERIM_EU=1" >&2; exit 2 ;;
+  *) echo "build-image: SELFHOST_REGION '$SELFHOST_REGION' is not a GCC region (me-central-1)" >&2; exit 2 ;;
 esac
 # A given ECR_REPO names its own region: it must be SELFHOST_REGION's, never another one.
 if [ -n "${ECR_REPO:-}" ] && [[ "$ECR_REPO" == *.dkr.ecr.*.amazonaws.com/* ]]; then
@@ -84,7 +98,7 @@ fi
 # The region is required wherever an ECR tag names it (ACA-3982 wave r6): never a default region.
 require_region() {
   [ -n "$SELFHOST_REGION" ] || {
-    echo "build-image: REFUSED: SELFHOST_REGION is required for $1, there is no default region (me-central-1, me-south-1, or eu-south-1 with INTERIM_EU=1)" >&2
+    echo "build-image: REFUSED: SELFHOST_REGION is required for $1, there is no default region (me-central-1, or eu-south-1 with INTERIM_EU=1)" >&2
     exit 2
   }
 }

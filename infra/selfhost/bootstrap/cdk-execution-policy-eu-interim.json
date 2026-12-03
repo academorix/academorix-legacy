@@ -31,7 +31,7 @@
       "Resource": "*",
       "Condition": {
         "StringEquals": {
-          "aws:RequestedRegion": ["me-central-1", "me-south-1", "eu-south-1"]
+          "aws:RequestedRegion": ["me-central-1", "eu-south-1"]
         }
       }
     },
@@ -118,7 +118,6 @@
       "Action": "secretsmanager:GetSecretValue",
       "NotResource": [
         "arn:aws:secretsmanager:me-central-1:ACCOUNT_ID:secret:academorix/*",
-        "arn:aws:secretsmanager:me-south-1:ACCOUNT_ID:secret:academorix/*",
         "arn:aws:secretsmanager:eu-south-1:ACCOUNT_ID:secret:academorix/*"
       ]
     },

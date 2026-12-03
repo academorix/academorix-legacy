@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
 import {
@@ -209,8 +211,6 @@ describe("activeSelfHostRegion (ACA-3982 r3): the ACTIVE region, never AWS_REGIO
     for (const r of SELFHOST_REGIONS)
       for (const name of ["production-selfhost", "staging-selfhost"]) {
         if (name === "staging-selfhost" && r.startsWith("eu-")) continue; // staging's own rule
-        // ACA-3982 wave r6: me-south-1 (no hosting words of its own) is never active
-        if (r === "me-south-1") continue;
         expect(activeSelfHostRegion({ ...marked, [HOST]: r }, name), `${name} ${r}`).toBe(r);
         expect(
           activeSelfHostRegion({ ...marked, [HOST]: r, [SELFHOST_REGION_ENV]: r }, name),
@@ -265,8 +265,20 @@ describe("activeSelfHostRegion (ACA-3982 r3): the ACTIVE region, never AWS_REGIO
     ).toBeNull();
   });
 
-  it("ACA-3982 wave r6: me-south-1 and eu-west-3 are never active (fail closed)", () => {
-    expect([...SELFHOST_REGIONS]).toEqual(["me-central-1", "me-south-1", "eu-south-1"]);
+  it("ACA-3982 waves r6, r7: no region of the unsigned-region gate is a self-host region", () => {
+    expect([...SELFHOST_REGIONS]).toEqual(["me-central-1", "eu-south-1"]);
+    const gate = readFileSync(
+      new URL("../../../../infra/selfhost/unsigned-regions.txt", import.meta.url),
+      "utf8",
+    )
+      .split("\n")
+      .filter((l) => l !== "" && !l.startsWith("#"));
+    expect(gate).toEqual(expect.arrayContaining(["eu-west-3", "me-south-1"]));
+    for (const r of gate)
+      expect((SELFHOST_REGIONS as readonly string[]).includes(r), r).toBe(false);
+  });
+
+  it("ACA-3982 waves r6, r7: me-south-1 and eu-west-3 are never active (fail closed)", () => {
     for (const r of ["me-south-1", "eu-west-3", " EU-WEST-3 "])
       for (const name of ["production-selfhost", "staging-selfhost"]) {
         expect(activeSelfHostRegion({ ...marked, [HOST]: r }, name), `${name} ${r}`).toBeNull();

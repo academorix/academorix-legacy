@@ -224,7 +224,6 @@ describe("docker-compose.yml: the marker on every service of our own image (r3 i
 describe("production: academorix-up runs every container of our image with the marker (r3 i)", () => {
   for (const [label, context] of [
     ["me-central-1", { region: "me-central-1" }],
-    ["me-south-1", { region: "me-south-1" }],
     ["eu-south-1 interim", { region: "eu-south-1", interimEu: true }],
   ] as const)
     it(`${label}: app and scheduler from our repository carry ACADEMORIX_SELFHOST=1`, () => {

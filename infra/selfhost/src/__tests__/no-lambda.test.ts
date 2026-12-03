@@ -54,11 +54,9 @@ const TEARDOWN_SYNTHS: [string, Record<string, unknown>][] = [
 
 const SYNTHS: [string, Record<string, unknown>][] = [
   ["default (me-central-1)", {}],
-  ["me-south-1", { region: "me-south-1" }],
   ["eu-south-1 interim", { region: "eu-south-1", interimEu: true }],
   // The assistant's mail ingress (off by default) adds an S3 bucket and Mail Manager: still no Lambda.
   ["default + mail ingress", { mailInboundAddress: MAIL }],
-  ["me-south-1 + mail ingress", { region: "me-south-1", mailInboundAddress: MAIL }],
   [
     "eu-south-1 interim + mail ingress",
     { region: "eu-south-1", interimEu: true, mailInboundAddress: MAIL },

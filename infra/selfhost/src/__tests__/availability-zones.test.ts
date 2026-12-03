@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: pins the AZs of the production-selfhost VPC per region (ACA-3137, CTO 3 Dec): me-central-1 spans a and c by default (EC2 refused subnets in me-central-1b, mec1-az2), me-south-1 (Bahrain, production while me-central-1 is impaired) spans a, b and c; -c azs= is honoured in both, the app host sits in the first AZ, and bad values and non-GCC regions are refused. The interim EU region (owner FIG-88 3 Dec), eu-south-1, spans a, b and c, honours -c azs=, and is refused without -c interimEu=true; eu-west-3 is refused with and without it (ACA-3982 wave r6: it needs a new owner signature).
+// Purpose: pins the AZs of the production-selfhost VPC per region (ACA-3137, CTO 3 Dec): me-central-1 spans a and c by default (EC2 refused subnets in me-central-1b, mec1-az2), -c azs= is honoured, the app host sits in the first AZ, and bad values and non-GCC regions are refused. The interim EU region (owner FIG-88 3 Dec), eu-south-1, spans a, b and c, honours -c azs=, and is refused without -c interimEu=true; eu-west-3 is refused with and without it (ACA-3982 wave r6: it needs a new owner signature).
 // Boundary: synth only, dummy account 000000000000, no AWS call; reads committed files.
 // Runtime: node --test (type stripping), from infra/selfhost: `pnpm test`
 // Governing contract: infra/selfhost/RUNBOOK-PROD.md
@@ -103,48 +103,6 @@ describe("production-selfhost availability zones, me-central-1", () => {
   });
 });
 
-describe("production-selfhost availability zones, me-south-1 (Bahrain)", () => {
-  const R = "me-south-1";
-
-  it("spans me-south-1a, 1b and 1c by default, in me-south-1", () => {
-    const { assembly, resources } = synth({ region: R });
-    for (const s of assembly.stacks) assert.equal(s.environment.region, R, s.stackName);
-    assert.deepEqual([...subnetAzs(resources(stackIds.data))].sort(), [`${R}a`, `${R}b`, `${R}c`]);
-  });
-
-  it("puts the app host in a private subnet of the first AZ", () => {
-    assert.deepEqual(hostAzs(synth({ region: R }).resources), [`${R}a`]);
-    assert.deepEqual(hostAzs(synth({ region: R, azs: "c,a" }).resources), [`${R}c`]);
-  });
-
-  it("follows -c azs= when given", () => {
-    const { resources } = synth({ region: R, azs: "a,c" });
-    assert.deepEqual([...subnetAzs(resources(stackIds.data))].sort(), [`${R}a`, `${R}c`]);
-  });
-
-  it("records a, b and c as the region's AZs in context, never me-central-1's", () => {
-    const { app } = synth({ region: R });
-    assert.deepEqual(
-      app.node.tryGetContext(`availability-zones:account=000000000000:region=${R}`),
-      [`${R}a`, `${R}b`, `${R}c`],
-    );
-    assert.equal(
-      app.node.tryGetContext("availability-zones:account=000000000000:region=me-central-1"),
-      undefined,
-    );
-  });
-
-  it("parses suffixes and full names, and refuses bad lists", () => {
-    assert.deepEqual(parseAzs(undefined, R), [`${R}a`, `${R}b`, `${R}c`]);
-    assert.deepEqual(parseAzs("b, a", R), [`${R}b`, `${R}a`]);
-    assert.deepEqual(parseAzs([`${R}c`, "a"], R), [`${R}c`, `${R}a`]);
-    assert.throws(() => parseAzs("a", R), /at least two/);
-    assert.throws(() => parseAzs("b,b", R), /twice/);
-    assert.throws(() => parseAzs("a,d", R), /not an AZ/);
-    assert.throws(() => parseAzs("me-central-1a,me-central-1c", R), /not an AZ of me-south-1/);
-  });
-});
-
 for (const R of ["eu-south-1"] as const) {
   // ACA-3982 wave r6: the unsigned region, never an AZ of the interim one
   const other = "eu-west-3";
@@ -201,23 +159,30 @@ for (const R of ["eu-south-1"] as const) {
   });
 }
 
-describe("eu-west-3 (ACA-3982 wave r6): refused until a new owner signature", () => {
-  it("is refused at parse and at synth, with and without -c interimEu=true, even with -c azs", () => {
-    for (const interim of [false, true])
-      assert.throws(() => parseRegion("eu-west-3", interim), /needs a new owner signature/);
-    assert.throws(() => parseRegion(" eu-west-3 ", true), /needs a new owner signature/);
-    for (const extra of [{}, { interimEu: "true" }, { interimEu: "true", azs: "a,b" }])
-      assert.throws(
-        () => synth({ region: "eu-west-3", ...extra }),
-        /eu-west-3 is refused: it needs a new owner signature/,
-      );
+for (const unsigned of ["eu-west-3", "me-south-1"])
+  describe(`${unsigned} (ACA-3982 waves r6, r7): refused until the owner signs it`, () => {
+    it("is refused at parse and at synth, with and without -c interimEu=true, even with -c azs", () => {
+      for (const interim of [false, true])
+        assert.throws(() => parseRegion(unsigned, interim), /needs a new owner signature/);
+      assert.throws(() => parseRegion(` ${unsigned} `, true), /needs a new owner signature/);
+      for (const extra of [
+        {},
+        { azs: "a,b" },
+        { interimEu: "true" },
+        { interimEu: "true", azs: "a,b" },
+      ])
+        assert.throws(
+          () => synth({ region: unsigned, ...extra }),
+          new RegExp(`${unsigned} is refused: it needs a new owner signature`),
+        );
+    });
   });
-});
 
 describe("production-selfhost region (GCC only)", () => {
-  it("accepts me-central-1 and me-south-1", () => {
+  it("accepts me-central-1 only (me-south-1 is refused, ACA-3982 wave r7)", () => {
     assert.equal(parseRegion("me-central-1"), "me-central-1");
-    assert.equal(parseRegion(" me-south-1 "), "me-south-1");
+    assert.equal(parseRegion(" me-central-1 "), "me-central-1");
+    assert.throws(() => parseRegion(" me-south-1 "), /needs a new owner signature/);
   });
 
   it("refuses any region outside the GCC, at parse and at synth", () => {

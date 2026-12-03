@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Academorix file contract:
-# Purpose: the CDK bootstrap of the production-selfhost app in the KS account, in one region: a GCC region (me-central-1, me-south-1; required, no default) or, only with --interim-eu, the interim EU region eu-south-1 (eu-west-3 is refused until a new owner signature, ACA-3982 wave r6) (ACA-3137 part B, CTO rulings 2 Dec, owner FIG-88 3 Dec): its own qualifier `acashp` and toolkit stack, with CloudFormation limited to the execution policy `academorix-selfhost-cdk-execution` and bounded by the selfhost permissions boundary `academorix-selfhost-boundary`. Two document pairs (CTO, 3 Dec): the DEFAULT pair bootstrap/selfhost-boundary.json + bootstrap/cdk-execution-policy.json (GCC only), and the EU-interim pair bootstrap/selfhost-boundary-eu-interim.json + bootstrap/cdk-execution-policy-eu-interim.json (GCC plus eu-south-1), applied only with --interim-eu, or with --prepare-move-back in a GCC region at the move back.
+# Purpose: the CDK bootstrap of the production-selfhost app in the KS account, in one region: the GCC region (me-central-1; required, no default) or, only with --interim-eu, the interim EU region eu-south-1 (every region in infra/selfhost/unsigned-regions.txt, eu-west-3 and me-south-1, is refused until the owner signs it, ACA-3982 waves r6, r7) (ACA-3137 part B, CTO rulings 2 Dec, owner FIG-88 3 Dec): its own qualifier `acashp` and toolkit stack, with CloudFormation limited to the execution policy `academorix-selfhost-cdk-execution` and bounded by the selfhost permissions boundary `academorix-selfhost-boundary`. Two document pairs (CTO, 3 Dec): the DEFAULT pair bootstrap/selfhost-boundary.json + bootstrap/cdk-execution-policy.json (GCC only), and the EU-interim pair bootstrap/selfhost-boundary-eu-interim.json + bootstrap/cdk-execution-policy-eu-interim.json (GCC plus eu-south-1), applied only with --interim-eu, or with --prepare-move-back in a GCC region at the move back.
 # Boundary: PREPARED ONLY - AWAITING THE OWNER'S YES (RUNBOOK-PROD.md section 2). No agent runs it. It refuses to run without OWNER_YES_FIG88 (the FIG-88 entry recording the owner's yes) and an explicit ACCOUNT. infra/platform's bootstrap files and its boundary `academorix-cdk-boundary` are not touched.
 # Runtime: bash (a person with admin credentials for the KS account; the CTO, after the owner's yes)
 # Governing contract: infra/selfhost/RUNBOOK-PROD.md
@@ -8,24 +8,25 @@
 #   OWNER_YES_FIG88=<entry> ACCOUNT=<KS account id> bash infra/selfhost/bootstrap/bootstrap.sh <region> [--interim-eu | --prepare-move-back | --move-back]
 #
 # The region is REQUIRED (ACA-3987): the first argument, else SELFHOST_REGION. There is no default:
-# without either the run is refused (exit 2) before any AWS call. A GCC region is
-# accepted (me-central-1 or me-south-1; residency rule). eu-south-1 (Milan, the owner's choice) is
+# without either the run is refused (exit 2) before any AWS call. The GCC region is
+# accepted (me-central-1; residency rule). eu-south-1 (Milan, the owner's choice) is
 # the owner's INTERIM EU region (FIG-88, 3 Dec: me-south-1 unreachable, me-central-1 impaired): it is
 # outside the GCC and is accepted only with --interim-eu (or INTERIM_EU=1), with a loud warning naming
-# the region; the interim flag with a GCC region is refused too. eu-west-3 is REFUSED with or without
-# --interim-eu (ACA-3982 wave r6): runway.yaml regions.data does not list it and it needs a new owner
-# signature before any use. Anything else is refused before any AWS call. Production in Bahrain:
-# `... bootstrap.sh me-south-1`; interim EU: `... bootstrap.sh eu-south-1 --interim-eu`. eu-south-1,
-# like me-south-1, is an opt-in region: the
+# the region; the interim flag with a GCC region is refused too. Every region in the unsigned-region
+# gate infra/selfhost/unsigned-regions.txt (eu-west-3, me-south-1; ACA-3982 waves r6, r7) is REFUSED
+# first, with or without any flag: runway.yaml regions.data does not list it and it needs the owner's
+# signature (me-south-1 also needs to be reachable) before any use; a missing gate file refuses every
+# region. Anything else is refused before any AWS call. Interim EU:
+# `... bootstrap.sh eu-south-1 --interim-eu`. eu-south-1 is an opt-in region: the
 # account must have it enabled first (RUNBOOK-PROD.md §1a, §2). The qualifier and the toolkit stack
 # name are the same in every region (CDK bootstrap resources are per region).
 #
 # The two IAM policies are GLOBAL (one document each for every region), so the run's flag picks the
 # documents it applies:
 #   - without --interim-eu (a GCC region): the DEFAULT pair, selfhost-boundary.json and
-#     cdk-execution-policy.json, which allow me-central-1 and me-south-1 only;
+#     cdk-execution-policy.json, which allow me-central-1 only;
 #   - with --interim-eu (an EU region): the EU-interim pair, selfhost-boundary-eu-interim.json and
-#     cdk-execution-policy-eu-interim.json, which allow the two GCC regions plus eu-south-1.
+#     cdk-execution-policy-eu-interim.json, which allow the GCC region plus eu-south-1.
 # The last run wins for every region: a GCC run re-applies the GCC-only documents and so takes the
 # EU regions out of the boundary again. While a stack still runs in an EU region, a GCC run cuts it
 # off, so the GCC re-apply is the LAST step of the move back (RUNBOOK-PROD.md §1b).
@@ -50,7 +51,7 @@
 #   2. creates / updates the IAM policy `academorix-selfhost-boundary` from selfhost-boundary.json
 #      (or selfhost-boundary-eu-interim.json with --interim-eu or --prepare-move-back):
 #      the ceiling of the CloudFormation execution role and of every role the stacks create (the
-#      listed services only with aws:RequestedRegion in me-central-1 / me-south-1, plus eu-south-1
+#      listed services only with aws:RequestedRegion in me-central-1, plus eu-south-1
 #      in the EU-interim document, iam / sts exempt; denies on
 #      Organizations, account, billing, Cost Explorer, budget writes, users, access keys, login
 #      profiles, changes to this policy and removing a boundary; iam:CreateRole and
@@ -90,33 +91,42 @@ done
 [ "${#POSITIONAL[@]}" -le 1 ] || { echo "refused: one region at most ($USAGE)" >&2; exit 2; }
 REGION="${POSITIONAL[0]:-${SELFHOST_REGION:-}}"
 if [ -z "$REGION" ]; then
-  echo "refused: the region is required, there is no default (ACA-3987). Pass it as the first argument or SELFHOST_REGION: me-central-1 or me-south-1 (GCC), or eu-south-1 with --interim-eu ($USAGE)" >&2
+  echo "refused: the region is required, there is no default (ACA-3987). Pass it as the first argument or SELFHOST_REGION: me-central-1 (GCC), or eu-south-1 with --interim-eu ($USAGE)" >&2
   exit 2
 fi
 case "$INTERIM" in "" | 0) INTERIM="" ;; 1) ;; *) echo "refused: INTERIM_EU must be 1 or unset" >&2; exit 2 ;; esac
-# ACA-3982 wave r6: a region without the owner's signature is refused first, with any flag (src/config.ts
-# UNSIGNED_REGIONS, the same words as its unsignedRegionRefusal).
-case "$REGION" in
-  eu-west-3)
+# ACA-3982 waves r6, r7: a region without the owner's signature is refused first, with any flag, before
+# any AWS call. The ONE gate is infra/selfhost/unsigned-regions.txt (src/config.ts UNSIGNED_REGIONS reads
+# the same file; the same words as its unsignedRegionRefusal). An unreadable gate refuses (fail closed).
+UNSIGNED_GATE="$(dirname "$0")/../unsigned-regions.txt"
+gate_rc=0
+grep -qxF -- "$REGION" "$UNSIGNED_GATE" || gate_rc=$?
+case "$gate_rc" in
+  0)
     echo "refused: region: $REGION is refused: it needs a new owner signature before any use (runway.yaml regions.data does not list it; ACA-3982), with or without --interim-eu" >&2
+    exit 2
+    ;;
+  1) ;;
+  *)
+    echo "refused: the unsigned-region gate $UNSIGNED_GATE could not be read; it fails closed (ACA-3982)" >&2
     exit 2
     ;;
 esac
 if [ -n "$MOVE_BACK" ] && [ -n "$INTERIM" ]; then
-  echo "refused: --move-back re-applies the GCC-only pair in a GCC region (me-central-1 or me-south-1); it never goes with --interim-eu / INTERIM_EU=1." >&2
+  echo "refused: --move-back re-applies the GCC-only pair in a GCC region (me-central-1); it never goes with --interim-eu / INTERIM_EU=1." >&2
   exit 2
 fi
 if [ -n "$PREPARE" ] && [ -n "$INTERIM$MOVE_BACK" ]; then
-  echo "refused: --prepare-move-back bootstraps the Gulf toolkit in a GCC region (me-central-1 or me-south-1) with the EU-interim pair; it never goes with --interim-eu / INTERIM_EU=1 or --move-back." >&2
+  echo "refused: --prepare-move-back bootstraps the Gulf toolkit in a GCC region (me-central-1) with the EU-interim pair; it never goes with --interim-eu / INTERIM_EU=1 or --move-back." >&2
   exit 2
 fi
 CTX_INTERIM=()
 # The DEFAULT (GCC-only) document pair; the EU-interim pair replaces it below only with the flag.
 BOUNDARY_DOC=bootstrap/selfhost-boundary.json
 POLICY_DOC=bootstrap/cdk-execution-policy.json
-REGIONS_TEXT="GCC only: me-central-1, me-south-1"
+REGIONS_TEXT="GCC only: me-central-1"
 case "$REGION" in
-  me-central-1 | me-south-1)
+  me-central-1)
     if [ -n "$INTERIM" ]; then
       echo "refused: --interim-eu / INTERIM_EU=1 is only for the interim EU region (eu-south-1); $REGION is a GCC region (drop the flag)." >&2
       exit 2
@@ -126,26 +136,26 @@ case "$REGION" in
       echo "== --prepare-move-back: the EU-interim pair stays applied (GCC + eu-south-1); the Gulf toolkit is bootstrapped in $REGION. The default pair goes back on last, with --move-back (RUNBOOK-PROD.md §1b)." >&2
       BOUNDARY_DOC=bootstrap/selfhost-boundary-eu-interim.json
       POLICY_DOC=bootstrap/cdk-execution-policy-eu-interim.json
-      REGIONS_TEXT="GCC (me-central-1, me-south-1) and interim EU (eu-south-1)"
+      REGIONS_TEXT="GCC (me-central-1) and interim EU (eu-south-1)"
     fi
     ;;
   eu-south-1)
     if [ -n "$PREPARE" ]; then
-      echo "refused: --prepare-move-back is for the Gulf region the stacks move back to (me-central-1 or me-south-1), not for $REGION." >&2
+      echo "refused: --prepare-move-back is for the Gulf region the stacks move back to (me-central-1), not for $REGION." >&2
       exit 2
     fi
     if [ -z "$INTERIM" ]; then
-      echo "refused: region '$REGION' is not a GCC region (residency rule: me-central-1 or me-south-1). It is an interim EU region of the owner (FIG-88, 3 Dec) and needs --interim-eu (or INTERIM_EU=1)." >&2
+      echo "refused: region '$REGION' is not a GCC region (residency rule: me-central-1). It is an interim EU region of the owner (FIG-88, 3 Dec) and needs --interim-eu (or INTERIM_EU=1)." >&2
       exit 2
     fi
     echo "!!!!! WARNING: Interim EU hosting ($REGION): personal data is served from the EU under the owner-signed interim package (FIG-88, 3 Dec; RUNBOOK-PROD.md section 1a). !!!!!" >&2
     CTX_INTERIM=(-c interimEu=true)
     BOUNDARY_DOC=bootstrap/selfhost-boundary-eu-interim.json
     POLICY_DOC=bootstrap/cdk-execution-policy-eu-interim.json
-    REGIONS_TEXT="GCC (me-central-1, me-south-1) and interim EU (eu-south-1)"
+    REGIONS_TEXT="GCC (me-central-1) and interim EU (eu-south-1)"
     ;;
   *)
-    echo "refused: region '$REGION' is not a GCC region; production-selfhost runs in me-central-1 or me-south-1 only (residency rule; eu-south-1 only as the interim EU region with --interim-eu)." >&2
+    echo "refused: region '$REGION' is not a GCC region; production-selfhost runs in me-central-1 only (residency rule; eu-south-1 only as the interim EU region with --interim-eu)." >&2
     exit 2
     ;;
 esac

@@ -92,11 +92,11 @@ describe("EU teardown switch: accepted only for an interim EU region at the move
   });
 
   it("refuses it in every GCC region, with or without moveBack", () => {
-    for (const region of ["me-central-1", "me-south-1"])
+    for (const region of ["me-central-1"])
       for (const moveBack of [undefined, "true"])
         assert.throws(
           () => configFromContext(ctx({ region, euTeardown: "true", moveBack })),
-          /euTeardown: refused in me-(central|south)-1\. The teardown switch is only for the EU stacks/,
+          /euTeardown: refused in me-central-1\. The teardown switch is only for the EU stacks/,
           `${region ?? "default"} moveBack=${moveBack ?? "unset"}`,
         );
   });
@@ -111,20 +111,18 @@ describe("EU teardown switch: accepted only for an interim EU region at the move
         );
   });
 
-  it("ACA-3982 wave r6: eu-west-3 never gets past the region rule, teardown or not", () => {
-    for (const moveBack of [undefined, "true"])
-      assert.throws(
-        () => configFromContext(ctx({ region: "eu-west-3", ...EU, euTeardown: "true", moveBack })),
-        /region: eu-west-3 is refused: it needs a new owner signature/,
-      );
+  it("ACA-3982 waves r6, r7: eu-west-3 and me-south-1 never get past the region rule, teardown or not", () => {
+    for (const region of ["eu-west-3", "me-south-1"])
+      for (const interim of [{}, EU])
+        for (const moveBack of [undefined, "true"])
+          assert.throws(
+            () => configFromContext(ctx({ region, ...interim, euTeardown: "true", moveBack })),
+            new RegExp(`region: ${region} is refused: it needs a new owner signature`),
+          );
   });
 
   it("refuses moveBack alone, in an EU region and in a GCC region", () => {
-    for (const o of [
-      { region: "eu-south-1", ...EU },
-      { region: "me-south-1" },
-      { region: "me-central-1" },
-    ])
+    for (const o of [{ region: "eu-south-1", ...EU }, { region: "me-central-1" }])
       assert.throws(
         () => configFromContext(ctx({ ...o, moveBack: "true" })),
         /moveBack: -c moveBack=true only goes with -c euTeardown=true/,
@@ -141,7 +139,7 @@ describe("EU teardown switch: accepted only for an interim EU region at the move
   it("parseEuTeardown answers the same rules directly", () => {
     assert.equal(parseEuTeardown(false, false, "me-central-1"), false);
     assert.equal(parseEuTeardown(true, true, "eu-south-1"), true);
-    assert.throws(() => parseEuTeardown(true, true, "me-south-1"), /refused in me-south-1/);
+    assert.throws(() => parseEuTeardown(true, true, "me-central-1"), /refused in me-central-1/);
     assert.throws(() => parseEuTeardown(true, false, "eu-south-1"), /without -c moveBack=true/);
     assert.throws(() => parseEuTeardown(false, true, "eu-south-1"), /only goes with/);
   });
@@ -150,7 +148,6 @@ describe("EU teardown switch: accepted only for an interim EU region at the move
 describe("synths without the teardown keep every protection", () => {
   const cases = [
     { label: "me-central-1", extra: { region: "me-central-1" } },
-    { label: "me-south-1", extra: { region: "me-south-1" } },
     { label: "interim eu-south-1", extra: { region: "eu-south-1", ...EU } },
   ];
   for (const { label, extra } of cases) {

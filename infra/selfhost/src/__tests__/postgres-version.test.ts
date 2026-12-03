@@ -71,7 +71,7 @@ describe("PostgreSQL 18 (C2)", () => {
   });
 
   it("follows -c pgMajor=17: engine and parameter group family move together", () => {
-    const resources = synthResources({ pgMajor: "17", region: "me-south-1" });
+    const resources = synthResources({ pgMajor: "17", region: "eu-south-1", interimEu: "true" });
     const db = (resources.find((r) => r.Type === "AWS::RDS::DBInstance")?.Properties ??
       {}) as unknown as { EngineVersion?: string };
     assert.equal(db.EngineVersion, "17");

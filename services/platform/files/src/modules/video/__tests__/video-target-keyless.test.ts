@@ -49,8 +49,8 @@ describe("resolveVideoTarget", () => {
   });
 
   it("follows the configured self-host region, whichever it is", async () => {
-    // ACA-3982 wave r6: me-south-1 has no hosting words of its own, so it is never active (below)
-    for (const region of SELFHOST_REGIONS.filter((r) => r !== "me-south-1")) {
+    // ACA-3982 wave r7: me-south-1 is no self-host region (the unsigned-region gate); refused below
+    for (const region of SELFHOST_REGIONS) {
       const t = await resolveVideoTarget("production-selfhost", {
         buckets: BUCKETS,
         env: { ACADEMORIX_SELFHOST: "1", ACADEMORIX_SELFHOST_REGION: region, AWS_REGION: region },
@@ -60,7 +60,7 @@ describe("resolveVideoTarget", () => {
     }
   });
 
-  it("ACA-3982 wave r6: me-south-1 and eu-west-3 are refused before any credential", async () => {
+  it("ACA-3982 waves r6, r7: me-south-1 and eu-west-3 are refused before any credential", async () => {
     for (const region of ["me-south-1", "eu-west-3"]) {
       const t = await resolveVideoTarget("production-selfhost", {
         buckets: BUCKETS,

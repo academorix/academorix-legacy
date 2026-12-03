@@ -297,12 +297,15 @@ export function useChatTurns(
     setOpening(id);
   };
 
-  /** Rename the open conversation; throws (after the toast) so the editor stays open. */
-  const rename = async (title: string) => {
-    if (!threadId) return;
+  /**
+   * Rename a conversation: the open one by default, or a saved one from the list (press and hold,
+   * ACA-3880). Throws (after the toast) so the editor stays open.
+   */
+  const rename = async (title: string, id: string | null = threadId) => {
+    if (!id) return;
     try {
-      const th = await renameThread.mutateAsync({ id: threadId, title });
-      setThreadTitle(th.title);
+      const th = await renameThread.mutateAsync({ id, title });
+      if (id === threadId) setThreadTitle(th.title);
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       toast.show({ variant: "success", label: t("mobile.ai.threads.renamed") });
     } catch (e) {
@@ -311,11 +314,13 @@ export function useChatTurns(
     }
   };
 
-  const remove = async () => {
-    if (!threadId) return;
+  /** Delete a conversation: the open one by default, or a saved one from the list (swipe, ACA-3880). */
+  const remove = async (id: string | null = threadId) => {
+    if (!id) return;
     try {
-      await deleteThread.mutateAsync({ id: threadId });
-      newChat();
+      await deleteThread.mutateAsync({ id });
+      // Deleting the open conversation clears the sheet; another one leaves it as it is.
+      if (id === threadId) newChat();
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       toast.show({ variant: "success", label: t("mobile.ai.threads.deleted") });
     } catch (e) {

@@ -6,6 +6,13 @@
   "contributions": [
     {
       "kind": "locale_namespace",
+      "key": "ai.phone",
+      "product": "academorix",
+      "module": "ai",
+      "source": "apps/academorix/mobile/src/modules/ai/ai.phone.locale.ts"
+    },
+    {
+      "kind": "locale_namespace",
       "key": "card.share",
       "product": "academorix",
       "module": "card",

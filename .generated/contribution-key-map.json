@@ -60,6 +60,21 @@
     },
     {
       "kind": "locale",
+      "from": "mobile.ai.connectors.recorded",
+      "to": "academorix.ai.phone::connectors.recorded"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.ai.threads.swipeClose",
+      "to": "academorix.ai.phone::threads.swipeClose"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.ai.threads.swipeOpen",
+      "to": "academorix.ai.phone::threads.swipeOpen"
+    },
+    {
+      "kind": "locale",
       "from": "console.assistant.settings.provider.athleteDataNote",
       "to": "academorix.assistant::settings.provider.athleteDataNote"
     },

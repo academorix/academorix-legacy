@@ -22,6 +22,23 @@
       }
     },
     {
+      "key": "ai.phone",
+      "kind": "locale_namespace",
+      "product": "academorix",
+      "unit": "apps/academorix/mobile",
+      "ownerModule": "ai",
+      "source": "apps/academorix/mobile/src/modules/ai/ai.phone.locale.ts",
+      "declaration": {
+        "id": "ai.phone",
+        "surfaces": [
+          "mobile"
+        ],
+        "visibility": "module",
+        "legal": [],
+        "movedFrom": "mobile.ai"
+      }
+    },
+    {
       "key": "assistant",
       "kind": "locale_namespace",
       "product": "academorix",

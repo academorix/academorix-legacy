@@ -350,6 +350,13 @@
     "mobile": {
       "namespaces": [
         {
+          "id": "academorix.ai.phone",
+          "files": {
+            "ar": "apps/academorix/mobile/assets/lang/ar/ai.phone.json",
+            "en": "apps/academorix/mobile/assets/lang/en/ai.phone.json"
+          }
+        },
+        {
           "id": "academorix.card.share",
           "files": {
             "ar": "apps/academorix/mobile/assets/lang/ar/card.share.json",

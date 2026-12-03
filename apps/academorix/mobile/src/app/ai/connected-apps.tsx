@@ -170,6 +170,10 @@ export default function ConnectedAppsSheet() {
           description={t("mobile.ai.state.connectedAppsEmptyBody")}
         />
       )}
+      {/* Board AssistantPhoneStates (ACA-3880): the audit line under the list. */}
+      <Text testID="ai-apps-recorded" className="font-body text-xs text-muted">
+        {t("mobile.ai.connectors.recorded")}
+      </Text>
     </ScrollView>
   );
 }

@@ -1,11 +1,12 @@
 import { ageOn, sport, type SportKey } from "@academorix/domain";
 import { fromPublicId, withTenant } from "@academorix/db";
 import { api, type Header, type Query } from "encore.dev/api";
-import { medical, people, tenancy } from "~encore/clients";
+import { config, medical, people, tenancy } from "~encore/clients";
 
 import { can, tenantCaller } from "#lib/authz";
 import { coded, guard } from "#lib/errors";
 import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { admitSuspendedRegisterRead, SUSPENDED_REGISTER_READS_FLAG } from "#lib/read-only";
 import { announce, recordChange } from "#lib/realtime/changes";
 import { recordChanged } from "../../../../../../platform/live/src/infra/topics";
 import type { Caller } from "../../athletes/services/access.service";
@@ -464,10 +465,15 @@ export const removeFromRoster = api(
     }),
 );
 
-/** `GET /people/teams/:teamId/roster` — the team page's roster (athlete + enrollment + age). */
+/**
+ * `GET /people/teams/:teamId/roster` — the team page's roster (athlete + enrollment + age). The
+ * register's names too (ACA-3482): `safety-read`, so a suspended academy's coach still sees who
+ * to mark, only behind `safety.suspendedRegisterReads` (lib/read-only.ts).
+ */
 export const teamRosterEntries = api(
   {
     expose: true,
+    tags: ["safety-read"],
     sensitive: true,
     auth: true,
     method: "GET",
@@ -487,6 +493,9 @@ export const teamRosterEntries = api(
   }> =>
     guard(async () => {
       const a = tenantCaller();
+      await admitSuspendedRegisterRead(a.tenantStatus, () =>
+        config.platformCapabilityFlag({ key: SUSPENDED_REGISTER_READS_FLAG }),
+      );
       await gate.requireModule("rosters", a.tenantID);
       const t = await teamOr404(a, teamId);
       return withTenant(await getOrm(), a, async (em) => {

@@ -75,8 +75,9 @@ export interface OpsWorld {
   rootPath: string;
   rootScopeId: string;
   branch: { id: string; path: string };
-  u10: { id: string; path: string; athletes: string[] };
-  u12: { id: string; path: string; athletes: string[] };
+  /** `id` is the team id (`tea_…`); `scopeId` is the team's scope node (`scp_…`), the same row. */
+  u10: { id: string; scopeId: string; path: string; athletes: string[] };
+  u12: { id: string; scopeId: string; path: string; athletes: string[] };
   owner: AuthData;
   headCoach: AuthData;
   coach: AuthData;
@@ -318,8 +319,8 @@ export async function opsWorld(
     rootPath: t.rootPath,
     rootScopeId: t.rootScopeId,
     branch: { id: branchNode.id, path: branchNode.path },
-    u10: { id: u10.id, path: u10.path, athletes: u10Athletes },
-    u12: { id: u12.id, path: u12.path, athletes: u12Athletes },
+    u10: { id: u10.id, scopeId: u10.scopeId, path: u10.path, athletes: u10Athletes },
+    u12: { id: u12.id, scopeId: u12.scopeId, path: u12.path, athletes: u12Athletes },
     owner,
     headCoach,
     coach,

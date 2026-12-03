@@ -537,6 +537,113 @@
       }
     },
     {
+      "id": "academorix.care.suspended",
+      "namespace": "care.suspended",
+      "product": "academorix",
+      "unit": "apps/academorix/console",
+      "module": "care",
+      "surfaces": [
+        "console",
+        "desktop"
+      ],
+      "visibility": "module",
+      "legal": [],
+      "movedFrom": "console.care.suspended",
+      "source": "apps/academorix/console/src/modules/care/care.suspended.locale.ts",
+      "locales": {
+        "ar": {
+          "path": "apps/academorix/console/assets/lang/ar/care.suspended.json",
+          "entries": 53,
+          "hash": "sha256:ba89cb02892711b15e60394dd7ab149dddc1bfa5bf6d511ad9ee032dbcac123e",
+          "coverage": 1
+        },
+        "bn": {
+          "path": "apps/academorix/console/assets/lang/bn/care.suspended.json",
+          "entries": 53,
+          "hash": "sha256:533748a76178928bf926217b91b0a1a3e456a3970138be3b3442e0e9bba53084",
+          "coverage": 1
+        },
+        "de": {
+          "path": "apps/academorix/console/assets/lang/de/care.suspended.json",
+          "entries": 53,
+          "hash": "sha256:47aec3fe13ca5e525a2f2cc512b84e7e2015e82401834c1856be7c7e6102814d",
+          "coverage": 1
+        },
+        "en": {
+          "path": "apps/academorix/console/assets/lang/en/care.suspended.json",
+          "entries": 53,
+          "hash": "sha256:12cdcddf745e0a1c0a91b2103b42571fbbdb2994396887e2db2d304655c865f9",
+          "coverage": 1
+        },
+        "es": {
+          "path": "apps/academorix/console/assets/lang/es/care.suspended.json",
+          "entries": 53,
+          "hash": "sha256:3c211e9e42b6680b6adef464423dd8497b172c9117b4a6650340a025b49321d5",
+          "coverage": 1
+        },
+        "fa": {
+          "path": "apps/academorix/console/assets/lang/fa/care.suspended.json",
+          "entries": 53,
+          "hash": "sha256:009f81fd59a0c090f1a3bc0f5cc2cdc9c2b0fa8384d66810279b17f31841af73",
+          "coverage": 1
+        },
+        "fil": {
+          "path": "apps/academorix/console/assets/lang/fil/care.suspended.json",
+          "entries": 53,
+          "hash": "sha256:d312568adf8ea06985b2266398cbc85f75c77d0b384979634396bb0993fa1cc8",
+          "coverage": 1
+        },
+        "fr": {
+          "path": "apps/academorix/console/assets/lang/fr/care.suspended.json",
+          "entries": 53,
+          "hash": "sha256:ed4a43e2b5cd9fc1b31b71b0df8864441f8628606a64ebdc1a79b82a7a265bba",
+          "coverage": 1
+        },
+        "hi": {
+          "path": "apps/academorix/console/assets/lang/hi/care.suspended.json",
+          "entries": 53,
+          "hash": "sha256:1bc93c146193c5afd0d7fee1a3b81e0f1e9e0acf7dcd533b00c305efef347992",
+          "coverage": 1
+        },
+        "ml": {
+          "path": "apps/academorix/console/assets/lang/ml/care.suspended.json",
+          "entries": 53,
+          "hash": "sha256:5fe0b83d49a09963019c96dad406ddc440abda247cc98cd0f0de6e26aa47a30a",
+          "coverage": 1
+        },
+        "pt-BR": {
+          "path": "apps/academorix/console/assets/lang/pt-BR/care.suspended.json",
+          "entries": 53,
+          "hash": "sha256:8c5d7abf29c1c6b2c3bc78d44107e672ab8b348b38cf558ad9774f175e699c2e",
+          "coverage": 1
+        },
+        "ru": {
+          "path": "apps/academorix/console/assets/lang/ru/care.suspended.json",
+          "entries": 53,
+          "hash": "sha256:a85c2a832d1140a763edcb0006dbca977efeb5ed83dc4695c03b27dbf3c3c035",
+          "coverage": 1
+        },
+        "tr": {
+          "path": "apps/academorix/console/assets/lang/tr/care.suspended.json",
+          "entries": 53,
+          "hash": "sha256:6e6aac219230febb432c9e0a30d200b19c47b558341ab83cf1b068b257dd8e5e",
+          "coverage": 1
+        },
+        "ur": {
+          "path": "apps/academorix/console/assets/lang/ur/care.suspended.json",
+          "entries": 53,
+          "hash": "sha256:1a3dc0d8069358c711fd51332b3af8b0909b15ec10bcccdfc2836fd32306bb7c",
+          "coverage": 1
+        },
+        "zh-Hans": {
+          "path": "apps/academorix/console/assets/lang/zh-Hans/care.suspended.json",
+          "entries": 53,
+          "hash": "sha256:780e424f373284cbfd02d4792b12436eea4aefcf9a14c5ce9193a46c0885e725",
+          "coverage": 1
+        }
+      }
+    },
+    {
       "id": "academorix.community",
       "namespace": "community",
       "product": "academorix",

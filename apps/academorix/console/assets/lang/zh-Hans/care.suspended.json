@@ -1,0 +1,97 @@
+{
+  "action": {
+    "pay": "支付逾期账单",
+    "contactSupport": "联系支持",
+    "toSafety": "前往儿童安全",
+    "backToPickup": "返回接送",
+    "takeRegisters": "记录今天的考勤"
+  },
+  "banner": {
+    "title": "{academy} 已被暂停。",
+    "body": "儿童安全功能保持开放；其他一切都已暂停，直到 Academorix 支持团队恢复该学院。",
+    "unpaidTitle": "{academy} 因续费未支付而被暂停。",
+    "unpaidBody": "付款即可立即恢复全部功能。在此期间，儿童安全功能保持开放。"
+  },
+  "home": {
+    "title": "该学院已被暂停",
+    "body": "{academy} 的访问已暂停。保障儿童安全的操作及其所需的记录，仍对原本有权限的人员开放。",
+    "openTitle": "为儿童安全开放",
+    "neverLocked": "绝不会因套餐或账单而锁定"
+  },
+  "tile": {
+    "registers": {
+      "title": "考勤",
+      "count": "{count, plural, =0 {今天没有待记录的} other {今天待记录 # 个}}"
+    },
+    "checkIn": {
+      "title": "签到与接送",
+      "body": "到达、代码、放行"
+    },
+    "visitors": {
+      "title": "访客记录",
+      "body": "当前在场人员"
+    },
+    "concern": {
+      "title": "提出关切",
+      "body": "提交给安全保护负责人"
+    },
+    "incidents": {
+      "title": "事故与受伤",
+      "body": "报告、签认、恢复训练"
+    },
+    "medical": {
+      "title": "医疗卡",
+      "body": "值班期间，在课程时间内"
+    },
+    "emergency": {
+      "title": "紧急警报",
+      "body": "发送、点名、关闭"
+    },
+    "safeguarding": {
+      "title": "安全保护案件",
+      "body": "仅限负责人轮值"
+    }
+  },
+  "paused": {
+    "title": "暂停期间已停用",
+    "nothingDeleted": "不会删除任何内容",
+    "chip": "已暂停",
+    "pageTitle": "学院暂停期间，此页面已停用",
+    "pageBody": "学院恢复后将重新开放。考勤、签到、接送、关切上报、事故、医疗卡和紧急警报仍可使用。",
+    "money": {
+      "title": "财务",
+      "body": "账单、付款、钱包"
+    },
+    "messages": {
+      "title": "消息与活动",
+      "body": "儿童安全通知仍会送达"
+    },
+    "schedule": {
+      "title": "课程表变更",
+      "body": "课程照常进行"
+    },
+    "people": {
+      "title": "人员与团队",
+      "body": "仅可在安全页面中查看"
+    },
+    "settings": {
+      "title": "设置",
+      "body": "包括安全设置"
+    }
+  },
+  "settings": {
+    "title": "安全设置",
+    "body": "学院暂停期间无法打开安全设置。已设定的规则在入口和前台继续生效。"
+  },
+  "why": {
+    "title": "原因及可求助的人",
+    "by": "操作方",
+    "byOperator": "Academorix 支持团队",
+    "byRenewal": "续费未支付",
+    "unpaidSince": "未支付起始日",
+    "body": "请联系学院所有者，或联系 Academorix 支持团队。"
+  },
+  "inbox": {
+    "notice": "学院暂停期间，儿童安全通知仍会送达这里。"
+  }
+}

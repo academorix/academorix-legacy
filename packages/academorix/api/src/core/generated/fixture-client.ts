@@ -58,6 +58,7 @@ export function createFixtureClient(
     academyPlan: (...args) => run("academyPlan", args),
     academyRequirements: (...args) => run("academyRequirements", args),
     academySignIns: (...args) => run("academySignIns", args),
+    academySuspension: (...args) => run("academySuspension", args),
     academyUsageLedger: (...args) => run("academyUsageLedger", args),
     acceptAgreement: (...args) => run("acceptAgreement", args),
     acceptCommunityRules: (...args) => run("acceptCommunityRules", args),

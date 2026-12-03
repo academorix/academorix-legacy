@@ -20,6 +20,8 @@ import {
   useDictationJobsRunning,
 } from "@/components/dashboard/assistant/dictation-jobs";
 import { openJobs } from "@/components/platform/events";
+import { Notice } from "@/components/platform";
+import { useConsoleSession } from "@/components/console-session/console-session";
 import { useT } from "@/components/i18n/i18n";
 
 import { OverlaySheet, ResourceDrawer } from "../drawer";
@@ -98,6 +100,9 @@ function Inbox({ jobs, onClose }: { jobs: readonly BackgroundJob[]; onClose: () 
   const labels = useNotificationLabels();
   const api = useApi();
   const [folder, setFolder] = useState<Folder>("unread");
+  // ACA-3186 (board SafetyAlwaysSuspended C): while the academy is suspended, child-safety notices
+  // still reach the inbox (a safety read on the server); the rest of the academy is paused.
+  const suspended = useConsoleSession().me?.academySuspended === true;
   const q = useInfiniteQuery({
     queryKey: ["notifications", "inbox", "infinite", folder],
     queryFn: ({ pageParam }) =>
@@ -228,6 +233,13 @@ function Inbox({ jobs, onClose }: { jobs: readonly BackgroundJob[]; onClose: () 
     >
       <RunningJobs jobs={jobs} />
       <DictationJobsSection className="border-b border-separator/60 px-5 py-3" />
+      {suspended ? (
+        <div className="px-5 pt-3">
+          <Notice data-testid="suspended-inbox-notice" kind="info">
+            {t("console.care.suspended.inbox.notice")}
+          </Notice>
+        </div>
+      ) : null}
       <ul
         aria-busy={q.isPending}
         aria-label={t("console.ops.notifications.title")}

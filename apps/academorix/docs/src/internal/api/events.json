@@ -3,7 +3,7 @@
  "version": 1,
  "totals": {
   "topics": 138,
-  "subscriptions": 336,
+  "subscriptions": 337,
   "cronJobs": 168,
   "services": 52
  },
@@ -145,6 +145,11 @@
      "name": "support-app-requests-account-erased",
      "service": "support",
      "source": "services/platform/support/src/modules/support/actions/app-requests.ts"
+    },
+    {
+     "name": "support-tickets-account-erased",
+     "service": "support",
+     "source": "services/platform/support/src/modules/support/listeners/account-erasure.listener.ts"
     },
     {
      "name": "tenancy-domain-account-erased",

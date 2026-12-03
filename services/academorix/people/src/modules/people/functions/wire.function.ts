@@ -295,10 +295,23 @@ export interface StatusActionOptionWire {
   reasonRequired: boolean;
 }
 
+/** Who chose an athlete's character and when (ACA-3346); see character-choice.function.ts. */
+export interface AthleteCharacterChoiceWire {
+  /** The guardian or the athlete who chose it; null when no longer known. */
+  byName: string | null;
+  /** When it was chosen (ISO); null for a choice saved before it was recorded. */
+  at: string | null;
+}
+
 export interface AdminAthleteDetailWire {
   athlete: AthleteWire;
   age: number;
   lastStatusChange: { action: string; reason: string | null; at: string; byName: string } | null;
+  /**
+   * The athlete's character (ACA-3346): who chose it and when; null while none is chosen and the
+   * default cast character shows. Only the family chooses it; staff read this line only.
+   */
+  characterChoice: AthleteCharacterChoiceWire | null;
   statusActions: StatusActionOptionWire[];
   guardians: GuardianViewWire[];
   consents: ConsentSummaryWire;

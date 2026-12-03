@@ -11,5 +11,26 @@
       "noSafeguardingLead": "Benennen Sie zuerst unter Einstellungen → Kinderschutz eine Kinderschutzbeauftragte Person",
       "noSafeguardingLead.action": "Kinderschutz-Einstellungen öffnen"
     }
+  },
+  "athleteCharacter": {
+    "column": "Figur",
+    "chosen": "Gewählt",
+    "notChosen": "Noch nicht gewählt",
+    "chosenBy": "Figur gewählt von {name}, {date}",
+    "chosenByFamily": "Figur von der Familie gewählt",
+    "chosenByFamilyOn": "Figur von der Familie gewählt, {date}",
+    "noneYet": "Noch keine Figur. Die Standardfigur wird angezeigt.",
+    "title": "Figur",
+    "staffNote": "Nur die Erziehungsberechtigten eines Kindes und die Sportlerin oder der Sportler selbst wählen die Figur, in der Familien-App. Der Datensatz zeigt sie an und bietet keine Bearbeitung dafür. Um eine Familie um eine Wahl zu bitten, schreiben Sie den Erziehungsberechtigten.",
+    "who": "Wer",
+    "change": "Figur ändern",
+    "whoGuardians": "Erziehungsberechtigte des Kindes",
+    "whoAthlete": "Die Sportlerin oder der Sportler",
+    "whoCoaches": "Trainer",
+    "whoStaff": "Konsolen-Mitarbeitende",
+    "whoOwners": "Inhaber und Admins",
+    "canChange": "Kann ändern",
+    "cannotChange": "Kann nicht ändern",
+    "askHint": "Mitarbeitende können fragen. Sie können nicht für die Familie wählen."
   }
 }

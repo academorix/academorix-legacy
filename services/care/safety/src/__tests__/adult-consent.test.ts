@@ -1,5 +1,10 @@
 import { newPublicId, withTenant } from "@academorix/db";
-import { CONSENT_CENTER_KINDS, stableCodeIn } from "@academorix/domain";
+import {
+  CONSENT_CENTER_KINDS,
+  CONSENT_NOT_FOR_ADULT_ATHLETE,
+  selfMayDecideConsentKind,
+  stableCodeIn,
+} from "@academorix/domain";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { safety } from "~encore/clients";
 
@@ -120,10 +125,11 @@ describe("consent from 18 (R6)", () => {
     await x.sync(dob18(10));
     expect(await outcome(x.decide(w.guardian, "data_sharing", true))).toBe("ok");
     await x.sync(`${new Date().getUTCFullYear() - 20}-01-15`);
-    for (const kind of CONSENT_CENTER_KINDS)
-      expect(await outcome(x.decide(x.self, kind, false))).toBe("ok");
+    // Every kind with words of their own (ACA-3163: never a guardian-voice-only kind).
+    const own18 = CONSENT_CENTER_KINDS.filter((k) => selfMayDecideConsentKind(k));
+    for (const kind of own18) expect(await outcome(x.decide(x.self, kind, false))).toBe("ok");
     const own = await safety.consentCenter({ athleteId: x.id }, { authData: x.self });
-    for (const kind of CONSENT_CENTER_KINDS) expect(own.current[kind].granted).toBe(false);
+    for (const kind of own18) expect(own.current[kind].granted).toBe(false);
     expect(await outcome(x.decide(x.self, "data_sharing", true))).toBe("ok");
     const after = await safety.consentCenter({ athleteId: x.id }, { authData: w.guardian });
     expect(after.current.data_sharing).toMatchObject({ granted: true, byName: "Lina Haddad" });
@@ -161,5 +167,42 @@ describe("consent from 18 (R6)", () => {
     expect(await outcome(x.decide(w.guardian, "photo", true))).toBe("ok");
     expect(await outcome(x.decide(w.guardian, "ai", false))).toBe("ok");
     expect(await outcome(x.decide(x.self, "photo", false))).toMatch(/^not_found:/);
+  });
+});
+
+/*
+ * ACA-3163 (CTO ruling 3 Dec, FIG-88): the signed community video words are a guardian's ("my
+ * child"). Until a self-voice text is signed the kind is offered on the guardian path only: the
+ * guardian of a child answers it; an adult athlete is never shown it and their write, yes or no, is
+ * refused with its own code.
+ */
+const REFUSED_NOT_FOR_ADULT = `failed_precondition:safety_consent_not_for_adult_athlete:${CONSENT_NOT_FOR_ADULT_ATHLETE}`;
+
+describe("community video consent: guardian path only (ACA-3163)", () => {
+  it("the guardian of a child answers it", async () => {
+    const x = athlete();
+    await x.sync(`${new Date().getUTCFullYear() - 12}-03-10`);
+    expect(await outcome(x.decide(w.guardian, "community_video", true))).toBe("ok");
+    const centre = await safety.consentCenter({ athleteId: x.id }, { authData: w.guardian });
+    expect(centre.viewer).toBe("guardian");
+    expect(centre.current.community_video.granted).toBe(true);
+    expect(await outcome(x.decide(w.guardian, "community_video", false))).toBe("ok");
+  });
+
+  it("an adult athlete is never shown it, and their write is refused either way", async () => {
+    const x = athlete();
+    await x.sync(`${new Date().getUTCFullYear() - 20}-01-15`);
+    const before = await rowsOf(x.id);
+    for (const granted of [true, false])
+      expect(await outcome(x.decide(x.self, "community_video", granted))).toBe(
+        REFUSED_NOT_FOR_ADULT,
+      );
+    expect(await rowsOf(x.id)).toEqual(before);
+    const own = await safety.consentCenter({ athleteId: x.id }, { authData: x.self });
+    expect(own.viewer).toBe("self");
+    expect(own.visibleKinds).not.toContain("community_video");
+    expect(own.history.map((h) => h.kind)).not.toContain("community_video");
+    // Every other kind stays theirs to decide.
+    expect(await outcome(x.decide(x.self, "photo", true))).toBe("ok");
   });
 });

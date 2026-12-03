@@ -8,13 +8,20 @@
  * Governing contract: services/platform/service-kit/step-up-policy.ts; Linear ACA-3565.
  *
  *   ssoPrivilegedMappingChanges(saved, next)   ->  ["Heads"]   (the groups that now give admin anew)
+ *   ssoTrustChanges(savedTrust, nextTrust)     ->  ["issuer"]  (what the connection now trusts anew)
+ *   ssoPrivilegedSave(saved, next, trust)      ->  ["Heads"]   (asked when non-empty)
  *
  * - An organization's groups give admin or viewer (never owner: parseGroupRoles refuses it). Admin
  *   is the organization's own `privilegedRole` (giving organization admin is always asked, ACA-3565
  *   f3), so a group mapped to admin is privileged; a viewer is not.
  * - A mapping is set or changed when its group had no mapping, had another role, or reached other
- *   academies. Saving the same admin mapping again (a label or certificate change) asks nothing,
- *   nor does removing one or narrowing a group to viewer.
+ *   academies. Removing one or narrowing a group to viewer asks nothing.
+ * - An admin mapping is only as safe as what decides who is in its group: the provider (protocol;
+ *   OIDC issuer, client id, client secret; SAML entity id, sign-in URL, certificate), the claim
+ *   that carries the groups (the attribute map) and whether a sign-in may make an account (jit
+ *   off to on). A save that keeps an admin mapping but changes any of those is the same act as
+ *   setting the mapping anew, so every admin group in it counts (fix round 1, B1). A label change,
+ *   the same certificate pasted again, or jit turned off asks nothing.
  * - Reach is compared by value: the academies in any order, "every academy" as null.
  */
 
@@ -60,4 +67,66 @@ export function ssoPrivilegedMappingChanges(
       return !was || was.role !== m.role || reachKey(was.reach) !== reachKey(m.reach);
     })
     .map((m) => m.group);
+}
+
+/**
+ * What a connection trusts to say who someone is and which groups they are in: the values as saved,
+ * or as this save would write them. Never a secret: whether a new client secret was sent is
+ * `secretReplaced` on `ssoTrustChanges`.
+ */
+export interface SsoTrust {
+  protocol: string;
+  issuer: string | null;
+  clientId: string | null;
+  entityId: string | null;
+  signInUrl: string | null;
+  /** The signing certificate's fingerprint (the saved one when no new certificate is sent). */
+  certificateFingerprint: string | null;
+  /** Which attribute or claim carries email, name and groups. */
+  attributeMap: Readonly<Record<string, string>>;
+  jit: boolean;
+}
+
+/**
+ * The trust inputs this save changes against the saved connection (names only, never values).
+ * `saved` null (the first save): everything is new, answered as ["connection"]. A client secret
+ * sent with the save always counts (the sealed one cannot be compared); jit counts only off to on.
+ */
+export function ssoTrustChanges(
+  saved: SsoTrust | null,
+  next: SsoTrust,
+  secretReplaced: boolean,
+): string[] {
+  if (!saved) return ["connection"];
+  const out: string[] = [];
+  const same = (k: keyof SsoTrust) => (saved[k] ?? null) === (next[k] ?? null);
+  for (const k of [
+    "protocol",
+    "issuer",
+    "clientId",
+    "entityId",
+    "signInUrl",
+    "certificateFingerprint",
+  ] as const)
+    if (!same(k)) out.push(k);
+  if (secretReplaced) out.push("clientSecret");
+  const keys = new Set([...Object.keys(saved.attributeMap), ...Object.keys(next.attributeMap)]);
+  if ([...keys].some((k) => saved.attributeMap[k] !== next.attributeMap[k]))
+    out.push("attributeMap");
+  if (!saved.jit && next.jit) out.push("jit");
+  return out;
+}
+
+/**
+ * The admin groups a save counts as set or changed: the new or changed admin mappings, or, when
+ * the save changes what the connection trusts (`trustChanged` from `ssoTrustChanges`), every admin
+ * group it keeps. Non-empty: the save is the always-asked `privilegedRole` act.
+ */
+export function ssoPrivilegedSave(
+  saved: readonly SsoGroupMapping[],
+  next: readonly SsoGroupMapping[],
+  trustChanged: readonly string[],
+): string[] {
+  if (!trustChanged.length) return ssoPrivilegedMappingChanges(saved, next);
+  return next.filter((m) => SSO_PRIVILEGED_ORG_ROLES.includes(m.role)).map((m) => m.group);
 }

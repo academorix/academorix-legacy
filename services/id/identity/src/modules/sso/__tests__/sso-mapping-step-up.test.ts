@@ -6,6 +6,9 @@
  * session (signed in, no fresh confirmation) is refused and nothing is written; after a real
  * "Confirm it's you" (identity's shared `completeStepUp`) the admin mapping saves and the save's
  * security event counts it. A viewer mapping, or the same admin mapping saved again, asks nothing.
+ * Keeping the admin mapping while swapping what decides who is in its group (the issuer, a new
+ * client secret, the groups claim) is asked too, and a borrowed session writes nothing (fix round
+ * 1, B1).
  * Applying the saved admin mapping when someone signs in through the provider (`settleClaims`) is
  * not a step-up event: nobody confirms anything there and the person gets the mapped role.
  * Written for the test box; not run on the build boxes (owner law FIG-88: ship first, test behind).
@@ -78,7 +81,19 @@ describe("an organization's group mapping that gives admin is always asked (ACA-
   let O: Awaited<ReturnType<typeof organization>>;
   const domain = `${testSlug("mapcorp")}.example.org`;
 
-  const save = (by: AuthData, revision: number, groupToRole: GroupRole[], label = "Directory") =>
+  type Provider = {
+    issuer?: string;
+    clientSecret?: string;
+    attributeMap?: { groups: string };
+  };
+  const ISSUER = "https://idp.example.org";
+  const save = (
+    by: AuthData,
+    revision: number,
+    groupToRole: GroupRole[],
+    label = "Directory",
+    provider: Provider = { clientSecret: "secret-m" },
+  ) =>
     identity.saveOrganizationSso(
       {
         idempotencyKey: idem(),
@@ -86,7 +101,12 @@ describe("an organization's group mapping that gives admin is always asked (ACA-
         revision,
         protocol: "oidc",
         label,
-        oidc: { issuer: "https://idp.example.org", clientId: "client-m", clientSecret: "secret-m" },
+        oidc: {
+          issuer: provider.issuer ?? ISSUER,
+          clientId: "client-m",
+          ...(provider.clientSecret ? { clientSecret: provider.clientSecret } : {}),
+        },
+        ...(provider.attributeMap ? { attributeMap: provider.attributeMap } : {}),
         jit: true,
         groupToRole,
       },
@@ -137,18 +157,31 @@ describe("an organization's group mapping that gives admin is always asked (ACA-
     expect((await saved())?.revision).toBe(2);
   });
 
-  it("the same admin mapping saved again (a new label) asks nothing", async () => {
-    const out = await save(
-      borrowed(O.owner),
-      2,
-      [
-        { group: "Staff", role: "viewer", reach: EVERY },
-        { group: "Heads", role: "admin", reach: EVERY },
-      ],
-      "Directory (renamed)",
-    );
+  const KEPT: GroupRole[] = [
+    { group: "Staff", role: "viewer", reach: EVERY },
+    { group: "Heads", role: "admin", reach: EVERY },
+  ];
+
+  it("the same admin mapping saved again (a new label, same provider) asks nothing", async () => {
+    const out = await save(borrowed(O.owner), 2, KEPT, "Directory (renamed)", {});
     expect(out.revision).toBe(3);
     expect((await lastSave())?.privileged).toBe(0);
+  });
+
+  it("a borrowed session can't swap the provider behind the admin mapping; nothing is written (B1)", async () => {
+    const swaps: Provider[] = [
+      { issuer: "https://attacker.example.com" },
+      { clientSecret: "attacker-secret" },
+      { attributeMap: { groups: "roles" } },
+    ];
+    for (const provider of swaps)
+      expect(
+        await stable(save(borrowed(O.owner), 3, KEPT, "Directory (renamed)", provider)),
+      ).toMatch(/^step_up_/);
+    const c = await saved();
+    expect(c?.revision).toBe(3);
+    expect(c?.oidc?.issuer).toBe(ISSUER);
+    expect(c?.attributeMap.groups).toBe("groups");
   });
 
   it("applying the saved admin mapping at sign-in is not a step-up event", async () => {

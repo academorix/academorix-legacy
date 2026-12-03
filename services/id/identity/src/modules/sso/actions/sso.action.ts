@@ -33,8 +33,10 @@ import { readAppSecret } from "#lib/secrets";
 import { requireStepUpFor, type StepUpPolicyReaders } from "#lib/step-up-policy";
 import { assertPublicHost, systemResolverTxt } from "../functions/sso-dns.function";
 import {
-  ssoPrivilegedMappingChanges,
+  ssoPrivilegedSave,
+  ssoTrustChanges,
   type SsoGroupMapping,
+  type SsoTrust,
 } from "../functions/sso-privileged-mapping.function";
 import { idempotencyStore, signupAttempts } from "../../../infra/cache";
 import { db } from "../../../infra/database";
@@ -95,9 +97,11 @@ import { ssoSecretKeyring as ssoKeyring } from "../../../infra/secrets";
  *   - a directory group gives a role only through the realm's mapping; no group, no role (an
  *     existing official or member keeps their own rows, never widened);
  *   - single sign-on never gives an organization `owner` nor an authority administrator;
- *   - setting or changing a group mapping that gives organization admin asks the member saving it
- *     to confirm it's them (the always-asked `privilegedRole` act, CTO 3 Dec, ACA-3565) and is
- *     counted in the save's security event; applying a saved mapping at sign-in asks nothing.
+ *   - setting or changing a group mapping that gives organization admin, or changing what decides
+ *     who is in an admin group (provider, secret, certificate, groups claim, jit on), asks the
+ *     member saving it to confirm it's them (the always-asked `privilegedRole` act, CTO 3 Dec,
+ *     ACA-3565) and is counted in the save's security event; applying a saved mapping at sign-in
+ *     asks nothing.
  * Secrets: the OIDC client secret is sealed under `SsoSecretKeyring`, never returned or logged;
  * the SAML certificate is public material, shown by fingerprint ending.
  */
@@ -524,6 +528,18 @@ async function savedGroupRoles(connectionId: string | null): Promise<SsoGroupMap
   return rows.map((r) => ({ group: r.group_name, role: r.role, reach: r.reach }));
 }
 
+/** What a saved connection trusts (no secret: only whether a new one is sent counts). */
+const savedTrustOf = (c: ConnectionRow): SsoTrust => ({
+  protocol: c.protocol,
+  issuer: c.issuer,
+  clientId: c.client_id,
+  entityId: c.idp_entity_id,
+  signInUrl: c.idp_sso_url,
+  certificateFingerprint: c.idp_cert_fingerprint,
+  attributeMap: { ...c.attribute_map },
+  jit: c.jit,
+});
+
 async function saveConnection(
   realm: SsoRealm,
   input: SaveConnectionInput,
@@ -559,15 +575,6 @@ async function saveConnection(
       if (problem) throw coded.permissionDenied("identity_sso_group_above_you", problem);
     }
   }
-  // CTO 3 Dec (ACA-3565): SETTING or CHANGING a mapping that gives organization admin is the
-  // always-asked `privilegedRole` act: "Confirm it's you" for the member saving it, before anything
-  // is written, and the save's security event counts those mappings. Applying a saved mapping at
-  // sign-in (settleClaims) or through SCIM asks nothing: no person is saving anything there.
-  const privileged =
-    realm.kind === "organization"
-      ? ssoPrivilegedMappingChanges(await savedGroupRoles(existing?.id ?? null), groups)
-      : [];
-  if (privileged.length) await requireStepUpFor(a, "privilegedRole", stepUpReadersFor(a));
   // An academy's connection makes no accounts: only its members sign in through it.
   const jit = realm.kind !== "academy" && input.jit === true;
 
@@ -615,6 +622,38 @@ async function saveConnection(
     if (!oidc.sealed && !existing?.client_secret_sealed)
       throw coded.invalidArgument("identity_sso_invalid", "clientSecret is required");
   }
+
+  // CTO 3 Dec (ACA-3565): SETTING or CHANGING a mapping that gives organization admin is the
+  // always-asked `privilegedRole` act: "Confirm it's you" for the member saving it, before anything
+  // is written, and the save's security event counts those mappings. Keeping an admin mapping
+  // while changing what decides who is in its group (the provider, its secret or certificate, the
+  // groups claim, jit off to on) is the same act (fix round 1, B1). Applying a saved mapping at
+  // sign-in (settleClaims) or through SCIM asks nothing: no person is saving anything there.
+  const privileged =
+    realm.kind === "organization"
+      ? ssoPrivilegedSave(
+          await savedGroupRoles(existing?.id ?? null),
+          groups,
+          ssoTrustChanges(
+            existing ? savedTrustOf(existing) : null,
+            {
+              protocol: input.protocol,
+              issuer: oidc?.issuer ?? null,
+              clientId: oidc?.clientId ?? null,
+              entityId: saml?.entityId ?? null,
+              signInUrl: saml?.ssoUrl ?? null,
+              certificateFingerprint: saml
+                ? (saml.cert?.fingerprint ??
+                  (existing?.protocol === "saml" ? existing.idp_cert_fingerprint : null))
+                : null,
+              attributeMap: { ...attributeMap },
+              jit,
+            },
+            !!oidc?.sealed,
+          ),
+        )
+      : [];
+  if (privileged.length) await requireStepUpFor(a, "privilegedRole", stepUpReadersFor(a));
 
   const id = existing?.id ?? uuidv7();
   await db.exec`

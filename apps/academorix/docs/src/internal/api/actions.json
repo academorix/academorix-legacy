@@ -20,19 +20,19 @@
   "exposedWritesIdempotent": 1008,
   "withRisk": 3159,
   "withoutRisk": 0,
-  "withRiskRead": 1257,
-  "withRiskUnknown": 1902,
+  "withRiskRead": 1256,
+  "withRiskUnknown": 1903,
   "riskBySource": {
-   "permission": 1160,
+   "permission": 1159,
    "declared": 97,
-   "unknown": 1902
+   "unknown": 1903
   },
   "riskByLevel": {
-   "L0": 132,
+   "L0": 131,
    "L1": 148,
    "L2": 407,
    "L3": 524,
-   "L4": 1948
+   "L4": 1949
   },
   "withResource": 1156,
   "withApp": 29,
@@ -45003,9 +45003,9 @@
     "default": false
    },
    "input": {
-    "type": "{ ownerId: string; purpose: string; fileIds?: string[]; }",
-    "fields": 3,
-    "hash": "801c4a892038"
+    "type": "{ ownerId: string; purpose: string; fileIds?: string[]; keepFileIds?: string[]; createdBefore?: string; }",
+    "fields": 5,
+    "hash": "0f507a74b5f1"
    },
    "output": {
     "type": null,
@@ -96891,17 +96891,15 @@
    "actors": [
     "user"
    ],
-   "permission": [
-    "console.access"
-   ],
-   "permissionSource": "helper",
+   "permission": [],
+   "permissionSource": "none",
    "permissionChecks": [],
    "guards": [
-    "requireConsole"
+    "requireCredentialsPage"
    ],
    "roleGates": [],
-   "risk": "L0",
-   "riskSource": "permission",
+   "risk": "L4",
+   "riskSource": "unknown",
    "idempotency": "none",
    "audit": [],
    "resource": "safety",
@@ -96920,7 +96918,7 @@
    },
    "output": {
     "type": "CredentialBoardWire",
-    "hash": "02b3fdb83780"
+    "hash": "da13d190ae77"
    },
    "source": "services/care/safety/src/modules/safety_admin/actions/console.action.ts"
   },

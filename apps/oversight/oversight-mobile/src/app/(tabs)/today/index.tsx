@@ -1,6 +1,8 @@
+import { useDayBrief } from "@academorix/oversight-api/react";
 import { CalendarCheck, CalendarX } from "lucide-react-native";
 import { Pressable, Text, View } from "react-native";
 
+import { DayBriefCard } from "@/src/components/brief/brief";
 import { EmptyState } from "@/src/components/empty-state/empty-state";
 import { VisitRecord } from "@/src/components/records/records";
 import { Loading, Screen, SectionLabel } from "@/src/components/screen/screen";
@@ -12,9 +14,10 @@ import { VISIT_MARK } from "@/src/functions/map-view.function";
 import { daySummary, type VisitItem } from "@/src/functions/visits.function";
 
 /*
- * Today: the day's visits. An inspector's own route in the order of the day; an official's visits
- * of today in reach. On a tablet the chosen visit opens beside the list (OM-M4); on a phone it is
- * pushed as its own screen.
+ * Today: the official's home. The day brief first (M3, ACA-1331: approvals waiting, open alerts and
+ * the queues they may see, urgent first), then the day's visits: an inspector's own route in the
+ * order of the day; an official's visits of today in reach. On a tablet the chosen visit opens beside
+ * the list (OM-M4); on a phone it is pushed as its own screen.
  */
 
 function VisitRow({
@@ -64,14 +67,19 @@ function VisitRow({
 export default function Today() {
   const { t, format } = useI18n();
   const { visits, query, isInspector } = useDayVisits();
+  const brief = useDayBrief();
   const { selected, open, twoPanes } = usePaneSelection(
     visits.map((v) => v.id),
     (id) => ({ pathname: "/visit/[id]", params: { id } }),
   );
   const chosen = visits.find((v) => v.id === selected) ?? null;
   const summary = daySummary(visits);
+  const refresh = () => {
+    void query.refetch();
+    void brief.refetch();
+  };
 
-  const list = query.isPending ? (
+  const day = query.isPending ? (
     <Loading label={t("oversight.mobile.loading")} />
   ) : query.isError ? (
     <EmptyState
@@ -91,7 +99,7 @@ export default function Today() {
       title={t("oversight.mobile.today.emptyTitle")}
     />
   ) : (
-    <Screen onRefresh={() => void query.refetch()} refreshing={query.isRefetching}>
+    <>
       <View accessible className="gap-1 rounded-xl bg-surface px-4 py-3">
         <Text className="font-heading text-lg text-foreground">
           {t("oversight.mobile.today.progress", {
@@ -117,6 +125,13 @@ export default function Today() {
           />
         ))}
       </View>
+    </>
+  );
+
+  const list = (
+    <Screen onRefresh={refresh} refreshing={query.isRefetching || brief.isRefetching}>
+      <DayBriefCard brief={brief.data} failed={brief.isError} isInspector={isInspector} />
+      {day}
     </Screen>
   );
 

@@ -6,6 +6,7 @@ import {
   MaintenanceError,
   NotAvailableError,
   nextStepOf,
+  restrictedLeadsOf,
   stableErrorCode,
 } from "../errors";
 import { APIError as EncoreAPIError, ErrCode } from "../generated/encore-client";
@@ -192,5 +193,42 @@ describe("nextStepOf (ACA-2926)", () => {
     expect(nextStepOf(other)).toBeUndefined();
     expect(nextStepOf(new ApiError("not_found", "x"))).toBeUndefined();
     expect(nextStepOf(new Error("x"))).toBeUndefined();
+  });
+});
+
+describe("restrictedLeadsOf (ACA-3192)", () => {
+  const refusal = (details: Record<string, unknown>) =>
+    toApiError(
+      new EncoreAPIError(403, {
+        code: ErrCode.PermissionDenied,
+        message:
+          "Restricted: only the Designated Safeguarding Lead and people they add can open the case log",
+        details: {
+          fields: [
+            { field: "code", message: "safety_restricted_only_designated_safeguarding_lead" },
+          ],
+          ...details,
+        },
+      }),
+    );
+
+  it("reads the lead names the server put on a restricted case log", () => {
+    const e = refusal({ leadNames: ["Dana Lead", "Uma Branch"] });
+    expect(stableErrorCode(e)).toBe("safety_restricted_only_designated_safeguarding_lead");
+    expect(restrictedLeadsOf(e)).toEqual(["Dana Lead", "Uma Branch"]);
+  });
+
+  it("keeps strings only and answers none when the refusal carries none", () => {
+    expect(restrictedLeadsOf(refusal({ leadNames: ["Dana Lead", 7, "", null] }))).toEqual([
+      "Dana Lead",
+    ]);
+    expect(restrictedLeadsOf(refusal({}))).toEqual([]);
+    expect(restrictedLeadsOf(refusal({ leadNames: "Dana Lead" }))).toEqual([]);
+  });
+
+  it("answers none for any other error", () => {
+    expect(restrictedLeadsOf(new ApiError("permission_denied", "x"))).toEqual([]);
+    expect(restrictedLeadsOf(new ApiError("not_found", "x"))).toEqual([]);
+    expect(restrictedLeadsOf(new Error("x"))).toEqual([]);
   });
 });

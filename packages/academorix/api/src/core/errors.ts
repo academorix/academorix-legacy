@@ -66,6 +66,20 @@ export function nextStepOf(e: unknown): "name_safeguarding_lead" | undefined {
   return step === "name_safeguarding_lead" ? step : undefined;
 }
 
+/**
+ * The safeguarding leads a restricted case log names (ACA-3192, board SafetyMapP1 way 1): the
+ * `leadNames` the server put in a refused `GET /safety/safeguarding/cases` (the leads whose reach
+ * meets the caller's own nodes), for "To talk about a worry, contact …". Names only, never a case;
+ * an empty list when the error carries none (fixture errors, iam down, another refusal).
+ */
+export function restrictedLeadsOf(e: unknown): readonly string[] {
+  if (!(e instanceof ApiError) || e.code !== "permission_denied") return [];
+  const names = (e as ApiError & { extra?: { leadNames?: unknown } | null }).extra?.leadNames;
+  return Array.isArray(names)
+    ? names.filter((n): n is string => typeof n === "string" && n.trim().length > 0).slice(0, 12)
+    : [];
+}
+
 /** Why a switched-off service is off, in words a member can act on (keyed by Encore service). */
 export const SERVICE_OFF_REASONS: Readonly<Record<string, string>> = {
   "person-registry": "Global ID links are switched off in this region.",

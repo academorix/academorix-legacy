@@ -168,11 +168,14 @@ describe("inference (rule 4): approved providers in approved Regions only", () =
         );
   });
 
-  it("the superseded non-material legal version 1.0.3 is still accepted (ACA-3953)", () => {
-    for (const surface of OWN_INFERENCE_SURFACES)
-      expect(reasonOf(aiResidencyVerdict({ surface, ...base }, { legalVersion: "1.0.3" }))).toBe(
+  it("1.0.3, which 1.0.4 supersedes, is still accepted (ACA-3953)", () => {
+    for (const surface of OWN_INFERENCE_SURFACES) {
+      const reason = reasonOf(aiResidencyVerdict({ surface, ...base }, { legalVersion: "1.0.3" }));
+      expect(reason).not.toBe("legal_version_unknown");
+      expect(reason).toBe(
         reasonOf(aiResidencyVerdict({ surface, ...base }, { legalVersion: LEGAL_VERSION })),
       );
+    }
   });
 
   it("a region whose policy turns every AI provider off has no approved provider", () => {

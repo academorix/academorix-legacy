@@ -22,9 +22,10 @@
  *   included. AuthData the server built itself (a seed, a SYSTEM actor, a test world: it carries
  *   `actorLabel` and no delegation mark) passes, as for the enrolment rule, except on an act that
  *   already had a guard (`whenOff` given): it refuses what that guard refused before.
- * - Payout and payroll (`STEP_UP_SESSION_ONLY_ACTIONS`, ACA-3978) refuse an API key and a
- *   delegated member with no session BEFORE the flag is read: a baseline, so the flag off (today's
- *   enrolment rule skips every caller with no session) never lets them through.
+ * - Payout and payroll (`STEP_UP_SESSION_ONLY_ACTIONS`, ACA-3978) refuse an API key, a delegated
+ *   member with no session and a support session (an operator acting for a member) BEFORE the
+ *   flag is read: a baseline, so the flag off (today's enrolment rule skips every caller with no
+ *   session of their own) never lets them through.
  * - The academy's rows are read only for an optional act; a read that fails asks (fail closed).
  * - Each kind of change has its own window (board: "Deleting a team in that time would still
  *   ask"): after the fresh check, identity's ledger (`claim`, identity.claimStepUpProof) must say the
@@ -56,6 +57,7 @@ import {
   stepUpCallerAnswer,
   stepUpCallerKind,
   type FreshCaller,
+  type StepUpBaselineAnswer,
   type StepUpCaller,
   type StepUpCallerAnswer,
 } from "./step-up-rule";
@@ -95,12 +97,21 @@ export const STEP_UP_PERSON_ONLY = "a person signed in as themself confirms this
 export const STEP_UP_SESSION_ONLY =
   "confirm this yourself from your own signed-in session; a connected app, a chat or a job acting for you can't";
 
-/** Throws the refusal for a caller who can't confirm (an API key, a delegated member). */
-function refuseCaller(answer: StepUpCallerAnswer | null): void {
+/**
+ * The refusal a support session (an operator acting for a member) gets for payout and payroll,
+ * flag or not (ACA-3978 p2).
+ */
+export const STEP_UP_SUPPORT_SESSION =
+  "the member does this from their own signed-in session; a support session can't";
+
+/** Throws the refusal for a caller who can't confirm (an API key, a delegated member, support). */
+function refuseCaller(answer: StepUpCallerAnswer | StepUpBaselineAnswer | null): void {
   if (answer === "refuse_api_key")
     throw coded.permissionDenied("step_up_required", STEP_UP_PERSON_ONLY);
   if (answer === "refuse_no_session")
     throw coded.permissionDenied("step_up_required", STEP_UP_SESSION_ONLY);
+  if (answer === "refuse_support_session")
+    throw coded.permissionDenied("step_up_required", STEP_UP_SUPPORT_SESSION);
 }
 
 /** Whether the policy applies now (the flag's stored answer; an unreadable flag applies it). */
@@ -120,8 +131,9 @@ export async function requireStepUpFor(
   opts: StepUpForOptions = {},
 ): Promise<void> {
   const kind = stepUpCallerKind(a);
-  // ACA-3978: payout and payroll are a member's own session's, whatever the flag says.
-  refuseCaller(stepUpBaselineAnswer(kind, isStepUpSessionOnlyAction(action)));
+  // ACA-3978: payout and payroll are a member's own session's, whatever the flag says: an API
+  // key, a delegated caller and a support session (p2) are refused before the flag is read.
+  refuseCaller(stepUpBaselineAnswer(kind, isStepUpSessionOnlyAction(action), !!a.actingFor));
   if (!(await stepUpPolicyOn(readers))) {
     await opts.whenOff?.();
     return;

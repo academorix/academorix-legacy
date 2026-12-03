@@ -3,7 +3,8 @@
  * @description `requireStepUpFor` (ACA-3565): the flag, today's guard while it is off, the support
  * session, API keys, server-built AuthData, a delegated member with no session (ACA-3962), the act's
  * own window, the academy's rows and identity's ledger (each kind of change its own window), and
- * payout and payroll refusing delegated and no-session callers whatever the flag (ACA-3978).
+ * payout and payroll refusing delegated and no-session callers and a support session whatever
+ * the flag (ACA-3978, p1 and p2).
  */
 import {
   DEFAULT_STEP_UP_POLICY,
@@ -18,6 +19,7 @@ import { describe, expect, it } from "vitest";
 import {
   STEP_UP_PERSON_ONLY,
   STEP_UP_SESSION_ONLY,
+  STEP_UP_SUPPORT_SESSION,
   requireStepUpFor,
   stepUpPolicyOn,
   type StepUpClaimRequest,
@@ -543,5 +545,99 @@ describe("requireStepUpFor: payout and payroll are a member's own session's, fla
         await codeOf(requireStepUpFor(refused["an outside app over OAuth"]!, act, off, { now })),
         act,
       ).toBeNull();
+  });
+});
+
+/*
+ * ACA-3978 p2 (2c, fail-closed default; CTO to confirm): a support session (an operator acting for
+ * a member) is refused payout onboarding, the payout OAuth link and the payroll export whatever
+ * the flag says, as delegated callers are. With the flag off it passed before (the enrolment rule
+ * skips `actingFor`).
+ */
+describe("requireStepUpFor: a support session on payout and payroll (ACA-3978 p2)", () => {
+  const support: Caller = {
+    ...member(1_000),
+    actingFor: {
+      operatorUserID: "usr_op",
+      grantID: "sag_x",
+      grantScope: "academy",
+      sessionID: "ims_x",
+      special: false,
+      expiresAt: ago(-60_000),
+    },
+  };
+  const unreadable: StepUpPolicyReaders = {
+    flag: async () => {
+      throw new Error("config down");
+    },
+    claim: async () => ({ ok: true }),
+  };
+  const messageOf = async (p: Promise<unknown>): Promise<string> => {
+    try {
+      await p;
+      return "";
+    } catch (e) {
+      return e instanceof Error ? e.message : "thrown";
+    }
+  };
+
+  it("refuses each session-only act, the flag off, on and unreadable", async () => {
+    for (const [flag, readers] of Object.entries({ off, on, unreadable }))
+      for (const act of STEP_UP_SESSION_ONLY_ACTIONS) {
+        expect(
+          await codeOf(requireStepUpFor(support, act, readers, { now })),
+          `${flag} ${act}`,
+        ).toBe("step_up_required");
+        expect(await messageOf(requireStepUpFor(support, act, readers, { now }))).toContain(
+          STEP_UP_SUPPORT_SESSION,
+        );
+      }
+  });
+
+  it("refuses before the flag or today's guard is read", async () => {
+    let flagRead = 0;
+    let guardRan = 0;
+    const counted: StepUpPolicyReaders = {
+      flag: async () => {
+        flagRead += 1;
+        return { on: false, source: "store" };
+      },
+    };
+    for (const act of STEP_UP_SESSION_ONLY_ACTIONS)
+      await codeOf(
+        requireStepUpFor(support, act, counted, {
+          now,
+          whenOff: () => {
+            guardRan += 1;
+          },
+        }),
+      );
+    expect({ flagRead, guardRan }).toEqual({ flagRead: 0, guardRan: 0 });
+  });
+
+  it("is refused even with a fresh proof on the session (an operator never proves the member's)", async () => {
+    for (const act of STEP_UP_SESSION_ONLY_ACTIONS)
+      expect(await codeOf(requireStepUpFor(support, act, on, { now })), act).toBe(
+        "step_up_required",
+      );
+  });
+
+  it("leaves every other act as before while the flag is off (today's guard)", async () => {
+    let guardRan = 0;
+    for (const act of STEP_UP_ALWAYS_ACTIONS.filter(
+      (x) => !(STEP_UP_SESSION_ONLY_ACTIONS as readonly string[]).includes(x),
+    ))
+      expect(
+        await codeOf(
+          requireStepUpFor(support, act, off, {
+            now,
+            whenOff: () => {
+              guardRan += 1;
+            },
+          }),
+        ),
+        act,
+      ).toBeNull();
+    expect(guardRan).toBeGreaterThan(0);
   });
 });

@@ -8,6 +8,7 @@ import type { AuthData } from "#lib/auth-data";
 import {
   makeWorld,
   noSessionCallers,
+  supportSession,
   type World,
 } from "../../../../../commerce/src/__tests__/test-world";
 import { idem, outcomeOf } from "#lib/testing";
@@ -407,6 +408,22 @@ describe("payroll", () => {
           ),
           `${who} ${format}`,
         ).toBe("step_up_required");
+  });
+
+  it("refuses a support session the payroll export, flag or not (ACA-3978 p2)", async () => {
+    const run = await finance.preparePayRun(
+      { idempotencyKey: idem(), month: "2026-09", currency: "AED" },
+      { authData: W.finance },
+    );
+    await finance.approvePayRun({ idempotencyKey: idem(), id: run.id }, { authData: W.owner });
+    const authData = supportSession(W.finance);
+    for (const format of ["bank_csv", "wps_sif"] as const)
+      expect(
+        await outcomeOf(
+          finance.exportPayRun({ idempotencyKey: idem(), id: run.id, format }, { authData }),
+        ),
+        format,
+      ).toBe("step_up_required");
   });
 
   it("the preparer can't approve their own run (four eyes)", async () => {

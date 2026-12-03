@@ -13,7 +13,12 @@ import {
 } from "../actions/api-connect.action";
 import { getOrm } from "../../../database/orm";
 import { signStripePayload } from "../services/stripe.service";
-import { makeWorld, noSessionCallers, type World } from "../../../__tests__/test-world";
+import {
+  makeWorld,
+  noSessionCallers,
+  supportSession,
+  type World,
+} from "../../../__tests__/test-world";
 import { handleStripeWebhook } from "../actions/webhook.action";
 
 /*
@@ -85,6 +90,18 @@ describe("Stripe Connect onboarding", () => {
         who,
       ).toBe("step_up_required");
     }
+  });
+
+  it("refuses a support session onboarding and the OAuth link, flag or not (ACA-3978 p2)", async () => {
+    const authData = supportSession(A.owner);
+    expect(
+      await outcomeOf(
+        commerce.startConnectOnboarding({ idempotencyKey: idem(), ...urls }, { authData }),
+      ),
+    ).toBe("step_up_required");
+    expect(
+      await outcomeOf(commerce.startConnectOAuth({ redirectUri: urls.returnUrl }, { authData })),
+    ).toBe("step_up_required");
   });
 
   it("refuses a non-https return URL and non-finance roles", async () => {

@@ -435,7 +435,8 @@ export const startConnectOnboarding = api(
       // Row 20.7: a money moment needs a passkey or two-step verification on the account.
       await requireEnrolledSecondFactor(a, () => identity.secondFactorEnrolled());
       // ACA-3565: where payouts land is an always-asked act ("every time", a passkey or app code).
-      // ACA-3978: an API key or a delegated caller (chat write, OAuth app) is refused, flag or not.
+      // ACA-3978: an API key, a delegated caller (chat write, OAuth app) or a support session is
+      // refused, flag or not.
       await requireStepUpFor(a, "payoutBank", stepUpReaders(a.tenantID));
       // A sandbox academy (tenancy/sandbox.ts, row 20.28) connects a Stripe TEST-mode account:
       // `paymentProviderFor` hands it the test client, so no real money and no live account.
@@ -568,7 +569,8 @@ export const startConnectOAuth = api(
       // Row 20.7: a money moment needs a passkey or two-step verification on the account.
       await requireEnrolledSecondFactor(a, () => identity.secondFactorEnrolled());
       // ACA-3565: where payouts land is an always-asked act ("every time", a passkey or app code).
-      // ACA-3978: an API key or a delegated caller (chat write, OAuth app) is refused, flag or not.
+      // ACA-3978: an API key, a delegated caller (chat write, OAuth app) or a support session is
+      // refused, flag or not.
       await requireStepUpFor(a, "payoutBank", stepUpReaders(a.tenantID));
       await assertConnectCountry(await defaultCountry(a));
       const back = new URL(checkUrl(req.redirectUri, "redirectUri"));

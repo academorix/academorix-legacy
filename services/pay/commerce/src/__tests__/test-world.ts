@@ -120,3 +120,23 @@ export function noSessionCallers(base: AuthData): Record<string, AuthData> {
     "an outside app over OAuth": member,
   };
 }
+
+/**
+ * `base` in a support session (ACA-3978 p2): an operator acting for the member on the member's
+ * signed-in session. An operator never proves the member's factor.
+ */
+export function supportSession(base: AuthData): AuthData {
+  return {
+    ...base,
+    method: "session_cookie",
+    sessionRef: `sr_${newPublicId("event")}`,
+    actingFor: {
+      operatorUserID: newPublicId("user"),
+      grantID: "sag_moneybaseline",
+      grantScope: "academy",
+      sessionID: "ims_moneybaseline",
+      special: false,
+      expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
+    },
+  };
+}

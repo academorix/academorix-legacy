@@ -195,13 +195,27 @@ describe("the session-only baseline", () => {
     expect(stepUpBaselineAnswer("delegated", true)).toBe("refuse_no_session");
   });
 
-  it("lets a member's session (and a support session) and server-built AuthData go on", () => {
+  it("lets a member's own session and server-built AuthData go on", () => {
     expect(stepUpBaselineAnswer("session", true)).toBeNull();
+    expect(stepUpBaselineAnswer("session", true, false)).toBeNull();
     expect(stepUpBaselineAnswer("server", true)).toBeNull();
   });
 
+  it("refuses a support session (an operator acting for a member) a session-only act (p2)", () => {
+    // stepUpCallerKind sorts a support session as "session"; actingFor is what tells them apart.
+    expect(stepUpCallerKind({ method: "session_cookie", sessionRef: "sr_1", actingFor })).toBe(
+      "session",
+    );
+    expect(stepUpBaselineAnswer("session", true, true)).toBe("refuse_support_session");
+    // Whatever else the AuthData looks like, support is refused first.
+    for (const kind of ["api_key", "server", "delegated"] as const)
+      expect(stepUpBaselineAnswer(kind, true, true)).toBe("refuse_support_session");
+  });
+
   it("says nothing about any other act (the policy decides those)", () => {
-    for (const kind of ["session", "api_key", "server", "delegated"] as const)
+    for (const kind of ["session", "api_key", "server", "delegated"] as const) {
       expect(stepUpBaselineAnswer(kind, false)).toBeNull();
+      expect(stepUpBaselineAnswer(kind, false, true)).toBeNull();
+    }
   });
 });

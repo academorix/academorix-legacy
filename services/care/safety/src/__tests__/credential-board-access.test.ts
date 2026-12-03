@@ -1,6 +1,6 @@
-import { newPublicId } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
-import { safety } from "~encore/clients";
+import { safety, tenancy } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem } from "#lib/testing";
@@ -149,5 +149,80 @@ describe("whose credentials a reader sees (by node, on the server)", () => {
     expect(await save(w.owner, other.staff.head)).toBe("not_found");
     // A head coach does not write credentials at all.
     expect(await save(w.headCoach, w.staff.head)).toBe("permission_denied");
+  });
+});
+
+describe("a branch reader sees their branch's staff only (batch-48 review)", () => {
+  /** A second branch (Northside) with one team (U14) and one staff member on it. */
+  let north: { path: string };
+  let u14Staff: string;
+  /** Downtown's U12 staff and an office staff member on no team. */
+  let downtownU12Staff: string;
+  let officeStaff: string;
+  beforeAll(async () => {
+    const o = { authData: w.owner };
+    const branch = await tenancy.saveScopeNode(
+      { idempotencyKey: idem(), type: "branch", parentId: w.rootScopeId, name: "Northside" },
+      o,
+    );
+    north = { path: branch.path };
+    const team = await tenancy.saveScopeNode(
+      { idempotencyKey: idem(), type: "team", parentId: branch.id, name: "U14 Boys" },
+      o,
+    );
+    const u14 = { id: toPublicId("team", fromPublicId("scope", team.id)), path: team.path };
+    // Safety learns a team's node from the roster sync: one athlete on U14.
+    await safety.syncAthlete(
+      {
+        athleteId: newPublicId("athlete"),
+        scopePath: u14.path,
+        firstName: "North",
+        lastName: "Kid",
+        dateOfBirth: `${new Date().getUTCFullYear() - 13}-01-15`,
+        guardians: [],
+        teams: [{ teamId: u14.id, teamName: "U14 Boys", teamPath: u14.path }],
+      },
+      o,
+    );
+    u14Staff = newPublicId("staff");
+    await safety.syncStaff(
+      { staffId: u14Staff, name: "Nabil North", title: "coach", teamIds: [u14.id] },
+      o,
+    );
+    downtownU12Staff = w.staff.u12;
+    await safety.syncStaff(
+      { staffId: downtownU12Staff, name: "Rana U12", title: "coach", teamIds: [w.u12.id] },
+      o,
+    );
+    officeStaff = newPublicId("staff");
+    await safety.syncStaff({ staffId: officeStaff, name: "Hala Office", title: "registrar" }, o);
+  });
+
+  const ids = async (who: AuthData) =>
+    (await safety.credentialBoard({ authData: who })).rows.map((r) => r.staffId);
+  const on = (role: string, path: string) =>
+    authAs({ tenantID: w.tenantId, grants: [grant(role, path)], name: `${role} ${path}` });
+
+  it("Downtown's front desk and branch manager: Downtown's teams, not Northside, not office", async () => {
+    for (const role of ["front_desk", "branch_manager"]) {
+      const seen = await ids(on(role, w.branch.path));
+      expect(seen).toEqual(expect.arrayContaining([w.staff.head, downtownU12Staff]));
+      expect(seen).not.toContain(u14Staff);
+      expect(seen).not.toContain(officeStaff);
+    }
+  });
+
+  it("Northside's front desk and branch manager: Northside's team only", async () => {
+    for (const role of ["front_desk", "branch_manager"]) {
+      const seen = await ids(on(role, north.path));
+      expect(seen).toContain(u14Staff);
+      expect(seen).not.toContain(w.staff.head);
+      expect(seen).not.toContain(downtownU12Staff);
+      expect(seen).not.toContain(officeStaff);
+    }
+  });
+
+  it("office staff stay with the academy's root readers", async () => {
+    expect(await ids(w.frontDesk)).toEqual(expect.arrayContaining([officeStaff, u14Staff]));
   });
 });

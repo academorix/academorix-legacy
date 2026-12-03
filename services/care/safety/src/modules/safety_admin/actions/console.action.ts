@@ -25,7 +25,7 @@ import {
   toPublicId,
   withTenant,
 } from "@academorix/db";
-import { canOpenConsolePath, type AcademorixPermission } from "@academorix/iam";
+import type { AcademorixPermission } from "@academorix/iam";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { files, identity, scheduling } from "~encore/clients";
 
@@ -33,6 +33,11 @@ import { can, requirePermission, tenantCaller } from "#lib/authz";
 import { coded, guard, withCode } from "#lib/errors";
 import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { recordAudit } from "../../safety/functions/audit-publish.function";
+import {
+  CREDENTIAL_READERS,
+  mayReadCredentialBoard,
+  staffReachFrom,
+} from "../services/credential-reach.service";
 import { triageHoursOf } from "../../safety/services/triage-hours";
 import { idempotencyStore } from "../../../infra/cache";
 import {
@@ -164,21 +169,15 @@ function requireConsole(a: Caller) {
   requirePermission(a, "console.access", null);
 }
 
-/** The console page the credential board serves (/health/credentials). */
-const CREDENTIALS_PAGE = "/health/credentials";
-
 /**
- * ACA-3192: the credential board is the Staff credentials page's data, so it answers only a caller
- * who may open that page: the same console-area rule the console's nav and route gate read
- * (`safety.manage`, or `reception.checkin`: the front desk and a head coach). Before, any console
- * role (a coach, finance, medical staff) read every staff member's credentials.
+ * ACA-3192: the credential board answers only a console member holding one of the explicit
+ * CREDENTIAL_READERS (`safety.manage`, or `reception.checkin`: the front desk and a head coach),
+ * never the console area table (`canOpenConsolePath`), so a UI-only widening of the Staff
+ * credentials page never widens this read. Before, any console role (a coach, finance, medical
+ * staff) read every staff member's credentials.
  */
-function mayReadCredentialBoard(a: Caller): boolean {
-  return canOpenConsolePath((p) => can(a, p, null), CREDENTIALS_PAGE);
-}
-
 function requireCredentialsPage(a: Caller) {
-  if (!mayReadCredentialBoard(a))
+  if (!mayReadCredentialBoard((p, path) => can(a, p, path)))
     throw coded.permissionDenied(
       "missing_permission",
       "missing permission safety.manage or reception.checkin",
@@ -186,38 +185,20 @@ function requireCredentialsPage(a: Caller) {
 }
 
 /**
- * The permissions a credential row is read under, node by node: the Staff credentials page's own
- * (console area "credentials"). Written out here, not read from the area, so a later widening of
- * the page for presentation never widens whose rows a caller gets.
- */
-const CREDENTIAL_READERS = [
-  "safety.manage",
-  "reception.checkin",
-] as const satisfies readonly AcademorixPermission[];
-
-/**
  * ACA-3192 follow-up (CTO 3 Dec): whose credentials the caller may see, by node (grants and
- * scope), decided here and never by the client. One of `perms` held on the academy's root (owner,
- * admin, the academy's front desk): every staff member. Otherwise (a head coach, whose grant sits
- * on their team's node; any role granted on a branch or a team) only staff on a team whose node
- * such a grant covers. Staff with no team, or whose teams have no node here, are the academy's:
- * root holders only (fail closed). RLS keeps every other academy's staff out first.
+ * scope), decided here and never by the client (`staffReachFrom`: root holders see every staff
+ * member; a branch or team grant only staff on teams under it; office staff root holders only).
+ * RLS keeps every other academy's staff out first.
  */
 async function staffReach(
   em: Em,
   a: Caller,
   perms: readonly AcademorixPermission[],
 ): Promise<(s: Staff) => boolean> {
-  const root = academyRootOf(a);
-  if (root && perms.some((p) => can(a, p, root))) return () => true;
   const nodes = new Map(
     (await em.find(AthleteTeamRow, {})).map((r) => [r.teamId as string, r.teamPath]),
   );
-  return (s) =>
-    s.teamIds.some((t) => {
-      const path = nodes.get(t);
-      return !!path && perms.some((p) => can(a, p, path));
-    });
+  return staffReachFrom((p, path) => can(a, p, path), academyRootOf(a), perms, nodes);
 }
 
 // --- safeguarding cases (restricted) ------------------------------------------------------------

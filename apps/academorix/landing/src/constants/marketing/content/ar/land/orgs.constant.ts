@@ -134,7 +134,7 @@ export const STRINGS: Record<string, string> = {
     "أعضاء المنظمة: خالد المنصوري، مالك كل الأكاديميات؛ مريم صالح، إدارية لكل الأكاديميات والجديدة منها؛ عمر حداد، مشاهد لأكاديمية أبوظبي",
   "Data in Milan, Italy": "البيانات في ميلانو، إيطاليا",
   "Where your data is kept, checked today: records, files and video, backups and website form entries in Italy; the Assistant, when on, in the US or EU":
-    "أين تُحفظ بياناتك، تم التحقق اليوم: السجلات والملفات والفيديو والنسخ الاحتياطية وإدخالات نماذج الموقع في قطر؛ والمساعد، عند تشغيله، في الولايات المتحدة أو الاتحاد الأوروبي",
+    "أين تُحفظ بياناتك، تم التحقق اليوم: السجلات والملفات والفيديو والنسخ الاحتياطية وإدخالات نماذج الموقع في إيطاليا؛ والمساعد، عند تشغيله، في الولايات المتحدة أو الاتحاد الأوروبي",
   Audit: "التدقيق",
   "Every change is written with who and when. Personal and special-category values stay hidden; a reveal needs a reason and is logged too.":
     "كل تغيير يُسجَّل مع من فعله ومتى. القيم الشخصية والحساسة تبقى مخفية، وكشفها يتطلب سبباً ويُسجَّل أيضاً.",

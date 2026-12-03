@@ -514,12 +514,11 @@ export const STRINGS: Record<string, string> = {
     "Академии в любой точке мира, а приложения и этот сайт — на 15 языках.",
   "Where we are: a flight map to our office in Dubai":
     "Где мы: карта полёта до нашего офиса в Дубае",
-  "Map of the Gulf: our office in Dubai and academy data stored in Milan, Italy.":
-    "Карта Залива: наш офис в Дубае и данные академий, которые хранятся в Милане, Италия.",
+  "Map from Milan, Italy, where academy data is stored, to our office in Dubai.":
+    "Карта от Милана (Италия), где хранятся данные академий, до нашего офиса в Дубае.",
   "Flight map from {origin}, your time zone, to our office in Dubai, {distance} km away.":
     "Карта полёта от вашего часового пояса ({origin}) до нашего офиса в Дубае, {distance} км.",
   "Our office": "Наш офис",
-  Doha: "Доха",
   "Academy data stored": "Здесь хранятся данные академий",
   "Your time zone": "Ваш часовой пояс",
   "Gulf time, GMT+4": "Время Залива, GMT+4",

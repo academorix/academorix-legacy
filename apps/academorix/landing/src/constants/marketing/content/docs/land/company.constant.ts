@@ -811,7 +811,8 @@ const CONTACT: PageDoc = {
     {
       // ACA-2941 (board ContactMap B "Night flight", owner approved 1 Dec 2026): the map from the
       // visitor's time zone to our office in Dubai, its instruments and the facts under it. The map
-      // marks only our office (Dubai) and where academy data is stored (Doha); no country is drawn
+      // marks only our office (Dubai) and where academy data is stored (Milan, Italy, for now: legal
+      // v1.0.5, ACA-3137; the `doha` field keeps its name for stored content); no country is drawn
       // as where academies are. The local options sit under "Where we work" (CTO, 1 Dec).
       _type: "companyFacts",
       _key: "facts",
@@ -827,12 +828,12 @@ const CONTACT: PageDoc = {
       },
       flight: {
         screenLabel: "Where we are: a flight map to our office in Dubai",
-        mapHome: "Map of the Gulf: our office in Dubai and academy data stored in Milan, Italy.",
+        mapHome: "Map from Milan, Italy, where academy data is stored, to our office in Dubai.",
         mapRoute:
           "Flight map from {origin}, your time zone, to our office in Dubai, {distance} km away.",
         dubai: "Dubai",
         office: "Our office",
-        doha: "Doha",
+        doha: "Milan, Italy",
         stored: "Academy data stored",
         yourZone: "Your time zone",
         gulfTime: "Gulf time, GMT+4",

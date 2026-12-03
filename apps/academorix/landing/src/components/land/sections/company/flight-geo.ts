@@ -6,12 +6,15 @@
  *
  * - The map is the Trust kit's outline (`../trust/world.ts`, an equirectangular world in a
  *   1200 × 643 space, cropped). `project` places a latitude and longitude in that space (a
- *   least-squares fit to the board's places); our office (Dubai) and where academy data is stored
- *   (Doha) keep the board's own points. Geography never mirrors in right-to-left layouts.
+ *   least-squares fit to the board's places); our office (Dubai) keeps the board's own point, and
+ *   where academy data is stored (Milan, Italy, for now: legal v1.0.5, the owner-signed interim EU
+ *   hosting of 3 Dec 2026, ACA-3137) is its latitude and longitude through `project`. Geography
+ *   never mirrors in right-to-left layouts.
  * - The route starts from the device's time zone (`originOf`: an IANA zone → a place table). Nothing
  *   is asked and nothing is sent: the zone is read in the browser and stays there. A zone the table
  *   does not know, and a Gulf zone (GMT+4: Dubai, Muscat), have no route: the plane sits at Dubai.
- * - The view frames the route (`routeView`); with no route it frames the Gulf (`homeView`).
+ * - The view frames the route (`routeView`); with no route it frames Milan, where academy data is
+ *   stored, and our office in Dubai (`homeView`).
  * - Dubai's clock is computed from the device clock (UTC+4 all year, no daylight saving), in Latin
  *   digits, minutes only; the working days come from the content's week (Monday first).
  */
@@ -24,8 +27,11 @@ export interface MapPoint {
 
 /** Our office: Dubai, United Arab Emirates (the board's point). */
 export const DUBAI: MapPoint = { x: 872.5, y: 344.2 };
-/** Where academy data is stored: Doha, Qatar (the board's point; DATA_LOCATION). */
-export const DOHA: MapPoint = { x: 860.9, y: 341.4 };
+/**
+ * Where academy data is stored: Milan, Italy, for now (DATA_LOCATION, legal v1.0.5, ACA-3137):
+ * `project(45.4642, 9.19)`, written out (the test pins it against `project`).
+ */
+export const MILAN: MapPoint = { x: 650.3, y: 218.5 };
 /** Dubai's latitude and longitude, for distances. */
 export const DUBAI_LAT_LON = [25.2048, 55.2708] as const;
 /** Dubai's offset from UTC in minutes: Gulf Standard Time, GMT+4, no daylight saving. */
@@ -271,9 +277,9 @@ export function clearOfEdges(v: View, p: MapPoint, kind: BoxKind): boolean {
   return p.x - v.x0 >= m && v.x0 + v.vw - p.x >= m && p.y - v.y0 >= m && v.y0 + v.vh - p.y >= m;
 }
 
-/** The Gulf, for no route: Dubai and Doha in the middle. */
+/** No route: the view that frames where academy data is stored (Milan) and our office (Dubai). */
 export function homeView(kind: BoxKind): View {
-  return around((DUBAI.x + DOHA.x) / 2, (DUBAI.y + DOHA.y) / 2, MIN_VW[kind], kind);
+  return routeView(MILAN, kind);
 }
 
 /** The view that frames the route from `o` to Dubai, both ends clear of the edges. */
@@ -310,17 +316,29 @@ export function insideView(v: View, p: MapPoint, margin = 0): boolean {
   );
 }
 
+/** The route's curve is checked at this many steps for the academy-data mark's clearance. */
+const CURVE_STEPS = 48;
+
 /**
- * Whether Doha's mark (academy data) is drawn, at `s` px per map unit: only where it keeps 30 px
- * from Dubai's (the board's London frame); with a route, on a desktop only and unless the route's
- * start sits so near the Gulf that the mark would meet the route or the plane (the board's Riyadh
- * frame leaves it out). On a phone with a route it is left to the facts below the map (the board).
+ * Whether the academy-data mark (Milan) is drawn in the view `v`: only where it keeps clear of the
+ * box's edges and 30 px from Dubai's mark. With a route, on a desktop only (on a phone it is left
+ * to the facts below the map, the board's rule), and only where it keeps 60 px from the route's
+ * start and 24 px from the route's curve, so it meets neither the start's label, the route nor the
+ * plane (a route from the east or the Gulf frames no Milan at all).
  */
-export function showDoha(o: MapPoint | null, kind: BoxKind, s: number): boolean {
-  if (Math.hypot(DUBAI.x - DOHA.x, DUBAI.y - DOHA.y) * s < 30) return false;
+export function showDataPlace(o: MapPoint | null, kind: BoxKind, v: View): boolean {
+  const s = BOX[kind].w / v.vw;
+  if (!clearOfEdges(v, MILAN, kind)) return false;
+  if (Math.hypot(DUBAI.x - MILAN.x, DUBAI.y - MILAN.y) * s < 30) return false;
   if (!o) return true;
   if (kind === "phone") return false;
-  return Math.hypot(o.x - DUBAI.x, o.y - DUBAI.y) > 60;
+  if (Math.hypot(o.x - MILAN.x, o.y - MILAN.y) * s < 60) return false;
+  const c = controlPoint(o, DUBAI);
+  for (let i = 0; i <= CURVE_STEPS; i++) {
+    const p = quadAt(o, c, DUBAI, i / CURVE_STEPS);
+    if (Math.hypot(p.x - MILAN.x, p.y - MILAN.y) * s < 24) return false;
+  }
+  return true;
 }
 
 /** City lights: decorative, from the board (inside the view only, hidden from readers). */

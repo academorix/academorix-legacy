@@ -52,6 +52,12 @@
  *      pitch deck, the help articles, the help corpora, the store listing and every live product
  *      screen as the site draws it. Each form fails as a planted fixture.
  *
+ *   7. Qatar and Doha are no longer where academy data is stored (legal v1.0.5, ACA-3137): no
+ *      dictionary entry outside the legal part, in English, Arabic or Russian, and no served
+ *      language file pairs Qatar or Doha with stored, hosted or kept data, and an English line that
+ *      names Italy or Milan is translated with Italy or Milan, never Qatar or Doha (the
+ *      organisations page once said "في قطر" for "in Italy"). Each form fails as a planted entry.
+ *
  * Legal text is not marketing copy: the terms, privacy notice and DPA are the owner-approved
  * `apps/academorix/docs/src/internal/policies/legal/v1.0/*.md`, served verbatim from the repository and changed only by a new approved
  * legal version (`legal-v1.test.mjs`, `legal-pages-pinned.test.mjs`). So legal text is outside
@@ -1377,4 +1383,125 @@ test("the region, Qatar's hosting text and other true UAE words are not claims",
     "ОАЭ — планируется",
   ])
     assert.equal(uaeStoredIn(s), null, s);
+});
+
+/* ------------------------------- 7. Qatar and Doha are no longer where academy data is stored */
+
+// Legal v1.0.5 (the owner-signed interim EU hosting of 3 Dec 2026, ACA-3137): academy data is
+// stored in Italy (Milan), for now. Qatar and Doha may still be a country an academy is in, a
+// currency or a price list; never where data is stored, hosted or kept.
+const GULF_EN = String.raw`\b(?:Qatar|Doha)\b`;
+const GULF_AR = String.raw`(?:قطر(?!ي)|الدوحة)`;
+const KEPT_AR = String.raw`(?:${STORED_AR}|\p{L}*حفظ\p{L}*|بيانات\p{L}*)`;
+const GULF_RU = String.raw`(?:Катар(?!ск)\p{L}*|Дох[аеиуой](?!\p{L}))`;
+const GULF_STORED = [
+  either(GULF_EN, STORED_EN, "iu"),
+  either(GULF_AR, KEPT_AR, "u"),
+  either(GULF_RU, STORED_RU, "iu"),
+];
+const GULF_ANY = new RegExp(`${GULF_EN}|${GULF_AR}|${GULF_RU}`, "iu");
+/** The interim place in the dictionary's language: an English line naming it keeps it. */
+const INTERIM_IN = { ar: /إيطاليا|ميلانو/u, ru: /Итали\p{L}*|Милан\p{L}*/u };
+
+/** The words that put stored data in Qatar or Doha, or null. */
+export const gulfStoredIn = (text) => {
+  const s = bare(untagged(text));
+  for (const re of GULF_STORED) {
+    const m = s.match(re);
+    if (m) return m[0];
+  }
+  return null;
+};
+
+/** Entries of a dictionary that store data in Qatar or Doha, or turn Italy or Milan into either. */
+export function gulfStoredInDictionary(dict, name, locale, legal = {}) {
+  const out = [];
+  for (const [en, tr] of Object.entries(dict.strings ?? {})) {
+    if (Object.hasOwn(legal, en) && legal[en] === tr) continue;
+    const m = gulfStoredIn(en) ?? (typeof tr === "string" ? gulfStoredIn(tr) : null);
+    if (m) {
+      out.push(`${name}: "${en.slice(0, 60)}" stores data in "${m}"`);
+      continue;
+    }
+    if (typeof tr !== "string" || !/\b(?:Italy|Milan)\b/.test(en)) continue;
+    if (GULF_ANY.test(bare(tr))) out.push(`${name}: "${en.slice(0, 60)}" says Qatar or Doha`);
+    else if (INTERIM_IN[locale] && !INTERIM_IN[locale].test(bare(tr)))
+      out.push(`${name}: "${en.slice(0, 60)}" loses Italy or Milan`);
+  }
+  return out;
+}
+
+test("no dictionary entry or served language file puts stored data in Qatar or Doha", () => {
+  const found = ["ar", "ru"].flatMap((locale) =>
+    marketingParts(locale).flatMap(([file, part]) => gulfStoredInDictionary(part, file, locale)),
+  );
+  const legalOf = { "ar.json": legalPart("ar"), "ru.json": legalPart("ru") };
+  const files = readdirSync(I18N).filter((n) => n.endsWith(".json"));
+  assert.ok(files.length >= 14, `${files.length} language files`);
+  for (const f of files)
+    found.push(
+      ...gulfStoredInDictionary(
+        JSON.parse(readFileSync(join(I18N, f), "utf8")),
+        f,
+        f.replace(/\.json$/, ""),
+        legalOf[f],
+      ),
+    );
+  assert.deepEqual(found, []);
+});
+
+test("the Arabic organisations line keeps the data in Italy, as the English says", () => {
+  const en =
+    "Where your data is kept, checked today: records, files and video, backups and website form entries in Italy; the Assistant, when on, in the US or EU";
+  for (const [lang, dict] of [
+    ["ar", AR],
+    ["ru", RU],
+  ]) {
+    const tr = dict.strings[en];
+    if (tr === undefined && lang === "ru") continue;
+    assert.ok(tr, `${lang}: translated`);
+    assert.match(bare(tr), INTERIM_IN[lang], lang);
+    assert.doesNotMatch(bare(tr), GULF_ANY, lang);
+  }
+});
+
+test("the Qatar and Doha guard catches each form, planted, and passes the true Gulf words", () => {
+  for (const s of [
+    "Data hosted in Doha, Qatar",
+    "Academy data is stored in Qatar.",
+    "أين تُحفظ بياناتك: السجلات والملفات في قطر",
+    "البيانات مستضافة في الدوحة",
+    "Данные академий хранятся в Катаре",
+    "Серверы в Дохе",
+  ]) {
+    assert.ok(gulfStoredIn(s), s);
+    assert.equal(
+      gulfStoredInDictionary({ strings: { "Records stay safe.": s } }, "planted.json", "ar").length,
+      1,
+      s,
+    );
+  }
+  // an English line naming Italy or Milan, translated with Qatar or Doha, or without the place
+  for (const [locale, tr] of [
+    ["ar", "البيانات في قطر"],
+    ["ar", "البيانات في الدوحة"],
+    ["ru", "Данные в Катаре"],
+    ["ar", "البيانات هنا"],
+  ])
+    assert.equal(
+      gulfStoredInDictionary({ strings: { "Data in Milan, Italy": tr } }, "planted.json", locale)
+        .length,
+      1,
+      tr,
+    );
+  for (const s of [
+    "Prices in Qatari riyals.",
+    "الأسعار بالريال القطري.",
+    "الخطط نفسها في الإمارات والسعودية وقطر والكويت والبحرين وسلطنة عمان، لكل بلد سعره بعملته.",
+    "Те же тарифы в ОАЭ, Саудовской Аравии, Катаре, Кувейте, Бахрейне и Омане.",
+    "Катарский риал",
+    "Qatar",
+    "قطر",
+  ])
+    assert.equal(gulfStoredIn(s), null, s);
 });

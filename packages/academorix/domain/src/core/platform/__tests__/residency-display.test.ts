@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { dataRegion, interimRegion } from "../data-regions";
+import { INTERIM_REGION_REGISTRY, dataRegion, interimRegion } from "../data-regions";
 import {
   RESIDENCY_PAUSED_REGIONS,
   fillResidencyWord,
@@ -29,7 +29,8 @@ const words = async (locale: "en" | "ar"): Promise<ResidencyWords> =>
 const en = await words("en");
 const ar = await words("ar");
 const milan = interimRegion("eu-milan")!;
-const paris = interimRegion("eu-paris")!;
+// ACA-3982 wave r6: the unsigned entry, read from the registry (interimRegion never answers it).
+const paris = INTERIM_REGION_REGISTRY.find((e) => e.key === "eu-paris")!;
 
 const ALL_KEYS: readonly ResidencyWordKey[] = [
   "region.eu_milan",
@@ -77,10 +78,9 @@ describe("residencyDisplay", () => {
     expect(rows.slice(1)).toEqual(RESIDENCY_PAUSED_REGIONS);
   });
 
-  it("the active row follows the running region: Paris shows only when it runs there", () => {
-    const rows = residencyDisplay(paris)!;
-    expect(rows.map((r) => r.key)).toEqual(["eu-paris", "uae", "bhr", "ksa"]);
-    expect(rows[0]).toMatchObject({ status: "active", country: "FR", cloudRegion: "eu-west-3" });
+  it("ACA-3982 wave r6: the unsigned entry (eu-west-3) gets no display, never a row", () => {
+    expect(paris.signed).toBe(false);
+    expect(residencyDisplay(paris)).toBeNull();
     expect(residencyDisplay(milan)!.some((r) => r.key === "eu-paris")).toBe(false);
   });
 });
@@ -129,14 +129,14 @@ describe("the residency namespace's words", () => {
 describe("residencyBanner", () => {
   it("names the running region, neutral, in the operator's language", () => {
     expect(residencyBanner(milan, en)).toBe("Interim EU hosting (Milan, eu-south-1)");
-    expect(residencyBanner(paris, en)).toBe("Interim EU hosting (Paris, eu-west-3)");
+    // ACA-3982 wave r6: the unsigned entry names no place
+    expect(residencyBanner(paris, en)).toBe("Interim EU hosting");
     expect(residencyBanner(milan, ar)).toBe("استضافة مؤقتة في الاتحاد الأوروبي (ميلانو، eu-south-1)");
     expect(residencyBanner(milan, null, en)).toBe("Interim EU hosting (Milan, eu-south-1)");
   });
 
   it("matches the startup line the backend logs for the same region", () => {
     expect(residencyBanner(milan, en)).toBe(milan.notice);
-    expect(residencyBanner(paris, en)).toBe(paris.notice);
   });
 
   it("names no place when no interim region runs (the flag stored ON elsewhere)", () => {
@@ -183,12 +183,8 @@ describe("residencyStatus (GET /platform/residency)", () => {
         { key: "ksa", labelKey: "region.ksa" },
       ],
     });
-    expect(residencyStatus(paris, uae).active).toEqual({
-      key: "eu-paris",
-      labelKey: "region.eu_paris",
-      providerRegion: "eu-west-3",
-      temporary: true,
-    });
+    // ACA-3982 wave r6: the unsigned entry is never active; the cell's own region answers
+    expect(residencyStatus(paris, uae)).toEqual(residencyStatus(null, uae));
   });
 
   it("off interim hosting: the cell's own region, not temporary, nothing paused", () => {
@@ -245,6 +241,9 @@ describe("parseResidencyStatus (the page's reader)", () => {
       { active: good.active },
       { paused: [] },
       withActive({ key: "eu-rome", labelKey: "region.eu_rome" }),
+      // ACA-3982 wave r6: the unsigned interim key, active or paused
+      withActive({ key: "eu-paris", labelKey: "region.eu_paris", providerRegion: "eu-west-3" }),
+      { ...good, paused: [...good.paused, { key: "eu-paris", labelKey: "region.eu_paris" }] },
       withActive({ labelKey: "region.uae" }),
       withActive({ temporary: false }),
       withActive({ temporary: "true" }),

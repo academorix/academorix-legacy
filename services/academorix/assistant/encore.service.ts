@@ -1,9 +1,13 @@
 import { Service } from "encore.dev/service";
 
+import { assertSelfhostBoot } from "#lib/selfhost-boot";
+
 import { impersonationGuard } from "#lib/impersonation";
 import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "#lib/read-only";
 import { supportRecorder } from "./src/modules/assistant/functions/support-recorder.function";
 import { principalGuard } from "#lib/principal-guard";
+
+assertSelfhostBoot("assistant");
 
 /**
  * assistant — the Academorix Assistant's capabilities (product tier of the AI engine,

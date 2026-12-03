@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Plan B self-hosted backend (ACA-3137); index in README.md. Part A: staging-selfhost on docker compose (one KS host, test data; RUNBOOK.md): image build, infra-config generator, migration runner, compose stack, staging scheduler, up.sh (cron gateway key from SSM by name). Part B: the production-selfhost AWS CDK app (KS account, one GCC region from -c region: me-central-1 by default, me-south-1 for production while me-central-1 is impaired, or the interim EU region eu-west-3 only with -c interimEu=true; RUNBOOK-PROD.md): VPC, RDS, ElastiCache, SNS/SQS, S3, SSM names, one EC2 host behind a Cloudflare Tunnel with the cron scheduler, alarms with Better Stack forwarding, the brand-assets edge reader Worker and a prepared (owner-gated) bootstrap. Synth only; nothing is applied from this repository without the owner's word.",
+  "description": "Plan B self-hosted backend (ACA-3137); index in README.md. Part A: staging-selfhost on docker compose (one KS host, test data; RUNBOOK.md): image build, infra-config generator, migration runner, compose stack, staging scheduler, up.sh (cron gateway key from SSM by name). Part B: the production-selfhost AWS CDK app (KS account, one GCC region from -c region, required with no default: me-central-1, me-south-1 for production while me-central-1 is impaired, or the interim EU region eu-west-3 only with -c interimEu=true; RUNBOOK-PROD.md): VPC, RDS, ElastiCache, SNS/SQS, S3, SSM names, one EC2 host behind a Cloudflare Tunnel with the cron scheduler, alarms with Better Stack forwarding, the brand-assets edge reader Worker and a prepared (owner-gated) bootstrap. Synth only; nothing is applied from this repository without the owner's word.",
   "scripts": {
     "resources": "node scripts/encore-resources.mjs",
     "resources:check": "node scripts/encore-resources.mjs --check",
@@ -11,7 +11,7 @@
     "crontab:check": "node scripts/scheduler-crontab.mjs --check",
     "infra-config": "node gen-infra-config.mjs",
     "infra-config:docs": "node gen-infra-config.mjs --write-docs",
-    "synth": "cdk synth -c account=000000000000 -c region=${SELFHOST_REGION:-me-central-1} -c interimEu=${SELFHOST_INTERIM_EU:-false}",
+    "synth": "cdk synth -c account=000000000000 -c region=${SELFHOST_REGION:-} -c interimEu=${SELFHOST_INTERIM_EU:-false}",
     "typecheck": "tsc --noEmit",
     "test": "node --no-warnings --test src/__tests__/*.test.ts",
     "lint": "oxlint -c ../../.oxlintrc.jsonc .",

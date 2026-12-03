@@ -19,6 +19,7 @@ import type enPeople from "../../../assets/lang/en/people.json";
 import type enVideo from "../../../assets/lang/en/video.json";
 import type enCommunity from "../../../assets/lang/en/community.json";
 import type enOrganizationSso from "../../../assets/lang/en/organization.sso.json";
+import type enReportsExport from "../../../assets/lang/en/reports.export.json";
 import type enMedicalReason from "../../../assets/lang/en/medical.reason.json";
 import type enCareSuspended from "../../../assets/lang/en/care.suspended.json";
 import type enAthletesList from "../../../assets/lang/en/athletes.list.json";
@@ -42,6 +43,7 @@ export type ConsoleMessageKey =
   | NamespaceKeys<typeof enVideo, "console.video">
   | NamespaceKeys<typeof enCommunity, "console.community">
   | NamespaceKeys<typeof enOrganizationSso, "console.settings.organization.ssoSetup">
+  | NamespaceKeys<typeof enReportsExport, "console.reportsExport">
   | NamespaceKeys<typeof enMedicalReason, "console.medicalReason">
   | NamespaceKeys<typeof enCareSuspended, "console.care.suspended">
   | NamespaceKeys<typeof enAthletesList, "console.athletes.list">

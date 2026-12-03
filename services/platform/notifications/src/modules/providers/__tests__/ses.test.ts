@@ -9,7 +9,11 @@ vi.mock("encore.dev/log", () => ({
 }));
 
 import { configFor, emailEnvKey } from "#lib/env-config";
-import { emailRoute, sendEmail } from "../../notifications/services/channels.service";
+import {
+  emailRoute,
+  regionUnknownOutcome,
+  sendEmail,
+} from "../../notifications/services/channels.service";
 import type { EmailInput } from "../functions/email.function";
 import { fakeSes, FAKE_SES_CONFIG } from "../functions/fake-ses.function";
 import {
@@ -248,5 +252,29 @@ describe("SES errors map to ProviderError codes and outcomes", () => {
     ])
       expect(text).not.toContain(s);
     void sesSend;
+  });
+});
+
+// ACA-3982: a self-host with no known region sends no email by any provider (fail closed), and the SES
+// region follows the cell's active region (production-selfhost in eu-south-1 signs for eu-south-1).
+describe("email with no active region (ACA-3982)", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("refuses with the coded reason region_unknown and logs no address or subject", () => {
+    logged.length = 0;
+    expect(regionUnknownOutcome()).toEqual({ status: "failed", error: "region_unknown" });
+    expect(JSON.stringify(logged)).toContain("region_unknown");
+    expect(JSON.stringify(logged)).not.toMatch(/@/);
+  });
+
+  it("the SES region is the active region, empty when it is unknown", async () => {
+    vi.stubEnv("ACADEMORIX_SELFHOST_REGION", "");
+    const cfg = configFor("production", "https://x.test", "production-selfhost");
+    expect(cfg.activeRegion).toBeNull();
+    expect(cfg.email.ses.region).toBe("");
+    vi.stubEnv("ACADEMORIX_SELFHOST_REGION", "eu-south-1");
+    expect(configFor("production", "https://x.test", "production-selfhost").email.ses.region).toBe(
+      "eu-south-1",
+    );
   });
 });

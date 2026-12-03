@@ -78,6 +78,8 @@ redelivery deletes zero rows.`,
       { export: "runReport", file: "./modules/digests/actions/endpoints.action" },
       // more than one transaction or a different transaction helper (withScope, withGlobal, withSystem): 0 transactions
       { export: "exportReport", file: "./modules/digests/actions/endpoints.action" },
+      // the permission is checked by a helper (needExport), and the reason step reads a flag first (ACA-3228)
+      { export: "recordReportPrint", file: "./modules/digests/actions/endpoints.action" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
       { export: "runReportsJob", file: "./modules/digests/actions/endpoints.action" },
       // the permission is checked by a helper (authorize, requireX), so no single permission key can be declared

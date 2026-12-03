@@ -5,12 +5,12 @@
 // Governing contract: services/platform/cron-gateway/AGENTS.md
 import * as crypto from "node:crypto";
 
+import { isSelfhostMarker } from "@academorix/domain";
 import { describe, expect, it, vi } from "vitest";
 
 import {
   type CronAuditLine,
   type CronGateDeps,
-  isSelfHostMarker,
   keysMatch,
   MAX_KEY_LENGTH,
   runCronGate,
@@ -111,9 +111,12 @@ describe("cron gateway: the self-host marker (CTO ruling 2 Dec, option 1)", () =
     [" 1", false],
     ["1 ", false],
     ["01", false],
-  ])("isSelfHostMarker(%j) is %s: only the exact value 1 counts", (value, expected) => {
-    expect(isSelfHostMarker(value)).toBe(expected);
-  });
+  ])(
+    "isSelfhostMarker(%j) is %s: only the exact value 1 counts (the shared helper)",
+    (value, expected) => {
+      expect(isSelfhostMarker(value)).toBe(expected);
+    },
+  );
 });
 
 describe("cron gateway: no configured key", () => {

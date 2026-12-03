@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: builds every production-selfhost stack (data, pub/sub chunks, app, monitor) in the region given in context (`-c region=`, default me-central-1; GCC only, or an interim EU region, eu-south-1 Milan first or eu-west-3 Paris as fallback, with `-c interimEu=true`, which warns loudly on stderr and on every stack, naming the region) for the account given in context (ACA-3137 part B). At the move back, `-c euTeardown=true -c moveBack=true` (interim EU only) synthesises the EU stacks for deletion (src/teardown.ts).
+// Purpose: builds every production-selfhost stack (data, pub/sub chunks, app, monitor) in the region given in context (`-c region=`, required, no default (ACA-3987); GCC only, or an interim EU region, eu-south-1 Milan first or eu-west-3 Paris as fallback, with `-c interimEu=true`, which warns loudly on stderr and on every stack, naming the region) for the account given in context (ACA-3137 part B). At the move back, `-c euTeardown=true -c moveBack=true` (interim EU only) synthesises the EU stacks for deletion (src/teardown.ts).
 // Boundary: synth only; the AZ names are recorded in context so synth makes no AWS call. Every role and user carries the permissions boundary academorix-selfhost-boundary.
 // Runtime: node (CDK synth)
 // Governing contract: infra/selfhost/RUNBOOK-PROD.md

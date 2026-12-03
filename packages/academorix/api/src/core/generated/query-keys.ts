@@ -6733,7 +6733,7 @@ export const endpointSpecs = {
       resource: "reportExports",
       op: "action",
       method: "POST",
-      params: ["filters", "groupBy", "key"],
+      params: ["filters", "groupBy", "key", "reason"],
       invalidates: ["reportExports"],
       idempotent: true,
     },

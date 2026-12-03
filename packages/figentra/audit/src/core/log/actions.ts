@@ -2680,6 +2680,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "story_draft.discarded": a("Story draft discarded", "communication", "team", "transition"),
   // reports & analytics
   "report.exported": a("Report exported (CSV)", "reports", "report", "export", "access"),
+  // ACA-3966: an on-screen run that returned rows naming people (a page of up to 200, or the
+  // drop-out risk list); the record keeps the report, filters (ids) and row counts, never a row.
+  "report.viewed": a("Report rows viewed", "reports", "report", "view", "access"),
   "report.saved": a("Saved report changed", "reports", "report", "update"),
   "report_schedule.saved": a("Report schedule changed", "reports", "report_schedule", "update"),
   // A member's account erased: reports' directory row, saved-report owner name and an adult

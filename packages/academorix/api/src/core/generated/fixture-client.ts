@@ -1101,6 +1101,7 @@ export function createFixtureClient(
     recordPaperConsentForm: (...args) => run("recordPaperConsentForm", args),
     recordQrTokens: (...args) => run("recordQrTokens", args),
     recordRefs: (...args) => run("recordRefs", args),
+    recordReportPrint: (...args) => run("recordReportPrint", args),
     recordRtpClearance: (...args) => run("recordRtpClearance", args),
     recordShopStocktakeCounts: (...args) => run("recordShopStocktakeCounts", args),
     recordStudioBoardBatches: (...args) => run("recordStudioBoardBatches", args),

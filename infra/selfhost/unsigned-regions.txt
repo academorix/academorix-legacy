@@ -1,0 +1,11 @@
+# Academorix file contract:
+# Purpose: the ONE signed/unsigned region gate of the self-host infra tools (ACA-3982 waves r6, r7): every region listed below is refused, before any AWS call and with or without any interim flag, by the CDK app (src/config.ts parseRegion), bootstrap/bootstrap.sh, build-image.sh and packages/academorix/cli/src/core/scripts/secrets/sync-to-selfhost-ssm.sh, which all read this file; the edge reader and services/platform/service-kit keep written-out allow lists that a test checks against it.
+# Boundary: one AWS region code per line, nothing else on the line; lines starting with # are comments. A missing or unreadable file refuses every region (fail closed). Signing a region is a change to the root runway.yaml regions.data first, then removing its line here.
+# Runtime: read by bash (grep -xF) and node (src/config.ts) at run time
+# Governing contract: infra/selfhost/src/config.ts UNSIGNED_REGIONS
+#
+# eu-west-3: needs a new owner signature (runway.yaml regions.data does not list it; ACA-3982 wave r6).
+eu-west-3
+# me-south-1: unreachable, and runway.yaml regions.data does not list it; refused until it is reachable
+# AND the owner signs it (ACA-3982 wave r7, CTO 3 Dec).
+me-south-1

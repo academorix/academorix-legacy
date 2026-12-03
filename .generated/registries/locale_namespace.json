@@ -380,6 +380,24 @@
       }
     },
     {
+      "key": "reports.export",
+      "kind": "locale_namespace",
+      "product": "academorix",
+      "unit": "apps/academorix/console",
+      "ownerModule": "reports",
+      "source": "apps/academorix/console/src/modules/reports/reports.export.locale.ts",
+      "declaration": {
+        "id": "reports.export",
+        "surfaces": [
+          "console",
+          "desktop"
+        ],
+        "visibility": "module",
+        "legal": [],
+        "movedFrom": "console.reportsExport"
+      }
+    },
+    {
       "key": "residency",
       "kind": "locale_namespace",
       "product": "academorix",

@@ -23,10 +23,13 @@ describe("GET /support/routing", () => {
     const A = await supportWorld("routa");
     const B = await supportWorld("routb");
     const before = await support.supportRouting({ authData: A.coach });
+    // An operator grant names who made it, as a Platform Operator's usr_ id (tenancy add-ons.action.ts,
+    // since c2a65f7778 "feat(tenancy): the entitlement store, the add-ons an academy has").
     await tenancy.startAddOn({
       tenantId: A.tenantId,
       addOn: "premium_support",
       source: "operator",
+      by: A.operator.userID,
     });
     const after = await support.supportRouting({ authData: A.coach });
     expect(after).toEqual({ premium: true, via: before.premium ? before.via : "operator_grant" });

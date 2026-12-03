@@ -1430,6 +1430,21 @@
     },
     {
       "kind": "locale",
+      "from": "console.palette.shell.onPage",
+      "to": "academorix.palette.shell::onPage"
+    },
+    {
+      "kind": "locale",
+      "from": "console.palette.shell.recentFoot",
+      "to": "academorix.palette.shell::recentFoot"
+    },
+    {
+      "kind": "locale",
+      "from": "console.palette.shell.recentOrder",
+      "to": "academorix.palette.shell::recentOrder"
+    },
+    {
+      "kind": "locale",
       "from": "console.people.athleteCharacter.askHint",
       "to": "academorix.people::athleteCharacter.askHint"
     },

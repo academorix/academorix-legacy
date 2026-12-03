@@ -2190,6 +2190,113 @@
       }
     },
     {
+      "id": "academorix.palette.shell",
+      "namespace": "palette.shell",
+      "product": "academorix",
+      "unit": "apps/academorix/console",
+      "module": "palette",
+      "surfaces": [
+        "console",
+        "desktop"
+      ],
+      "visibility": "module",
+      "legal": [],
+      "movedFrom": "console.palette.shell",
+      "source": "apps/academorix/console/src/modules/palette/palette.shell.locale.ts",
+      "locales": {
+        "ar": {
+          "path": "apps/academorix/console/assets/lang/ar/palette.shell.json",
+          "entries": 3,
+          "hash": "sha256:376d7ae8eef2fa81ccc4e0d0510f17312cd387b7966214e16f46b6520ecf712a",
+          "coverage": 1
+        },
+        "bn": {
+          "path": "apps/academorix/console/assets/lang/bn/palette.shell.json",
+          "entries": 3,
+          "hash": "sha256:55bf48d8ba50ee40e924505c2d950124cac45c06017bcc55067e3d799fa728d0",
+          "coverage": 1
+        },
+        "de": {
+          "path": "apps/academorix/console/assets/lang/de/palette.shell.json",
+          "entries": 3,
+          "hash": "sha256:30d171d345c82b7cc9fa02b7b490d935c3cc8c37d79f470c0d2636580de17e84",
+          "coverage": 1
+        },
+        "en": {
+          "path": "apps/academorix/console/assets/lang/en/palette.shell.json",
+          "entries": 3,
+          "hash": "sha256:4ffcd499586b06664305fa19795cfc5d8c364887f4b37910c7ac8669dcc871a3",
+          "coverage": 1
+        },
+        "es": {
+          "path": "apps/academorix/console/assets/lang/es/palette.shell.json",
+          "entries": 3,
+          "hash": "sha256:26013ad3d7dce786d0d043a13049eb82918c119e5230176b24e92985789ab88c",
+          "coverage": 1
+        },
+        "fa": {
+          "path": "apps/academorix/console/assets/lang/fa/palette.shell.json",
+          "entries": 3,
+          "hash": "sha256:1b0213568a453495a8c76d40abc8f24aafc81cabdc4ab2e4d22f66fb71a7de03",
+          "coverage": 1
+        },
+        "fil": {
+          "path": "apps/academorix/console/assets/lang/fil/palette.shell.json",
+          "entries": 3,
+          "hash": "sha256:5d341166832a9aa4b4886241efe45366c83003cabf68927fcda15ad8070c0d61",
+          "coverage": 1
+        },
+        "fr": {
+          "path": "apps/academorix/console/assets/lang/fr/palette.shell.json",
+          "entries": 3,
+          "hash": "sha256:3c90c3b619201e2a13e14ce7e5989a0ee2ab1695c01a509e385edf36b90103e6",
+          "coverage": 1
+        },
+        "hi": {
+          "path": "apps/academorix/console/assets/lang/hi/palette.shell.json",
+          "entries": 3,
+          "hash": "sha256:c4aa8d674be1c77facd5b807a14e20e9f65469df57a908ee7796a999a5e0cad3",
+          "coverage": 1
+        },
+        "ml": {
+          "path": "apps/academorix/console/assets/lang/ml/palette.shell.json",
+          "entries": 3,
+          "hash": "sha256:10191bc9e3caaded3a38f3b58752542d08510dfaa37506d6aba61d901f5d807d",
+          "coverage": 1
+        },
+        "pt-BR": {
+          "path": "apps/academorix/console/assets/lang/pt-BR/palette.shell.json",
+          "entries": 3,
+          "hash": "sha256:9330cfa57ca50fce436b1eaabeda12bd8b35584c5e6522c3fa2ca34f5eb8f6f2",
+          "coverage": 1
+        },
+        "ru": {
+          "path": "apps/academorix/console/assets/lang/ru/palette.shell.json",
+          "entries": 3,
+          "hash": "sha256:f6a150e01e2cb1dcdebcedbc0652f9391c5800798cea74e8a17b797ed8e632f0",
+          "coverage": 1
+        },
+        "tr": {
+          "path": "apps/academorix/console/assets/lang/tr/palette.shell.json",
+          "entries": 3,
+          "hash": "sha256:b4a78312ad056b0c9a5713b0acb2d0023963eb39f0e81b6e3d3cb5ce5865c921",
+          "coverage": 1
+        },
+        "ur": {
+          "path": "apps/academorix/console/assets/lang/ur/palette.shell.json",
+          "entries": 3,
+          "hash": "sha256:7869586bb90bdb4006dd7fb7341b34f262fdcc6595893708209af8f57af02945",
+          "coverage": 1
+        },
+        "zh-Hans": {
+          "path": "apps/academorix/console/assets/lang/zh-Hans/palette.shell.json",
+          "entries": 3,
+          "hash": "sha256:1df52b75c47551f1bc30b1ba2650541337d928ca10b361b8b410e99dde99c493",
+          "coverage": 1
+        }
+      }
+    },
+    {
       "id": "academorix.people",
       "namespace": "people",
       "product": "academorix",

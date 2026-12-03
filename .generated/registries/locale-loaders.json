@@ -326,6 +326,26 @@
           }
         },
         {
+          "id": "academorix.palette.shell",
+          "files": {
+            "ar": "apps/academorix/console/assets/lang/ar/palette.shell.json",
+            "bn": "apps/academorix/console/assets/lang/bn/palette.shell.json",
+            "de": "apps/academorix/console/assets/lang/de/palette.shell.json",
+            "en": "apps/academorix/console/assets/lang/en/palette.shell.json",
+            "es": "apps/academorix/console/assets/lang/es/palette.shell.json",
+            "fa": "apps/academorix/console/assets/lang/fa/palette.shell.json",
+            "fil": "apps/academorix/console/assets/lang/fil/palette.shell.json",
+            "fr": "apps/academorix/console/assets/lang/fr/palette.shell.json",
+            "hi": "apps/academorix/console/assets/lang/hi/palette.shell.json",
+            "ml": "apps/academorix/console/assets/lang/ml/palette.shell.json",
+            "pt-BR": "apps/academorix/console/assets/lang/pt-BR/palette.shell.json",
+            "ru": "apps/academorix/console/assets/lang/ru/palette.shell.json",
+            "tr": "apps/academorix/console/assets/lang/tr/palette.shell.json",
+            "ur": "apps/academorix/console/assets/lang/ur/palette.shell.json",
+            "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/palette.shell.json"
+          }
+        },
+        {
           "id": "academorix.people",
           "files": {
             "ar": "apps/academorix/console/assets/lang/ar/people.json",
@@ -1165,6 +1185,26 @@
             "tr": "apps/academorix/console/assets/lang/tr/organization.sso.json",
             "ur": "apps/academorix/console/assets/lang/ur/organization.sso.json",
             "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/organization.sso.json"
+          }
+        },
+        {
+          "id": "academorix.palette.shell",
+          "files": {
+            "ar": "apps/academorix/console/assets/lang/ar/palette.shell.json",
+            "bn": "apps/academorix/console/assets/lang/bn/palette.shell.json",
+            "de": "apps/academorix/console/assets/lang/de/palette.shell.json",
+            "en": "apps/academorix/console/assets/lang/en/palette.shell.json",
+            "es": "apps/academorix/console/assets/lang/es/palette.shell.json",
+            "fa": "apps/academorix/console/assets/lang/fa/palette.shell.json",
+            "fil": "apps/academorix/console/assets/lang/fil/palette.shell.json",
+            "fr": "apps/academorix/console/assets/lang/fr/palette.shell.json",
+            "hi": "apps/academorix/console/assets/lang/hi/palette.shell.json",
+            "ml": "apps/academorix/console/assets/lang/ml/palette.shell.json",
+            "pt-BR": "apps/academorix/console/assets/lang/pt-BR/palette.shell.json",
+            "ru": "apps/academorix/console/assets/lang/ru/palette.shell.json",
+            "tr": "apps/academorix/console/assets/lang/tr/palette.shell.json",
+            "ur": "apps/academorix/console/assets/lang/ur/palette.shell.json",
+            "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/palette.shell.json"
           }
         },
         {

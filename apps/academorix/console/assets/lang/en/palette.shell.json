@@ -1,0 +1,5 @@
+{
+  "recentOrder": "Newest first",
+  "recentFoot": "{count, plural, one {Last # page or record, cleared when you sign out} other {Last # pages and records, cleared when you sign out}}",
+  "onPage": "On this page · {page}"
+}

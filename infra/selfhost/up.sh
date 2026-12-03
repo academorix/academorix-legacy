@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Academorix file contract:
-# Purpose: brings up the self-hosted staging compose stack (ACA-3137 part A) with every value read BY NAME from SSM, as production-selfhost's academorix-up does: (1) every Encore secret, one SecureString per name under /academorix/selfhost/staging/secrets/, into SECRET_JSON (get-parameters-by-path, decrypted; the infra config reads {"$env": "SECRET_JSON"}), the tunnel token left out; (2) the cron gateway key for the scheduler (its CronGatewayKey entry); (3) the Cloudflare Tunnel token (secrets/CloudflareTunnelToken, token mode) for cloudflared's --token-file, unset = tunnel off; (4) the optional Sentry DSN (/academorix/selfhost/staging/sentry-dsn) into .env, unset = Sentry off; (5) the Better Stack logs source token (/academorix/selfhost/staging/betterstack/logs-token) for the Vector shipper's tmpfs secret file, with its ingest URL (betterstack/logs-endpoint, no token in it) into .env, unset = shipping off.
+# Purpose: brings up the self-hosted staging compose stack (ACA-3137 part A) with every value read BY NAME from SSM, as production-selfhost's academorix-up does: (1) every Encore secret, one SecureString per name under /academorix/selfhost/staging/secrets/, into SECRET_JSON (get-parameters-by-path, decrypted; the infra config reads {"$env": "SECRET_JSON"}), the tunnel token left out, and every DECLARED secret (src/generated/encore-resources.json) that SSM does not hold set to "" there, exactly an empty Encore secret (provider off: SSM cannot store an empty value); (2) the cron gateway key for the scheduler (its CronGatewayKey entry); (3) the Cloudflare Tunnel token (secrets/CloudflareTunnelToken, token mode) for cloudflared's --token-file, unset = tunnel off; (4) the optional Sentry DSN (/academorix/selfhost/staging/sentry-dsn) into .env, unset = Sentry off; (5) the Better Stack logs source token (/academorix/selfhost/staging/betterstack/logs-token) for the Vector shipper's tmpfs secret file, with its ingest URL (betterstack/logs-endpoint, no token in it) into .env, unset = shipping off.
 # Boundary: SSM reads only (no AWS write). Secret values go only into files on tmpfs (SELFHOST_RUN_DIR, default /dev/shm/academorix-selfhost, mode 700; refused when not tmpfs): app-secrets.env (SECRET_JSON, the app's only), scheduler.env (CRON_GATEWAY_KEY, the scheduler's only), tunnel/token and logs/token (0400). Never .env, app.env, a command line, a log or this repository; an app.env holding a SECRET_ line is refused.
 # Runtime: bash on the staging host (docker compose plugin, AWS CLI v2, jq)
 # Governing contract: infra/selfhost/RUNBOOK.md
@@ -19,7 +19,8 @@
 # region, is refused before any AWS call. .env is read line by line for these two names, never sourced.
 # Env (names only): SELFHOST_SSM_REGION, SECRETS_PATH, SENTRY_DSN_PARAM,
 # TUNNEL_TOKEN_PARAM, BETTERSTACK_LOGS_TOKEN_PARAM and BETTERSTACK_LOGS_ENDPOINT_PARAM (defaults: the names
-# above), SELFHOST_RUN_DIR, and the host's read-only AWS principal (RUNBOOK.md "Provision").
+# above), SELFHOST_RUN_DIR, SELFHOST_SECRET_NAMES (default src/generated/encore-resources.json: the declared
+# secret names) and the host's read-only AWS principal (RUNBOOK.md "Provision").
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -31,6 +32,7 @@ tunnel_param=${TUNNEL_TOKEN_PARAM:-/academorix/selfhost/staging/secrets/Cloudfla
 logs_param=${BETTERSTACK_LOGS_TOKEN_PARAM:-/academorix/selfhost/staging/betterstack/logs-token}
 logs_endpoint_param=${BETTERSTACK_LOGS_ENDPOINT_PARAM:-/academorix/selfhost/staging/betterstack/logs-endpoint}
 run_dir=${SELFHOST_RUN_DIR:-/dev/shm/academorix-selfhost}
+names_file=${SELFHOST_SECRET_NAMES:-src/generated/encore-resources.json}
 env_file=.env
 
 if [ ! -f "$env_file" ]; then
@@ -77,6 +79,15 @@ if [ -f app.env ] && grep -q -E '^[[:space:]]*(export[[:space:]]+)?SECRET_[A-Za-
   echo "up: app.env holds SECRET_ lines; Encore secrets come from SSM ($secrets_path/<Name>) only: remove them" >&2
   exit 1
 fi
+# The secret names the backend declares (names only, never a value). A declared secret missing from
+# SECRET_JSON is "not set" to the Encore runtime (a direct read throws), so each one SSM does not hold is
+# given "" below: an empty Encore secret, which every reader (readAppSecret) takes as unset = provider off.
+declared=$(jq -c '[.secrets[] | if type == "string" then . else .name end] | unique' "$names_file" 2>/dev/null) ||
+  declared=""
+if [ -z "$declared" ] || [ "$declared" = "[]" ]; then
+  echo "up: cannot read the declared secret names from $names_file (run node scripts/encore-resources.mjs)" >&2
+  exit 1
+fi
 
 # Every Encore secret, by path: name = the parameter's last segment. The values live in shell variables
 # and pipes only (never an argument of another process, never echoed). The tunnel token sits under the
@@ -91,6 +102,14 @@ if [ -z "$sj" ] || [ "$sj" = "{}" ]; then
   exit 1
 fi
 count=$(printf '%s' "$sj" | jq 'length')
+# Absent = off: a declared name SSM does not hold becomes "" (what an empty Encore secret reads as; the
+# provider refuses with not configured). The values stay in the pipe; only names go on jq's command line.
+absent=$(printf '%s' "$sj" | jq -r --argjson d "$declared" \
+  '. as $s | [$d[] | select(. as $n | $s | has($n) | not)] | "\(length) \(join(" "))"')
+sj=$(printf '%s' "$sj" | jq -c --argjson d "$declared" '($d | map({key: ., value: ""}) | from_entries) + .')
+if [ "${absent%% *}" != "0" ]; then
+  echo "up: ${absent%% *} declared secret(s) absent under $secrets_path, set to \"\" (off): ${absent#* }"
+fi
 
 # The cron gateway key: the scheduler's header and the app's CronGatewayKey, one value.
 key=$(printf '%s' "$sj" | jq -r '.CronGatewayKey // empty')

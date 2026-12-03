@@ -6392,6 +6392,50 @@
    "source": "services/academorix/assistant/src/modules/guides/actions/guides-platform.action.ts"
   },
   {
+   "key": "assistant.pollAssistantEmail",
+   "service": "assistant",
+   "name": "pollAssistantEmail",
+   "endpoint": {
+    "method": "POST",
+    "path": "/internal/assistant/channels/email/poll",
+    "kind": "typed",
+    "expose": false,
+    "auth": false
+   },
+   "write": true,
+   "actors": [
+    "service"
+   ],
+   "permission": [],
+   "permissionSource": "none",
+   "permissionChecks": [],
+   "guards": [],
+   "roleGates": [],
+   "risk": "L4",
+   "riskSource": "unknown",
+   "idempotency": "none",
+   "audit": [],
+   "resource": null,
+   "invalidates": [],
+   "app": null,
+   "live": false,
+   "sensitive": true,
+   "tool": {
+    "name": "assistant_poll_assistant_email",
+    "default": false
+   },
+   "input": {
+    "type": null,
+    "fields": 0,
+    "hash": "4f53cda18c2b"
+   },
+   "output": {
+    "type": "AssistantEmailPollResult",
+    "hash": "935ef06ce6e2"
+   },
+   "source": "services/academorix/assistant/src/modules/ai_consent/functions/channels/email.ts"
+  },
+  {
    "key": "assistant.publicHelp",
    "service": "assistant",
    "name": "publicHelp",
@@ -7406,50 +7450,6 @@
     "hash": "1a394e1dfa49"
    },
    "source": "services/academorix/assistant/src/database/seeders/demo-purge.seeder.ts"
-  },
-  {
-   "key": "assistant.receiveAssistantEmail",
-   "service": "assistant",
-   "name": "receiveAssistantEmail",
-   "endpoint": {
-    "method": "POST",
-    "path": "/internal/assistant/channels/email/inbound",
-    "kind": "typed",
-    "expose": false,
-    "auth": false
-   },
-   "write": true,
-   "actors": [
-    "service"
-   ],
-   "permission": [],
-   "permissionSource": "none",
-   "permissionChecks": [],
-   "guards": [],
-   "roleGates": [],
-   "risk": "L4",
-   "riskSource": "unknown",
-   "idempotency": "none",
-   "audit": [],
-   "resource": null,
-   "invalidates": [],
-   "app": null,
-   "live": false,
-   "sensitive": true,
-   "tool": {
-    "name": "assistant_receive_assistant_email",
-    "default": false
-   },
-   "input": {
-    "type": "AssistantEmailInbound",
-    "fields": 1,
-    "hash": "639629ebe903"
-   },
-   "output": {
-    "type": "AssistantEmailInboundResult",
-    "hash": "53fb18ad6b90"
-   },
-   "source": "services/academorix/assistant/src/modules/ai_consent/functions/channels/email.ts"
   },
   {
    "key": "assistant.recordAiChannelProvider",

@@ -34,6 +34,7 @@ export namespace config {
             this.readDeployRolls = this.readDeployRolls.bind(this)
             this.recordDeployRetire = this.recordDeployRetire.bind(this)
             this.recordDeployRoll = this.recordDeployRoll.bind(this)
+            this.residency = this.residency.bind(this)
         }
 
         /**
@@ -97,6 +98,13 @@ export namespace config {
 
         public async recordDeployRoll(method: "POST", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
             return this.baseClient.callAPI(method, `/internal/deploy/rolls`, body, options)
+        }
+
+        /**
+         * `GET /platform/residency` — the public residency status (see the file header).
+         */
+        public async residency(method: "GET", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/platform/residency`, body, options)
         }
     }
 

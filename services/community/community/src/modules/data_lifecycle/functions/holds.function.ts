@@ -14,7 +14,8 @@ export const imageScanPending = (
 
 /**
  * Hold a published post because consent is gone. Its own media gets a window (CD-13, finding 8):
- * if the author does nothing, the purge removes the post and deletes the media after 30 days.
+ * if the author does nothing, the purge removes the post and deletes the media after 29 days
+ * (`COMMUNITY_LIMITS.removedMediaDays`, ACA-3163: inside the signed "deleted within 30 days").
  */
 export function holdForConsent(p: Post, now = new Date()): void {
   p.state = "held";

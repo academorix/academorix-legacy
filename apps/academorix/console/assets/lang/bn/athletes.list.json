@@ -1,0 +1,7 @@
+{
+  "nextSession": "পরবর্তী সেশন",
+  "nextSessionNone": "কিছু নির্ধারিত নেই",
+  "nextSessionOn": "পরবর্তী সেশন {when}",
+  "daysLate": "{count, plural, one {# দিন দেরি} other {# দিন দেরি}}",
+  "amountOverdue": "{amount} বকেয়া"
+}

@@ -25,7 +25,7 @@ import { SwitchRow } from "@/src/components/ui/switch-row";
 import {
   CONSENT_KIND_KEYS,
   consentWords,
-  phoneConsentKinds,
+  phoneConsentKindsFor,
   type PhoneConsentKind,
 } from "@/src/components/safety/domain-labels";
 import { useI18n, useTn } from "@/src/components/i18n/i18n";
@@ -215,8 +215,9 @@ export default function ConsentCenter() {
         {(d) => {
           const first = d.athleteName.split(" ")[0] ?? d.athleteName;
           // D3: only the kinds the server lists as asked by this academy, narrowed to those the
-          // phone has words for; an adult athlete decides every one of them (R6).
-          const kinds: readonly PhoneConsentKind[] = phoneConsentKinds(d.visibleKinds);
+          // phone has words for; an adult athlete decides every one of them (R6) that has signed
+          // words of their own (ACA-3163: never a guardian's "my child" text).
+          const kinds: readonly PhoneConsentKind[] = phoneConsentKindsFor(d.visibleKinds, asSelf);
           // R6: the server says whether the caller may decide (a guardian of an adult may not).
           const canDecide = d.canDecide !== false;
           const toAnswer = asSelf ? kinds.filter((k) => d.current[k].adultToAnswer === true) : [];
@@ -336,9 +337,11 @@ export default function ConsentCenter() {
                     const v = d.current[k];
                     const meta = CONSENT_KIND_KEYS[k];
                     const metaLabel = t(meta.labelKey);
+                    // `kinds` holds, for an adult athlete, only kinds with self words.
                     const metaDescriptionKey = asSelf
-                      ? meta.descriptionSelfKey
+                      ? (meta.descriptionSelfKey ?? null)
                       : meta.descriptionKey;
+                    if (metaDescriptionKey === null) return null;
                     const metaDescription = t(metaDescriptionKey);
                     // A yes to older words counts as off until answered again (the server's answer);
                     // so does an unconfirmed legacy tick past the grace the server set (R4).

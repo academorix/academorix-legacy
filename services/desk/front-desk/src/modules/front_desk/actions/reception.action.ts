@@ -128,9 +128,10 @@ export function sessionRow(
         .map((r) => ({
           athleteId: r.athleteId,
           name: r.name,
-          // Lead ruling 20 Nov (ACA-762, row 7.8): the photo travels only with the child's Photos
-          // consent; without it no photo URL leaves the server.
-          photoUrl: r.mediaConsent ? r.photoUrl : null,
+          // ACA-3954 (CTO ruling 3 Dec, child data; replaces the consent-gated photo of ACA-762):
+          // the arrivals board is a list, and a realistic photo of a child is never a list
+          // avatar, even with Photos consent. The client draws the character or initials.
+          photoUrl: null,
           photoConsent: r.mediaConsent,
           state: arrivalState(r.stage as SessionStage | null, r.declined),
           source: sources?.get(`${e.id}:${r.athleteId}`) ?? "desk",

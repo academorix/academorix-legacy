@@ -81,7 +81,9 @@ import { RecordPresence } from "../presence/record-presence";
 import { MembershipChip } from "../status";
 import { ErrorNote, DetailSkeleton } from "../ui";
 import { CheckLine, DocumentStatusChip, EligibilityBadge } from "./chips";
-import { AthleteCharacterPanel } from "./character-picker";
+import { characterLine } from "./character-model";
+import { AthleteCharacterPanel, useMayPickCharacter } from "./character-picker";
+import { AthleteCharacterStaff } from "./character-staff";
 import { InvoiceKpis, InvoiceRows } from "./billing-panel";
 import { ConsentsTab, GuardiansTab } from "./profile-guardians";
 import { DocumentsTab } from "./profile-documents";
@@ -356,6 +358,21 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
     hasGuardian: d.guardians.length > 0,
   });
   const planned = (which: AthleteRecordActionId) => plan.find((p) => p.id === which);
+  // The composer to the primary guardian (the composer is the confirmation; nothing is sent here).
+  const messageGuardians = () =>
+    void navigate(
+      `/communication/messages?compose=1&to=${encodeURIComponent(
+        fullName(
+          (d.guardians.find((g) => g.isPrimary) ?? d.guardians[0])?.user ?? {
+            firstName: "",
+            lastName: "",
+          },
+        ).trim(),
+      )}`,
+    );
+  // The record's character line (ACA-3346): who chose it and when, from the server.
+  const character = characterLine(d.characterChoice);
+  const characterDate = character.vars.date ? formatDate(character.vars.date) : "";
   const statusDef = (action: AthleteStatusAction): ActionDef<AdminAthleteDetail> => ({
     id: action,
     label: tr(STATUS_ACTION_LABEL[action]),
@@ -407,17 +424,7 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
       cost: "free",
       collects: true,
       allowed: Boolean(planned("message")),
-      run: () =>
-        void navigate(
-          `/communication/messages?compose=1&to=${encodeURIComponent(
-            fullName(
-              (d.guardians.find((g) => g.isPrimary) ?? d.guardians[0])?.user ?? {
-                firstName: "",
-                lastName: "",
-              },
-            ).trim(),
-          )}`,
-        ),
+      run: messageGuardians,
     },
     statusDef("suspend"),
     statusDef("reactivate"),
@@ -467,6 +474,7 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
             date: formatDate(d.athlete.dateOfBirth),
           }),
           ...active.map((e) => `${e.team.name} · ${e.team.ageGroup}`),
+          tr(character.key, { name: character.vars.name ?? "", date: characterDate }),
         ].join(" · ")}
         avatarRole="athlete"
         avatarSeed={d.athlete.id}
@@ -482,7 +490,12 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
         onTabChange={(x) => setTab(x as TabId)}
       >
         <Tabs.Panel id="overview">
-          <OverviewTab brief={brief} detail={d} onEdit={d.can.edit ? openEdit : undefined} />
+          <OverviewTab
+            brief={brief}
+            detail={d}
+            onEdit={d.can.edit ? openEdit : undefined}
+            onMessageGuardians={planned("message") ? messageGuardians : undefined}
+          />
         </Tabs.Panel>
         <Tabs.Panel id="guardians">
           <GuardiansTab detail={d} />
@@ -714,12 +727,16 @@ function OverviewTab({
   brief,
   detail: d,
   onEdit,
+  onMessageGuardians,
 }: {
   brief: ReturnType<typeof athleteBrief>;
   detail: AdminAthleteDetail;
   onEdit?: () => void;
+  /** Opens the composer to the guardians, when the record's actions offer `message`. */
+  onMessageGuardians?: () => void;
 }) {
   const t = useT();
+  const mayPick = useMayPickCharacter();
   const active = d.enrollments.filter((e) => e.endedOn === null);
   const needAttention = d.documents.filter((x) => x.status !== "valid" && !x.archivedAt).length;
   // ⌘K "Edit athlete" deep link (?edit=1) opens the profile's edit drawer.
@@ -811,6 +828,8 @@ function OverviewTab({
 
       {/* The family's own choice (AC-6): shown only where the server says this member may pick. */}
       <AthleteCharacterPanel athleteId={d.athlete.id} />
+      {/* Staff read the choice and may ask the family; they never pick (ACA-3346). */}
+      {mayPick ? null : <AthleteCharacterStaff onMessageGuardians={onMessageGuardians} />}
 
       <DrawerSection title={t("console.athletes.profile.currentEnrollment")}>
         {d.eligibility.placements.length === 0 ? (

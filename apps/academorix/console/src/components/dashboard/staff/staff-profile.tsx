@@ -29,6 +29,7 @@ import { Outlet, useLocation, useNavigate, useParams } from "react-router";
 
 import { notify } from "@/components/platform/notify";
 import { useT } from "@/components/i18n/i18n";
+import { useCanOpen } from "@/functions/access.function";
 import { photoNeeded } from "@/functions/staff-photo.function";
 import { useTenant } from "@academorix/tenancy";
 
@@ -144,6 +145,11 @@ function StaffProfile({ staffId, coaches }: { staffId: Id<"staff"> | null; coach
   const base = `${coaches ? "/people/coaches" : "/people/staff"}/${staffId ?? ""}`;
   const child = useChild(base);
   const canEdit = useAllowed("branches", "edit");
+  // ACA-3192: the tab reads the credential board, which the server answers only to someone who
+  // may open Staff credentials; recording one needs safety.manage (saveCredential's check).
+  const canOpen = useCanOpen();
+  const seesCredentials = canOpen("/health/credentials");
+  const recordsCredentials = useAllowed("safety-credentials", "create") && seesCredentials;
   const navigate = useNavigate();
   const recordExpense = () =>
     void navigate(`/finance/expenses/new?payee=${encodeURIComponent(`staff:${staffId ?? ""}`)}`);
@@ -210,7 +216,7 @@ function StaffProfile({ staffId, coaches }: { staffId: Id<"staff"> | null; coach
     certifications: {
       id: "certifications",
       label: t("console.staff.tab.certifications"),
-      show: true,
+      show: seesCredentials,
     },
     experience: { id: "experience", label: t("console.staff.tab.experience"), show: true },
     compensation: {
@@ -241,7 +247,15 @@ function StaffProfile({ staffId, coaches }: { staffId: Id<"staff"> | null; coach
           { id: "achievements/new", label: t("console.staff.file.achievement.add"), icon: Cup },
         ]
       : []),
-    { id: "certifications/new", label: t("console.staff.certifications.add"), icon: ShieldCheck },
+    ...(recordsCredentials
+      ? [
+          {
+            id: "certifications/new",
+            label: t("console.staff.certifications.add"),
+            icon: ShieldCheck,
+          },
+        ]
+      : []),
     ...(f.can.viewExpenses
       ? [{ id: "expense", label: t("console.staff.expenses.record"), icon: Receipt }]
       : []),
@@ -323,7 +337,9 @@ function StaffProfile({ staffId, coaches }: { staffId: Id<"staff"> | null; coach
         <DocumentsTab file={f} onChild={child} />
       </Tabs.Panel>
       <Tabs.Panel id="certifications">
-        <CertificationsTab staffId={row.staff.id} onChild={child} />
+        {seesCredentials ? (
+          <CertificationsTab canAdd={recordsCredentials} staffId={row.staff.id} onChild={child} />
+        ) : null}
       </Tabs.Panel>
       <Tabs.Panel id="experience">
         <ExperienceTab file={f} onChild={child} />
@@ -635,7 +651,15 @@ function DocumentsTab({ file: f, onChild }: { file: StaffFile; onChild: OnChild 
 
 // --- certifications (safety credentials) -----------------------------------------------------
 
-function CertificationsTab({ staffId, onChild }: { staffId: Id<"staff">; onChild: OnChild }) {
+function CertificationsTab({
+  staffId,
+  canAdd,
+  onChild,
+}: {
+  staffId: Id<"staff">;
+  canAdd: boolean;
+  onChild: OnChild;
+}) {
   const t = useT();
   const labels = useSafetyLabels();
   const q = useCredentialBoard();
@@ -644,10 +668,12 @@ function CertificationsTab({ staffId, onChild }: { staffId: Id<"staff">; onChild
     <div className="space-y-4">
       <SectionHeader
         action={
-          <AddButton
-            label={t("console.staff.certifications.add")}
-            onPress={() => onChild("certifications/new")}
-          />
+          canAdd ? (
+            <AddButton
+              label={t("console.staff.certifications.add")}
+              onPress={() => onChild("certifications/new")}
+            />
+          ) : undefined
         }
         note={t("console.staff.certifications.note")}
         title={t("console.staff.tab.certifications")}

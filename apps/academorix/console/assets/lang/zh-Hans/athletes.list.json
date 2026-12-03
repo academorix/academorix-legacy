@@ -1,0 +1,7 @@
+{
+  "nextSession": "下一次训练",
+  "nextSessionNone": "暂无安排",
+  "nextSessionOn": "下一次训练 {when}",
+  "daysLate": "{count, plural, other {逾期 # 天}}",
+  "amountOverdue": "逾期 {amount}"
+}

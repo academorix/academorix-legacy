@@ -1,0 +1,97 @@
+{
+  "action": {
+    "pay": "Pagar a fatura vencida",
+    "contactSupport": "Falar com o suporte",
+    "toSafety": "Ir para a proteção infantil",
+    "backToPickup": "Voltar para a retirada",
+    "takeRegisters": "Fazer as chamadas de hoje"
+  },
+  "banner": {
+    "title": "{academy} está suspensa.",
+    "body": "A proteção infantil continua aberta; todo o resto fica pausado até o suporte da Academorix restaurá-la.",
+    "unpaidTitle": "{academy} está suspensa porque a renovação não foi paga.",
+    "unpaidBody": "Pague para restaurar tudo na hora. A proteção infantil continua aberta enquanto isso."
+  },
+  "home": {
+    "title": "Esta academia está suspensa",
+    "body": "O acesso a {academy} está pausado. O que mantém as crianças seguras, e os registros necessários, continua aberto para quem já tem acesso.",
+    "openTitle": "Aberto para a proteção infantil",
+    "neverLocked": "Nunca bloqueado por plano ou cobrança"
+  },
+  "tile": {
+    "registers": {
+      "title": "Chamadas",
+      "count": "{count, plural, =0 {Nenhuma pendente hoje} one {# para fazer hoje} other {# para fazer hoje}}"
+    },
+    "checkIn": {
+      "title": "Entrada e retirada",
+      "body": "Chegadas, códigos, liberações"
+    },
+    "visitors": {
+      "title": "Registro de visitantes",
+      "body": "Quem está no local agora"
+    },
+    "concern": {
+      "title": "Relatar uma preocupação",
+      "body": "Para o responsável pela proteção"
+    },
+    "incidents": {
+      "title": "Incidentes e lesões",
+      "body": "Relato, aprovação, volta ao jogo"
+    },
+    "medical": {
+      "title": "Fichas médicas",
+      "body": "Em serviço, dentro do horário da sessão"
+    },
+    "emergency": {
+      "title": "Alertas de emergência",
+      "body": "Enviar, chamada, encerrar"
+    },
+    "safeguarding": {
+      "title": "Casos de proteção",
+      "body": "Somente a escala de responsáveis"
+    }
+  },
+  "paused": {
+    "title": "Pausado durante a suspensão",
+    "nothingDeleted": "Nada é apagado",
+    "chip": "Pausado",
+    "pageTitle": "Esta página está pausada enquanto a academia estiver suspensa",
+    "pageBody": "Ela abre de novo quando a academia for restaurada. Chamadas, entrada, retirada, preocupações, incidentes, fichas médicas e alertas de emergência continuam funcionando.",
+    "money": {
+      "title": "Financeiro",
+      "body": "Faturas, pagamentos, carteiras"
+    },
+    "messages": {
+      "title": "Mensagens e campanhas",
+      "body": "Os avisos de proteção infantil continuam chegando"
+    },
+    "schedule": {
+      "title": "Mudanças na agenda",
+      "body": "As sessões acontecem como planejado"
+    },
+    "people": {
+      "title": "Pessoas e equipes",
+      "body": "Leitura apenas nas telas de proteção"
+    },
+    "settings": {
+      "title": "Configurações",
+      "body": "Inclusive as de proteção"
+    }
+  },
+  "settings": {
+    "title": "Configurações de proteção",
+    "body": "As configurações de proteção não podem ser abertas enquanto a academia estiver suspensa. As regras já definidas continuam valendo na entrada e na recepção."
+  },
+  "why": {
+    "title": "Motivo e quem pode ajudar",
+    "by": "Por",
+    "byOperator": "Suporte da Academorix",
+    "byRenewal": "Renovação não paga",
+    "unpaidSince": "Não paga desde",
+    "body": "Pergunte ao proprietário da sua academia ou fale com o suporte da Academorix."
+  },
+  "inbox": {
+    "notice": "Enquanto a academia estiver suspensa, os avisos de proteção infantil continuam chegando aqui."
+  }
+}

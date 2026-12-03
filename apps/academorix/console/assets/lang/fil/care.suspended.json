@@ -1,0 +1,97 @@
+{
+  "action": {
+    "pay": "Bayaran ang overdue na invoice",
+    "contactSupport": "Makipag-ugnayan sa support",
+    "toSafety": "Pumunta sa kaligtasan ng bata",
+    "backToPickup": "Bumalik sa pickup",
+    "takeRegisters": "Kunin ang attendance ngayong araw"
+  },
+  "banner": {
+    "title": "Naka-suspend ang {academy}.",
+    "body": "Bukas pa rin ang kaligtasan ng bata; naka-pause ang lahat ng iba hanggang maibalik ito ng Academorix support.",
+    "unpaidTitle": "Naka-suspend ang {academy} dahil hindi pa bayad ang renewal.",
+    "unpaidBody": "Bayaran ito para maibalik agad ang lahat. Bukas pa rin ang kaligtasan ng bata habang naghihintay."
+  },
+  "home": {
+    "title": "Naka-suspend ang academy na ito",
+    "body": "Naka-pause ang access sa {academy}. Ang mga gawaing nagpapanatiling ligtas sa mga bata, at ang mga record na kailangan nila, ay bukas pa rin sa mga taong may access na.",
+    "openTitle": "Bukas para sa kaligtasan ng bata",
+    "neverLocked": "Hindi kailanman nila-lock dahil sa plan o billing"
+  },
+  "tile": {
+    "registers": {
+      "title": "Attendance",
+      "count": "{count, plural, =0 {Wala nang kukunin ngayon} one {# kukunin ngayon} other {# kukunin ngayon}}"
+    },
+    "checkIn": {
+      "title": "Check-in at pickup",
+      "body": "Pagdating, code, pag-release"
+    },
+    "visitors": {
+      "title": "Log ng bisita",
+      "body": "Sino ang nasa lugar ngayon"
+    },
+    "concern": {
+      "title": "Mag-ulat ng alalahanin",
+      "body": "Sa safeguarding lead"
+    },
+    "incidents": {
+      "title": "Insidente at pinsala",
+      "body": "Ulat, sign-off, pagbabalik sa laro"
+    },
+    "medical": {
+      "title": "Mga medical card",
+      "body": "Habang naka-duty, sa oras ng session"
+    },
+    "emergency": {
+      "title": "Mga emergency alert",
+      "body": "Ipadala, roll-call, isara"
+    },
+    "safeguarding": {
+      "title": "Mga safeguarding case",
+      "body": "Para lang sa lead rota"
+    }
+  },
+  "paused": {
+    "title": "Naka-pause habang suspendido",
+    "nothingDeleted": "Walang binubura",
+    "chip": "Naka-pause",
+    "pageTitle": "Naka-pause ang page na ito habang suspendido ang academy",
+    "pageBody": "Magbubukas ito muli kapag naibalik na ang academy. Gumagana pa rin ang attendance, check-in, pickup, alalahanin, insidente, medical card at emergency alert.",
+    "money": {
+      "title": "Pera",
+      "body": "Mga invoice, bayad, wallet"
+    },
+    "messages": {
+      "title": "Mga mensahe at campaign",
+      "body": "Dumarating pa rin ang mga abiso sa kaligtasan ng bata"
+    },
+    "schedule": {
+      "title": "Mga pagbabago sa iskedyul",
+      "body": "Tuloy ang mga session ayon sa plano"
+    },
+    "people": {
+      "title": "Mga tao at team",
+      "body": "Mababasa lang sa loob ng mga safety screen"
+    },
+    "settings": {
+      "title": "Mga setting",
+      "body": "Kasama ang mga safety setting"
+    }
+  },
+  "settings": {
+    "title": "Mga safety setting",
+    "body": "Hindi mabubuksan ang mga safety setting habang suspendido ang academy. Gumagana pa rin sa gate at sa desk ang mga patakarang naitakda na."
+  },
+  "why": {
+    "title": "Bakit at sino ang makakatulong",
+    "by": "Ni",
+    "byOperator": "Suporta ng Academorix",
+    "byRenewal": "Hindi bayad na renewal",
+    "unpaidSince": "Hindi bayad mula",
+    "body": "Tanungin ang may-ari ng iyong academy, o makipag-ugnayan sa Academorix support."
+  },
+  "inbox": {
+    "notice": "Habang suspendido ang academy, dumarating pa rin dito ang mga abiso sa kaligtasan ng bata."
+  }
+}

@@ -11,5 +11,26 @@
       "noSafeguardingLead": "Önce Ayarlar → Çocuk koruma bölümünden bir çocuk koruma sorumlusu belirleyin",
       "noSafeguardingLead.action": "Çocuk koruma ayarlarını açın"
     }
+  },
+  "athleteCharacter": {
+    "column": "Karakter",
+    "chosen": "Seçildi",
+    "notChosen": "Henüz seçilmedi",
+    "chosenBy": "Karakteri {name} seçti, {date}",
+    "chosenByFamily": "Karakteri aile seçti",
+    "chosenByFamilyOn": "Karakteri aile seçti, {date}",
+    "noneYet": "Henüz karakter yok. Varsayılan karakteri gösterilir.",
+    "title": "Karakter",
+    "staffNote": "Karakteri yalnızca çocuğun velileri ve sporcunun kendisi aile uygulamasında seçer. Kayıt karakteri gösterir ve düzenleme denetimi sunmaz. Aileden seçim yapmasını istemek için velilere mesaj gönderin.",
+    "who": "Kim",
+    "change": "Karakteri değiştir",
+    "whoGuardians": "Çocuğun velileri",
+    "whoAthlete": "Sporcu",
+    "whoCoaches": "Antrenörler",
+    "whoStaff": "Konsol personeli",
+    "whoOwners": "Sahip ve yöneticiler",
+    "canChange": "Değiştirebilir",
+    "cannotChange": "Değiştiremez",
+    "askHint": "Personel isteyebilir. Aile adına seçim yapamaz."
   }
 }

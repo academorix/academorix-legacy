@@ -142,6 +142,12 @@ export interface ResourceTableProps<T extends object> {
     action?: ReactNode;
   };
   csvFilename: string;
+  /**
+   * `false`: no CSV export at all (the page's Export button and shortcut, the selection's export),
+   * for a list whose rows never leave the console as a file (the safeguarding case queue, CTO 3
+   * Dec). Default true.
+   */
+  exportable?: boolean;
   /** Key of the saved layout (page size, columns). Defaults to `csvFilename`; set it when two tables share a file name. */
   tableId?: string;
   initialSort?: { column: string; direction: Direction };
@@ -230,6 +236,7 @@ export function ResourceTable<T extends object>({
   bulkActions: declaredBulkActions = [],
   empty,
   csvFilename,
+  exportable = true,
   tableId = csvFilename,
   initialSort,
   pageSize: initialPageSize = DEFAULT_PAGE_SIZE,
@@ -1235,7 +1242,7 @@ export function ResourceTable<T extends object>({
       )}
     </Button>
   ) : null;
-  const exportButton = (
+  const exportButton = exportable ? (
     <ShortcutButton
       icon={<ArrowDownToLine aria-hidden className="size-4" />}
       isDisabled={view.length === 0}
@@ -1245,7 +1252,7 @@ export function ResourceTable<T extends object>({
       variant="secondary"
       onPress={() => void exportRows(view)}
     />
-  );
+  ) : null;
   const filterControl =
     filters.length && phone ? (
       // Phones: the filters live in a bottom sheet behind one button.
@@ -1320,7 +1327,7 @@ export function ResourceTable<T extends object>({
             end={
               <>
                 {/* Export is a page action: in the page header when it has a slot (kit adoption, row 12.35). */}
-                <PageAction>{exportButton}</PageAction>
+                {exportButton ? <PageAction>{exportButton}</PageAction> : null}
                 {desktop ? (
                   <LayoutControl
                     density={{ compact, onToggle: () => setCompact((c) => !c) }}
@@ -1373,7 +1380,7 @@ export function ResourceTable<T extends object>({
             {columnCustomizer}
             {densityButton}
             {/* Export is a page action: in the page header when it has a slot (kit adoption, row 12.35). */}
-            <PageAction>{exportButton}</PageAction>
+            {exportButton ? <PageAction>{exportButton}</PageAction> : null}
           </div>
         </div>
       ) : null}
@@ -1400,7 +1407,7 @@ export function ResourceTable<T extends object>({
           rows={selectedRows}
           total={view.length}
           onClear={() => setSelected(new Set())}
-          onExport={() => void exportRows(selectedRows, "-selected")}
+          onExport={exportable ? () => void exportRows(selectedRows, "-selected") : undefined}
           onSelectAll={() => setSelected(new Set(view.map(getRowId)))}
         />
       ) : null}

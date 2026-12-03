@@ -122,3 +122,17 @@ export interface SignableDocumentWire extends SignatureRequestWire {
   documentHash: string;
   signerName: { firstName: string; lastName: string } | null;
 }
+
+/**
+ * A child's document opened from its record, reason first (ACA-3225, `openDocument`): a private
+ * link that lasts five minutes. Never cached by a client, never shown as a link to copy.
+ */
+export interface OpenedDocumentWire {
+  documentId: string;
+  /** The signed link to the file (private bucket). */
+  url: string;
+  /** When the link stops working (five minutes after the open). */
+  expiresAt: string;
+  /** Whether the family's access log got a line (not when the reader is the child's guardian). */
+  loggedForFamily: boolean;
+}

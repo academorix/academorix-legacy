@@ -14,6 +14,9 @@ import {
   skillsChallengesGranted,
   videoAnalysisGranted,
   filmingGranted,
+  checkDocumentOpen,
+  documentOpenLine,
+  DOCUMENT_OPEN_RESOURCE,
   type CredentialKind,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId, tryFromPublicId, withTenant } from "@academorix/db";
@@ -132,6 +135,10 @@ export interface SyncAthleteRequest {
   firstName: string;
   lastName: string;
   dateOfBirth: string;
+  /**
+   * Accepted for the feed's shape and never stored (ACA-3954): every snapshot, stale or not,
+   * clears the read model's photo copy.
+   */
   photoUrl?: string | null;
   status?: string;
   /** The athlete's own login, when they have one. */
@@ -175,7 +182,9 @@ export async function upsertAthlete(
       firstName: req.firstName,
       lastName: req.lastName,
       dateOfBirth: req.dateOfBirth,
-      photoUrl: req.photoUrl ?? null,
+      // ACA-3954 (CTO ruling 3 Dec, child data): no safety surface draws a child's photo (lists and
+      // profiles show the character or initials), so the read model keeps none.
+      photoUrl: null,
       status: req.status ?? "active",
       athleteUserId: (req.athleteUserId ?? null) as never,
       medicalAlert: false,
@@ -192,11 +201,14 @@ export async function upsertAthlete(
       firstName: req.firstName,
       lastName: req.lastName,
       dateOfBirth: req.dateOfBirth,
-      photoUrl: req.photoUrl ?? x.photoUrl ?? null,
       status: req.status ?? x.status,
       athleteUserId: req.athleteUserId === undefined ? x.athleteUserId : req.athleteUserId,
       updatedAt: now,
     });
+  // ACA-3954 (CTO ruling 3 Dec, child data): every snapshot clears a stored photo copy, whatever
+  // its version. The photo is not a snapshot fact: a stale or unversioned snapshot that keeps the
+  // facts above still clears it, so no row keeps a copy until a still-newer snapshot arrives.
+  x.photoUrl = null;
   if (req.guardians) {
     const keep = new Set(req.guardians.map((g) => g.userId));
     if (!opts.addGuardiansOnly)
@@ -673,7 +685,8 @@ export const careContext = api(
             dateOfBirth: x.dateOfBirth,
             age: ageOf(x),
             scopePath: x.scopePath,
-            photoUrl: x.photoUrl ?? null,
+            // ACA-3954: other services name a child from here for their lists; never the photo.
+            photoUrl: null,
             status: x.status,
             athleteUserId: ownLogin(x),
             guardianUserIds: guardians.get(x.id) ?? [],
@@ -855,6 +868,58 @@ export const recordVideoAccess = api(
         }
         await em.flush();
         return { written };
+      });
+    }),
+);
+
+/**
+ * The family access-log line for a staff member opening a child's document (ACA-3225, documents'
+ * `openDocument`): one line for every open, since each open asked why, with the line the domain
+ * builds from the closed list of reasons (`documentOpenLine`), never the note alone. Shown to the
+ * child's guardians and console staff. None (`written: 0`) when the member is the child's guardian
+ * or the child. A child this academy does not hold is not_found, so documents refuses the open
+ * instead of showing an unlogged file. The member is the caller (their session), never a request
+ * field.
+ */
+export const recordDocumentAccess = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/safety/document-access" },
+  async (req: {
+    athleteId: string;
+    /** The document's type (`passport`, `medical_form` ...); its words lead the line. */
+    documentType: string;
+    reason: "checking_upload" | "family_asked" | "other";
+    /** Kept only with "other": cleaned, capped and quoted after a fixed label. */
+    note?: string | null;
+  }): Promise<{ written: number }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("athlete", req.athleteId);
+      const refusal = checkDocumentOpen(req.reason, req.note);
+      if (refusal) throw coded.invalidArgument("safety_unknown_reason", refusal);
+      const line = documentOpenLine(req.reason, req.note, req.documentType);
+      return withTenant(await getOrm(), a, async (em) => {
+        const x = (await athletesById(em, [req.athleteId])).get(req.athleteId);
+        if (!x) throw coded.notFound("safety_athlete_not_found", "athlete not found");
+        const own = {
+          childIds: await childIdsOf(em, a.userID),
+          selfAthleteId: await selfAthleteOf(em, a.userID),
+        };
+        if (aiAccessTargets([x.id], own).length === 0) return { written: 0 };
+        em.create(AccessRow, {
+          id: newPublicId("accessLogEntry") as never,
+          tenantId: a.tenantID as never,
+          athleteId: x.id as never,
+          actorUserId: a.userID as never,
+          actorName: await callerName(a),
+          actorRole: primaryRole(a),
+          resource: DOCUMENT_OPEN_RESOURCE,
+          action: "view",
+          at: new Date(),
+          reason: line,
+          eventId: null as never,
+        });
+        await em.flush();
+        return { written: 1 };
       });
     }),
 );

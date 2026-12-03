@@ -7,7 +7,7 @@ import { type EndpointMutationOptions, type WriteVariables, useEndpointMutation,
 import { endpointSpecs } from "../query-keys";
 
 /*
- * signup: hooks for 14 registry endpoint(s). Tenant and scope are never parameters
+ * signup: hooks for 15 registry endpoint(s). Tenant and scope are never parameters
  * (the session decides them); writes add their idempotency key and refresh what they declare.
  */
 
@@ -34,6 +34,10 @@ export const useAcademyBilling = (enabled = true) =>
 /** `GET /tenancy/plan` (tenancy.academyPlan). Idle while `enabled` is false. */
 export const useAcademyPlan = (enabled = true) =>
   useEndpointQuery(E.academyPlan, {}, (api) => api.academyPlan(), { enabled });
+
+/** `GET /tenancy/suspension` (tenancy.academySuspension). Idle while `enabled` is false. */
+export const useAcademySuspension = (enabled = true) =>
+  useEndpointQuery(E.academySuspension, {}, (api) => api.academySuspension(), { enabled });
 
 /** `POST /tenancy/billing/ai-top-up` (tenancy.buyAiTopUp); the idempotency key is added here. Refreshes: academyBilling. */
 export const useBuyAiTopUpMutation = (options?: EndpointMutationOptions) =>

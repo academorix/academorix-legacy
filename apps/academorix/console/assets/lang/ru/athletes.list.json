@@ -1,0 +1,7 @@
+{
+  "nextSession": "Следующее занятие",
+  "nextSessionNone": "Ничего не запланировано",
+  "nextSessionOn": "Следующее занятие {when}",
+  "daysLate": "{count, plural, one {Просрочено на # день} few {Просрочено на # дня} many {Просрочено на # дней} other {Просрочено на # дня}}",
+  "amountOverdue": "Просрочено {amount}"
+}

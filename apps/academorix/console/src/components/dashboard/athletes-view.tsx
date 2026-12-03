@@ -1,6 +1,5 @@
 import { isApiError, type AdminAthleteQuery, type AdminAthleteRow } from "@academorix/api";
 import type { Translate } from "@academorix/i18n";
-import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import {
   useAdminAthletePage,
   useAdminTeams,
@@ -55,6 +54,7 @@ import { useNavigate, useSearchParams } from "react-router";
 import {
   ATHLETE_STATUS,
   AthleteStatusChip,
+  CharacterChip,
   EligibilityBadge,
   eligibilityLabel,
 } from "./athletes/chips";
@@ -71,12 +71,13 @@ import {
   STATUS_ACTION_PAST,
   StatusActionDialog,
 } from "./athletes/status-dialog";
-import { attendanceTone, gridColumns, viewCount } from "./athletes/list-model";
+import { attendanceTone, characterChosen, gridColumns, viewCount } from "./athletes/list-model";
 import { useAllowed } from "./athletes/use-allowed";
 import { BulkMessageSheet, type MessageTarget } from "./bulk";
 import { useAcademyDefaults } from "@/hooks/use-academy-defaults";
 import { FillMeter } from "@/components/platform/fill-meter";
 import { useT } from "@/components/i18n/i18n";
+import type { ConsoleMessageKey } from "@/components/i18n/message-key";
 
 import {
   BoardView,
@@ -159,7 +160,8 @@ const ACTION_INTO: Record<AthleteStatus, AthleteStatusAction> = {
 /** `bulkUpdateAthletes` takes at most this many ids per call. */
 const BULK_MAX = 200;
 
-type T = Translate<AcademorixMessageKey>;
+/** The console's `t()`: the shared catalogue's keys and the moved namespaces' (people's character words). */
+type T = Translate<ConsoleMessageKey>;
 
 const STATUS_OPTIONS = (t: T) => [
   { id: "active", label: t("console.athletes.status.active") },
@@ -207,9 +209,10 @@ function docNote(t: T, r: AdminAthleteRow): string | null {
 }
 
 /**
- * The athlete's face in the list (CTO, 27 Nov): `PersonAvatar`, never an initials tile. Their photo
- * where the server sends one (photo consent), else the character they picked, else their default
- * cast character from their public id.
+ * The athlete's face in the list (CTO, 27 Nov): `PersonAvatar`, never an initials tile. The
+ * character the family picked, else their default cast character from their public id. Never a
+ * real photo, consented or not (design-map rule 13; CTO ruling on ACA-3346): no photo is passed
+ * here, and the server's list rows carry none (`athleteListWire`).
  */
 function Photo({ row, size = "size-8" }: { row: AdminAthleteRow; size?: string }) {
   return (
@@ -218,7 +221,6 @@ function Photo({ row, size = "size-8" }: { row: AdminAthleteRow; size?: string }
       className={clsx(size, "shrink-0")}
       kind="athlete"
       name={fullName(row.athlete)}
-      photoUrl={row.athlete.photoUrl}
       publicId={row.athlete.id}
       size="auto"
     />
@@ -315,6 +317,25 @@ const makeColumns = (t: T, currency: string): readonly ResourceColumn<AdminAthle
       ) : (
         <span className="text-muted">{t("console.athletes.eligibility.notPlaced")}</span>
       ),
+  },
+  {
+    // Chosen / Not chosen yet (ACA-3346): only the family picks; staff read it here.
+    id: "character",
+    header: t("console.people.athleteCharacter.column"),
+    width: 168,
+    group: (r) =>
+      t(
+        characterChosen(r.athlete.avatar)
+          ? "console.people.athleteCharacter.chosen"
+          : "console.people.athleteCharacter.notChosen",
+      ),
+    value: (r) =>
+      t(
+        characterChosen(r.athlete.avatar)
+          ? "console.people.athleteCharacter.chosen"
+          : "console.people.athleteCharacter.notChosen",
+      ),
+    cell: (r) => <CharacterChip chosen={characterChosen(r.athlete.avatar)} />,
   },
   {
     id: "nextSession",

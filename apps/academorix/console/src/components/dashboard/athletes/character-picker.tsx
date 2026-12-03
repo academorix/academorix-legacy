@@ -27,9 +27,18 @@ import { Panel } from "../ui";
  * Until the design lane's pack is copied in (AC-2), a note stands in for the grid.
  */
 export function AthleteCharacterPanel({ athleteId }: { athleteId: Id<"athlete"> }) {
-  const { me } = useConsoleSession();
-  const mayPick = me?.personas.some((p) => p === "family" || p === "athlete") ?? false;
+  const mayPick = useMayPickCharacter();
   return mayPick ? <AthleteCharacterLoader athleteId={athleteId} /> : null;
+}
+
+/**
+ * Whether this member's personas are the ones that pick a character (a family member or an
+ * athlete). Presentation only: the picker still waits for the server's `can.editAvatar`, and the
+ * record shows staff the read-only character section instead (character-staff.tsx).
+ */
+export function useMayPickCharacter(): boolean {
+  const { me } = useConsoleSession();
+  return me?.personas.some((p) => p === "family" || p === "athlete") ?? false;
 }
 
 function AthleteCharacterLoader({ athleteId }: { athleteId: Id<"athlete"> }) {

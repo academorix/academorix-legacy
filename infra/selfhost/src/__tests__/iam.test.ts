@@ -897,7 +897,13 @@ describe("bootstrap wiring", () => {
         writeFileSync(calls, "");
         const r = run(args, extra);
         assert.notEqual(r.status, 2, r.stderr);
-        assert.match(r.stderr, new RegExp(`WARNING: INTERIM EU REGION ${eu}: .*OUTSIDE THE GCC`));
+        assert.match(
+          r.stderr,
+          new RegExp(
+            `WARNING: Interim EU hosting \\(${eu}\\): personal data is served from the EU under the owner-signed interim package`,
+          ),
+        );
+        assert.doesNotMatch(r.stderr, /real academy data|Oryx import|until the owner signs/i);
         assert.equal(readFileSync(calls, "utf8"), "aws\n", "stopped at the first aws call");
       }
   });

@@ -729,6 +729,21 @@ export const CAPABILITY_FLAGS = {
     userOverridable: true,
   },
   /**
+   * Interim EU hosting (ACA-3137, owner via the CTO, FIG-88, 3 Dec 2026): ON while a cell runs in an
+   * interim EU place (AWS Milan eu-south-1, the owner's choice, or Paris eu-west-3, the fallback;
+   * `INTERIM_REGION_REGISTRY` in @academorix/domain). OFF by default everywhere. Env rule: config
+   * forces it ON wherever the self-hosted host says it runs in eu-south-1 or eu-west-3
+   * (`ACADEMORIX_SELFHOST_REGION`, services/platform/service-kit/residency-interim.ts
+   * `withResidencyRule`), and a stored OFF does not turn it off there; an operator can also switch it
+   * ON anywhere. While it is on the backend logs one neutral startup line and Ops shows a banner,
+   * both naming the running region, and /trust shows the owner's region display. It refuses nothing:
+   * the owner signed the interim EU package (3 Dec), so imports run and medical stays on. Global only.
+   */
+  "residency.interimEu": offEverywhere(
+    "Interim EU hosting (Milan eu-south-1 or Paris eu-west-3)",
+    false,
+  ),
+  /**
    * Website leads to the CRM: the landing's demo and DPA requests are sent to the
    * self-hosted Twenty CRM (crm.academorix.com, UAE) as a Person plus an Opportunity
    * (`services/academorix/marketing/src/modules/website_leads/actions/crm-twenty.action.ts`). Server-side only, off everywhere; it also needs
@@ -2648,6 +2663,27 @@ export const CAPABILITY_FLAGS = {
     kind: "capability",
     type: "boolean",
     default: { development: false, staging: false, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * A child's document opens only from its record, reason first (ACA-3225, HIGH: child data;
+   * `services/platform/files/src/modules/files/functions/document-open-gate.function.ts`). Staff open a
+   * document through documents' `openDocument`, which asks why, writes the reason to the child's access
+   * log (which the guardians read) and the audit chain, then signs a five-minute private link; that route
+   * is always on. This switch closes the old way round it: with it ON, the generic signed download
+   * (`GET /files/:fileId/download`) refuses a `document` file to a reader whose only right is the
+   * `documents.manage` permission (`files_document_opens_from_its_record`); the uploader and the readers
+   * the documents service granted (the child's guardians) still open it there. Read per request by files.
+   * Only a flag store that answers OFF keeps the old route; ON, or a store that cannot be read, refuses
+   * (fails closed). On in development and staging; OFF in production (FIG-88 ship-first rule) until its
+   * staging run, then a Platform Operator turns it on. Global only.
+   */
+  "documents.openWithReason": {
+    label: "Documents: a child's document opens only from its record, with a reason",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
     tenantOverridable: false,
     userOverridable: false,
   },

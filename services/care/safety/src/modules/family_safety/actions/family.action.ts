@@ -1,5 +1,6 @@
 import {
   CONSENT_CENTER_KINDS,
+  CONSENT_NOT_FOR_ADULT_ATHLETE,
   acknowledge,
   autonomyFor,
   checkSignOff,
@@ -11,6 +12,7 @@ import {
   guardianAccessView,
   ownLatestDecision,
   pickupCodeState,
+  selfMayDecideConsentKind,
   supersededGuardianDecision,
   summarizeAccess,
   validatePickupAuthorisation,
@@ -173,7 +175,9 @@ export const familySafety = api(
           children.push({
             athleteId: k.id,
             name: fullName(k),
-            photoUrl: k.photoUrl ?? null,
+            // ACA-3954 (CTO ruling 3 Dec): the family's child card shows the character or
+            // initials, never a realistic photo.
+            photoUrl: null,
             age: ageOf(k),
             autonomy: autonomyFor(k.dateOfBirth, regionPolicy(settings), now),
             tracker: await trackerView(em, k.id, fullName(k), sessions),
@@ -784,6 +788,15 @@ export const setConsent = api(
         // decides, every kind (R6: a guardian's new decision answers
         // `safety_adult_decides_consent`).
         const { athlete: x, asSelf } = await requireConsentDecider(em, a, req.athleteId, req.kind);
+        // ACA-3163 (CTO ruling 3 Dec, FIG-88): a kind whose only signed words are a guardian's
+        // ("my child": community video) is never decided by the adult athlete themself, either
+        // way, until a self-voice text is signed; their Consent Centre does not show it
+        // (`consentKindsShownTo`). Checked before anything is read or written.
+        if (asSelf && !selfMayDecideConsentKind(req.kind))
+          throw coded.failedPrecondition(
+            "safety_consent_not_for_adult_athlete",
+            CONSENT_NOT_FOR_ADULT_ATHLETE,
+          );
         // From 18 only the athlete's own "ai" decision counts, so their first "yes" is recorded
         // even when a guardian's lapsed "yes" is the latest row.
         const kind = req.kind as ConsentCenterKind;

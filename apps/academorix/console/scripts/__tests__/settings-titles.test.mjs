@@ -5,6 +5,7 @@ import { describe, it } from "node:test";
 
 import {
   findTitleProblems,
+  isLegalTarget,
   isSettingsTitleKey,
   withApprovedLegalTexts,
 } from "../check-settings-titles.mjs";
@@ -64,5 +65,14 @@ describe("settings titles", () => {
       findTitleProblems(bare, { groupIds: ["legal", "units"] }).map((x) => x.key),
       ["settingGroup.units"],
     );
+  });
+
+  it("matches a legal-text target by its assets/lang path in the i18n package (ACA-3989)", () => {
+    const targets = ["assets/lang/de.json", "assets/lang/ru.json"];
+    assert.ok(isLegalTarget(targets, "ru"));
+    assert.ok(!isLegalTarget(targets, "en"));
+    // The pre-move `locales/<lang>.json` spelling is not a target any more.
+    assert.ok(!isLegalTarget(["locales/ru.json"], "ru"));
+    assert.ok(!isLegalTarget(undefined, "ru"));
   });
 });

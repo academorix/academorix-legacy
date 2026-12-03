@@ -62,13 +62,15 @@ export const isInterimRegion = (r: SelfhostRegion): r is InterimRegion =>
   INTERIM_REGIONS.some((i) => i === r);
 
 /**
- * The residency gap of an interim EU region, printed to stderr and attached as a CDK warning to
- * every stack of an interim synth. It names only `region` on purpose: an interim synth names no
- * other region anywhere (no me-* region, not the other EU region).
+ * The interim EU hosting notice, printed to stderr and attached as a CDK warning to every stack of an
+ * interim synth. It names only `region` on purpose: an interim synth names no other region anywhere
+ * (no me-* region, not the other EU region). Neutral words since the owner signed the interim EU
+ * package (FIG-88, 3 Dec; honest region lane wave h3): the gate and the warning stay, only the words
+ * changed.
  * @param region - the interim EU region the stacks are synthesised for.
  */
 export const interimEuWarning = (region: InterimRegion): string =>
-  `INTERIM EU REGION ${region} (owner ruling via the CTO, FIG-88, 3 Dec): personal data is stored OUTSIDE THE GCC, a gap in the residency rule. No real academy data (no Oryx import) goes into this stack until the owner signs the interim wording. Moving back to a GCC region is a new deploy, never a copy (RUNBOOK-PROD.md section 1a).`;
+  `Interim EU hosting (${region}): personal data is served from the EU under the owner-signed interim package (FIG-88, 3 Dec). Moving back to a GCC region is a new deploy, never a copy (RUNBOOK-PROD.md section 1a).`;
 
 /**
  * Reads `-c region=` (default {@link DEFAULT_REGION}).

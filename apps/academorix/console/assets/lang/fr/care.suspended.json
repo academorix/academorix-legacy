@@ -1,0 +1,97 @@
+{
+  "action": {
+    "pay": "Payer la facture en retard",
+    "contactSupport": "Contacter le support",
+    "toSafety": "Aller à la protection de l'enfance",
+    "backToPickup": "Retour à la récupération",
+    "takeRegisters": "Faire les appels du jour"
+  },
+  "banner": {
+    "title": "{academy} est suspendue.",
+    "body": "La protection de l'enfance reste ouverte ; tout le reste est en pause jusqu'à ce que le support Academorix la rétablisse.",
+    "unpaidTitle": "{academy} est suspendue car le renouvellement n'est pas payé.",
+    "unpaidBody": "Payez-le pour tout rétablir immédiatement. La protection de l'enfance reste ouverte en attendant."
+  },
+  "home": {
+    "title": "Cette académie est suspendue",
+    "body": "L'accès à {academy} est en pause. Ce qui protège les enfants, et les dossiers nécessaires, reste ouvert aux personnes qui y ont déjà accès.",
+    "openTitle": "Ouvert pour la protection de l'enfance",
+    "neverLocked": "Jamais bloqué par une formule ni par la facturation"
+  },
+  "tile": {
+    "registers": {
+      "title": "Appels",
+      "count": "{count, plural, =0 {Aucun à faire aujourd'hui} one {# à faire aujourd'hui} other {# à faire aujourd'hui}}"
+    },
+    "checkIn": {
+      "title": "Arrivée et récupération",
+      "body": "Arrivées, codes, remises"
+    },
+    "visitors": {
+      "title": "Registre des visiteurs",
+      "body": "Qui est sur place maintenant"
+    },
+    "concern": {
+      "title": "Signaler une inquiétude",
+      "body": "Au responsable de la protection"
+    },
+    "incidents": {
+      "title": "Incidents et blessures",
+      "body": "Rapport, validation, retour au jeu"
+    },
+    "medical": {
+      "title": "Fiches médicales",
+      "body": "En service, pendant la séance"
+    },
+    "emergency": {
+      "title": "Alertes d'urgence",
+      "body": "Envoyer, faire l'appel, clôturer"
+    },
+    "safeguarding": {
+      "title": "Dossiers de protection",
+      "body": "Équipe de garde uniquement"
+    }
+  },
+  "paused": {
+    "title": "En pause pendant la suspension",
+    "nothingDeleted": "Rien n'est supprimé",
+    "chip": "En pause",
+    "pageTitle": "Cette page est en pause tant que l'académie est suspendue",
+    "pageBody": "Elle rouvrira dès que l'académie sera rétablie. Les appels, l'arrivée, la récupération, les signalements, les incidents, les fiches médicales et les alertes d'urgence fonctionnent toujours.",
+    "money": {
+      "title": "Finances",
+      "body": "Factures, paiements, portefeuilles"
+    },
+    "messages": {
+      "title": "Messages et campagnes",
+      "body": "Les avis de protection de l'enfance arrivent toujours"
+    },
+    "schedule": {
+      "title": "Modifications du planning",
+      "body": "Les séances ont lieu comme prévu"
+    },
+    "people": {
+      "title": "Personnes et équipes",
+      "body": "Lecture dans les écrans de protection uniquement"
+    },
+    "settings": {
+      "title": "Paramètres",
+      "body": "Y compris les paramètres de protection"
+    }
+  },
+  "settings": {
+    "title": "Paramètres de protection",
+    "body": "Les paramètres de protection ne peuvent pas être ouverts tant que l'académie est suspendue. Les règles déjà définies continuent de s'appliquer à l'entrée et à l'accueil."
+  },
+  "why": {
+    "title": "Pourquoi et qui peut aider",
+    "by": "Par",
+    "byOperator": "Support Academorix",
+    "byRenewal": "Renouvellement impayé",
+    "unpaidSince": "Impayé depuis",
+    "body": "Demandez au propriétaire de votre académie ou contactez le support Academorix."
+  },
+  "inbox": {
+    "notice": "Tant que l'académie est suspendue, les avis de protection de l'enfance arrivent toujours ici."
+  }
+}

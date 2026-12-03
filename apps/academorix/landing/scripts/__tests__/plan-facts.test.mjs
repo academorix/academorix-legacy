@@ -153,10 +153,26 @@ test("every fact in plan-facts is the product's own value, the same object as in
   assert.deepEqual(Object.keys(facts).sort(), values.map((v) => v.name).sort());
 });
 
-test("residency exports exactly the registry's two readers, the package's own functions", () => {
-  assert.deepEqual(Object.keys(residency).sort(), ["dataRegion", "defaultDataRegion"]);
-  assert.ok(Object.is(residency.dataRegion, domain.dataRegion));
-  assert.ok(Object.is(residency.defaultDataRegion, domain.defaultDataRegion));
+test("residency exports exactly the registry's readers, the package's own functions", () => {
+  // ACA-3137: hostedDataRegion is the third reader (the region as a cell on interim hosting shows it);
+  // wave h2 adds the interim entry, the owner's region display and its words; wave h3 the strict
+  // reader of the API's GET /platform/residency answer, which /trust reads at request time.
+  assert.deepEqual(Object.keys(residency).sort(), [
+    "dataRegion",
+    "defaultDataRegion",
+    "hostedDataRegion",
+    "interimRegion",
+    "parseResidencyStatus",
+    "residencyDisplay",
+    "residencyWord",
+  ]);
+  for (const name of Object.keys(residency))
+    assert.ok(Object.is(residency[name], domain[name]), `${name} is the package's own`);
+  // A build that names no interim entry has no region display.
+  assert.equal(residency.residencyDisplay(residency.interimRegion("")), null);
+  // A build that names no interim entry shows the registry itself, object for object.
+  for (const id of ["uae", "ksa", "bhr"])
+    assert.equal(residency.hostedDataRegion(id, ""), residency.dataRegion(id));
 });
 
 test("the price table the landing builds equals what the product quotes, plan by plan", () => {
@@ -484,7 +500,7 @@ test("the residency table is read through the door: no caller imports it from th
     const bad = importsOf(stripComments(readFileSync(file, "utf8"))).filter(
       (i) =>
         i.from === "@academorix/domain" &&
-        /^(dataRegion|defaultDataRegion|DATA_REGION_REGISTRY|liveDataRegions|shownDataRegions)$/.test(
+        /^(dataRegion|defaultDataRegion|hostedDataRegion|interimRegion|parseResidencyStatus|residencyDisplay|DATA_REGION_REGISTRY|INTERIM_REGION_REGISTRY|liveDataRegions|shownDataRegions)$/.test(
           i.name,
         ),
     );

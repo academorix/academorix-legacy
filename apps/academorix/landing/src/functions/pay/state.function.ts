@@ -35,6 +35,30 @@ export function payState(returned: string | null, linkLive: boolean): PayState {
   return returned === null ? "ready" : "declined";
 }
 
+/**
+ * The brand drawing above an end state of the link (ACA-3885, board PayLinkPage). The board shows the
+ * tinted strip alone; the UI standard wins over the board here: "the end of a public flow that replaces
+ * its page (paid, booked)" and "a link that is gone" are full-page states, and a full-page state always
+ * carries a brand illustration (`docs/src/internal/standards/ui.md`, "Full-page states always carry a
+ * brand illustration", owner 28 Nov). So each end state draws one, above the same tinted strip, and the
+ * strip's words carry the meaning. Drawings come from the set only (no new art):
+ * - `paid`              `pennant-win`
+ * - `processing`        `payment`: the bank is still confirming, nothing has failed
+ * - `gone` / dead link  `error`: the set has no broken link; ui.md names `error` for a link that is gone
+ * - `error`             `payment` on a live link: the charge may have gone through, so no failure drawing
+ * - `ready` / `declined` none: the card step is on the page, not an end state
+ * Names are a subset of `BrandIllustrationName`; the page passes them straight to `BrandIllustration`.
+ */
+export type PayEndArt = "pennant-win" | "payment" | "error";
+
+export function payEndArt(state: PayState, linkLive: boolean): PayEndArt | null {
+  if (state === "paid") return "pennant-win";
+  if (state === "processing") return "payment";
+  if (state === "gone" || !linkLive) return "error";
+  if (state === "error") return "payment";
+  return null;
+}
+
 /** The languages Stripe's Payment Element ships words for, by this site's language code. */
 const STRIPE_LOCALE: Record<string, string> = {
   en: "en",

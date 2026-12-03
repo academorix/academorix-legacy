@@ -1,0 +1,9 @@
+[Unit]
+Description=Nightly e2e (apps/e2e smoke projects against staging) through the browser runner
+# Install on box 2: cp nightly-e2e.service nightly-e2e.timer ~/.config/systemd/user/ && systemctl --user daemon-reload && systemctl --user enable --now nightly-e2e.timer
+
+[Service]
+Type=oneshot
+Nice=10
+ExecStart=/work/browser-runner/nightly-e2e.sh
+TimeoutStartSec=2h

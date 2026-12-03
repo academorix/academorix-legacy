@@ -13,6 +13,13 @@
     },
     {
       "kind": "locale_namespace",
+      "key": "community.phone",
+      "product": "academorix",
+      "module": "community",
+      "source": "apps/academorix/mobile/src/modules/community/community.phone.locale.ts"
+    },
+    {
+      "kind": "locale_namespace",
       "key": "medical",
       "product": "academorix",
       "module": "medical",

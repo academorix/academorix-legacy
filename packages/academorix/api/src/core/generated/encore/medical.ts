@@ -47,7 +47,11 @@ export namespace medical {
     body: string
     fileId?: string | null
     enteredOn: string
-}): Promise<MedicalProfileViewWire> {
+    /**
+     * ACA-3500: a listed read reason; only then does the answer carry the profile (`writeAnswer`).
+     */
+    reasonCode?: string
+}): Promise<MedicalWriteAckWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -55,25 +59,32 @@ export namespace medical {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                body:      params.body,
-                enteredOn: params.enteredOn,
-                fileId:    params.fileId,
-                kind:      params.kind,
+                body:       params.body,
+                enteredOn:  params.enteredOn,
+                fileId:     params.fileId,
+                kind:       params.kind,
+                reasonCode: params.reasonCode,
             }
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/medical/injuries/${encodeURIComponent(injuryId)}/entries`, JSON.stringify(body), {headers})
-            return await resp.json() as MedicalProfileViewWire
+            return await resp.json() as MedicalWriteAckWire
         }
 
         public async medicalCard(athleteId: string, params: {
     eventId?: string
     reason?: string
+    /**
+     * ACA-3500 / ACA-3960: the listed reason a medical staff reader picked, as on the profile read
+     * (the card is part of the same record). Required for them with `care.medicalReadReason` on.
+     */
+    reasonCode?: string
 }): Promise<MedicalCardViewWire> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
-                eventId: params.eventId,
-                reason:  params.reason,
+                eventId:    params.eventId,
+                reason:     params.reason,
+                reasonCode: params.reasonCode,
             })
 
             // Now make the actual call to the API
@@ -162,7 +173,11 @@ export namespace medical {
     expiresOn?: string | null
     reference?: string | null
     injuryId?: string | null
-}): Promise<MedicalProfileViewWire> {
+    /**
+     * ACA-3500: a listed read reason; only then does the answer carry the profile (`writeAnswer`).
+     */
+    reasonCode?: string
+}): Promise<MedicalWriteAckWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -176,13 +191,14 @@ export namespace medical {
                 issuedOn:     params.issuedOn,
                 kind:         params.kind,
                 outcome:      params.outcome,
+                reasonCode:   params.reasonCode,
                 reference:    params.reference,
                 restrictions: params.restrictions,
             }
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/medical/clearances`, JSON.stringify(body), {headers})
-            return await resp.json() as MedicalProfileViewWire
+            return await resp.json() as MedicalWriteAckWire
         }
 
         public async recordInjury(params: {
@@ -191,7 +207,11 @@ export namespace medical {
     label: string
     occurredOn: string
     incidentId?: string | null
-}): Promise<MedicalProfileViewWire> {
+    /**
+     * ACA-3500: a listed read reason; only then does the answer carry the profile (`writeAnswer`).
+     */
+    reasonCode?: string
+}): Promise<MedicalWriteAckWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -203,11 +223,12 @@ export namespace medical {
                 incidentId: params.incidentId,
                 label:      params.label,
                 occurredOn: params.occurredOn,
+                reasonCode: params.reasonCode,
             }
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/medical/injuries`, JSON.stringify(body), {headers})
-            return await resp.json() as MedicalProfileViewWire
+            return await resp.json() as MedicalWriteAckWire
         }
 
         /**
@@ -285,7 +306,12 @@ export namespace medical {
      * `profile.cardVersion` as the form loaded it; required when `card` is sent.
      */
     expectedCardVersion?: number
-}): Promise<MedicalProfileViewWire> {
+
+    /**
+     * ACA-3500: a listed read reason; only then does the answer carry the profile (`writeAnswer`).
+     */
+    reasonCode?: string
+}): Promise<MedicalWriteAckWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -299,11 +325,12 @@ export namespace medical {
                 expectedCardVersion: params.expectedCardVersion,
                 expectedVersion:     params.expectedVersion,
                 immunisations:       params.immunisations,
+                reasonCode:          params.reasonCode,
             }
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/medical/profiles/${encodeURIComponent(athleteId)}`, JSON.stringify(body), {headers})
-            return await resp.json() as MedicalProfileViewWire
+            return await resp.json() as MedicalWriteAckWire
         }
     }
 
@@ -462,6 +489,11 @@ export namespace medical {
         cardScope: "full" | "emergency" | "none"
 
         canEdit: boolean
+        /**
+         * ACA-3500 / ACA-3960: the listed reason this read logged for a medical staff reader (what the
+         * family sees in Who viewed); null for any other read.
+         */
+        readReason: string | null
     }
 
     export interface MedicalCardWire {
@@ -542,6 +574,10 @@ export namespace medical {
         cardVersion: number
     }
 
+    /**
+     * One roster row (CTO ruling R1, 3 Dec): counts and status words only, for every reader. No
+     * clinical value (allergy, immunisation, diagnosis) is ever on it; detail opens per athlete.
+     */
     export interface MedicalRosterRowWire {
         athleteId: string
         name: string
@@ -550,8 +586,6 @@ export namespace medical {
         clearanceExpiresOn: string | null
         status: StatusWire
         openInjuries: number
-        immunisationsDue: number | null
-        severeAllergy: boolean | null
         /**
          * The server's own rule for recording a clearance or injury for this athlete (same scope).
          */
@@ -566,7 +600,27 @@ export namespace medical {
             clearanceExpired: number
             noClearance: number
         }
+        /**
+         * The READER may open full profiles (medical staff), one athlete at a time; no child's data.
+         */
         clinical: boolean
+    }
+
+    /**
+     * ACA-3500 (rule-4 review): what a medical write answers. Without a picked reason: the ids and the
+     * status words only (never a diagnosis), `view` null. With a listed `reasonCode`: also the profile,
+     * read and logged with that reason like a profile read.
+     */
+    export interface MedicalWriteAckWire {
+        athleteId: string
+        /**
+         * The clearance, injury or timeline entry the write made (the same on a replay); null for a profile save.
+         */
+        recordId: string | null
+
+        status: StatusWire
+        clearance: string
+        view: MedicalProfileViewWire | null
     }
 
     export interface StatusWire {

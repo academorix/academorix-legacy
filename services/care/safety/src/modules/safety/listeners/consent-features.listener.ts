@@ -25,6 +25,7 @@ import { consentFeatureAnswersFrom } from "../functions/consent-features-rule.fu
  *   ai                the academy's own AI switch (Settings → AI, with the current notice accepted;
  *                     platform/ai `academyAiOn`). Never the platform's `ai.engine`, which only
  *                     picks the provider (CTO ruling ACA-2588, 28 Nov 2026).
+ *   community_video   module `community` AND the platform's `community.video.available` (ACA-3163)
  *
  * Photo, video, medical sharing and data sharing are always shown. Hiding is presentation of the
  * answer only: no stored decision is read differently, changed or cleared.
@@ -75,6 +76,9 @@ export async function consentFeatureAnswers(
       (await (await getClient()).value(a.tenantID, "skills.leaderboard.showNames")) === true,
     // Read per call (platform/ai keeps no cache), so turning AI off hides the question at once.
     academyAi: async () => (await ai.academyAiOn({ tenantId: a.tenantID })).on,
+    communityVideo: async () =>
+      (await flagOn(() => config.moduleFlag({ key: "community" }, as))) &&
+      (await flagOn(() => config.platformCapabilityFlag({ key: "community.video.available" }))),
   });
 }
 

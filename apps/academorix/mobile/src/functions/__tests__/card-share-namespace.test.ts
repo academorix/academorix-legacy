@@ -9,7 +9,7 @@ import { MOBILE_CATALOGS } from "../catalogs.function";
 /*
  * The phone's `card.share` locale namespace (ACA-3070 mechanism; ACA-3607). New phone words live
  * in `assets/lang/<locale>/card.share.json` (nested by path), never in the shared flat catalogue,
- * and the phone's catalogue loader (src/components/i18n/namespaces.ts) puts them under their prefix.
+ * and the phone's catalogue loader (src/functions/phone-namespaces.function.ts) puts them under their prefix.
  * A key the legal detector lists in legal-fallback.keys (ACA-2987, fail-closed) is in the approved
  * catalogues only (en, ar): elsewhere it is absent, so the phone shows the approved English, marked.
  */

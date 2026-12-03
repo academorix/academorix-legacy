@@ -1,3 +1,5 @@
+import { shareableCard, type PlayerCardView, type ShareDecision } from "@academorix/domain";
+
 /*
  * Share rules the share sheet applies before anything leaves the phone — pure, so they are
  * unit-tested (`share.test.ts`). The permission itself is never decided here: it comes from
@@ -6,6 +8,20 @@
  * with who is looking. The public name is `publicShareName` from `@academorix/domain` — the
  * same helper the server's snapshot uses.
  */
+
+/**
+ * The card as the shared PICTURE shows it (ACA-3607): the consent decision's own rule
+ * (`shareableCard` from `@academorix/domain`, the one the console's share uses), with the first
+ * name alone even on an adult's card. No group, no age group ("vs U10"), no surname. Throws when
+ * the decision refuses the share, so the picture can't be built without the check.
+ */
+export function sharePictureCard<C extends PlayerCardView>(
+  card: C,
+  firstName: string,
+  decision: ShareDecision,
+): C {
+  return shareableCard(card, { firstName }, decision, { firstNameOnly: true });
+}
 
 /** What the share control shows for one achievement. */
 export type ShareGate =

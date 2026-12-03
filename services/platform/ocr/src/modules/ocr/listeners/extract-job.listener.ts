@@ -21,7 +21,7 @@ import { authAs } from "#lib/synthetic-auth";
 import { OcrFieldRow, OcrJobRow } from "../../../database/entities/entities";
 import { ocrJobQueued, type OcrJobQueuedV1 } from "../events/ocr-events.event";
 import { getOrm } from "../../../database/orm";
-import { NOT_CONFIGURED, ocrProvider } from "../services/ocr-providers.service";
+import { ocrNotConfigured, ocrProvider } from "../services/ocr-providers.service";
 
 /*
  * The extraction (ADR 0024 decision 6): claim the queued job, read the file's bytes through
@@ -73,7 +73,7 @@ export async function runExtraction(
     });
 
   if (!provider || !provider.supports(job.kind)) {
-    if (!provider) warn(NOT_CONFIGURED, { jobId: msg.jobId });
+    if (!provider) warn(await ocrNotConfigured(), { jobId: msg.jobId });
     return fail("not_configured");
   }
 

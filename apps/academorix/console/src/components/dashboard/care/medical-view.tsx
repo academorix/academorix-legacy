@@ -77,7 +77,6 @@ import {
   endsSoon,
   profileAlerts,
   rosterAlerts,
-  clinicalShown,
   cardDetailRows,
   clearanceRowState,
   type RosterAlert,
@@ -88,10 +87,11 @@ import {
  * /health/medical (M11) — medical & clearances. Special-category data.
  * - Everyone with `medical.status.read` (owners, admins, branch managers) sees status words:
  *   available / injured / cleared and whether a pre-participation clearance is in date.
- * - Medical staff (restricted `medical.profile.*`, never implied by owner) also see clinical
- *   columns, open full profiles, and record clearances and injuries. A pre-participation
- *   clearance feeds athlete eligibility; an injury makes the player unavailable in Coach Studio.
- * Every profile open and every roster load is an audited read.
+ * - Medical staff (restricted `medical.profile.*`, never implied by owner) also open full
+ *   profiles, one athlete at a time, and record clearances and injuries. The roster itself shows
+ *   status words only, for them too (CTO ruling R1, 3 Dec). A pre-participation clearance feeds
+ *   athlete eligibility; an injury makes the player unavailable in Coach Studio.
+ * Every profile open is an audited read.
  */
 
 export function MedicalView() {
@@ -223,7 +223,7 @@ export function MedicalView() {
         rosterAlerts(r, today)
           .map((x) => alertWords(t, x))
           .join(", "),
-      cell: (r) => <AlertList alerts={rosterAlerts(r, today)} withClinical={clinicalShown(r)} />,
+      cell: (r) => <AlertList alerts={rosterAlerts(r, today)} />,
     },
     {
       id: "clearance",
@@ -232,33 +232,8 @@ export function MedicalView() {
       value: (r) => clearanceReading(r, today).state,
       cell: (r) => <ClearanceCell r={r} today={today} />,
     },
-    ...(clinical
-      ? ([
-          {
-            id: "allergy",
-            header: t("console.care.care.medical.colSevereAllergy"),
-            value: (r) =>
-              r.severeAllergy
-                ? t("console.care.care.medical.yes")
-                : t("console.care.care.medical.no"),
-            cell: (r) =>
-              r.severeAllergy ? (
-                <span className="flex items-center gap-1 text-danger">
-                  <TriangleExclamation aria-hidden className="size-3.5" />
-                  {t("console.care.care.medical.yes")}
-                </span>
-              ) : (
-                <span className="text-muted">{t("console.care.care.medical.no")}</span>
-              ),
-          },
-          {
-            id: "imm",
-            header: t("console.care.care.medical.colImmunisationsDue"),
-            align: "end",
-            value: (r) => r.immunisationsDue ?? 0,
-          },
-        ] satisfies ResourceColumn<MedicalRosterRow>[])
-      : []),
+    // CTO ruling R1 (3 Dec): no clinical column, medical staff included. Allergies and
+    // immunisations open per athlete in the profile drawer (each open is logged).
   ];
 
   return (
@@ -364,10 +339,8 @@ function InjuryStatusChip({ status }: { status: "available" | "injured" | "clear
 
 const ALERT_ICON: Record<RosterAlertId, typeof Clock> = {
   injured: CircleExclamation,
-  severe_allergy: TriangleExclamation,
   clearance_lapsed: Clock,
   no_clearance: Clock,
-  immunisations_due: Clock,
 };
 
 function alertWords(t: Translate, a: RosterAlert): string {
@@ -375,21 +348,13 @@ function alertWords(t: Translate, a: RosterAlert): string {
 }
 
 /** Alerts in words with an icon each; the tone only adds to them. */
-function AlertList({
-  alerts,
-  withClinical,
-}: {
-  alerts: readonly RosterAlert[];
-  withClinical: boolean;
-}) {
+function AlertList({ alerts }: { alerts: readonly RosterAlert[] }) {
   const t = useT();
-  // No alert is "none" only when the server sent this person the clinical fields (Y1).
+  // Y1 + R1: the roster never carries clinical values, so no alert is never "none".
   if (!alerts.length)
     return (
       <span className="type-small text-muted">
-        {withClinical
-          ? t("console.care.care.medical.noAlerts")
-          : t("console.care.care.medical.clinicalNotShown")}
+        {t("console.care.care.medical.clinicalNotShown")}
       </span>
     );
   return (

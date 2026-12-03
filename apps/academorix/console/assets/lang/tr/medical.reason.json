@@ -1,0 +1,19 @@
+{
+  "reason": {
+    "title": "Bu kartı neden açıyorsunuz?",
+    "body": "Bu, adınızla kaydedilir. Çocuğun velileri bunu Kim görüntüledi bölümünde görür.",
+    "label": "Neden",
+    "pickFirst": "Kartı açmak için bir neden seçin.",
+    "open": "Kartı aç"
+  },
+  "reasons": {
+    "preSessionCheck": "Seans öncesi kontrol",
+    "injuryFollowUp": "Sakatlık takibi",
+    "clearanceReview": "İzin incelemesi",
+    "emergency": "Acil durum",
+    "familyRequest": "Aile istedi"
+  },
+  "logged": {
+    "reason": "Neden: {reason}. Ailenin Kim görüntüledi bölümünde gösterilir."
+  }
+}

@@ -5,10 +5,17 @@ import {
   TENANT_STATUS_FIELD,
 } from "@academorix/domain";
 import { APIError, middleware } from "encore.dev/api";
+import { warn } from "encore.dev/log";
 import { getAuthData } from "~encore/auth";
 
 import { coded, withCode } from "./errors";
 import { READ_ONLY_AUTH_REASON, refusedForReadOnlyAuth } from "./read-only-auth-rule";
+import { type FlagAnswer, suspendedRegisterReadsOn } from "./suspended-register-reads-rule";
+
+export {
+  SUSPENDED_REGISTER_READS_FLAG,
+  suspendedRegisterRange,
+} from "./suspended-register-reads-rule";
 
 /*
  * Read-only academies (owner decision 2026-10-03). When an academy's 15-day trial ends without a
@@ -72,6 +79,12 @@ import { READ_ONLY_AUTH_REASON, refusedForReadOnlyAuth } from "./read-only-auth-
  *     safety view, the notification inbox, an upload's status). A suspended academy keeps its
  *     children safe; nothing else works. Identity (sign-in, `me`, switching academies) does not
  *     mount the guard, so the apps can explain.
+ *     The register's own reads outside the safety services (ACA-3482: the session, the session
+ *     list the coach opens a register from, the team's names and the coach's teams) carry
+ *     SAFETY_READ too, but answer a suspended academy only behind the platform flag
+ *     `safety.suspendedRegisterReads` (off in production until the staging run), and the session
+ *     list only inside the register window (`admitSuspendedRegisterRead`,
+ *     suspended-register-reads-rule.ts).
  *   - Public endpoints (auth: false: sign-up, webhooks) are untouched; identity (account-level:
  *     sessions, switching academies, profile) does not mount the guard.
  */
@@ -120,6 +133,32 @@ export function suspendedError(): APIError {
     }),
     "academy_suspended",
   );
+}
+
+/**
+ * For the register's reads outside the safety services (ACA-3482, tagged SAFETY_READ so the guard
+ * lets them reach the handler): while the academy is suspended they answer only when the platform
+ * flag `safety.suspendedRegisterReads` is on in config's store; off, unreadable or a catalogue
+ * default refuses with `academy_suspended`, exactly as the guard did before (fails closed).
+ * `readFlag` is the calling service's own `config.platformCapabilityFlag` call (each service has
+ * its own generated client). Returns whether the academy is suspended, so a session list can keep
+ * to the register window (`suspendedRegisterRange`). Not suspended: no flag read at all.
+ */
+export async function admitSuspendedRegisterRead(
+  tenantStatus: string | undefined,
+  readFlag: () => Promise<FlagAnswer>,
+): Promise<boolean> {
+  if (tenantStatus !== "suspended") return false;
+  let answer: FlagAnswer | null = null;
+  try {
+    answer = await readFlag();
+  } catch (e) {
+    warn("suspended academy: register reads flag unreadable; refused", {
+      error: e instanceof Error ? e.name : "error",
+    });
+  }
+  if (!suspendedRegisterReadsOn(answer)) throw suspendedError();
+  return true;
 }
 
 /**

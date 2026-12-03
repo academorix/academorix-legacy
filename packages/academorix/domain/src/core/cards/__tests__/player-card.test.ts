@@ -314,6 +314,29 @@ describe("share safety", () => {
     expect(d).toEqual({ allowed: true, minor: false, image: false });
     expect(shareableCard(card, kid, d).athleteName).toBe("Omar Haddad");
   });
+
+  it("never shares a minor's age group (ratedAgainst, 'vs U10') (ACA-3607)", () => {
+    const rated = { ...card, ratedAgainst: "U10" };
+    const s = shareableCard(rated, kid, cardShareDecision({ age: 9, guardianConsent: true }));
+    expect(s.ratedAgainst).toBeNull();
+    expect(JSON.stringify(s)).not.toMatch(/U10/);
+    // The app's own (unshared) card keeps it.
+    expect(rated.ratedAgainst).toBe("U10");
+  });
+
+  it("firstNameOnly strips an adult's shared card the same way: one rule for every path", () => {
+    const adult = { ...card, ratedAgainst: "U18" };
+    const d = cardShareDecision({ age: 19, guardianConsent: true });
+    const s = shareableCard(adult, kid, d, { firstNameOnly: true });
+    expect(s.athleteName).toBe("Omar");
+    expect(s.group).toBeNull();
+    expect(s.ratedAgainst).toBeNull();
+    // Without it an adult's own card leaves whole (the console's caption path).
+    expect(shareableCard(adult, kid, d).ratedAgainst).toBe("U18");
+    // The consent rule still decides first: a refused share throws whatever the option.
+    const no = cardShareDecision({ age: 11, guardianConsent: false });
+    expect(() => shareableCard(card, kid, no, { firstNameOnly: true })).toThrow();
+  });
 });
 
 describe("swim times", () => {

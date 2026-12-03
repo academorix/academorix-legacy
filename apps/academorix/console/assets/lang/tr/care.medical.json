@@ -8,13 +8,6 @@
     "open": "Profili aç",
     "cancel": "İptal"
   },
-  "reasons": {
-    "preSessionCheck": "Seans öncesi kontrol",
-    "injuryFollowUp": "Sakatlık takibi",
-    "clearanceReview": "İzin incelemesi",
-    "emergency": "Acil durum",
-    "familyRequest": "Aile istedi"
-  },
   "logged": "Bu açılış adınız ve \"{reason}\" nedeniyle kaydedilir. Çocuğun velileri bunu Kim görüntüledi bölümünde görür.",
   "notKept": "Kapattıktan sonra bu cihazda tutulmaz.",
   "role": {

@@ -8,13 +8,6 @@
     "open": "افتح الملف",
     "cancel": "إلغاء"
   },
-  "reasons": {
-    "preSessionCheck": "فحص قبل الحصة",
-    "injuryFollowUp": "متابعة إصابة",
-    "clearanceReview": "مراجعة التصريح",
-    "emergency": "طارئ",
-    "familyRequest": "طلبت العائلة ذلك"
-  },
   "logged": "يُسجَّل هذا الفتح باسمك والسبب «{reason}». يرى أولياء أمر الطفل ذلك في «من اطّلع».",
   "notKept": "لا يُحفظ على هذا الجهاز بعد إغلاقه.",
   "role": {

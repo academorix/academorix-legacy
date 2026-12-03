@@ -106,6 +106,11 @@ export function presignV4(opts: {
    * many bytes (a browser sends the header itself). Without it only the host is signed.
    */
   contentLength?: number;
+  /**
+   * The session token of temporary credentials (a runtime role): it goes into the signed query as
+   * `X-Amz-Security-Token`. Never logged.
+   */
+  sessionToken?: string;
 }): string {
   const service = opts.service ?? "s3";
   const signedHeaders = opts.contentLength === undefined ? "host" : "content-length;host";
@@ -127,6 +132,7 @@ export function presignV4(opts: {
     "X-Amz-Credential": `${opts.accessKeyId}/${scope}`,
     "X-Amz-Date": opts.amz,
     "X-Amz-Expires": String(opts.expiresSeconds),
+    ...(opts.sessionToken ? { "X-Amz-Security-Token": opts.sessionToken } : {}),
     "X-Amz-SignedHeaders": signedHeaders,
   });
   const canonical = [

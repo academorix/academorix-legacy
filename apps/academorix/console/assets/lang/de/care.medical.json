@@ -8,13 +8,6 @@
     "open": "Profil öffnen",
     "cancel": "Abbrechen"
   },
-  "reasons": {
-    "preSessionCheck": "Check vor dem Training",
-    "injuryFollowUp": "Verletzungs-Nachsorge",
-    "clearanceReview": "Freigabe prüfen",
-    "emergency": "Notfall",
-    "familyRequest": "Die Familie hat darum gebeten"
-  },
   "logged": "Dieses Öffnen wird mit deinem Namen und dem Grund „{reason}“ protokolliert. Die Erziehungsberechtigten des Kindes sehen es unter „Wer hat es angesehen“.",
   "notKept": "Wird nach dem Schließen nicht auf diesem Gerät gespeichert.",
   "role": {

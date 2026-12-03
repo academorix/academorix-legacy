@@ -8,13 +8,6 @@
     "open": "Open the profile",
     "cancel": "Cancel"
   },
-  "reasons": {
-    "preSessionCheck": "Pre-session check",
-    "injuryFollowUp": "Injury follow-up",
-    "clearanceReview": "Clearance review",
-    "emergency": "Emergency",
-    "familyRequest": "The family asked"
-  },
   "logged": "This open is logged with your name and the reason \"{reason}\". The child's guardians see it in Who viewed.",
   "notKept": "Not kept on this device after you close it.",
   "role": {

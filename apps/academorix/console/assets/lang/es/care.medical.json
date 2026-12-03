@@ -8,13 +8,6 @@
     "open": "Abrir el perfil",
     "cancel": "Cancelar"
   },
-  "reasons": {
-    "preSessionCheck": "Revisión antes de la sesión",
-    "injuryFollowUp": "Seguimiento de lesión",
-    "clearanceReview": "Revisión del alta",
-    "emergency": "Emergencia",
-    "familyRequest": "Lo pidió la familia"
-  },
   "logged": "Esta apertura queda registrada con tu nombre y el motivo «{reason}». Los tutores del niño lo ven en «Quién lo vio».",
   "notKept": "No se guarda en este dispositivo después de cerrarlo.",
   "role": {

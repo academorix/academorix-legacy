@@ -6,7 +6,7 @@
  * "A drawn character, not a photo.", "Share image") live in
  * `apps/academorix/mobile/assets/lang/<locale>/card.share.json`, never in the shared flat catalogue. Until
  * the phone reads typed `<namespace>::<path>` keys, code names each word under the `mobile.cardShare`
- * prefix: the phone's catalogue loader (`src/components/i18n/namespaces.ts`) and the i18n check put the
+ * prefix: the phone's catalogue loader (`src/functions/phone-namespaces.function.ts`) and the i18n check put the
  * namespace back under `movedFrom`.
  */
 import { defineLocaleNamespace } from "@academorix/api";

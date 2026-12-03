@@ -1219,6 +1219,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
       "ACA-1372: recording staff under 18 and volunteers (safeguarding); off in production until the staging run, then on",
     removal: "Linear ACA-1372",
   },
+  "safety.suspendedRegisterReads": {
+    owner: "build-lane",
+    expires: "2027-03-31",
+    reason:
+      "ACA-3482: a suspended academy's register reads (session, session list in the register window, team, roster, coach's teams); off in production until the staging run, then on",
+    removal: "Linear ACA-3482",
+  },
   "safety.trainingHours": {
     owner: "build-lane",
     expires: "2027-03-31",

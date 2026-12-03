@@ -19,8 +19,9 @@ import {
   MedicalReadReasonPrompt,
 } from "@/src/components/safety/medical-read-reason";
 import {
+  handOverReadReason,
   needsReadReason,
-  readReasonParam,
+  takeReadReason,
 } from "@/src/components/safety/medical-read-reason-model";
 import { Empty } from "@/src/components/ui/empty";
 import { CLEARANCE_WORD, INJURY_WORD, STATUS_TONE } from "@/src/components/care/medical-labels";
@@ -60,16 +61,16 @@ const OUTCOME_LABEL: Record<ClearanceOutcome, AcademorixMessageKey> = {
  *
  * ACA-3500: when the server asks medical staff why they open someone else's child's profile
  * (`medical_read_reason_required`), the screen shows the reason prompt instead and reads again with
- * the picked reason; a `reason` route parameter (from a screen that already asked) is sent as is.
+ * the picked reason. A reason picked on another screen of the app comes along IN THE APP only
+ * (`takeReadReason`); a `?reason=` in a link is ignored, never pre-filled or logged.
  */
 export default function MedicalProfileScreen() {
   const { t } = useI18n();
-  const { athleteId, eventId, reason } = useLocalSearchParams<{
+  const { athleteId, eventId } = useLocalSearchParams<{
     athleteId: Id<"athlete">;
     eventId?: Id<"event">;
-    reason?: string;
   }>();
-  const [reasonCode, setReasonCode] = useState(() => readReasonParam(reason));
+  const [reasonCode, setReasonCode] = useState(() => takeReadReason(athleteId));
   const q = useMedicalProfile(athleteId, {
     ...(eventId ? { eventId } : {}),
     ...(reasonCode ? { reasonCode } : {}),
@@ -128,13 +129,11 @@ function Profile({ p, eventId }: { p: MedicalProfileView; eventId?: Id<"event"> 
         <Button
           variant="secondary"
           accessibilityLabel={t("mobile.staff.clearance.title")}
-          onPress={() =>
-            router.push(
-              p.readReason
-                ? `/staff/clearance/${p.athleteId}?reason=${p.readReason}`
-                : `/staff/clearance/${p.athleteId}`,
-            )
-          }
+          onPress={() => {
+            // The reason this read logged goes along inside the app, never in the URL.
+            if (p.readReason) handOverReadReason(p.athleteId, p.readReason);
+            router.push(`/staff/clearance/${p.athleteId}`);
+          }}
           testID="medical-record-clearance"
         >
           <Button.Label>{t("mobile.staff.clearance.title")}</Button.Label>

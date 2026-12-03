@@ -5,6 +5,7 @@ import { ApiError } from "@academorix/api";
 import { MEDICAL_READ_REASONS } from "@academorix/domain";
 
 import {
+  READ_REASON_OPTIONS,
   READ_REASON_REQUIRED,
   READ_REASON_WORD,
   immunisationDue,
@@ -14,7 +15,29 @@ import {
   readReasonValue,
 } from "../medical-read-reason-model";
 
-/** ACA-3465: the console's reason to open a medical profile (server side ACA-3500). */
+/**
+ * The console's reason to open a child's medical record: the session card's reason step
+ * (ACA-3500 / ACA-3960) and the medical page's profile reason step (ACA-3465) share one model.
+ */
+
+/** An API error as the live client throws it, with its stable code. */
+const refused = (errorCode: string) =>
+  Object.assign(new ApiError("failed_precondition", "refused"), { errorCode });
+
+describe("console medical read reason (ACA-3500 / ACA-3960)", () => {
+  it("asks only when the server refuses for a missing reason", () => {
+    assert.equal(needsReadReason(refused("medical_read_reason_required")), true);
+    assert.equal(needsReadReason(refused("medical_athlete_not_found")), false);
+    assert.equal(needsReadReason(new Error("network")), false);
+    assert.equal(needsReadReason(null), false);
+  });
+
+  it("offers every listed reason in the server's order, each worded", () => {
+    assert.deepEqual([...READ_REASON_OPTIONS], [...MEDICAL_READ_REASONS]);
+    for (const r of MEDICAL_READ_REASONS)
+      assert.match(READ_REASON_WORD[r], /^console\.medicalReason\.reasons\./);
+  });
+});
 
 describe("readReasonStep", () => {
   it("asks medical staff before the first read", () => {
@@ -43,9 +66,6 @@ describe("readReasonStep", () => {
     });
   });
 });
-
-const refused = (errorCode: string) =>
-  Object.assign(new ApiError("failed_precondition", "refused"), { errorCode });
 
 describe("needsReadReason", () => {
   it("is the server's refusal code only", () => {
@@ -77,9 +97,12 @@ describe("readReasonOptions", () => {
     for (const o of opts) assert.equal(o.label, `w:${READ_REASON_WORD[o.id]}`);
   });
 
-  it("words every reason under the console's medical access namespace", () => {
-    for (const r of MEDICAL_READ_REASONS)
-      assert.match(READ_REASON_WORD[r], /^console\.care\.medicalAccess\.reasons\./);
+  it("words the profile step with the same keys as the session card", () => {
+    const opts = readReasonOptions((k) => k);
+    assert.deepEqual(
+      opts.map((o) => o.label),
+      READ_REASON_OPTIONS.map((r) => READ_REASON_WORD[r]),
+    );
   });
 });
 

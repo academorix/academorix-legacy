@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync, statSync } from "fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "fs";
 import { join } from "path";
 import { describe, expect, it } from "vitest";
 
@@ -15,20 +15,22 @@ const flat = (v: unknown, prefix: string, out: Record<string, string> = {}) => {
 };
 
 /**
- * The phone's own namespaces (file, dotted prefix): `medical` (ACA-3195), `medical.access` (ACA-3500),
- * `card.share` (ACA-3607).
+ * The phone's own namespaces (file, dotted prefix): `community.phone` (ACA-3163, en + ar only),
+ * `medical` (ACA-3195), `medical.access` (ACA-3500), `card.share` (ACA-3607).
  */
 const PHONE_NAMESPACES = [
+  ["community.phone.json", "mobile.community"],
   ["medical.json", "mobile.medicalCard"],
   ["medical.access.json", "mobile.medicalAccess"],
   ["card.share.json", "mobile.cardShare"],
 ] as const;
 
-/** The phone's own namespace words under their dotted keys, read from the files. */
+/** The phone's own namespace words under their dotted keys, read from the files a language has. */
 const phoneWords = (code: string): Record<string, string> => {
   const out: Record<string, string> = {};
   for (const [name, prefix] of PHONE_NAMESPACES) {
     const file = join(__dirname, "..", "..", "..", "assets", "lang", code, name);
+    if (!existsSync(file)) continue;
     flat(JSON.parse(readFileSync(file, "utf8")), prefix, out);
   }
   return out;

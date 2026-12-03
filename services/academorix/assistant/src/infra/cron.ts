@@ -6,6 +6,7 @@ import {
   purgeOldBriefRunsDaily,
   runMorningBriefsQuarterly,
 } from "../modules/ai_consent/functions/brief/runner";
+import { pollAssistantEmail } from "../modules/ai_consent/functions/channels/email";
 import { purgeChannelLinksDaily } from "../modules/ai_consent/functions/consent-channels";
 import { purgeConnectorGrantsDaily } from "../modules/connectors/actions/connectors.action";
 import { purgeOldMatchReportsDaily } from "../modules/data_lifecycle/actions/match-report-retention.action";
@@ -131,4 +132,16 @@ export const _outsideApprovalSweep = new CronJob("assistant-outside-approval-swe
   title: "Expire waiting outside assistant approvals and delete them 30 days later",
   schedule: "17 * * * *",
   endpoint: sweepOutsideApprovalsHourly,
+});
+
+/**
+ * ACA-3137: the assistant's inbound email, read from the private bucket SES Mail Manager writes to
+ * (in the configured self-host region), each object deleted after its parse. Every minute, so an email is still fresh
+ * (five minutes) when it is read. Does nothing while `email.assistantInbound` is unset (everywhere
+ * by default).
+ */
+export const _emailInbound = new CronJob("assistant-email-inbound", {
+  title: "Academorix AI: read the assistant's inbound email from its bucket (off until configured)",
+  every: "1m",
+  endpoint: pollAssistantEmail,
 });

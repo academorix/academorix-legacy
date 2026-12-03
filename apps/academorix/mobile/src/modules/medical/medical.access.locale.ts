@@ -5,7 +5,7 @@
  * MobileSafetyMedical frame 10; the "Opened at · Reason" line, frame 11) and the medical team list's
  * status filter (frame 8) live in `apps/academorix/mobile/assets/lang/<locale>/medical.access.json`, never in
  * the shared flat catalogue. Until the phone reads typed `<namespace>::<path>` keys, code names each word
- * under the `mobile.medicalAccess` prefix: the phone's catalogue loader (`src/components/i18n/namespaces.ts`)
+ * under the `mobile.medicalAccess` prefix: the phone's catalogue loader (`src/functions/phone-namespaces.function.ts`)
  * and the i18n check put the namespace back under `movedFrom`.
  */
 import { defineLocaleNamespace } from "@academorix/api";

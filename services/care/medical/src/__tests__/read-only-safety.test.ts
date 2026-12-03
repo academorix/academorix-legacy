@@ -58,17 +58,18 @@ describe("read-only academy: medical care keeps working", () => {
         },
         clinicalNotes: "",
         expectedVersion: 0,
+        reasonCode: "emergency",
       },
       ro(w.medic),
     );
-    expect(p.profile?.emergencyPlan?.summary).toMatch(/adrenaline/);
+    expect(p.view?.profile?.emergencyPlan?.summary).toMatch(/adrenaline/);
 
     const hurt = await medical.recordInjury(
       { idempotencyKey: idem(), athleteId: adam, label: "Ankle", occurredOn: day(-1) },
       ro(w.medic),
     );
     expect(hurt.status.status).toBe("injured");
-    const injuryId = hurt.injuries.find((i) => i.label === "Ankle")!.id;
+    const injuryId = hurt.recordId!;
     expect(
       (await notifications.notifications({}, { authData: w.guardian })).items.some(
         (n) => n.kind === "injury_status" && n.athleteId === adam,
@@ -82,10 +83,11 @@ describe("read-only academy: medical care keeps working", () => {
         kind: "restriction",
         body: "No contact drills",
         enteredOn: day(0),
+        reasonCode: "injury_follow_up",
       },
       ro(w.medic),
     );
-    expect(r.injuryEntries.map((e) => e.kind)).toContain("restriction");
+    expect(r.view?.injuryEntries.map((e) => e.kind)).toContain("restriction");
 
     const back = await medical.recordClearance(
       {

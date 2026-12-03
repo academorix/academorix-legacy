@@ -8,13 +8,6 @@
     "open": "Buksan ang profile",
     "cancel": "Kanselahin"
   },
-  "reasons": {
-    "preSessionCheck": "Tsek bago ang session",
-    "injuryFollowUp": "Follow-up sa pinsala",
-    "clearanceReview": "Pagsusuri ng clearance",
-    "emergency": "Emerhensiya",
-    "familyRequest": "Hiniling ng pamilya"
-  },
   "logged": "Itinatala ang pagbukas na ito kasama ang pangalan mo at ang dahilang \"{reason}\". Nakikita ito ng mga guardian ng bata sa Sino ang tumingin.",
   "notKept": "Hindi ito itinatago sa device na ito pagkasara mo.",
   "role": {

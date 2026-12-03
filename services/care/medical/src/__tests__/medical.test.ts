@@ -22,6 +22,7 @@ import {
 import { ClinicalRow } from "../database/entities/entities";
 import { medicalAccessed } from "../infra/topics";
 import { getOrm } from "../database/orm";
+import { ROSTER_ROW_FIELDS } from "../modules/medical/functions/roster.function";
 
 /* Ported from the retired fixture adapter's medical tests (+ safety's medical-card cases). */
 
@@ -495,11 +496,14 @@ describe("profile, clinical notes and clearances", () => {
         },
         clinicalNotes: "Mild exercise-induced bronchospasm; review in spring.",
         expectedVersion: 0,
+        // ACA-3500: the answer carries the profile only with a picked reason (`writeAnswer`).
+        reasonCode: "clearance_review",
       },
       { authData: w.medic },
     );
-    expect(p.access).toMatchObject({ scope: "full", clinical: true });
-    expect(p.profile?.clinicalNotes).toMatch(/bronchospasm/);
+    expect(p.view?.access).toMatchObject({ scope: "full", clinical: true });
+    expect(p.view?.profile?.clinicalNotes).toMatch(/bronchospasm/);
+    expect(p.view?.readReason).toBe("clearance_review");
     const g = await medical.medicalProfile({ athleteId: adam }, { authData: w.guardian });
     expect(g.access.scope).toBe("full");
     expect(g.profile?.clinicalNotes).toBe("");
@@ -545,16 +549,20 @@ describe("profile, clinical notes and clearances", () => {
         outcome: "cleared",
         issuedOn: day(-5),
         reference: "CL-1",
+        reasonCode: "clearance_review",
       },
       m,
     );
     expect(pre.clearance).toBe("valid");
-    expect(pre.clearances[0]?.expiresOn).toBeTruthy();
+    expect(pre.view?.clearances[0]?.expiresOn).toBeTruthy();
+    expect(pre.view?.clearances[0]?.id).toBe(pre.recordId);
     const hurt = await medical.recordInjury(
       { idempotencyKey: idem(), athleteId: adam, label: "Ankle", occurredOn: day(-1) },
       m,
     );
-    expect(hurt.status).toEqual({ status: "injured", note: "Ankle — not cleared to play" });
+    // The acknowledgement never names the injury (the label is a diagnosis).
+    expect(hurt.status).toEqual({ status: "injured", note: "Not cleared to play" });
+    expect(hurt.view).toBeNull();
     const team = await medical.teamMedicalStatus({ teamId: w.u10.id }, { authData: w.headCoach });
     // A list never names the injury to a non-clinical viewer (the label is a diagnosis).
     expect(team.athletes.find((x) => x.athleteId === adam)?.status).toEqual({
@@ -582,12 +590,13 @@ describe("profile, clinical notes and clearances", () => {
         kind: "return_to_play",
         outcome: "cleared",
         issuedOn: day(0),
-        injuryId: hurt.injuries[0]!.id,
+        injuryId: hurt.recordId!,
+        reasonCode: "injury_follow_up",
       },
       m,
     );
     expect(back.status.status).toBe("cleared");
-    expect(back.injuries[0]?.status).toBe("resolved");
+    expect(back.view?.injuries[0]?.status).toBe("resolved");
     expect(
       await code(
         medical.recordClearance(
@@ -613,7 +622,7 @@ describe("profile, clinical notes and clearances", () => {
       { idempotencyKey: idem(), athleteId: adam, label: "Knee", occurredOn: day(-3) },
       m,
     );
-    const injuryId = hurt.injuries.find((i) => i.label === "Knee" && i.status === "open")!.id;
+    const injuryId = hurt.recordId!;
     const entry = (kind: string, body: string) => ({
       idempotencyKey: idem(),
       injuryId,
@@ -622,8 +631,12 @@ describe("profile, clinical notes and clearances", () => {
       enteredOn: day(-1),
     });
     await medical.addInjuryEntry(entry("diagnosis", "Grade 1 MCL sprain"), m);
-    const v = await medical.addInjuryEntry(entry("restriction", "No contact drills"), m);
-    expect(v.injuryEntries.map((e) => e.kind)).toEqual(["diagnosis", "restriction"]);
+    const v = await medical.addInjuryEntry(
+      { ...entry("restriction", "No contact drills"), reasonCode: "injury_follow_up" },
+      m,
+    );
+    expect(v.view?.injuryEntries.map((e) => e.kind)).toEqual(["diagnosis", "restriction"]);
+    expect(v.view?.injuryEntries.at(-1)?.id).toBe(v.recordId);
 
     const g = await medical.medicalProfile({ athleteId: adam }, { authData: w.guardian });
     expect(g.injuryEntries.map((e) => e.kind)).toEqual(["restriction"]);
@@ -651,7 +664,7 @@ describe("profile, clinical notes and clearances", () => {
       { idempotencyKey: idem(), athleteId: adam, label: "Wrist", occurredOn: day(-2) },
       m,
     );
-    const injuryId = hurt.injuries.find((i) => i.label === "Wrist" && i.status === "open")!.id;
+    const injuryId = hurt.recordId!;
     const media = (fileId: string) => ({
       idempotencyKey: idem(),
       injuryId,
@@ -669,8 +682,8 @@ describe("profile, clinical notes and clearances", () => {
     expect(await code(medical.addInjuryEntry(media(theirs), m))).toBe("not_found");
 
     const scan = await cleanUpload(w.medic, "medical_media");
-    const v = await medical.addInjuryEntry(media(scan), m);
-    expect(v.injuryEntries.find((e) => e.kind === "media")?.fileId).toBe(scan);
+    const v = await medical.addInjuryEntry({ ...media(scan), reasonCode: "injury_follow_up" }, m);
+    expect(v.view?.injuryEntries.find((e) => e.kind === "media")?.fileId).toBe(scan);
     // The guardian's timeline never carries the clinical scan.
     const g = await medical.medicalProfile({ athleteId: adam }, { authData: w.guardian });
     expect(g.injuryEntries.some((e) => e.kind === "media")).toBe(false);
@@ -687,13 +700,19 @@ describe("profile, clinical notes and clearances", () => {
     );
   });
 
-  it("rosters: clinical columns for medical staff; a coach sees only their teams", async () => {
+  it("rosters (R1): status words only, medical staff included; a coach sees only their teams", async () => {
     const r = await medical.medicalRoster({}, { authData: w.medic });
     expect(r.clinical).toBe(true);
-    expect(r.rows.find((x) => x.athleteId === adam)?.severeAllergy).toBe(true);
     const c = await medical.medicalRoster({}, { authData: w.headCoach });
     expect(c.clinical).toBe(false);
-    expect(c.rows.every((x) => x.severeAllergy === null)).toBe(true);
+    // CTO ruling R1 (3 Dec): no clinical field on the wire for anyone, a diagnosis included.
+    const rows = [...r.rows, ...c.rows];
+    for (const row of rows) expect(Object.keys(row).sort()).toEqual([...ROSTER_ROW_FIELDS].sort());
+    expect(
+      rows
+        .filter((row) => row.status.status === "injured")
+        .every((row) => row.status.note === "Not cleared to play"),
+    ).toBe(true);
     // N6: each row carries the server's own recording rule (medical.clearance.manage in scope).
     expect(r.rows.every((x) => x.canManageClearances)).toBe(true);
     expect(c.rows.every((x) => !x.canManageClearances)).toBe(true);
@@ -706,38 +725,21 @@ describe("profile, clinical notes and clearances", () => {
     ).toBe("not_found");
   });
 
-  it("F-10: the roster's clinical read is audited per athlete and reaches each family's log", async () => {
+  it("R1: the roster carries no clinical value, so it is no record read for anyone", async () => {
     const audits = vi.spyOn(auditRecorded, "publish");
     const accessed = vi.spyOn(medicalAccessed, "publish");
     try {
+      // Medical staff: status words only now (CTO ruling R1); detail opens per athlete with a reason.
       const r = await medical.medicalRoster({}, { authData: w.medic });
       expect(r.clinical).toBe(true);
-      const viewed = audits.mock.calls
-        .map(([m]) => m)
-        .filter(
-          (m) =>
-            m.action === "record.viewed" &&
-            m.actor.userId === w.medic.userID &&
-            m.target.type === "medical_profile",
-        );
-      // One entry per listed athlete, never one "roster" entry.
-      expect(viewed.map((m) => m.target.id).sort()).toEqual(r.rows.map((x) => x.athleteId).sort());
-      expect(viewed.every((m) => m.target.athleteId === m.target.id)).toBe(true);
-      expect(viewed.some((m) => m.target.id === "roster")).toBe(false);
-      const msgs = accessed.mock.calls
-        .map(([m]) => m)
-        .filter((m) => m.actorUserId === w.medic.userID);
-      expect(msgs.map((m) => m.athleteId)).toContain(adam);
-      const mine = msgs.find((m) => m.athleteId === adam)!;
-      await onMedicalAccessed(mine);
-      const log = await safety.accessLog({ athleteId: adam }, { authData: w.guardian });
       expect(
-        log.entries.some(
-          (e) => e.actorUserId === w.medic.userID && e.reason === "Medical staff (medical roster)",
+        audits.mock.calls.some(
+          ([m]) => m.action === "record.viewed" && m.actor.userId === w.medic.userID,
         ),
-      ).toBe(true);
+      ).toBe(false);
+      expect(accessed).not.toHaveBeenCalled();
 
-      // A coach's roster carries no clinical column: nothing is logged as a record read.
+      // A coach's roster: nothing is logged as a record read either.
       audits.mockClear();
       accessed.mockClear();
       await medical.medicalRoster({}, { authData: w.headCoach });

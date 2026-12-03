@@ -8,13 +8,6 @@
     "open": "打开档案",
     "cancel": "取消"
   },
-  "reasons": {
-    "preSessionCheck": "课前检查",
-    "injuryFollowUp": "伤病跟进",
-    "clearanceReview": "放行复核",
-    "emergency": "紧急情况",
-    "familyRequest": "家人要求"
-  },
   "logged": "这次打开会与你的姓名和原因“{reason}”一起记录。孩子的监护人会在“谁查看过”中看到。",
   "notKept": "关闭后不会保存在此设备上。",
   "role": {

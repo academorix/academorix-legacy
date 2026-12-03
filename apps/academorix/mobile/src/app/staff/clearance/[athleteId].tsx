@@ -19,10 +19,7 @@ import { FilterChip } from "@/src/components/coach/filter-chip";
 import { toastFailure } from "@/src/components/commerce/feedback";
 import { splitName } from "@/src/components/safety/labels";
 import { MedicalReadReasonPrompt } from "@/src/components/safety/medical-read-reason";
-import {
-  needsReadReason,
-  readReasonParam,
-} from "@/src/components/safety/medical-read-reason-model";
+import { needsReadReason, takeReadReason } from "@/src/components/safety/medical-read-reason-model";
 import { Icon } from "@/src/components/ui/icon";
 import { Pill } from "@/src/components/ui/pill";
 import { QueryState, Screen } from "@/src/components/ui/screen";
@@ -58,12 +55,10 @@ const localToday = () => new Date().toLocaleDateString("en-CA");
  */
 export default function RecordClearanceScreen() {
   const { t } = useI18n();
-  const { athleteId, reason } = useLocalSearchParams<{
-    athleteId: Id<"athlete">;
-    reason?: string;
-  }>();
-  // ACA-3500: the reason picked on the profile comes along; asked here only if the server wants one.
-  const [reasonCode, setReasonCode] = useState(() => readReasonParam(reason));
+  const { athleteId } = useLocalSearchParams<{ athleteId: Id<"athlete"> }>();
+  // ACA-3500: the reason picked on the profile comes along inside the app (`takeReadReason`), never
+  // from the URL (a link's `?reason=` is ignored); asked here only if the server wants one.
+  const [reasonCode, setReasonCode] = useState(() => takeReadReason(athleteId));
   const q = useMedicalProfile(athleteId, reasonCode ? { reasonCode } : {});
   return (
     <>

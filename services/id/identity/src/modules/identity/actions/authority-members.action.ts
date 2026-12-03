@@ -24,7 +24,10 @@ import { hit, hitIp, type RateLimitRule } from "#lib/rate-limit";
 import { idempotencyStore, signupAttempts } from "../../../infra/cache";
 import { db } from "../../../infra/database";
 import { authorityFacts } from "../services/authority-principal-store.service";
-import { recordSecurityEvent } from "../../security/services/security-events-store.service";
+import {
+  recordSecurityEvent,
+  recordSecurityEventIn,
+} from "../../security/services/security-events-store.service";
 import { authPage } from "../services/mailer.service";
 import { callerName } from "./caller-names";
 
@@ -46,7 +49,8 @@ import { callerName } from "./caller-names";
  *   POST   /authority/invitations/accept          join with the signed-in account   [personal]
  *   internal inviteAuthorityAdmin                 Ops invites the first administrator
  *
- * An authority always keeps an active administrator. Tokens and addresses are stored as SHA-256;
+ * An authority always keeps an active administrator. Removing an official cancels, in the same
+ * transaction, every pending invitation they sent or that is addressed to them (ACA-4044). Tokens and addresses are stored as SHA-256;
  * the token travels once, in the emailed link, in its FRAGMENT (ACA-2952 u5), and every read of it
  * takes it in a body, never a path or a query.
  */
@@ -296,7 +300,61 @@ export const changeAuthorityMember = api(
     }),
 );
 
-/** `DELETE /authority/members/:userId` — remove an official (admins); their sessions there end. */
+/**
+ * ACA-4044: inside the removal's transaction, cancel every pending invitation of the authority that
+ * the removed official SENT (to anyone, their own address included) or that is ADDRESSED to their
+ * account's address. Without this, a removed administrator could rejoin with an invitation they sent
+ * themselves earlier, and an old invitation to them could undo the removal. Re-inviting them then
+ * needs a current administrator (rank-bounded, ACA-878).
+ *
+ * Each cancellation is a security event with the invitation's id and the reason word only (never an
+ * address or a role); answers how many were cancelled. A cancelled row stays for the record.
+ */
+async function cancelPendingInvitationsOf(
+  tx: Tx,
+  who: {
+    authorityUuid: string;
+    authorityId: string;
+    userId: string;
+    userUuid: string | null;
+    actorId: string;
+  },
+): Promise<number> {
+  // invited_by holds the public id as the inviter's AuthData carried it; match the canonical
+  // spelling too (public ids decode without regard to case).
+  const senders = [who.userId];
+  if (who.userUuid) senders.push(toPublicId("user", who.userUuid));
+  const user = who.userUuid
+    ? await tx.queryRow<{ email: string | null }>`
+        SELECT email FROM "user" WHERE id = ${who.userUuid}`
+    : null;
+  const emailHash = user?.email ? sha(normEmail(user.email)) : null;
+  const rows = await tx.queryAll<{ id: string }>`
+    UPDATE authority_invitations
+       SET cancelled_at = now(), cancelled_reason = 'member_removed'
+     WHERE authority_id = ${who.authorityUuid}
+       AND used_at IS NULL AND cancelled_at IS NULL
+       AND (invited_by = ANY(${senders}::text[])
+            OR (${emailHash}::text IS NOT NULL AND email_hash = ${emailHash}::text))
+     RETURNING id`;
+  for (const r of rows)
+    await recordSecurityEventIn(tx, {
+      action: "authority.invitation.cancelled",
+      actorId: who.actorId,
+      subjectId: who.userId,
+      realm: { kind: "authority", id: who.authorityId },
+      details: {
+        invitationId: toPublicId("authorityInvitation", r.id),
+        reason: "member_removed",
+      },
+    });
+  return rows.length;
+}
+
+/**
+ * `DELETE /authority/members/:userId` — remove an official (admins); their sessions there end and
+ * every pending invitation they sent or that is addressed to them is cancelled (ACA-4044).
+ */
 export const removeAuthorityMember = api(
   {
     expose: true,
@@ -310,18 +368,27 @@ export const removeAuthorityMember = api(
     guard(async () => {
       const a = adminCaller();
       const uuid = fromPublicId("authority", a.authority.authorityID);
-      const gone = await inTx(async (tx) => {
+      const userUuid = tryFromPublicId("user", req.userId);
+      const cancelled = await inTx(async (tx) => {
         if (await wouldLeaveNoAdmin(tx, uuid, req.userId))
           throw coded.failedPrecondition(
             "identity_authority_needs_admin",
             "the authority needs another active administrator first",
           );
-        return tx.queryRow<{ user_id: string }>`
+        const gone = await tx.queryRow<{ user_id: string }>`
           DELETE FROM authority_members WHERE authority_id = ${uuid} AND user_id = ${req.userId}
           RETURNING user_id`;
+        // Thrown inside the transaction: nothing is cancelled for a person who is not a member here
+        // (another authority's official answers not_found, as an unknown one does).
+        if (!gone) throw coded.notFound("identity_authority_member_not_found", "not found");
+        return cancelPendingInvitationsOf(tx, {
+          authorityUuid: uuid,
+          authorityId: a.authority.authorityID,
+          userId: req.userId,
+          userUuid,
+          actorId: a.userID,
+        });
       });
-      if (!gone) throw coded.notFound("identity_authority_member_not_found", "not found");
-      const userUuid = tryFromPublicId("user", req.userId);
       if (userUuid)
         await db.exec`
           DELETE FROM "session"
@@ -332,6 +399,7 @@ export const removeAuthorityMember = api(
         actorId: a.userID,
         subjectId: req.userId,
         realm: { kind: "authority", id: a.authority.authorityID },
+        details: { invitationsCancelled: cancelled },
       });
       return { removed: true };
     }),
@@ -520,10 +588,12 @@ async function invitationLookupOf(token: string): Promise<InvitationLookupWire> 
     email_domain: string;
     expires_at: Date;
     used_at: Date | null;
+    cancelled_at: Date | null;
   }>`
-    SELECT authority_id, role, email_domain, expires_at, used_at
+    SELECT authority_id, role, email_domain, expires_at, used_at, cancelled_at
     FROM authority_invitations WHERE token_hash = ${sha(token ?? "")}`;
-  if (!row) return UNKNOWN;
+  // ACA-4044: an invitation cancelled with its sender's or invitee's removal says nothing more.
+  if (!row || row.cancelled_at) return UNKNOWN;
   const facts = await authorityFacts(toPublicId("authority", row.authority_id));
   if (facts?.status !== "active") return UNKNOWN;
   const authority = { shortName: facts.shortName, name: facts.name };
@@ -607,14 +677,26 @@ export const acceptAuthorityInvitation = api(
       if (!user?.emailVerified) throw refused();
       const tokenHash = sha(req.token ?? "");
       // The authority must be active before anything is burnt.
-      const pre = await db.queryRow<{ authority_id: string; used_by: string | null }>`
-        SELECT authority_id, used_by FROM authority_invitations WHERE token_hash = ${tokenHash}`;
-      if (!pre) throw refused();
+      const pre = await db.queryRow<{
+        authority_id: string;
+        used_by: string | null;
+        cancelled_at: Date | null;
+      }>`
+        SELECT authority_id, used_by, cancelled_at FROM authority_invitations
+        WHERE token_hash = ${tokenHash}`;
+      // ACA-4044: cancelled when its sender or its invitee was removed; never usable again.
+      if (!pre || pre.cancelled_at) throw refused();
       const facts = await authorityFacts(toPublicId("authority", pre.authority_id));
       if (facts?.status !== "active") throw refused();
-      // A retry after a lost answer: the same person already joined with it.
-      if (pre.used_by === a.userID)
+      // A retry after a lost answer: the same person already joined with it, and is still a member
+      // (a person removed since then does not get a success that joined nothing).
+      if (pre.used_by === a.userID) {
+        const still = await db.queryRow<{ one: number }>`
+          SELECT 1 AS one FROM authority_members
+          WHERE authority_id = ${pre.authority_id} AND user_id = ${a.userID}`;
+        if (!still) throw refused();
         return { authority: { shortName: facts.shortName, name: facts.name } };
+      }
       // Burn it and join in one transaction, only for the invited address (a wrong account leaves
       // it usable by the right one).
       const tx = await db.begin();
@@ -632,7 +714,7 @@ export const acceptAuthorityInvitation = api(
         inv = await tx.queryRow`
           UPDATE authority_invitations SET used_at = now(), used_by = ${a.userID}
           WHERE token_hash = ${tokenHash} AND email_hash = ${sha(normEmail(user.email))}
-            AND used_at IS NULL AND expires_at > now()
+            AND used_at IS NULL AND cancelled_at IS NULL AND expires_at > now()
           RETURNING authority_id, role, is_admin, all_reach, office_ids, area_ids, sports, invited_by`;
         // Rank-bounded (ACA-878): an invitation an administrator sent to their own address never
         // raises their role to one carrying an authority-only key they do not already hold.

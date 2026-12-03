@@ -41,10 +41,10 @@ export function mayReadCredentialBoard(holds: HoldsAt): boolean {
 
 /**
  * ACA-3192 wave f5 (CTO 3 Dec): whether the caller's board is narrowed, that is, they hold none
- * of `perms` on the academy's root (a branch or team reader). The board response carries it as
- * `scoped`, so the console's "Showing staff of your branch's teams" line follows the server's
- * answer and is never guessed from a role or a grant on the client. Fails closed: with no root
- * known, the board is scoped (and `staffReachFrom` narrows it).
+ * of `perms` on the academy's root (a branch or team reader). `credentialBoardLevel` builds the
+ * board response's `scope` on it, so the console's line follows the server's answer and is never
+ * guessed from a role or a grant on the client. Fails closed: with no root known, the board is
+ * scoped (and `staffReachFrom` narrows it).
  */
 export function credentialBoardScoped(
   holds: HoldsAt,
@@ -52,6 +52,52 @@ export function credentialBoardScoped(
   perms: readonly AcademorixPermission[],
 ): boolean {
   return !(root && perms.some((p) => holds(p, root)));
+}
+
+/**
+ * ACA-3192 wave f6 (CTO 3 Dec): the level a reader's board is narrowed at, for the console's line.
+ * Written out (an Encore response type, never computed from a const array).
+ *
+ * - `academy`: a reader on the academy's root; every staff member comes back, no line.
+ * - `node`: a reader granted above teams (a branch manager or front desk on a branch): "Showing
+ *   staff of your {level} teams", the level named from `scopePath`'s node by the client.
+ * - `team`: a reader granted on teams only (a head coach): "Showing staff of your teams".
+ */
+export type CredentialBoardScope = "academy" | "node" | "team";
+
+/** The board's scope and, for `node`, the reader's grant node the console names the level of. */
+export interface CredentialBoardLevel {
+  scope: CredentialBoardScope;
+  /** The shallowest node (above teams) the reader holds a reader permission on; null otherwise. */
+  scopePath: string | null;
+}
+
+/** Whether `path` sits strictly under `node` (ltree, dot-separated). */
+function strictlyUnder(path: string, node: string): boolean {
+  return path.startsWith(`${node}.`);
+}
+
+/**
+ * The reader's level, from the caller's own grants (`grantedPaths`, from the session) and the
+ * academy's team nodes; never from client input. `academy` exactly when `credentialBoardScoped`
+ * says the rows are not narrowed, so the line and the rows never disagree. Otherwise `node` when one
+ * of `perms` is held on a granted node with a team node strictly under it, else `team` (a grant on
+ * teams only; also the fail-closed answer with no root and no such node: the narrowest wording).
+ */
+export function credentialBoardLevel(
+  holds: HoldsAt,
+  root: string | null,
+  perms: readonly AcademorixPermission[],
+  grantedPaths: readonly string[],
+  teamPaths: ReadonlyMap<string, string>,
+): CredentialBoardLevel {
+  if (!credentialBoardScoped(holds, root, perms)) return { scope: "academy", scopePath: null };
+  const teams = [...teamPaths.values()];
+  const above = [...new Set(grantedPaths)]
+    .filter((g) => g !== root && perms.some((p) => holds(p, g)))
+    .filter((g) => teams.some((t) => strictlyUnder(t, g)))
+    .sort((x, y) => x.split(".").length - y.split(".").length || x.localeCompare(y));
+  return above[0] ? { scope: "node", scopePath: above[0] } : { scope: "team", scopePath: null };
 }
 
 /**

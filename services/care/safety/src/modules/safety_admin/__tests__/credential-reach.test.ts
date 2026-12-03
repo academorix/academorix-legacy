@@ -1,13 +1,18 @@
 import {
+  CONSOLE_AREAS,
+  CONSOLE_ROLE_KEYS,
   consoleAreaFor,
+  consoleRoleCanOpen,
   resolvePermissions,
   type AcademorixGrant,
   type AcademorixPermission,
+  type ConsoleArea,
 } from "@academorix/iam";
 import { describe, expect, it } from "vitest";
 
 import {
   CREDENTIAL_READERS,
+  credentialBoardLevel,
   credentialBoardScoped,
   mayReadCredentialBoard,
   staffReachFrom,
@@ -54,13 +59,89 @@ function seen(role: string, scopePath: string): string[] {
     .map(([k]) => k);
 }
 
-describe("the credential board's gate: explicit CREDENTIAL_READERS", () => {
-  it("the console area rule for the page is a subset of CREDENTIAL_READERS (parity)", () => {
-    for (const page of ["/health/credentials", "/health/credentials/new"]) {
-      const area = consoleAreaFor(page);
-      expect(area, page).not.toBeNull();
-      for (const p of area!.anyOf) expect(CREDENTIAL_READERS as readonly string[]).toContain(p);
+/** What the server's gate needs besides one of CREDENTIAL_READERS (`mayReadCredentialBoard`). */
+const SERVER_ALSO_REQUIRES: readonly string[] = ["console.access"];
+const CREDENTIALS = "/health/credentials";
+const underCredentials = (path: string) =>
+  path === CREDENTIALS || path.startsWith(`${CREDENTIALS}/`);
+
+/**
+ * Wave f7 (Lukas re-review): where an area table breaks parity with the server's gate. Every area
+ * owning a path at or under /health/credentials, and the area each such path (and a page below it)
+ * resolves to, must open only on CREDENTIAL_READERS (`anyOf`) and require nothing the server does
+ * not (`allOf`), so a new, more specific area under the prefix is caught, not only the page itself.
+ */
+function parityProblems(
+  areas: readonly ConsoleArea[],
+  resolve?: (path: string) => ConsoleArea | null,
+): string[] {
+  const owning = areas.filter((a) => a.paths.some(underCredentials));
+  const checked = new Set<ConsoleArea>(owning);
+  const problems: string[] = [];
+  if (resolve) {
+    const probes = new Set([CREDENTIALS, `${CREDENTIALS}/new`]);
+    for (const p of owning.flatMap((a) => a.paths.filter(underCredentials))) {
+      const page = p.replace(/\*/g, "probe");
+      probes.add(page);
+      probes.add(`${page}/probe`);
     }
+    for (const path of probes) {
+      const area = resolve(path);
+      if (area) checked.add(area);
+      else problems.push(`${path}: no area`);
+    }
+  }
+  const readers: readonly string[] = CREDENTIAL_READERS;
+  for (const area of checked) {
+    for (const p of area.anyOf) if (!readers.includes(p)) problems.push(`${area.id} anyOf ${p}`);
+    for (const p of area.allOf ?? [])
+      if (!SERVER_ALSO_REQUIRES.includes(p)) problems.push(`${area.id} allOf ${p}`);
+  }
+  return problems;
+}
+
+describe("the credential board's gate: explicit CREDENTIAL_READERS", () => {
+  it("every console area at or under /health/credentials opens on CREDENTIAL_READERS only (parity)", () => {
+    expect(parityProblems(CONSOLE_AREAS, consoleAreaFor)).toEqual([]);
+  });
+
+  it("the parity check catches a wider anyOf, an allOf and a new, more specific area", () => {
+    const page: ConsoleArea = {
+      id: "credentials",
+      what: "staff credentials",
+      paths: [CREDENTIALS],
+      anyOf: ["safety.manage", "reception.checkin"],
+    };
+    expect(parityProblems([page])).toEqual([]);
+    expect(
+      parityProblems([{ ...page, anyOf: [...page.anyOf, "medical.clearance.manage"] }]),
+    ).toEqual(["credentials anyOf medical.clearance.manage"]);
+    expect(parityProblems([{ ...page, allOf: ["console.workspace"] }])).toEqual([
+      "credentials allOf console.workspace",
+    ]);
+    expect(parityProblems([{ ...page, allOf: ["console.access"] }])).toEqual([]);
+    const exportArea: ConsoleArea = {
+      id: "credentials-export",
+      what: "the credential export",
+      paths: [`${CREDENTIALS}/export`],
+      anyOf: ["audit.view"],
+    };
+    expect(parityProblems([page, exportArea])).toEqual(["credentials-export anyOf audit.view"]);
+    // A sibling prefix is not under the page.
+    expect(parityProblems([page, { ...exportArea, paths: ["/health/credentialsx"] }])).toEqual([]);
+  });
+
+  it("role by role, the console opens every credentials path exactly when the server reads", () => {
+    const paths = [
+      CREDENTIALS,
+      `${CREDENTIALS}/new`,
+      ...CONSOLE_AREAS.flatMap((a) => a.paths.filter(underCredentials)),
+    ];
+    for (const role of CONSOLE_ROLE_KEYS)
+      for (const path of paths)
+        expect(consoleRoleCanOpen(role, path), `${role} ${path}`).toBe(
+          mayReadCredentialBoard(holdsFor(role, ROOT)),
+        );
   });
 
   it.each([
@@ -150,5 +231,72 @@ describe("the board's scoped flag (wave f5: the console's branch line follows it
 
   it("fails closed: with no academy root known, even an owner's board is scoped", () => {
     expect(scoped("owner", ROOT, null)).toBe(true);
+  });
+});
+
+describe("the board's level (wave f6: the console's line follows it)", () => {
+  /** The server's answer for one role granted on one node (its only granted path). */
+  const level = (role: string, node: string, root: string | null = ROOT) =>
+    credentialBoardLevel(holdsFor(role, node), root, CREDENTIAL_READERS, [node], TEAMS);
+
+  it("root readers (owner, admin, the academy's front desk) get academy and no path: no line", () => {
+    for (const role of ["owner", "admin", "front_desk"])
+      expect(level(role, ROOT), role).toEqual({ scope: "academy", scopePath: null });
+  });
+
+  it("node readers (front desk, branch manager on a branch) get node and their branch's path", () => {
+    expect(level("front_desk", NORTH)).toEqual({ scope: "node", scopePath: NORTH });
+    expect(level("branch_manager", SOUTH)).toEqual({ scope: "node", scopePath: SOUTH });
+  });
+
+  it("a head coach on a team gets team and no path", () => {
+    expect(level("head_coach", "acad.north.u10")).toEqual({ scope: "team", scopePath: null });
+  });
+
+  it("agrees with the rows: academy exactly when every staff member comes back", () => {
+    for (const [role, node] of [
+      ["owner", ROOT],
+      ["front_desk", ROOT],
+      ["front_desk", NORTH],
+      ["branch_manager", SOUTH],
+      ["head_coach", "acad.north.u10"],
+    ] as const)
+      expect(seen(role, node).length === Object.keys(STAFF).length, `${role}@${node}`).toBe(
+        level(role, node).scope === "academy",
+      );
+  });
+
+  it("a granted node with no reader permission on it does not make a coach a node reader", () => {
+    const holds: HoldsAt = (p, path) =>
+      resolvePermissions(
+        [
+          { id: "g1", subjectId: "usr_1", scopePath: NORTH, role: "coach" },
+          { id: "g2", subjectId: "usr_1", scopePath: "acad.north.u10", role: "head_coach" },
+        ] as unknown as AcademorixGrant[],
+        path,
+      ).has(p);
+    expect(
+      credentialBoardLevel(holds, ROOT, CREDENTIAL_READERS, [NORTH, "acad.north.u10"], TEAMS),
+    ).toEqual({ scope: "team", scopePath: null });
+  });
+
+  it("node readers on two levels get the shallowest node", () => {
+    const holds: HoldsAt = (p, path) =>
+      resolvePermissions(
+        [
+          { id: "g1", subjectId: "usr_1", scopePath: "acad.north.u10", role: "front_desk" },
+          { id: "g2", subjectId: "usr_1", scopePath: SOUTH, role: "branch_manager" },
+        ] as unknown as AcademorixGrant[],
+        path,
+      ).has(p);
+    const teams = new Map([...TEAMS, ["team_n10b", "acad.north.u10.b"]]);
+    expect(
+      credentialBoardLevel(holds, ROOT, CREDENTIAL_READERS, ["acad.north.u10", SOUTH], teams),
+    ).toEqual({ scope: "node", scopePath: SOUTH });
+  });
+
+  it("fails closed: with no academy root known, the board is narrowed (never academy)", () => {
+    expect(level("owner", ROOT, null).scope).not.toBe("academy");
+    expect(level("head_coach", "acad.north.u10", null)).toEqual({ scope: "team", scopePath: null });
   });
 });

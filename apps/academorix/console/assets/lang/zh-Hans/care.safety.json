@@ -8,6 +8,7 @@
     "reasonShort": "请说明你为什么需要查看这些值（至少 3 个字符）。"
   },
   "credentials": {
-    "scoped": "正在显示您所在{branch}的{teams}的员工"
+    "scopedNode": "正在显示您所在{level}的{teams}的员工",
+    "scopedTeam": "正在显示您的{teams}的员工"
   }
 }

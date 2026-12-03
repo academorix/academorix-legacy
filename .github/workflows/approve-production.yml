@@ -15,6 +15,8 @@
 #       sha: ${{ inputs.sha || github.sha }}   # optional: the commit that goes live (default github.sha)
 #       track: ""                      # optional: separate approval history inside one workflow
 #       timeout-minutes: 55            # optional: default and maximum 55 (ACA-2115: one hosted hour)
+#       first-attempt-only: true       # optional: refuse on a re-run (github.run_attempt != 1), so a re-run
+#                                      # never reuses or re-asks an approval (selfhost-release.yml sets it)
 #   deploy-production:
 #     needs: [approve-production]      # with always()/!cancelled() in its `if`, also check
 #                                      # needs.approve-production.result == 'success'
@@ -54,6 +56,10 @@ on:
         description: How long to wait for an answer (max 55 minutes; ACA-2115); no answer means no
         type: number
         default: 55
+      first-attempt-only:
+        description: Refuse on a re-run of the caller's run (github.run_attempt != 1); a re-release is a new dispatch with its own approval
+        type: boolean
+        default: false
     outputs:
       issue:
         description: The approval issue number
@@ -88,6 +94,16 @@ jobs:
       issue: ${{ steps.request.outputs.issue }}
       deadline: ${{ steps.request.outputs.deadline }}
     steps:
+      # With first-attempt-only: the first step of each job here refuses a re-run, so no attempt but the first can
+      # open, wait for or reuse an approval (k1-release r4, 3 Dec).
+      - &first-attempt
+        name: First attempt only (a re-run never reuses an approval)
+        if: inputs.first-attempt-only
+        env:
+          ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          [ "${ATTEMPT:-}" = 1 ] \
+            || { echo "::error::this is attempt ${ATTEMPT:-unknown} of the run: a re-run never reuses or re-asks an approval; dispatch a new run"; exit 1; }
       - &checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
@@ -119,6 +135,7 @@ jobs:
       LAST_LEG: "true" # the only leg: still waiting at its end = no
       TIMEOUT_MINUTES: ${{ inputs.timeout-minutes }} # the expiry note names the window the request gave
     steps:
+      - *first-attempt
       - *checkout
       - *node
       - id: wait

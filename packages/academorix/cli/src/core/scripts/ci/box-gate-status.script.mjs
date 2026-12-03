@@ -101,7 +101,7 @@ async function main() {
   if (!verdict.ok) {
     console.log(
       `::error::box gate refused ${sha}: ${verdict.reason}. Nothing deploys without the box's verdict on this exact commit. ` +
-        "Once the box posts it, re-run this run's failed jobs (gh run rerun <run id> --failed).",
+        "Once the box posts it, start a new run (a production release refuses a re-run, so it never reuses an earlier approval).",
     );
     return 1;
   }

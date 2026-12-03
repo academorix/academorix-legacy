@@ -1,0 +1,63 @@
+{
+  "dialog": {
+    "title": {
+      "athlete": "导出 {count, plural, other {# 行运动员数据}}？",
+      "coach": "导出 {count, plural, other {# 行教练数据}}？",
+      "payer": "导出 {count, plural, other {# 行付款人数据}}？"
+    },
+    "titleNoCount": "导出含有人名的文件？",
+    "titlePrint": "打印含有人名的页面？",
+    "names": {
+      "athlete": "此文件含有运动员姓名。",
+      "coach": "此文件含有教练姓名。",
+      "payer": "此文件含有付款人及其运动员的姓名。"
+    },
+    "namesPage": {
+      "athlete": "此页面含有运动员姓名。",
+      "coach": "此页面含有教练姓名。",
+      "payer": "此页面含有付款人及其运动员的姓名。"
+    },
+    "what": "{report}，{scope}，CSV 文件。",
+    "whatNoScope": "{report}，CSV 文件。",
+    "whatPrint": "{report}，{scope}，用于打印或另存为 PDF。",
+    "whatPrintNoScope": "{report}，用于打印或另存为 PDF。",
+    "why": "你为什么需要它？",
+    "noteLabel": "用你自己的话",
+    "noteRequired": "用几句话说明你为什么需要它",
+    "noteTooLong": "原因请少于 {max} 个字符",
+    "chooseReason": "请选择你为什么需要它",
+    "kept": "随导出记录一起保存。所有者和管理员可在导出历史中看到。",
+    "passkey": "接下来会要求你使用通行密钥。文件保留一天，只有你能打开。",
+    "passkeyPrint": "接下来会要求你使用通行密钥。然后会打开打印窗口，你也可以在那里另存为 PDF。",
+    "passkeyDownload": "接下来会要求你使用通行密钥。然后文件会下载到此设备。",
+    "printLocked": "此页面含有人名。要打印或另存为 PDF，请使用页面上的“打印”按钮，它会先询问原因。",
+    "confirm": "导出 {count, plural, other {# 行}}",
+    "confirmNoCount": "导出",
+    "confirmPrint": "继续打印",
+    "cancel": "取消"
+  },
+  "reason": {
+    "family_letters": "期末给家庭的信",
+    "coach_planning": "教练为其球队做计划",
+    "guardian_request": "运动员的监护人要求",
+    "other": "其他原因"
+  },
+  "tooMuch": {
+    "title": "这将是 {rows} 行",
+    "titleNoCount": "数据过多",
+    "why": "报表最多显示 {limit} 行。请缩短时间段、选择一个分部或球队，或按球队分组。",
+    "groupByTeam": "按球队分组"
+  },
+  "history": {
+    "rows": "行数",
+    "reason": "原因",
+    "noReason": "仅合计，未询问原因"
+  },
+  "page": {
+    "label": "行的分页",
+    "showing": "第 {from} 至 {to} 行，共 {total} 行",
+    "why": "列出人名的行每次显示 {size} 行。",
+    "previous": "上一页",
+    "next": "下一页"
+  }
+}

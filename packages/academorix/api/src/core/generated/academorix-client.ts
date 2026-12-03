@@ -1276,6 +1276,7 @@ export const CONTRACT_METHODS = {
   recordPaperConsentForm: { part: "SafetyApi", service: "safety", endpoint: "POST /safety/admin/consents/:athleteId/paper-forms", encore: ["safety.recordPaperConsentForm"], idempotent: true, resource: null, specialCategory: false },
   recordQrTokens: { part: "ActivityApi", service: "activity", endpoint: "GET /records/qr-tokens", encore: ["activity.recordQrTokens"], idempotent: false, resource: "records", specialCategory: false },
   recordRefs: { part: "ActivityApi", service: "activity", endpoint: "PUT /records/refs", encore: ["activity.recordRefs"], idempotent: false, resource: null, specialCategory: false },
+  recordReportPrint: { part: "ReportsApi", service: "reports", endpoint: "POST /reports/print", encore: ["reports.recordReportPrint"], idempotent: true, resource: null, specialCategory: false },
   recordRtpClearance: { part: "SafetyApi", service: "safety", endpoint: "PUT /safety/incidents/:incidentId/clearance", encore: ["safety.recordRtpClearance"], idempotent: true, resource: "safety", specialCategory: false },
   recordShopStocktakeCounts: { part: "ShopApi", service: "commerce", endpoint: "POST /commerce/admin/shop/stocktakes/:id/counts", encore: ["commerce.recordShopStocktakeCounts"], idempotent: true, resource: null, specialCategory: false },
   recordStudioBoardBatches: { part: "StudioApi", service: "studio", endpoint: "POST /studio/boards/:id/batches", encore: ["studio.recordStudioBoardBatches"], idempotent: true, resource: null, specialCategory: false },

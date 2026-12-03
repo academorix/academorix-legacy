@@ -19,7 +19,10 @@ import { getOrm } from "../../../database/orm";
 
 /** Where the grant sits and how it is narrowed. */
 export interface DslGrantAt {
-  /** The node's id (a made-up one is enough: grants keep the path, not a foreign key). */
+  /**
+   * The node's scope id (`scp_…`; a made-up one is enough: grants keep the path, not a foreign key).
+   * Never a team id (`tea_…`): the column is a scope public id and the flush rejects any other prefix.
+   */
   scopeId?: string;
   /** The node's ltree path: the academy root, or a branch under it (`<root>.<label>`). */
   scopePath: string;

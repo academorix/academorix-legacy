@@ -355,7 +355,14 @@ export const ENGAGE_ROUTES: HttpRoutes = {
     service: "reports",
     endpoint: "POST /reports/run",
     impl: (c) => (i) =>
-      wire(c.enc.reports.runReport({ key: i.key, filters: w(i.filters), groupBy: i.groupBy })),
+      wire(
+        c.enc.reports.runReport({
+          key: i.key,
+          filters: w(i.filters),
+          groupBy: i.groupBy,
+          ...(i.cursor ? { cursor: i.cursor } : {}),
+        }),
+      ),
   },
   exportReport: {
     service: "reports",
@@ -367,6 +374,21 @@ export const ENGAGE_ROUTES: HttpRoutes = {
           key: i.key,
           filters: w(i.filters),
           groupBy: i.groupBy,
+          ...(i.reason ? { reason: i.reason } : {}),
+        }),
+      ),
+  },
+  recordReportPrint: {
+    service: "reports",
+    endpoint: "POST /reports/print",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.reports.recordReportPrint({
+          idempotencyKey: i.idempotencyKey,
+          key: i.key,
+          filters: w(i.filters),
+          groupBy: i.groupBy,
+          ...(i.reason ? { reason: i.reason } : {}),
         }),
       ),
   },
@@ -400,6 +422,7 @@ export const ENGAGE_ROUTES: HttpRoutes = {
           ...(i.to ? { to: i.to } : {}),
           ...(i.audience ? { audience: i.audience } : {}),
           format: i.format,
+          ...(i.reason ? { reason: i.reason } : {}),
         }),
       ),
   },

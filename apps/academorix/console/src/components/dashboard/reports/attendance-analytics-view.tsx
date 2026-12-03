@@ -6,10 +6,13 @@ import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import {
   useAthleteAttendance,
   useAttendanceAnalytics,
+  useFlag,
   useReportCatalog,
 } from "@academorix/api/react";
 import {
   ATTENDANCE_DIMENSIONS,
+  PERSON_DIMENSIONS,
+  REPORT_EXPORT_GUARD_FLAG,
   type AttendanceDimension,
   type DropoutRisk,
   type Id,
@@ -42,6 +45,8 @@ import {
   useReportsCan,
 } from "./kit";
 import { EntityCombobox } from "../pickers";
+import { ReportTooMuchData } from "./export-reason-dialog";
+import { riskNamesInPrint, tooManyRowsOf } from "./export-reason-model";
 import { Mark } from "@/components/platform/mark";
 
 /*
@@ -78,6 +83,9 @@ export function AttendanceAnalyticsView() {
   const [filters, setFilters] = useState<ReportFilters>({ period: "4w" });
   const [coach, setCoach] = useState<string | null>(null);
   const [openedAt] = useState(() => new Date().toISOString());
+  // ACA-3228: while the guard is on, the named drop-out risk list stays out of Print / save as PDF
+  // (and the browser's own print), whatever the grouping; the key figures still print its count.
+  const riskInPrint = riskNamesInPrint(useFlag(REPORT_EXPORT_GUARD_FLAG));
   const catalog = useReportCatalog(can.view);
   const q = useAttendanceAnalytics(
     { ...filters, groupBy, coachStaffId: coach as Id<"staff"> | null },
@@ -96,13 +104,21 @@ export function AttendanceAnalyticsView() {
 
   const a = q.data;
   const s = a?.summary;
+  // ACA-3228: past the server's 10,000-row stop, "This would be N rows" replaces the page's figures.
+  const tooMuch = tooManyRowsOf(q.error);
 
   return (
     <PageShell
       actions={
         <div className="flex flex-wrap items-center gap-2">
           <ModuleChip module="M5" status="live" />
-          <ExportButtons canExport={can.export} input={{ key: "attendance", filters, groupBy }} />
+          <ExportButtons
+            canExport={can.export}
+            input={{ key: "attendance", filters, groupBy }}
+            report={t("console.ops.reports.chart.attendanceLink")}
+            rows={a?.table.rows.length}
+            scope={a ? `${a.range.from} – ${a.range.to}` : undefined}
+          />
         </div>
       }
       description={t("console.reports.attendanceAnalytics.presentOrLateOverConfirmed")}
@@ -148,9 +164,23 @@ export function AttendanceAnalyticsView() {
           ) : null}
         </div>
 
+        {tooMuch ? (
+          <ReportTooMuchData
+            limit={tooMuch.limit}
+            rows={tooMuch.rows}
+            onGroupByTeam={
+              PERSON_DIMENSIONS.some((d) => d === groupBy)
+                ? () => {
+                    params.set("by", "team");
+                    setParams(params, { replace: true });
+                  }
+                : undefined
+            }
+          />
+        ) : null}
         <PageState
-          error={q.error}
-          isPending={!a || !s}
+          error={tooMuch ? null : q.error}
+          isPending={!tooMuch && (!a || !s)}
           label={t("console.common.loading.attendance")}
           onRetry={() => void q.refetch()}
           rows={8}
@@ -259,6 +289,7 @@ export function AttendanceAnalyticsView() {
               </Panel>
 
               <Panel
+                className={riskInPrint ? undefined : "print:hidden"}
                 description={t("console.reports.attendanceAnalytics.explainableSignalsOverTheLast")}
                 title={t("console.reports.attendanceAnalytics.dropOutRisk")}
               >

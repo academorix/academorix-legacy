@@ -49,7 +49,7 @@ import { withPrivileged } from "../services/store.service";
 
 /** What one erasure changed, summed over the academies (counts only). */
 export interface SupportMemberErasure {
-  /** Academies with at least one support row of the member. */
+  /** Academies with at least one support row of the member still to erase. */
   academies: number;
   /** The member's own tickets deleted. */
   tickets: number;
@@ -84,16 +84,23 @@ async function counted(em: EntityManager, statement: string, params: unknown[]):
   return Number(r[0]?.n ?? 0);
 }
 
-/** The academies (uuid text) where the member has any support row to erase: ids only. */
+/**
+ * The academies (uuid text) where the member has any support row still to erase: ids only. A message
+ * of theirs that an earlier delivery already cleared (the "Deleted user" name, no body, no file refs:
+ * the same test as the clearing UPDATE below) keeps its author id but has nothing left to erase, so a
+ * redelivery finds no academy and reports zero counts (ACA-4022).
+ */
 async function academiesOf(u: string): Promise<string[]> {
   const rows = await withPrivileged((em) =>
     em.execute<{ tenant_id: string }[]>(
       `SELECT DISTINCT tenant_id::text AS tenant_id FROM (
          SELECT tenant_id FROM support_tickets WHERE user_id = ?::uuid OR assignee_user_id = ?::uuid
-         UNION SELECT tenant_id FROM support_ticket_messages WHERE author_user_id = ?::uuid
+         UNION SELECT tenant_id FROM support_ticket_messages
+          WHERE author_user_id = ?::uuid
+            AND (author_name <> ? OR body <> '' OR cardinality(file_refs) > 0)
          UNION SELECT tenant_id FROM support_file_requests WHERE sent_by = ?::uuid
        ) x`,
-      [u, u, u, u],
+      [u, u, u, ERASED_AUTHOR_NAME, u],
     ),
   );
   return rows.map((r) => r.tenant_id);

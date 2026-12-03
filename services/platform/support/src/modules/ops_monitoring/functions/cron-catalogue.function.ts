@@ -66,6 +66,13 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "academorix/assistant",
   },
   {
+    name: "assistant-email-inbound",
+    title:
+      "Academorix AI: read the assistant's inbound email from its bucket (off until configured)",
+    schedule: "every 1m",
+    service: "academorix/assistant",
+  },
+  {
     name: "assistant-family-weekly",
     title: "Academorix AI: family weekly summary (opted-in guardians, flag off by default)",
     schedule: "0 15 * * 0",
@@ -676,7 +683,7 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     name: "people-return-hold-address-key-purge",
     title: "Clear guardian return-hold address keys 12 months after the hold opened",
     schedule: "40 2 * * *",
-    service: "academy/people",
+    service: "academorix/people",
   },
   {
     name: "people-website-leads-purge",

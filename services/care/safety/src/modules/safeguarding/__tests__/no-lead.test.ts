@@ -253,9 +253,16 @@ describe("the daily reminder checks each open case (ACA-3088 s4)", () => {
   const day = new Date("2030-02-01T07:00:00.000Z");
 
   /** A lead with a real iam `dsl` grant on `node` (the count asks iam, not the rota). */
-  const leadAt = async (world: CareWorld, node: { id: string; path: string }, name: string) => {
+  const leadAt = async (
+    world: CareWorld,
+    node: { scopeId: string; path: string },
+    name: string,
+  ) => {
     const who = authAs({ tenantID: world.tenantId, grants: [grant("dsl", node.path)], name });
-    await writeDslGrantAt(world.tenantId, who.userID, { scopeId: node.id, scopePath: node.path });
+    await writeDslGrantAt(world.tenantId, who.userID, {
+      scopeId: node.scopeId,
+      scopePath: node.path,
+    });
     return who;
   };
   const ownersOf = (world: CareWorld) =>

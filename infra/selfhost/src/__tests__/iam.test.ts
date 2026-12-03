@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: synth-time IAM assertions for production-selfhost (ACA-3137, CTO IAM rulings 2 Dec): no wildcard Allow outside the documented must-stay list, every created role and user carries academorix-selfhost-boundary, the boundary keeps its region lock and denies, and the host reads SSM only under its stage with kms:Decrypt via SSM only, and every KMS grant carries kms:ViaService (messaging key via SNS and SQS only); the host's exact parameter read list, and academorix-up reading the optional sentry-dsn by NAME (unset = Sentry off). Every synth assertion runs per GCC region (me-central-1 default, me-south-1 for production, owner FIG-88 3 Dec): ARNs, kms:ViaService and SSM paths name the stack's own region; the bootstrap documents allow exactly the two GCC regions and bootstrap.sh refuses any other.
+// Purpose: synth-time IAM assertions for production-selfhost (ACA-3137, CTO IAM rulings 2 Dec): no wildcard Allow outside the documented must-stay list, every created role and user carries academorix-selfhost-boundary, the boundary keeps its region lock and denies, and the host reads SSM only under its stage with kms:Decrypt via SSM only, and every KMS grant carries kms:ViaService (messaging key via SNS and SQS only); the host's exact parameter read list, and academorix-up reading the optional sentry-dsn by NAME (unset = Sentry off). Every synth assertion runs per region (me-central-1 default, me-south-1 for production, owner FIG-88 3 Dec; the interim EU regions eu-south-1 (Milan, preferred) and eu-west-3 (Paris, fallback) with -c interimEu=true, owner FIG-88 3 Dec): ARNs, kms:ViaService and SSM paths name the stack's own region. The bootstrap documents come in two pairs (CTO, 3 Dec): the DEFAULT pair allows exactly the two GCC regions and names no eu-* region, the EU-interim pair allows exactly those plus the two EU ones and differs from the default pair only in those region lists; bootstrap.sh refuses any other region, an EU region without --interim-eu, and --interim-eu with a GCC region, applies the default pair without the flag and the EU-interim pair only with it (checked on the exact documents a run hands to a fake aws). The EU guard (CTO, 3 Dec): a GCC run is refused while the selfhost toolkit (qualifier acashp) or any AcademorixSelfhost* stack is in eu-south-1 or eu-west-3, and when that read-only describe-stacks check cannot run (fail closed); --move-back skips only the toolkit part and is refused while an EU app stack is left; --interim-eu runs no guard. --prepare-move-back (CTO, 3 Dec): a GCC region only, allowed while EU stacks exist, runs no guard and applies the EU-interim pair (never the default pair) while bootstrapping the Gulf toolkit; refused with an EU region, --interim-eu or --move-back.
 // Boundary: synth only, dummy account 000000000000, no AWS call; reads the committed bootstrap documents.
 // Runtime: node --test (type stripping), from infra/selfhost: `pnpm test`
 // Governing contract: infra/selfhost/RUNBOOK-PROD.md
@@ -26,8 +26,11 @@ import {
 import {
   edgeReaderUserName,
   GCC_REGIONS,
-  type GccRegion,
+  INTERIM_REGIONS,
+  isInterimRegion,
   SELFHOST_BOUNDARY,
+  SELFHOST_REGIONS,
+  type SelfhostRegion,
   ssmPaths,
   ssmRoot,
   STAGE,
@@ -89,7 +92,11 @@ function synth(extra: Json = {}) {
     context: { ...cdkJson.context, account: ACCOUNT, ...extra },
     outdir: mkdtempSync(join(tmpdir(), "selfhost-iam-")),
   });
-  buildSelfhostApp(app, (k) => app.node.tryGetContext(k) as unknown);
+  buildSelfhostApp(
+    app,
+    (k) => app.node.tryGetContext(k) as unknown,
+    () => {},
+  );
   const principals: Principal[] = [];
   const grants: Grant[] = [];
   for (const stack of app.synth().stacks) {
@@ -121,7 +128,7 @@ function synth(extra: Json = {}) {
 }
 
 /** An ARN of this account in `region`. */
-const arnIn = (region: GccRegion) => (service: string, resource: string) =>
+const arnIn = (region: SelfhostRegion) => (service: string, resource: string) =>
   `arn:aws:${service}:${region}:${ACCOUNT}:${resource}`;
 
 /**
@@ -130,7 +137,7 @@ const arnIn = (region: GccRegion) => (service: string, resource: string) =>
  * stack's own region). No Allow may ever carry a `*` in an action.
  */
 const mustStay = (
-  region: GccRegion,
+  region: SelfhostRegion,
 ): Record<string, { why: string; resources: (string | RegExp)[] }> => {
   const arn = arnIn(region);
   return {
@@ -153,14 +160,6 @@ const mustStay = (
     },
     Objects: { why: "object ARN form of the three exact buckets", resources: [/^<ref>\/\*$/] },
     ReadObjects: { why: "object ARN form of the one public bucket", resources: [/^<ref>\/\*$/] },
-    CreateOwnLogGroup: {
-      why: "log-group ARN form (`:*`) of the custom resource's own log group",
-      resources: [arn("logs", "log-group:/aws/lambda/academorix-shp-restrict-default-sg:*")],
-    },
-    WriteOwnLogGroup: {
-      why: "log-group ARN form (`:*`) of the custom resource's own log group",
-      resources: [arn("logs", "log-group:/aws/lambda/academorix-shp-restrict-default-sg:*")],
-    },
     OsMetricsLogGroup: {
       why: "log-group ARN form of RDSOSMetrics",
       resources: [arn("logs", "log-group:RDSOSMetrics:*")],
@@ -183,21 +182,43 @@ const mustStay = (
  */
 const KMS_WITHOUT_VIA_SERVICE: Record<string, string> = {};
 /** A `kms:ViaService` value: one AWS service endpoint in `region`. */
-const viaServiceIn = (region: GccRegion) =>
+const viaServiceIn = (region: SelfhostRegion) =>
   new RegExp(`^[a-z0-9-]+\\.${region}\\.amazonaws\\.com$`);
 
-const boundary = JSON.parse(read("bootstrap/selfhost-boundary.json")) as { Statement: Statement[] };
-const execPolicy = JSON.parse(read("bootstrap/cdk-execution-policy.json")) as {
+interface PolicyDoc {
+  Version?: string;
   Statement: Statement[];
-};
+}
+/** The two bootstrap document pairs (CTO, 3 Dec): GCC-only by default, EU-interim with the flag. */
+const DOCS = {
+  boundary: "bootstrap/selfhost-boundary.json",
+  execPolicy: "bootstrap/cdk-execution-policy.json",
+  boundaryEu: "bootstrap/selfhost-boundary-eu-interim.json",
+  execPolicyEu: "bootstrap/cdk-execution-policy-eu-interim.json",
+} as const;
+const loadDoc = (path: string) => JSON.parse(read(path)) as PolicyDoc;
+const boundary = loadDoc(DOCS.boundary);
+const execPolicy = loadDoc(DOCS.execPolicy);
+const boundaryEu = loadDoc(DOCS.boundaryEu);
+const execPolicyEu = loadDoc(DOCS.execPolicyEu);
+/** The boundary a stack in `region` runs under: the EU-interim one only in an EU region. */
+const boundaryFor = (region: SelfhostRegion) => (isInterimRegion(region) ? boundaryEu : boundary);
+/** Each pair with the regions it must allow: [label, boundary, execution policy, regions]. */
+const PAIRS: [string, PolicyDoc, PolicyDoc, readonly SelfhostRegion[]][] = [
+  ["default pair, GCC only", boundary, execPolicy, GCC_REGIONS],
+  ["EU-interim pair", boundaryEu, execPolicyEu, SELFHOST_REGIONS],
+];
 const BOUNDARY_ARN = `arn:aws:iam::${ACCOUNT}:policy/${SELFHOST_BOUNDARY}`;
 const BOUNDARY_ARN_DOC = `arn:aws:iam::ACCOUNT_ID:policy/${SELFHOST_BOUNDARY}`;
 const glob = (pattern: string) =>
   new RegExp(`^${pattern.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*")}$`);
 const matches = (patterns: string[], action: string) => patterns.some((p) => glob(p).test(action));
 
-/** Each context, in the default region (no `-c region`) and in me-south-1 (`-c region=me-south-1`). */
-const configs: [string, Json, GccRegion][] = [
+/**
+ * Each context, in the default region (no `-c region`), in me-south-1 (`-c region=me-south-1`) and
+ * in each interim EU region (`-c region=eu-south-1|eu-west-3 -c interimEu=true`).
+ */
+const configs: [string, Json, SelfhostRegion][] = [
   ["default context", {}, "me-central-1"],
   [
     "betterStackLogs + betterStackAlarms",
@@ -209,6 +230,26 @@ const configs: [string, Json, GccRegion][] = [
     "-c region=me-south-1 + betterStackLogs + betterStackAlarms",
     { region: "me-south-1", betterStackLogs: "true", betterStackAlarms: "true" },
     "me-south-1",
+  ],
+  [
+    "-c region=eu-south-1 -c interimEu=true",
+    { region: "eu-south-1", interimEu: "true" },
+    "eu-south-1",
+  ],
+  [
+    "-c region=eu-south-1 -c interimEu=true + betterStackLogs + betterStackAlarms",
+    { region: "eu-south-1", interimEu: "true", betterStackLogs: "true", betterStackAlarms: "true" },
+    "eu-south-1",
+  ],
+  [
+    "-c region=eu-west-3 -c interimEu=true",
+    { region: "eu-west-3", interimEu: "true" },
+    "eu-west-3",
+  ],
+  [
+    "-c region=eu-west-3 -c interimEu=true + betterStackLogs + betterStackAlarms",
+    { region: "eu-west-3", interimEu: "true", betterStackLogs: "true", betterStackAlarms: "true" },
+    "eu-west-3",
   ],
 ];
 
@@ -260,10 +301,11 @@ for (const [name, extra, REGION] of configs) {
     });
 
     it("grants nothing the boundary does not allow, and nothing it denies", () => {
-      const boundaryAllows = boundary.Statement.filter((s) => s.Effect === "Allow").flatMap(
+      const regionBoundary = boundaryFor(REGION);
+      const boundaryAllows = regionBoundary.Statement.filter((s) => s.Effect === "Allow").flatMap(
         actions,
       );
-      const boundaryDenies = boundary.Statement.filter(
+      const boundaryDenies = regionBoundary.Statement.filter(
         (s) => s.Effect === "Deny" && s.Condition === undefined && list(s.Resource).includes("*"),
       ).flatMap(actions);
       for (const g of allows)
@@ -366,88 +408,125 @@ for (const [name, extra, REGION] of configs) {
   });
 }
 
-describe("academorix-selfhost-boundary (bootstrap/selfhost-boundary.json)", () => {
-  const byDeny = (action: string) =>
-    boundary.Statement.filter((s) => s.Effect === "Deny" && matches(list(s.Action), action));
-
-  it("allows the services only in the two GCC regions (me-central-1, me-south-1)", () => {
+describe("bootstrap document pairs: default GCC only, EU-interim with the flag (CTO, 3 Dec)", () => {
+  it("knows the two GCC regions and the two interim EU regions", () => {
     assert.deepEqual([...GCC_REGIONS], ["me-central-1", "me-south-1"]);
-    for (const s of boundary.Statement.filter((x) => x.Effect === "Allow")) {
-      if (!actions(s).some((a) => a.endsWith(":*") || list(s.Resource).includes("*"))) continue;
-      if (actions(s).every((a) => a.startsWith("iam:"))) continue;
-      assert.deepEqual(
-        s.Condition,
-        { StringEquals: { "aws:RequestedRegion": [...GCC_REGIONS] } },
-        s.Sid,
+    assert.deepEqual([...INTERIM_REGIONS], ["eu-south-1", "eu-west-3"]);
+    assert.deepEqual(
+      [...SELFHOST_REGIONS],
+      ["me-central-1", "me-south-1", "eu-south-1", "eu-west-3"],
+    );
+  });
+
+  it("the default pair names no eu-* region anywhere", () => {
+    for (const path of [DOCS.boundary, DOCS.execPolicy])
+      assert.doesNotMatch(read(path), /eu-[a-z]+-\d/, path);
+  });
+
+  it("the EU-interim pair is the default pair with the two EU regions added to each region list, nothing else", () => {
+    const gcc = JSON.stringify([...GCC_REGIONS]);
+    const all = JSON.stringify([...SELFHOST_REGIONS]);
+    const secretArns = (regions: readonly string[]) =>
+      JSON.stringify(
+        regions.map((r) => `arn:aws:secretsmanager:${r}:ACCOUNT_ID:secret:academorix/*`),
       );
+    for (const [eu, base] of [
+      [boundaryEu, boundary],
+      [execPolicyEu, execPolicy],
+    ] as [PolicyDoc, PolicyDoc][]) {
+      const back = JSON.stringify(eu)
+        .split(all)
+        .join(gcc)
+        .split(secretArns(SELFHOST_REGIONS))
+        .join(secretArns(GCC_REGIONS));
+      assert.equal(back, JSON.stringify(base));
+      assert.notEqual(JSON.stringify(eu), JSON.stringify(base));
     }
-  });
-
-  it("denies every region outside the GCC, exempting only global services", () => {
-    const lock = boundary.Statement.find((s) => s.Effect === "Deny" && s.NotAction !== undefined);
-    assert.ok(lock, "no region lock");
-    assert.deepEqual(lock.Condition, {
-      StringNotEquals: { "aws:RequestedRegion": [...GCC_REGIONS] },
-    });
-    for (const a of list(lock.NotAction))
-      assert.ok(["iam:*", "sts:*", "cloudfront:*", "route53:*"].includes(a), `exempt ${a}`);
-  });
-
-  it("denies account, billing and organization changes, budget writes, users and keys", () => {
-    for (const a of [
-      "organizations:*",
-      "account:*",
-      "billing:*",
-      "aws-portal:*",
-      "ce:*",
-      "budgets:ModifyBudget",
-      "budgets:CreateBudgetAction",
-      "budgets:UpdateBudgetAction",
-      "budgets:DeleteBudgetAction",
-      "budgets:ExecuteBudgetAction",
-      "iam:CreateUser",
-      "iam:CreateAccessKey",
-      "iam:CreateLoginProfile",
-      "iam:DeleteRolePermissionsBoundary",
-    ]) {
-      const deny = byDeny(a).filter(
-        (s) => s.Condition === undefined && list(s.Resource).includes("*"),
-      );
-      assert.ok(deny.length > 0, `no unconditional deny of ${a}`);
-    }
-  });
-
-  it("denies any change to itself", () => {
-    for (const a of [
-      "iam:CreatePolicyVersion",
-      "iam:DeletePolicy",
-      "iam:SetDefaultPolicyVersion",
-      "iam:DeletePolicyVersion",
-    ])
-      assert.ok(
-        byDeny(a).some(
-          (s) => list(s.Resource).includes(BOUNDARY_ARN_DOC) && s.Condition === undefined,
-        ),
-        `no deny of ${a} on ${BOUNDARY_ARN_DOC}`,
-      );
-  });
-
-  it("requires itself on iam:CreateRole and iam:PutRolePermissionsBoundary", () => {
-    for (const a of ["iam:CreateRole", "iam:PutRolePermissionsBoundary"])
-      assert.ok(
-        byDeny(a).some(
-          (s) =>
-            JSON.stringify(s.Condition) ===
-            JSON.stringify({ StringNotEquals: { "iam:PermissionsBoundary": BOUNDARY_ARN_DOC } }),
-        ),
-        `${a} not bound to the boundary`,
-      );
-  });
-
-  it("fits a managed policy (6,144 characters without whitespace)", () => {
-    assert.ok(JSON.stringify(boundary).length <= 6144);
   });
 });
+
+for (const [label, doc, , REGIONS] of PAIRS)
+  describe(`academorix-selfhost-boundary (${label})`, () => {
+    const byDeny = (action: string) =>
+      doc.Statement.filter((s) => s.Effect === "Deny" && matches(list(s.Action), action));
+
+    it(`allows the services only in exactly ${REGIONS.join(", ")}`, () => {
+      for (const s of doc.Statement.filter((x) => x.Effect === "Allow")) {
+        if (!actions(s).some((a) => a.endsWith(":*") || list(s.Resource).includes("*"))) continue;
+        if (actions(s).every((a) => a.startsWith("iam:"))) continue;
+        assert.deepEqual(
+          s.Condition,
+          { StringEquals: { "aws:RequestedRegion": [...REGIONS] } },
+          s.Sid,
+        );
+      }
+    });
+
+    it(`denies every region outside ${REGIONS.join(", ")}, exempting only global services`, () => {
+      const lock = doc.Statement.find((s) => s.Effect === "Deny" && s.NotAction !== undefined);
+      assert.ok(lock, "no region lock");
+      assert.deepEqual(lock.Condition, {
+        StringNotEquals: { "aws:RequestedRegion": [...REGIONS] },
+      });
+      for (const a of list(lock.NotAction))
+        assert.ok(["iam:*", "sts:*", "cloudfront:*", "route53:*"].includes(a), `exempt ${a}`);
+    });
+
+    it("denies account, billing and organization changes, budget writes, users and keys", () => {
+      for (const a of [
+        "organizations:*",
+        "account:*",
+        "billing:*",
+        "aws-portal:*",
+        "ce:*",
+        "budgets:ModifyBudget",
+        "budgets:CreateBudgetAction",
+        "budgets:UpdateBudgetAction",
+        "budgets:DeleteBudgetAction",
+        "budgets:ExecuteBudgetAction",
+        "iam:CreateUser",
+        "iam:CreateAccessKey",
+        "iam:CreateLoginProfile",
+        "iam:DeleteRolePermissionsBoundary",
+      ]) {
+        const deny = byDeny(a).filter(
+          (s) => s.Condition === undefined && list(s.Resource).includes("*"),
+        );
+        assert.ok(deny.length > 0, `no unconditional deny of ${a}`);
+      }
+    });
+
+    it("denies any change to itself", () => {
+      for (const a of [
+        "iam:CreatePolicyVersion",
+        "iam:DeletePolicy",
+        "iam:SetDefaultPolicyVersion",
+        "iam:DeletePolicyVersion",
+      ])
+        assert.ok(
+          byDeny(a).some(
+            (s) => list(s.Resource).includes(BOUNDARY_ARN_DOC) && s.Condition === undefined,
+          ),
+          `no deny of ${a} on ${BOUNDARY_ARN_DOC}`,
+        );
+    });
+
+    it("requires itself on iam:CreateRole and iam:PutRolePermissionsBoundary", () => {
+      for (const a of ["iam:CreateRole", "iam:PutRolePermissionsBoundary"])
+        assert.ok(
+          byDeny(a).some(
+            (s) =>
+              JSON.stringify(s.Condition) ===
+              JSON.stringify({ StringNotEquals: { "iam:PermissionsBoundary": BOUNDARY_ARN_DOC } }),
+          ),
+          `${a} not bound to the boundary`,
+        );
+    });
+
+    it("fits a managed policy (6,144 characters without whitespace)", () => {
+      assert.ok(JSON.stringify(doc).length <= 6144);
+    });
+  });
 
 describe("academorix-up on the host (Sentry by NAME, optional)", () => {
   const userData = hostBootstrap(
@@ -495,7 +574,7 @@ describe("academorix-up on the host (Sentry by NAME, optional)", () => {
 });
 
 describe("academorix-up: region of every AWS call follows the stack", () => {
-  for (const region of GCC_REGIONS) {
+  for (const region of SELFHOST_REGIONS) {
     it(`names only ${region} (${region} host)`, () => {
       const userData = hostBootstrap(
         loadEncoreResources(),
@@ -504,13 +583,14 @@ describe("academorix-up: region of every AWS call follows the stack", () => {
       ).join("\n");
       assert.ok(userData.includes(`\nREGION=${region}\n`), "academorix-up sets REGION");
       assert.ok(userData.includes(`aws ssm get-parameter --region ${region} --name`), "first boot");
-      for (const other of GCC_REGIONS.filter((r) => r !== region))
+      for (const other of SELFHOST_REGIONS.filter((r) => r !== region))
         assert.ok(!userData.includes(other), `${other} appears in the ${region} host's user data`);
       const awsCalls = userData
         .split("\n")
         .filter((l) => /\baws (ssm|secretsmanager|ecr) /.test(l));
       assert.ok(awsCalls.length > 5);
-      for (const l of awsCalls) assert.match(l, /--region ("\$REGION"|\$REGION|me-[a-z]+-1) /, l);
+      for (const l of awsCalls)
+        assert.match(l, /--region ("\$REGION"|\$REGION|me-[a-z]+-1|eu-(south-1|west-3)) /, l);
     });
   }
 });
@@ -590,25 +670,30 @@ describe("bootstrap wiring", () => {
       );
   });
 
-  it("lets the execution policy act in the two GCC regions only, and read only our secrets there", () => {
-    const allow = execPolicy.Statement.filter(
-      (x) => x.Effect === "Allow" && list(x.Resource).includes("*") && x.Condition !== undefined,
-    ).filter((x) => JSON.stringify(x.Condition).includes("aws:RequestedRegion"));
-    assert.ok(allow.length > 0);
-    for (const s of allow)
-      assert.deepEqual(s.Condition, { StringEquals: { "aws:RequestedRegion": [...GCC_REGIONS] } });
-    for (const doc of [execPolicy, boundary]) {
-      const own = doc.Statement.find((x) => x.Sid === "OnlyOurOwnSecrets");
-      assert.deepEqual(
-        own?.NotResource,
-        GCC_REGIONS.map((r) => `arn:aws:secretsmanager:${r}:ACCOUNT_ID:secret:academorix/*`),
-      );
-    }
-  });
+  for (const [label, pairBoundary, pairExec, REGIONS] of PAIRS)
+    it(`lets the execution policy act in ${REGIONS.join(", ")} only, and read only our secrets there (${label})`, () => {
+      const allow = pairExec.Statement.filter(
+        (x) => x.Effect === "Allow" && list(x.Resource).includes("*") && x.Condition !== undefined,
+      ).filter((x) => JSON.stringify(x.Condition).includes("aws:RequestedRegion"));
+      assert.ok(allow.length > 0);
+      for (const s of allow)
+        assert.deepEqual(s.Condition, {
+          StringEquals: { "aws:RequestedRegion": [...REGIONS] },
+        });
+      for (const doc of [pairExec, pairBoundary]) {
+        const own = doc.Statement.find((x) => x.Sid === "OnlyOurOwnSecrets");
+        assert.deepEqual(
+          own?.NotResource,
+          REGIONS.map((r) => `arn:aws:secretsmanager:${r}:ACCOUNT_ID:secret:academorix/*`),
+        );
+      }
+    });
 
   it("takes the region as an argument or SELFHOST_REGION (default me-central-1), keeps one qualifier", () => {
-    assert.match(script, /^REGION="\$\{1:-\$\{SELFHOST_REGION:-me-central-1\}\}"$/m);
-    assert.match(script, /^ {2}me-central-1 \| me-south-1\) ;;$/m);
+    assert.match(script, /^REGION="\$\{POSITIONAL\[0\]:-\$\{SELFHOST_REGION:-me-central-1\}\}"$/m);
+    assert.match(script, /^ {2}me-central-1 \| me-south-1\)$/m);
+    assert.match(script, /^ {2}eu-south-1 \| eu-west-3\)$/m);
+    assert.match(script, /^ {4}CTX_INTERIM=\(-c interimEu=true\)$/m);
     assert.match(script, /^QUALIFIER=acashp$/m);
     assert.match(script, /^TOOLKIT=CDKToolkit-AcademorixSelfhost$/m);
     assert.match(script, /cdk bootstrap "aws:\/\/\$ACCOUNT\/\$REGION"/);
@@ -646,11 +731,420 @@ describe("bootstrap wiring", () => {
     assert.equal(readFileSync(calls, "utf8"), "aws\n", "stopped at the first aws call");
   });
 
-  it("makes the execution policy require the selfhost boundary on new roles", () => {
-    const s = execPolicy.Statement.find((x) => x.Sid === "NewRolesAndUsersCarryTheBoundary");
-    assert.deepEqual(s?.Condition, {
-      StringNotEquals: { "iam:PermissionsBoundary": BOUNDARY_ARN_DOC },
+  it("admits eu-south-1 and eu-west-3 only with --interim-eu / INTERIM_EU=1, loudly, and the flag only with them", () => {
+    const dir = mkdtempSync(join(tmpdir(), "selfhost-bootstrap-eu-"));
+    const calls = join(dir, "calls");
+    writeFileSync(calls, "");
+    for (const tool of ["aws", "pnpm"]) {
+      writeFileSync(join(dir, tool), `#!/usr/bin/env bash\necho ${tool} >> "${calls}"\nexit 99\n`);
+      chmodSync(join(dir, tool), 0o755);
+    }
+    const path = fileURLToPath(new URL("bootstrap/bootstrap.sh", ROOT));
+    const env = { PATH: `${dir}:/usr/bin:/bin`, OWNER_YES_FIG88: "test-only", ACCOUNT };
+    const run = (args: string[], extra: Record<string, string> = {}) =>
+      spawnSync("bash", [path, ...args], { encoding: "utf8", env: { ...env, ...extra } });
+    const refused: [string[], Record<string, string>, RegExp][] = [
+      [
+        ["me-south-1", "--interim-eu"],
+        {},
+        /only for an interim EU region \(eu-south-1, eu-west-3\)/,
+      ],
+      [["--interim-eu"], {}, /me-central-1 is a GCC region/],
+      [["me-central-1"], { INTERIM_EU: "1" }, /only for an interim EU region/],
+      [["eu-west-1", "--interim-eu"], {}, /not a GCC region/],
+      [["eu-central-1", "--interim-eu"], {}, /not a GCC region/],
+    ];
+    for (const eu of ["eu-south-1", "eu-west-3"])
+      refused.push(
+        [[eu], {}, new RegExp(`'${eu}' is not a GCC region.*needs --interim-eu`)],
+        [[], { SELFHOST_REGION: eu }, /needs --interim-eu/],
+        [[eu, "--interim"], {}, /unknown option/],
+        [[eu, "me-south-1", "--interim-eu"], {}, /one region at most/],
+        [[eu], { INTERIM_EU: "yes" }, /INTERIM_EU must be 1/],
+      );
+    for (const [args, extra, why] of refused) {
+      const r = run(args, extra);
+      assert.equal(r.status, 2, `${args.join(" ")} ${JSON.stringify(extra)}: ${r.stderr}`);
+      assert.match(r.stderr, why, args.join(" "));
+    }
+    assert.equal(readFileSync(calls, "utf8"), "", "no aws or pnpm call");
+    for (const eu of ["eu-south-1", "eu-west-3"])
+      for (const [args, extra] of [
+        [[eu, "--interim-eu"], {}],
+        [["--interim-eu", eu], {}],
+        [[], { SELFHOST_REGION: eu, INTERIM_EU: "1" }],
+      ] as [string[], Record<string, string>][]) {
+        writeFileSync(calls, "");
+        const r = run(args, extra);
+        assert.notEqual(r.status, 2, r.stderr);
+        assert.match(r.stderr, new RegExp(`WARNING: INTERIM EU REGION ${eu}: .*OUTSIDE THE GCC`));
+        assert.equal(readFileSync(calls, "utf8"), "aws\n", "stopped at the first aws call");
+      }
+  });
+
+  for (const [label, , pairExec] of PAIRS)
+    it(`makes the execution policy require the selfhost boundary on new roles (${label})`, () => {
+      const s = pairExec.Statement.find((x) => x.Sid === "NewRolesAndUsersCarryTheBoundary");
+      assert.deepEqual(s?.Condition, {
+        StringNotEquals: { "iam:PermissionsBoundary": BOUNDARY_ARN_DOC },
+      });
+      assert.ok(!JSON.stringify(pairExec).includes("academorix-cdk-boundary"));
     });
-    assert.ok(!JSON.stringify(execPolicy).includes("academorix-cdk-boundary"));
+
+  /**
+   * What the fake aws's read-only `cloudformation describe-stacks` answers per EU region (the EU
+   * guard, CTO 3 Dec): the stack lines it prints ("<name>\t<Qualifier or None>", as the CLI's text
+   * output does), or "fail" for a check that cannot run (exit 255). A region left out has no stack.
+   */
+  type EuStacks = Partial<Record<"eu-south-1" | "eu-west-3", string[] | "fail">>;
+  /**
+   * Runs bootstrap.sh against a fake aws and pnpm on PATH: the fake aws answers the account check,
+   * the EU guard's describe-stacks from `eu`, reports no existing policy or user, and keeps each
+   * --policy-document it is handed, so the test sees the exact documents a run would apply.
+   * Nothing reaches AWS.
+   */
+  const bootstrapRun = (args: string[], extra: Record<string, string> = {}, eu: EuStacks = {}) => {
+    const dir = mkdtempSync(join(tmpdir(), "selfhost-bootstrap-apply-"));
+    const calls = join(dir, "calls");
+    writeFileSync(calls, "");
+    for (const [region, answer] of Object.entries(eu))
+      if (answer === "fail") writeFileSync(join(dir, `fail-${region}`), "");
+      else writeFileSync(join(dir, `stacks-${region}`), answer.map((l) => `${l}\n`).join(""));
+    writeFileSync(
+      join(dir, "aws"),
+      [
+        "#!/usr/bin/env bash",
+        `echo "aws $1 $2" >> "${calls}"`,
+        'case "$1 $2" in',
+        '  "sts get-caller-identity") echo "$ACCOUNT" ;;',
+        '  "cloudformation describe-stacks")',
+        '    region=""; query=""',
+        '    while [ "$#" -gt 0 ]; do',
+        '      case "$1" in --region) region="$2"; shift ;; --query) query="$2"; shift ;; esac',
+        "      shift",
+        "    done",
+        `    echo "cf $region $query" >> "${calls}"`,
+        `    if [ -e "${dir}/fail-$region" ]; then echo "Could not connect to the endpoint URL" >&2; exit 255; fi`,
+        `    if [ -e "${dir}/stacks-$region" ]; then cat "${dir}/stacks-$region"; fi`,
+        "    exit 0 ;;",
+        '  "iam get-policy" | "iam get-user") exit 254 ;;',
+        '  "iam create-user") ;;',
+        '  "iam create-policy")',
+        '    name=""; body=""',
+        '    while [ "$#" -gt 0 ]; do',
+        '      case "$1" in --policy-name) name="$2"; shift ;; --policy-document) body="$2"; shift ;; esac',
+        "      shift",
+        "    done",
+        `    printf '%s' "$body" > "${dir}/applied-$name.json" ;;`,
+        "  *) exit 98 ;;",
+        "esac",
+        "",
+      ].join("\n"),
+    );
+    writeFileSync(join(dir, "pnpm"), `#!/usr/bin/env bash\necho "pnpm $*" >> "${calls}"\n`);
+    for (const tool of ["aws", "pnpm"]) chmodSync(join(dir, tool), 0o755);
+    const path = fileURLToPath(new URL("bootstrap/bootstrap.sh", ROOT));
+    const r = spawnSync("bash", [path, ...args], {
+      encoding: "utf8",
+      env: { PATH: `${dir}:/usr/bin:/bin`, OWNER_YES_FIG88: "test-only", ACCOUNT, ...extra },
+    });
+    return { r, dir, calls: readFileSync(calls, "utf8") };
+  };
+  /** bootstrapRun that must succeed: the documents it applied, its calls and its stdout. */
+  const applied = (args: string[], extra: Record<string, string> = {}, eu: EuStacks = {}) => {
+    const { r, dir, calls } = bootstrapRun(args, extra, eu);
+    assert.equal(r.status, 0, `${args.join(" ")} ${JSON.stringify(extra)}: ${r.stderr}`);
+    const got = (name: string) => readFileSync(join(dir, `applied-${name}.json`), "utf8");
+    return {
+      boundary: got(SELFHOST_BOUNDARY),
+      execPolicy: got("academorix-selfhost-cdk-execution"),
+      calls,
+      stdout: r.stdout,
+    };
+  };
+  /** A committed document as bootstrap.sh hands it to aws (ACCOUNT_ID filled in). */
+  const asApplied = (path: string) =>
+    read(path)
+      .replace(/ACCOUNT_ID/g, ACCOUNT)
+      .trimEnd();
+  const regionsIn = (text: string) =>
+    [...new Set(text.match(/\b(?:me|eu|us|ap|af|ca|il|sa|mx)-[a-z]+-\d\b/g) ?? [])].sort();
+
+  it("applies the DEFAULT pair without --interim-eu: no eu-* region in what it applies", () => {
+    for (const [args, extra] of [
+      [[], {}],
+      [["me-central-1"], {}],
+      [["me-south-1"], {}],
+      [[], { SELFHOST_REGION: "me-south-1" }],
+      [["me-south-1"], { INTERIM_EU: "0" }],
+    ] as [string[], Record<string, string>][]) {
+      const run = applied(args, extra);
+      const where = `${args.join(" ")} ${JSON.stringify(extra)}`;
+      assert.equal(run.boundary.trimEnd(), asApplied(DOCS.boundary), where);
+      assert.equal(run.execPolicy.trimEnd(), asApplied(DOCS.execPolicy), where);
+      for (const text of [run.boundary, run.execPolicy]) {
+        assert.doesNotMatch(text, /eu-[a-z]+-\d/, where);
+        assert.deepEqual(regionsIn(text), ["me-central-1", "me-south-1"], where);
+      }
+      assert.match(run.stdout, /selfhost-boundary\.json\).*cdk-execution-policy\.json\): GCC only/);
+      assert.match(run.calls, /^pnpm exec cdk bootstrap aws:\/\/\d{12}\/me-(central|south)-1 /m);
+      assert.doesNotMatch(run.calls, /interimEu/);
+      // The EU guard checked both EU regions (no stack there) before the IAM writes.
+      assert.match(run.stdout, /== EU guard: no selfhost stack in eu-south-1 eu-west-3/);
+      assert.deepEqual(
+        [...run.calls.matchAll(/^cf (\S+) /gm)].map((m) => m[1]),
+        ["eu-south-1", "eu-west-3"],
+      );
+      assert.ok(run.calls.indexOf("cf eu-west-3") < run.calls.indexOf("aws iam"), where);
+    }
+  });
+
+  it("applies the EU-interim pair only with --interim-eu: exactly the four regions", () => {
+    for (const eu of INTERIM_REGIONS)
+      for (const [args, extra] of [
+        [[eu, "--interim-eu"], {}],
+        [[], { SELFHOST_REGION: eu, INTERIM_EU: "1" }],
+      ] as [string[], Record<string, string>][]) {
+        const run = applied(args, extra);
+        const where = `${args.join(" ")} ${JSON.stringify(extra)}`;
+        assert.equal(run.boundary.trimEnd(), asApplied(DOCS.boundaryEu), where);
+        assert.equal(run.execPolicy.trimEnd(), asApplied(DOCS.execPolicyEu), where);
+        for (const text of [run.boundary, run.execPolicy])
+          assert.deepEqual(regionsIn(text), [...SELFHOST_REGIONS].sort(), where);
+        assert.match(run.stdout, /-eu-interim\.json\).*-eu-interim\.json\): GCC .* and interim EU/);
+        assert.match(
+          run.calls,
+          new RegExp(`^pnpm exec cdk bootstrap aws://\\d{12}/${eu} .* -c interimEu=true$`, "m"),
+        );
+      }
+  });
+
+  describe("EU guard: a GCC run is refused while the interim EU bootstrap is in place (CTO, 3 Dec)", () => {
+    const TOOLKIT_LINE = "CDKToolkit-AcademorixSelfhost\tacashp";
+    const APP_LINES = [
+      "AcademorixSelfhostData-production\tNone",
+      "AcademorixSelfhostApp-production\tNone",
+    ];
+    /** A refused run: exit 3, the reason on stderr, and no IAM write and no cdk bootstrap. */
+    const refused = (
+      args: string[],
+      eu: EuStacks,
+      why: RegExp,
+      extra: Record<string, string> = {},
+    ) => {
+      const { r, calls } = bootstrapRun(args, extra, eu);
+      const where = `${args.join(" ")} ${JSON.stringify(eu)}`;
+      assert.equal(r.status, 3, `${where}: ${r.stderr}`);
+      assert.match(r.stderr, why, where);
+      assert.doesNotMatch(calls, /^aws iam /m, where);
+      assert.doesNotMatch(calls, /^pnpm /m, where);
+    };
+
+    it("reads the EU regions with describe-stacks only, matching the toolkit by qualifier acashp", () => {
+      assert.match(script, /^EU_REGIONS=\(eu-south-1 eu-west-3\)$/m);
+      assert.match(script, /^APP_STACK_PREFIX=AcademorixSelfhost$/m);
+      assert.match(script, /aws cloudformation describe-stacks --region "\$1"/);
+      assert.match(script, /Parameters\[\?ParameterKey=='Qualifier'\]\.ParameterValue/);
+      // The guard's only AWS calls besides the account check are describe-stacks (read-only).
+      const guard = script.slice(
+        script.indexOf("EU_REGIONS=("),
+        script.indexOf("upsert_policy() {"),
+      );
+      assert.deepEqual(
+        [...new Set(guard.match(/aws [a-z0-9-]+ [a-z0-9-]+/g))],
+        ["aws cloudformation describe-stacks"],
+      );
+    });
+
+    it("refuses without a flag while the selfhost toolkit (qualifier acashp) is in an EU region", () => {
+      for (const eu of [
+        { "eu-south-1": [TOOLKIT_LINE] },
+        { "eu-west-3": [TOOLKIT_LINE] },
+        // Found by its qualifier whatever the stack is called.
+        { "eu-west-3": ["SomeOtherName\tacashp"] },
+      ] as EuStacks[])
+        for (const args of [[], ["me-central-1"], ["me-south-1"]])
+          refused(
+            args,
+            eu,
+            /refused: the interim EU bootstrap is still in place: eu-.*--move-back/,
+          );
+      refused([], { "eu-west-3": [TOOLKIT_LINE] }, /still in place/, {
+        SELFHOST_REGION: "me-south-1",
+      });
+      refused(
+        ["me-south-1"],
+        { "eu-south-1": [TOOLKIT_LINE] },
+        /still in place: eu-south-1\/CDKToolkit-AcademorixSelfhost\./,
+      );
+    });
+
+    it("refuses without a flag while any AcademorixSelfhost* stack is in an EU region", () => {
+      for (const eu of [
+        { "eu-south-1": APP_LINES },
+        { "eu-west-3": ["AcademorixSelfhostPubsub-production-1\tNone"] },
+        { "eu-south-1": [TOOLKIT_LINE, ...APP_LINES] },
+      ] as EuStacks[])
+        refused(["me-south-1"], eu, /still in place: .*eu-[a-z]+-\d\/AcademorixSelfhost/);
+    });
+
+    it("fails closed: refused when the check cannot run in either EU region", () => {
+      for (const eu of [
+        { "eu-south-1": "fail" },
+        { "eu-west-3": "fail" },
+        { "eu-south-1": "fail", "eu-west-3": "fail" },
+      ] as EuStacks[])
+        for (const args of [["me-south-1"], ["me-central-1", "--move-back"]])
+          refused(args, eu, /EU guard could not check eu-[a-z]+-\d .*fails closed/);
+    });
+
+    it("proceeds with the default pair when no selfhost stack is in either EU region", () => {
+      const run = applied(
+        ["me-south-1"],
+        {},
+        {
+          // Unrelated stacks, and the default CDK toolkit with its own qualifier, do not count.
+          "eu-south-1": ["SomethingElse\tNone", "CDKToolkit\thnb659fds"],
+          "eu-west-3": [],
+        },
+      );
+      assert.equal(run.boundary.trimEnd(), asApplied(DOCS.boundary));
+      assert.equal(run.execPolicy.trimEnd(), asApplied(DOCS.execPolicy));
+      assert.match(run.calls, /^pnpm exec cdk bootstrap aws:\/\/\d{12}\/me-south-1 /m);
+    });
+
+    it("--move-back is refused while an EU app stack is left, and proceeds when only the toolkit is", () => {
+      for (const eu of [
+        { "eu-south-1": [TOOLKIT_LINE, ...APP_LINES] },
+        { "eu-west-3": ["AcademorixSelfhostMonitor-production\tNone"] },
+      ] as EuStacks[])
+        refused(
+          ["me-south-1", "--move-back"],
+          eu,
+          /refused: --move-back while selfhost app stacks still exist in the EU: eu-/,
+        );
+      for (const eu of [
+        { "eu-south-1": [TOOLKIT_LINE] },
+        { "eu-west-3": [TOOLKIT_LINE] },
+        {},
+      ] as EuStacks[])
+        for (const args of [
+          ["me-south-1", "--move-back"],
+          ["--move-back", "me-central-1"],
+        ]) {
+          const run = applied(args, {}, eu);
+          const where = `${args.join(" ")} ${JSON.stringify(eu)}`;
+          assert.equal(run.boundary.trimEnd(), asApplied(DOCS.boundary), where);
+          assert.equal(run.execPolicy.trimEnd(), asApplied(DOCS.execPolicy), where);
+          assert.match(run.stdout, /== EU guard \(--move-back\): no selfhost app stack/, where);
+          assert.match(
+            run.calls,
+            /^pnpm exec cdk bootstrap aws:\/\/\d{12}\/me-(central|south)-1 /m,
+            where,
+          );
+          assert.doesNotMatch(run.calls, /interimEu|move-back/, where);
+        }
+    });
+
+    it("--move-back never goes with --interim-eu or an EU region (refused before any AWS call)", () => {
+      for (const [args, extra] of [
+        [["me-south-1", "--move-back", "--interim-eu"], {}],
+        [["me-south-1", "--move-back"], { INTERIM_EU: "1" }],
+        [["eu-south-1", "--move-back", "--interim-eu"], {}],
+        [["eu-west-3", "--move-back"], {}],
+      ] as [string[], Record<string, string>][]) {
+        const { r, calls } = bootstrapRun(args, extra);
+        assert.equal(r.status, 2, `${args.join(" ")}: ${r.stderr}`);
+        assert.match(r.stderr, /--move-back re-applies the GCC-only pair|needs --interim-eu/);
+        assert.equal(calls, "", "no aws or pnpm call");
+      }
+    });
+
+    it("leaves the --interim-eu path unaffected: no guard, even with EU stacks present", () => {
+      for (const eu of INTERIM_REGIONS) {
+        const run = applied(
+          [eu, "--interim-eu"],
+          {},
+          {
+            "eu-south-1": [TOOLKIT_LINE, ...APP_LINES],
+            "eu-west-3": "fail",
+          },
+        );
+        assert.equal(run.boundary.trimEnd(), asApplied(DOCS.boundaryEu));
+        assert.doesNotMatch(run.calls, /^aws cloudformation |^cf /m);
+        assert.doesNotMatch(run.stdout, /EU guard/);
+      }
+    });
+  });
+
+  describe("--prepare-move-back: the Gulf toolkit under the EU-interim pair (CTO, 3 Dec)", () => {
+    const EU_PRESENT: EuStacks[] = [
+      {
+        "eu-south-1": [
+          "CDKToolkit-AcademorixSelfhost\tacashp",
+          "AcademorixSelfhostData-production\tNone",
+        ],
+      },
+      { "eu-west-3": ["AcademorixSelfhostApp-production\tNone"], "eu-south-1": "fail" },
+      {},
+    ];
+
+    it("with EU stacks present it NEVER applies the default pair: the EU-interim superset, Gulf toolkit", () => {
+      for (const eu of EU_PRESENT)
+        for (const [args, extra] of [
+          [["me-south-1", "--prepare-move-back"], {}],
+          [["--prepare-move-back", "me-central-1"], {}],
+          [["--prepare-move-back"], { SELFHOST_REGION: "me-south-1" }],
+        ] as [string[], Record<string, string>][]) {
+          const run = applied(args, extra, eu);
+          const where = `${args.join(" ")} ${JSON.stringify(extra)} ${JSON.stringify(eu)}`;
+          assert.equal(run.boundary.trimEnd(), asApplied(DOCS.boundaryEu), where);
+          assert.equal(run.execPolicy.trimEnd(), asApplied(DOCS.execPolicyEu), where);
+          assert.notEqual(run.boundary.trimEnd(), asApplied(DOCS.boundary), where);
+          assert.notEqual(run.execPolicy.trimEnd(), asApplied(DOCS.execPolicy), where);
+          for (const text of [run.boundary, run.execPolicy])
+            assert.deepEqual(regionsIn(text), [...SELFHOST_REGIONS].sort(), where);
+          // No guard (it cuts nothing off), and the toolkit goes into the Gulf region, no EU flag.
+          assert.doesNotMatch(run.calls, /^cf /m, where);
+          assert.doesNotMatch(run.stdout, /EU guard/, where);
+          assert.match(
+            run.calls,
+            /^pnpm exec cdk bootstrap aws:\/\/\d{12}\/me-(central|south)-1 .*-c region=me-(central|south)-1$/m,
+            where,
+          );
+          assert.doesNotMatch(run.calls, /interimEu|eu-(south|west)/, where);
+          assert.match(
+            run.stdout,
+            /-eu-interim\.json\).*-eu-interim\.json\): GCC .* and interim EU/,
+          );
+        }
+    });
+
+    it("is refused with an EU region, with --interim-eu and with --move-back, before any AWS call", () => {
+      for (const [args, extra, why] of [
+        [["eu-south-1", "--prepare-move-back"], {}, /--prepare-move-back is for the Gulf region/],
+        [["eu-west-3", "--prepare-move-back"], {}, /--prepare-move-back is for the Gulf region/],
+        [["--prepare-move-back"], { SELFHOST_REGION: "eu-south-1" }, /for the Gulf region/],
+        [["eu-south-1", "--prepare-move-back", "--interim-eu"], {}, /never goes with --interim-eu/],
+        [
+          ["me-south-1", "--prepare-move-back"],
+          { INTERIM_EU: "1" },
+          /never goes with --interim-eu/,
+        ],
+        [["me-south-1", "--prepare-move-back", "--move-back"], {}, /or --move-back/],
+      ] as [string[], Record<string, string>, RegExp][]) {
+        const { r, calls } = bootstrapRun(args, extra);
+        assert.equal(r.status, 2, `${args.join(" ")}: ${r.stderr}`);
+        assert.match(r.stderr, why, args.join(" "));
+        assert.equal(calls, "", "no aws or pnpm call");
+      }
+    });
+
+    it("leaves the guard of a plain GCC run as it was: still refused while EU stacks exist", () => {
+      const { r, calls } = bootstrapRun(["me-south-1"], {}, EU_PRESENT[0]);
+      assert.equal(r.status, 3, r.stderr);
+      assert.match(r.stderr, /interim EU bootstrap is still in place/);
+      assert.doesNotMatch(calls, /^aws iam /m);
+    });
   });
 });

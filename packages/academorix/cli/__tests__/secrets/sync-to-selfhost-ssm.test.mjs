@@ -2,7 +2,11 @@
 // `aws ssm put-parameter` on stdin and never in any argv, environment or output; an empty or absent value is skipped
 // and reported missing; --check calls describe-parameters only (no GetParameter, no Infisical); --dry-run calls
 // nothing; a wrong stage, a foreign AWS profile / region, xtrace and an undeclared name are refused before any read;
-// --region me-south-1 moves every call to Bahrain and a non-GCC --region is refused (ACA-3137, owner FIG-88 3 Dec).
+// --region me-south-1 moves every call to Bahrain and a non-GCC --region is refused (ACA-3137, owner FIG-88 3 Dec);
+// --region eu-south-1 (Milan) or eu-west-3 (Paris), the interim EU regions, works only together with --interim-eu,
+// warns on stderr naming the region, and --interim-eu with any other region is refused.
+// --region eu-north-1 (the staging box's region, CTO 3 Dec) works only as --stage staging with --interim-eu (test
+// data only) and is refused for production in every combination of flags and modes.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
@@ -405,6 +409,205 @@ test("--region me-south-1 (Bahrain) writes and checks there; a non-GCC or empty 
     run(["--stage", "production", "--region", "eu-west-1", A]).stderr,
     /refused: region 'eu-west-1' is not a GCC region/,
   );
+});
+
+for (const [EU, OTHER] of [
+  ["eu-south-1", "eu-west-3"],
+  ["eu-west-3", "eu-south-1"],
+]) {
+  test(`--region ${EU} (interim EU) only with --interim-eu`, () => {
+    const values = { [A]: VALUES[A] };
+    const present = [A];
+    for (const args of [
+      ["--stage", "production", "--region", EU, "--interim-eu", A],
+      ["--stage", "production", "--interim-eu", `--region=${EU}`, A],
+    ]) {
+      const r = run(args, { values, present, env: { AWS_REGION: EU } });
+      assert.equal(r.status, 0, r.out);
+      const puts = r.calls.filter((c) => c.startsWith("aws|ssm|put-parameter|"));
+      assert.equal(puts.length, 1, r.argv);
+      const a = puts[0].split("|");
+      assert.equal(a[a.indexOf("--region") + 1], EU);
+      assert.equal(a[a.indexOf("--profile") + 1], "ks-admin");
+      assert.equal(/me-(central|south)-1/.test(r.argv), false, "no call names a GCC region");
+      assert.equal(r.argv.includes(OTHER), false, `no call names ${OTHER}`);
+      assert.match(r.stderr, new RegExp(`WARNING: interim EU region ${EU}: .*OUTSIDE THE GCC`));
+    }
+
+    const check = run(["--stage", "production", "--check", "--region", EU, "--interim-eu", A], {
+      ssm: [`/academorix/selfhost/production/secrets/${A}`],
+    });
+    assert.equal(check.status, 0, check.out);
+    assert.match(
+      check.calls[0],
+      new RegExp(`^aws\\|ssm\\|describe-parameters\\|--profile\\|ks-admin\\|--region\\|${EU}\\|`),
+    );
+    assert.match(check.stderr, /OUTSIDE THE GCC/);
+
+    const dry = run(["--stage", "production", "--dry-run", "--region", EU, "--interim-eu", A]);
+    assert.equal(dry.status, 0, dry.out);
+    assert.equal(dry.argv, "");
+    assert.match(dry.stdout, new RegExp(`profile ks-admin, region ${EU}`));
+
+    // Refused before any Infisical or AWS call.
+    for (const [args, why] of [
+      [["--stage", "production", "--region", EU, A], new RegExp(`'${EU}' .*needs --interim-eu`)],
+      [["--stage", "production", `--region=${EU}`, "--dry-run"], /needs --interim-eu/],
+      [["--stage", "production", "--region", EU, "--check", A], /needs --interim-eu/],
+    ]) {
+      const r = run(args, { values, present });
+      assert.equal(r.status, 2, `${args.join(" ")}: ${r.out}`);
+      assert.equal(r.argv, "", "no infisical or aws call");
+      assert.match(r.stderr, why, args.join(" "));
+    }
+
+    // The interim region in the environment without --region is refused (the default stays me-central-1),
+    // and so is the other EU region in the environment.
+    for (const [args, env] of [
+      [["--stage", "production", A], { AWS_REGION: EU }],
+      [["--stage", "production", "--region", EU, "--interim-eu", A], { AWS_REGION: OTHER }],
+    ]) {
+      const mismatch = run(args, { values, present, env });
+      assert.equal(mismatch.status, 2, mismatch.out);
+      assert.equal(mismatch.argv, "");
+    }
+  });
+}
+
+test("--interim-eu only with an interim EU region", () => {
+  const values = { [A]: VALUES[A] };
+  const present = [A];
+  for (const [args, why] of [
+    [
+      ["--stage", "production", "--interim-eu", A],
+      /only for an interim EU region \(eu-south-1, eu-west-3; staging also eu-north-1\)/,
+    ],
+    [
+      ["--stage", "production", "--region", "me-south-1", "--interim-eu", A],
+      /'me-south-1' is a GCC region/,
+    ],
+    [
+      ["--stage", "production", "--region", "me-central-1", "--interim-eu", "--check"],
+      /is a GCC region/,
+    ],
+    [["--stage", "production", "--region", "eu-west-1", "--interim-eu", A], /not a GCC region/],
+    [
+      ["--stage", "production", "--region", "eu-central-1", "--interim-eu", "--dry-run"],
+      /not a GCC region/,
+    ],
+  ]) {
+    const r = run(args, { values, present });
+    assert.equal(r.status, 2, `${args.join(" ")}: ${r.out}`);
+    assert.equal(r.argv, "", "no infisical or aws call");
+    assert.match(r.stderr, why, args.join(" "));
+  }
+});
+
+test("--region eu-north-1: staging with --interim-eu only (test data); writes, checks and dry-runs there", () => {
+  const values = { [A]: VALUES[A] };
+  const present = [A];
+  for (const args of [
+    ["--stage", "staging", "--region", "eu-north-1", "--interim-eu", A],
+    ["--interim-eu", "--stage", "staging", "--region=eu-north-1", A],
+  ]) {
+    const r = run(args, { values, present, env: { AWS_REGION: "eu-north-1" } });
+    assert.equal(r.status, 0, r.out);
+    assert.deepEqual(r.stdin, { [A]: VALUES[A] });
+    const puts = r.calls.filter((c) => c.startsWith("aws|ssm|put-parameter|"));
+    assert.equal(puts.length, 1, r.argv);
+    const a = puts[0].split("|");
+    assert.equal(a[a.indexOf("--region") + 1], "eu-north-1");
+    assert.equal(a[a.indexOf("--profile") + 1], "ks-admin");
+    assert.match(a[a.indexOf("--name") + 1], /^\/academorix\/selfhost\/staging\/secrets\//);
+    assert.equal(a.includes("--key-id"), false, "staging uses the default SSM key");
+    assert.equal(
+      /me-(central|south)-1|eu-south-1|eu-west-3/.test(r.argv),
+      false,
+      "no call names another region",
+    );
+    assert.ok(
+      r.calls.some(
+        (c) => c.startsWith(`infisical|secrets|get|${A}|`) && c.includes("|--env=staging|"),
+      ),
+    );
+    assert.match(
+      r.stderr,
+      /WARNING: interim staging region eu-north-1: .*TEST DATA ONLY.*OUTSIDE THE GCC/,
+    );
+    assert.match(r.stdout, /\(ssm \/academorix\/selfhost\/staging\/secrets\/, eu-north-1\)/);
+  }
+
+  const check = run(
+    ["--stage", "staging", "--check", "--region", "eu-north-1", "--interim-eu", A],
+    {
+      ssm: [`/academorix/selfhost/staging/secrets/${A}`],
+    },
+  );
+  assert.equal(check.status, 0, check.out);
+  assert.equal(check.calls.length, 1, check.argv);
+  assert.match(
+    check.calls[0],
+    /^aws\|ssm\|describe-parameters\|--profile\|ks-admin\|--region\|eu-north-1\|/,
+  );
+  assert.match(check.stdout, /check: 1 present, 0 missing in ssm .* \(eu-north-1\)/);
+
+  const dry = run(["--stage", "staging", "--dry-run", "--region", "eu-north-1", "--interim-eu", A]);
+  assert.equal(dry.status, 0, dry.out);
+  assert.equal(dry.argv, "");
+  assert.match(dry.stdout, /profile ks-admin, region eu-north-1/);
+});
+
+test("--region eu-north-1 is refused for staging without --interim-eu and for production always", () => {
+  const values = { [A]: VALUES[A] };
+  const present = [A];
+  const cases = [];
+  // Staging without the interim flag, in every mode.
+  for (const mode of [[], ["--check"], ["--dry-run"]])
+    cases.push([
+      ["--stage", "staging", "--region", "eu-north-1", ...mode, A],
+      /staging may use it only with --interim-eu/,
+    ]);
+  cases.push([
+    ["--stage", "staging", "--region=eu-north-1", A],
+    /staging may use it only with --interim-eu/,
+  ]);
+  // Production: with or without the flag, in every mode and argument order.
+  for (const flag of [[], ["--interim-eu"]])
+    for (const mode of [[], ["--check"], ["--dry-run"]]) {
+      cases.push([
+        ["--stage", "production", "--region", "eu-north-1", ...flag, ...mode, A],
+        /'eu-north-1' is for staging secrets only/,
+      ]);
+      cases.push([
+        [...flag, "--region=eu-north-1", ...mode, "--stage=production", A],
+        /'eu-north-1' is for staging secrets only/,
+      ]);
+    }
+  for (const [args, why] of cases) {
+    const r = run(args, { values, present, env: { AWS_REGION: "eu-north-1" } });
+    assert.equal(r.status, 2, `${args.join(" ")}: ${r.out}`);
+    assert.equal(r.argv, "", `${args.join(" ")}: no infisical or aws call`);
+    assert.match(r.stderr, why, args.join(" "));
+    assert.doesNotMatch(r.stderr, /WARNING/, args.join(" "));
+  }
+
+  // eu-north-1 in the environment without --region: the default stays me-central-1, so it is refused.
+  for (const stage of ["staging", "production"]) {
+    const r = run(["--stage", stage, "--interim-eu", A], {
+      values,
+      present,
+      env: { AWS_REGION: "eu-north-1" },
+    });
+    assert.equal(r.status, 2, r.out);
+    assert.equal(r.argv, "");
+    const plain = run(["--stage", stage, A], {
+      values,
+      present,
+      env: { AWS_REGION: "eu-north-1" },
+    });
+    assert.equal(plain.status, 2, plain.out);
+    assert.equal(plain.argv, "");
+  }
 });
 
 test("writes are refused in CI", () => {

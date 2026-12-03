@@ -1,11 +1,12 @@
 /**
  * Legal documents (ACA-2108, ACA-2547, ACA-2753): the terms, privacy policy and DPA the landing renders
- * are the owner-approved Markdown of the current version, `apps/academorix/docs/src/internal/policies/legal/v1.0.3/` (v1.0.2 with the AI
- * route in the privacy notice and the DPA, ACA-3058; v1.0.2 is v1.0.1 with the Terms' trial clause and
+ * are the owner-approved Markdown of the current version, `apps/academorix/docs/src/internal/policies/legal/v1.0.4/` (v1.0.3 with the
+ * brand written in Arabic script in the Arabic privacy notice and DPA, ACA-3058; v1.0.3 is v1.0.2 with
+ * the AI route in the privacy notice and the DPA, ACA-3058; v1.0.2 is v1.0.1 with the Terms' trial clause and
  * the "pilot agreement" naming; v1.0.1 is v1.0 with only the company's registered name corrected),
  * word for word, in English and Arabic.
  *
- *   0. every version (v1.0 frozen as production published it, v1.0.1 and v1.0.2 archived, v1.0.3 current)
+ *   0. every version (v1.0 frozen as production published it, v1.0.1, v1.0.2 and v1.0.3 archived, v1.0.4 current)
  *      matches its own SHA256SUMS and the domain's `LEGAL_DOCUMENTS`; v1.0.1 differs from v1.0 in the
  *      company's name only and v1.0.2 differs from v1.0.1 in the Terms' version line, short-version
  *      bullet and clause 3 only, and each says so in its CHANGES; v1.0 and v1.0.1 still render to the
@@ -65,11 +66,11 @@ const { docIndexing } = await import("../../src/functions/marketing/indexing.fun
 
 const en = (slug) => LOCAL_DOCS.legal.find((d) => d.slug === slug);
 
-test("every version matches its SHA256SUMS; v1.0, v1.0.1 and v1.0.2 still render to the modules production served", () => {
-  assert.deepEqual(VERSIONS, ["1.0", "1.0.1", "1.0.2", "1.0.3"]);
+test("every version matches its SHA256SUMS; v1.0, v1.0.1, v1.0.2 and v1.0.3 still render to the modules they were generated as", () => {
+  assert.deepEqual(VERSIONS, ["1.0", "1.0.1", "1.0.2", "1.0.3", "1.0.4"]);
   assert.deepEqual(check(), []);
-  assert.deepEqual(Object.keys(ARCHIVED), ["1.0", "1.0.1", "1.0.2"]);
-  for (const version of ["1.0.1", "1.0.2"]) {
+  assert.deepEqual(Object.keys(ARCHIVED), ["1.0", "1.0.1", "1.0.2", "1.0.3"]);
+  for (const version of ["1.0.1", "1.0.2", "1.0.3"]) {
     const out = render(version);
     assert.equal(sha256(out[OUT_EN]), ARCHIVED[version].en, `v${version} en`);
     assert.equal(sha256(out[OUT_AR]), ARCHIVED[version].ar, `v${version} ar`);
@@ -187,18 +188,18 @@ test("the full checks run the legal check (full-checks.sh static, gen legal --ch
   // No `.github` assertion (see above): which machine runs the step is the box gate's concern.
 });
 
-test("v1.0.3 is current: the version the domain records and the site serves", () => {
-  assert.equal(CURRENT, "1.0.3");
+test("v1.0.4 is current: the version the domain records and the site serves", () => {
+  assert.equal(CURRENT, "1.0.4");
   assert.equal(LEGAL_VERSION, CURRENT);
   for (const kind of ["terms", "dpa", "privacy_notice"])
     assert.equal(documentsInForce(kind)?.version, CURRENT, kind);
   assert.match(
     readFileSync(OUT_EN, "utf8"),
-    /from apps\/academorix\/docs\/src\/internal\/policies\/legal\/v1\.0\.3 \(ACA-3058\)/,
+    /from apps\/academorix\/docs\/src\/internal\/policies\/legal\/v1\.0\.4 \(ACA-3058\)/,
   );
   assert.match(
     readFileSync(OUT_AR, "utf8"),
-    /from apps\/academorix\/docs\/src\/internal\/policies\/legal\/v1\.0\.3 \(ACA-3058\)/,
+    /from apps\/academorix\/docs\/src\/internal\/policies\/legal\/v1\.0\.4 \(ACA-3058\)/,
   );
 });
 
@@ -379,6 +380,46 @@ test("v1.0.3 changes only the AI route lines and version lines of the privacy no
     assert.ok(changes.includes(phrase), phrase);
 });
 
+test("v1.0.4 writes the brand in Arabic script in the Arabic privacy notice and DPA, changes nothing else, and its CHANGES says so (ACA-3058)", () => {
+  // The Terms (both languages) and the English privacy notice and DPA are the v1.0.3 files, byte for byte.
+  for (const lang of ["en", "ar"])
+    assert.equal(md("terms", lang, "1.0.4"), md("terms", lang, "1.0.3"), `terms.${lang}`);
+  for (const slug of ["privacy", "dpa"])
+    assert.equal(md(slug, "en", "1.0.4"), md(slug, "en", "1.0.3"), `${slug}.en`);
+  // The Arabic privacy notice and DPA are v1.0.3 with «أكاديموريكس» for the Latin "Academorix" in the
+  // running text (owner ruling of 2 Dec 2026, FIG-88; CTO ruling of 3 Dec 2026) and nothing else: ten
+  // lines, eight and two. The web address academorix.com is lower-case, so it stays.
+  const changed = { privacy: 8, dpa: 2 };
+  for (const [slug, n] of Object.entries(changed)) {
+    const before = md(slug, "ar", "1.0.3");
+    const after = md(slug, "ar", "1.0.4");
+    assert.equal(
+      after,
+      before.replaceAll("Academorix", "أكاديموريكس"),
+      `${slug}.ar: the name only`,
+    );
+    const was = before.split("\n");
+    const now = after.split("\n");
+    assert.equal(now.length, was.length, `${slug}.ar: line count`);
+    assert.equal(now.filter((l, k) => l !== was[k]).length, n, `${slug}.ar: lines changed`);
+    assert.doesNotMatch(after, /Academorix/, `${slug}.ar: the brand is written «أكاديموريكس»`);
+    // The version line stays v1.0.3's (a non-material correction, as v1.0.1 kept v1.0's).
+    assert.match(after, /^\*\*الإصدار 1\.0\.3\*\*$/m, `${slug}.ar: version line`);
+  }
+  assert.match(md("privacy", "ar", "1.0.4"), /academorix\.com/);
+  const changes = readFileSync(resolve(srcOf("1.0.4"), "CHANGES.md"), "utf8").replace(/\s+/g, " ");
+  for (const phrase of [
+    "Owner ruling of 2 December 2026",
+    "v1.0.3 is a published record and is never edited",
+    "Nothing else changed.",
+    "are the v1.0.3 files, byte for byte",
+    "Non-material correction.",
+    '`material: false`, `supersedes: "1.0.3"`',
+    "An academy that accepted v1.0.3 is not asked to accept again",
+  ])
+    assert.ok(changes.includes(phrase), phrase);
+});
+
 test("the Terms pages serve the pilot trial clause, in English and Arabic, and no page serves the v1.0.1 trial sentences (ACA-2753)", () => {
   const OLD = {
     en: [
@@ -531,9 +572,10 @@ const stringsIn = (value) =>
 const UNREGISTERED = new RegExp(UNREGISTERED_NAME);
 
 test("no page serves v1.0 text once v1.0.1, and every later version, corrects the company name (ACA-2547)", () => {
-  assert.equal(CURRENT, "1.0.3");
+  assert.equal(CURRENT, "1.0.4");
   const frozen = render("1.0");
-  // v1.0.1 is the version that corrected the name; v1.0.2 changed the trial clause only, v1.0.3 the AI route.
+  // v1.0.1 is the version that corrected the name; v1.0.2 changed the trial clause only, v1.0.3 the
+  // AI route, v1.0.4 the brand's script in the Arabic privacy notice and DPA.
   const current = render("1.0.1");
   // The strings only v1.0 printed (English and Arabic): the sentences that named the company by
   // the unregistered form v1.0.1 corrects. Everything else is the same text in both versions.

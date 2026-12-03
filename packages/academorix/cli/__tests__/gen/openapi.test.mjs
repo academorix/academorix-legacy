@@ -295,7 +295,15 @@ test("the hosts and MCP versions match the code they come from", () => {
   );
   assert.match(config, /\/oauth\/authorize`/);
   assert.match(config, /token_endpoint: `\$\{issuer\}\/oauth\/token`/);
-  assert.match(config, /https:\/\/mcp\.\$\{env\.sessionCookieDomain\}\/mcp/);
+  // ACA-3137 FLAG 6: the only audience is the API's /mcp until mcp.<apex> is routed.
+  assert.match(config, /return \[`\$\{trim\(env\.apiBaseUrl\)\}\/mcp`\];/);
+  assert.doesNotMatch(config, /https:\/\/mcp\.\$\{/);
+  assert.match(env, /production: "https:\/\/api\.academorix\.com"/);
+  assert.equal(PRODUCTION.mcpUrl, "https://api.academorix.com/mcp");
+  assert.equal(
+    PRODUCTION.mcpResourceMetadata,
+    "https://api.academorix.com/.well-known/oauth-protected-resource/mcp",
+  );
   assert.match(config, /production: false/, "the OAuth server is still dark in production");
   const protocol = readFileSync(
     join(root, "services/academorix/assistant/src/modules/ai_consent/functions/mcp/protocol.ts"),

@@ -87,17 +87,25 @@ export function pluralCategories(code) {
 
 /*
  * The Arabic glossary (apps/academorix/docs/src/internal/standards/arabic-glossary.md), the two rules a script can see: the
- * product name is always Latin script, and an athlete is رياضي, never لاعب (that is a "player",
- * for a sport whose own terminology says so, and Oversight's words are never one sport's). A
- * stem that merely contains the letters (ملعب, ملاعب a pitch; تلاعب manipulation) is another word.
+ * product name in Arabic text is أكاديموريكس (owner, 30 Nov 2026, ACA-2947), never the Latin
+ * "Academorix" and never a misspelling (أكاديموركس, أكاديمورِكس), except in the "Powered by" badge
+ * («بدعم من Academorix», «بدعم من Academorix Oversight»), a lock-up, an address or a domain; and an
+ * athlete is رياضي, never لاعب (that is a "player", for a sport whose own terminology says so, and
+ * Oversight's words are never one sport's). A stem that merely contains the letters (ملعب, ملاعب a
+ * pitch; تلاعب manipulation) is another word.
  */
-const ARABIC_PRODUCT_NAME = /أكاديمورِ?كس/u;
+const ARABIC_PRODUCT_MISSPELLED = /أكاديمورِ?كس/u;
+/** Latin "Academorix" that is not the badge or a lock-up ("by Academorix") and not part of an address. */
+const LATIN_PRODUCT_NAME = /(?<![\w@/.:#{-])(?<!بدعم من )(?<!\bby )Academorix(?![\w@-]|\.\w)/u;
 const ARABIC_PLAYER = /(?<![\u0621-\u064A])(?:(?:ال|لل|ب|و|ف|ك)?لاعب|للاعب)/u;
 
 /** Glossary problems of one Arabic message (an empty list when it follows the glossary). */
 export function arabicGlossaryProblems(message) {
   const problems = [];
-  if (ARABIC_PRODUCT_NAME.test(message)) problems.push("writes Academorix in Arabic script");
+  if (ARABIC_PRODUCT_MISSPELLED.test(message))
+    problems.push("misspells the product name (the glossary says أكاديموريكس)");
+  if (LATIN_PRODUCT_NAME.test(message))
+    problems.push("writes Academorix in Latin script (the glossary says أكاديموريكس)");
   if (ARABIC_PLAYER.test(message))
     problems.push("says لاعب for an athlete (the glossary says رياضي)");
   return problems;

@@ -626,8 +626,8 @@ export const BRIEF_WORDS: Readonly<Record<BriefLocale, BriefWords>> = {
   ar: {
     inboxTitle: "الموجز الصباحي (أكاديموريكس AI)",
     pushTitle: "موجزك الصباحي جاهز",
-    pushBody: "افتح Academorix لقراءته.",
-    emailTitle: "موجزك الصباحي من Academorix",
+    pushBody: "افتح أكاديموريكس لقراءته.",
+    emailTitle: "موجزك الصباحي من أكاديموريكس",
     stopLine: (url) => `لإيقاف هذه الموجزات: ${url}`,
     stopped: "تم إيقاف موجزك الصباحي. لن يصلك مرة أخرى ما لم تُعِد تشغيله.",
     already: "موجزك الصباحي متوقف بالفعل.",

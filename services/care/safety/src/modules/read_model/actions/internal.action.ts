@@ -1107,8 +1107,8 @@ export const skillsConsents = api(
 
 /** The caller's relationships (guardian of, self athlete, staff record, coached teams). */
 /**
- * The Consent Centre's current photo, video and marketing answers for every athlete in the
- * caller's academy (community's backfill and 15-minute re-read, the website's pictures;
+ * The Consent Centre's current photo, video, marketing and (ACA-3163) community video answers for
+ * every athlete in the caller's academy (community's backfill and 15-minute re-read, the website's pictures;
  * `consent-changed` keeps them current). ACA-2584 (D-A): the resolved answer in force, exactly as
  * the Consent Centre reads and announces it (`latestMediaConsents`), ordered by
  * (`decisionsThrough`, `resolvedAt`). Marketing is what lets a child appear on the academy's public

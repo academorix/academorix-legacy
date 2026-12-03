@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { LEGAL_VERSION } from "../../platform/requirements";
+import { LEGAL_VERSIONS, type LegalVersionInfo } from "../../platform/legal-acceptance";
+import { LEGAL_MATERIAL_VERSION, LEGAL_VERSION } from "../../platform/requirements";
 import {
   FAMILY_CONSENT_DOCUMENTS,
   FAMILY_CONSENT_FEATURES,
   FAMILY_CONSENT_KIND,
   FAMILY_CONSENT_LOCATIONS,
   FAMILY_CONSENT_VERSION,
+  FAMILY_CONSENT_WORDING_VERSION,
   familyConsentAnswerMode,
   familyConsentBlocks,
   familyConsentChildView,
@@ -14,6 +16,7 @@ import {
   familyConsentGrantCurrent,
   familyConsentStepMode,
   familyConsentUnlocked,
+  familyConsentVersionFor,
   guardianFamilyConsent,
   isFamilyConsentChannel,
   latestFamilyConsent,
@@ -21,7 +24,7 @@ import {
 } from "../family-consent";
 import { CONSENT_CENTER_KINDS } from "../consent";
 
-const OLD = `${LEGAL_VERSION}+2026-01-01.1`;
+const OLD = `${LEGAL_MATERIAL_VERSION}+2026-01-01.1`;
 const row = (
   athleteId: string,
   by: string,
@@ -31,8 +34,8 @@ const row = (
 ): FamilyConsentEntry => ({ athleteId, by, at, granted, textVersion, channel: "mobile" });
 
 describe("first-use family consent (owner decision 27 Nov 2026)", () => {
-  it("is tied to the approved legal version and links the privacy notice, the DPA and sub-processors", () => {
-    expect(FAMILY_CONSENT_VERSION.startsWith(`${LEGAL_VERSION}+`)).toBe(true);
+  it("is tied to the newest material legal version and links the privacy notice, the DPA and sub-processors (in force)", () => {
+    expect(FAMILY_CONSENT_VERSION.startsWith(`${LEGAL_MATERIAL_VERSION}+`)).toBe(true);
     expect(FAMILY_CONSENT_DOCUMENTS.map((d) => d.kind)).toEqual([
       "privacy_notice",
       "dpa",
@@ -56,7 +59,7 @@ describe("first-use family consent (owner decision 27 Nov 2026)", () => {
         "usr_g",
         "2026-11-27T10:00:00Z",
         true,
-        `${LEGAL_VERSION}+${version}`,
+        `${LEGAL_MATERIAL_VERSION}+${version}`,
       );
       expect(familyConsentGrantCurrent(prior)).toBe(false);
       expect(guardianFamilyConsent([prior], "usr_g", ["ath_1"]).state).toBe("ask_again");
@@ -64,7 +67,7 @@ describe("first-use family consent (owner decision 27 Nov 2026)", () => {
   });
 
   it("CTO ruling of 29 Nov 2026: version 2026-11-29.1; a German yes to the machine-translated points asks again", () => {
-    expect(FAMILY_CONSENT_VERSION).toBe(`${LEGAL_VERSION}+2026-11-29.1`);
+    expect(FAMILY_CONSENT_VERSION).toBe(`${LEGAL_MATERIAL_VERSION}+2026-11-29.1`);
     // A German guardian agreed on 28 Nov to the machine-translated points (version 2026-11-28.1).
     // Since 29 Nov a German catalogue shows them in English, so that yes no longer counts: the step
     // shows again on their next open and the gated features pause for the child until they answer.
@@ -73,7 +76,7 @@ describe("first-use family consent (owner decision 27 Nov 2026)", () => {
       "usr_de",
       "2026-11-28T18:00:00Z",
       true,
-      `${LEGAL_VERSION}+2026-11-28.1`,
+      `${LEGAL_MATERIAL_VERSION}+2026-11-28.1`,
     );
     expect(familyConsentGrantCurrent(german)).toBe(false);
     expect(familyConsentUnlocked([german], "ath_de")).toBe(false);
@@ -84,9 +87,9 @@ describe("first-use family consent (owner decision 27 Nov 2026)", () => {
       "again",
     );
     // An app still carrying the 28 Nov words may not offer Agree: it asks to update.
-    expect(familyConsentAnswerMode(FAMILY_CONSENT_VERSION, `${LEGAL_VERSION}+2026-11-28.1`)).toBe(
-      "update",
-    );
+    expect(
+      familyConsentAnswerMode(FAMILY_CONSENT_VERSION, `${LEGAL_MATERIAL_VERSION}+2026-11-28.1`),
+    ).toBe("update");
     // Their answer to the current words counts again.
     const again = row("ath_de", "usr_de", "2026-11-29T09:00:00Z");
     expect(guardianFamilyConsent([german, again], "usr_de", ["ath_de"]).state).toBe("given");
@@ -267,8 +270,60 @@ describe("the app answers only with the words it carries (round-1 review D1)", (
 
   it("an older app (or an app newer than the server) asks to update instead of agreeing", () => {
     // The server moved on (a bump) while this build still carries the older words.
-    expect(familyConsentAnswerMode(`${LEGAL_VERSION}+2099-01-01.1`)).toBe("update");
+    expect(familyConsentAnswerMode(`${LEGAL_MATERIAL_VERSION}+2099-01-01.1`)).toBe("update");
     // This build is ahead of the server it talks to.
     expect(familyConsentAnswerMode(OLD)).toBe("update");
+  });
+});
+
+/*
+ * Only a material legal version asks guardians again (CTO ruling of 3 Dec 2026, ACA-3953): the
+ * family consent version is built from the newest material version, never from `LEGAL_VERSION`.
+ */
+describe("a non-material legal version asks no guardian again (ACA-3953)", () => {
+  it("with the real table: v1.0.4 (non-material) in force, the consent version is v1.0.3's", () => {
+    expect(LEGAL_VERSION).toBe("1.0.4");
+    expect(LEGAL_MATERIAL_VERSION).toBe("1.0.3");
+    expect(FAMILY_CONSENT_VERSION).toBe("1.0.3+2026-11-29.1");
+    expect(FAMILY_CONSENT_VERSION).toBe(familyConsentVersionFor("1.0.3"));
+    expect(FAMILY_CONSENT_VERSION).toBe(
+      `${LEGAL_MATERIAL_VERSION}+${FAMILY_CONSENT_WORDING_VERSION}`,
+    );
+    // A guardian's yes given under v1.0.3 still counts under v1.0.4: nobody is asked again.
+    const underV103 = row("ath_1", "usr_g", "2026-12-02T10:00:00Z", true, "1.0.3+2026-11-29.1");
+    expect(familyConsentGrantCurrent(underV103)).toBe(true);
+    expect(guardianFamilyConsent([underV103], "usr_g", ["ath_1"]).state).toBe("given");
+    // A yes given under v1.0.2 (before the material v1.0.3) is still asked again.
+    const underV102 = row("ath_2", "usr_g", "2026-11-30T10:00:00Z", true, "1.0.2+2026-11-29.1");
+    expect(familyConsentGrantCurrent(underV102)).toBe(false);
+  });
+
+  it("a non-material bump keeps the consent version; a material bump moves it", () => {
+    const now = familyConsentVersionFor(LEGAL_VERSION);
+    const correction: readonly LegalVersionInfo[] = [
+      ...LEGAL_VERSIONS,
+      { version: "1.0.5", material: false, supersedes: LEGAL_VERSION },
+    ];
+    expect(familyConsentVersionFor("1.0.5", correction)).toBe(now);
+    const material: readonly LegalVersionInfo[] = [
+      ...LEGAL_VERSIONS,
+      { version: "1.1", material: true, supersedes: LEGAL_VERSION },
+    ];
+    expect(familyConsentVersionFor("1.1", material)).toBe(`1.1+${FAMILY_CONSENT_WORDING_VERSION}`);
+    expect(familyConsentVersionFor("1.1", material)).not.toBe(now);
+    // A correction of that material version keeps its value again.
+    const corrected: readonly LegalVersionInfo[] = [
+      ...material,
+      { version: "1.1.1", material: false, supersedes: "1.1" },
+    ];
+    expect(familyConsentVersionFor("1.1.1", corrected)).toBe(
+      `1.1+${FAMILY_CONSENT_WORDING_VERSION}`,
+    );
+  });
+
+  it("a new wording date moves it whatever the legal version", () => {
+    expect(familyConsentVersionFor(LEGAL_VERSION, LEGAL_VERSIONS, "2099-01-01.1")).toBe(
+      `${LEGAL_MATERIAL_VERSION}+2099-01-01.1`,
+    );
   });
 });

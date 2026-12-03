@@ -13,12 +13,15 @@ import { createHash } from "node:crypto";
  *   - maintenance: Scheduled maintenance (with its window), Maintenance completed; for a maintenance
  *     reference (the status page's maintenance id, or one the operator names).
  *
- * `{product}` is "Academorix", in Latin script in both languages. Times are UAE time (UTC+4, no
+ * `{product}` is "Academorix" in English and «أكاديموريكس» in Arabic (owner, 1 Dec 2026, FIG-88;
+ * status-page-templates.md; ACA-2947). Times are UAE time (UTC+4, no
  * daylight saving), written as the templates' examples write them. One email per text per incident
  * or maintenance (`noticeKey`); the preview's token is the hash of exactly what the send will send.
  */
 
 export const PRODUCT = "Academorix";
+/** `{product}` inside Arabic text: the brand in Arabic script (status-page-templates.md, owner 1 Dec 2026). */
+export const PRODUCT_AR = "أكاديموريكس";
 
 /** Written out (not `(typeof X)[number]`): the type reaches endpoint signatures, and Encore's parser
  * cannot read an indexed access on a `const` array. The arrays below are checked against it. */
@@ -54,13 +57,13 @@ export const EMAIL_SEVERITIES = ["critical", "major"] as const;
  * (incident-annex-academorix.md section 2). A service without an approved name is not offered.
  */
 export const AFFECTED = {
-  all: { en: "all Academorix services", ar: "جميع خدمات Academorix" },
+  all: { en: "all Academorix services", ar: "جميع خدمات أكاديموريكس" },
   signIn: { en: "sign-in", ar: "تسجيل الدخول" },
   console: { en: "the academy console", ar: "لوحة إدارة الأكاديمية" },
   academyWebsites: { en: "academy websites", ar: "مواقع الأكاديميات" },
   payments: { en: "payments", ar: "المدفوعات" },
   notifications: { en: "notifications", ar: "الإشعارات" },
-  app: { en: "the Academorix app", ar: "تطبيق Academorix" },
+  app: { en: "the Academorix app", ar: "تطبيق أكاديموريكس" },
 } as const;
 export type AffectedKey = keyof typeof AFFECTED;
 export const AFFECTED_KEYS = Object.keys(AFFECTED) as AffectedKey[];
@@ -278,6 +281,7 @@ export interface RenderedNotice {
  */
 export function renderNotice(n: CheckedNotice): RenderedNotice {
   const p = PRODUCT;
+  const pAr = PRODUCT_AR;
   const a = AFFECTED[n.affected];
   const next = n.nextUpdateAt !== null ? uaeTime(n.nextUpdateAt) : { en: "", ar: "" };
   switch (n.text) {
@@ -285,33 +289,33 @@ export function renderNotice(n: CheckedNotice): RenderedNotice {
       return {
         subject: {
           en: `${p}: We are investigating a problem with ${a.en}`,
-          ar: `${p}: نتحقق من مشكلة في ${a.ar}`,
+          ar: `${pAr}: نتحقق من مشكلة في ${a.ar}`,
         },
         text: {
           en: `${p}: We are investigating a problem with ${a.en}. Some people may be affected right now. We will post an update by ${next.en}.`,
-          ar: `${p}: نتحقق حاليًا من مشكلة في ${a.ar}. قد يواجه بعض المستخدمين صعوبة في الاستخدام في الوقت الحالي. سننشر تحديثًا بحلول ${next.ar}.`,
+          ar: `${pAr}: نتحقق حاليًا من مشكلة في ${a.ar}. قد يواجه بعض المستخدمين صعوبة في الاستخدام في الوقت الحالي. سننشر تحديثًا بحلول ${next.ar}.`,
         },
       };
     case "identified":
       return {
         subject: {
           en: `${p}: We have found the cause of the problem with ${a.en}`,
-          ar: `${p}: حدّدنا سبب المشكلة في ${a.ar}`,
+          ar: `${pAr}: حدّدنا سبب المشكلة في ${a.ar}`,
         },
         text: {
           en: `${p}: We have found the cause of the problem with ${a.en}, and we are working on a fix. Until the fix is in place, ${a.en} may stay unavailable. We will post an update by ${next.en}.`,
-          ar: `${p}: حدّدنا سبب المشكلة في ${a.ar}، ونعمل الآن على إصلاحها. قد يبقى الاستخدام متعذّرًا حتى يكتمل الإصلاح. سننشر تحديثًا بحلول ${next.ar}.`,
+          ar: `${pAr}: حدّدنا سبب المشكلة في ${a.ar}، ونعمل الآن على إصلاحها. قد يبقى الاستخدام متعذّرًا حتى يكتمل الإصلاح. سننشر تحديثًا بحلول ${next.ar}.`,
         },
       };
     case "monitoring":
       return {
         subject: {
           en: `${p}: A fix is in place for ${a.en}`,
-          ar: `${p}: طبّقنا إصلاحًا للمشكلة في ${a.ar}`,
+          ar: `${pAr}: طبّقنا إصلاحًا للمشكلة في ${a.ar}`,
         },
         text: {
           en: `${p}: We have put a fix in place for ${a.en}, and the service is working again. We are watching closely to make sure it stays stable. We will post an update by ${next.en}.`,
-          ar: `${p}: طبّقنا إصلاحًا للمشكلة في ${a.ar}، وعادت الخدمة إلى العمل. نتابع الوضع عن كثب للتأكد من استقرارها. سننشر تحديثًا بحلول ${next.ar}.`,
+          ar: `${pAr}: طبّقنا إصلاحًا للمشكلة في ${a.ar}، وعادت الخدمة إلى العمل. نتابع الوضع عن كثب للتأكد من استقرارها. سننشر تحديثًا بحلول ${next.ar}.`,
         },
       };
     case "resolved": {
@@ -319,11 +323,11 @@ export function renderNotice(n: CheckedNotice): RenderedNotice {
       return {
         subject: {
           en: `${p}: Resolved: the problem with ${a.en}`,
-          ar: `${p}: تم حل المشكلة في ${a.ar}`,
+          ar: `${pAr}: تم حل المشكلة في ${a.ar}`,
         },
         text: {
           en: `${p}: The problem with ${a.en} is resolved. Everything has worked normally since ${since.en}. If something still does not work for you, please contact support through the help centre. We are sorry for the disruption.`,
-          ar: `${p}: تم حل المشكلة في ${a.ar}، وكل شيء يعمل بشكل طبيعي منذ ${since.ar}. إذا استمر أي خلل لديك، يُرجى التواصل مع فريق الدعم عبر مركز المساعدة. نعتذر عمّا سبّبه ذلك من إزعاج.`,
+          ar: `${pAr}: تم حل المشكلة في ${a.ar}، وكل شيء يعمل بشكل طبيعي منذ ${since.ar}. إذا استمر أي خلل لديك، يُرجى التواصل مع فريق الدعم عبر مركز المساعدة. نعتذر عمّا سبّبه ذلك من إزعاج.`,
         },
       };
     }
@@ -336,20 +340,20 @@ export function renderNotice(n: CheckedNotice): RenderedNotice {
       return {
         subject: {
           en: `${p}: Scheduled maintenance on ${date.en}`,
-          ar: `${p}: صيانة مجدولة يوم ${date.ar}`,
+          ar: `${pAr}: صيانة مجدولة يوم ${date.ar}`,
         },
         text: {
           en: `${p}: We will carry out planned maintenance on ${date.en}, from ${start} to ${endEn}. During this time, ${a.en} will not be available.${n.othersKeepWorking ? ` Other parts of ${p} will keep working.` : ""} We will post here when the work is complete.`,
-          ar: `${p}: سنُجري صيانة مخططًا لها يوم ${date.ar}، من الساعة ${start} حتى الساعة ${end.ar}. سيتعذّر استخدام ${a.ar} خلال هذه الفترة.${n.othersKeepWorking ? ` تبقى الأجزاء الأخرى من ${p} تعمل كالمعتاد.` : ""} سننشر هنا إشعارًا عند اكتمال العمل.`,
+          ar: `${pAr}: سنُجري صيانة مخططًا لها يوم ${date.ar}، من الساعة ${start} حتى الساعة ${end.ar}. سيتعذّر استخدام ${a.ar} خلال هذه الفترة.${n.othersKeepWorking ? ` تبقى الأجزاء الأخرى من ${pAr} تعمل كالمعتاد.` : ""} سننشر هنا إشعارًا عند اكتمال العمل.`,
         },
       };
     }
     case "completed":
       return {
-        subject: { en: `${p}: Maintenance complete`, ar: `${p}: اكتملت الصيانة` },
+        subject: { en: `${p}: Maintenance complete`, ar: `${pAr}: اكتملت الصيانة` },
         text: {
           en: `${p}: The planned maintenance is complete, and you can use ${a.en} again. Thank you for your patience.`,
-          ar: `${p}: اكتملت الصيانة المجدولة، وأصبح بالإمكان استخدام ${a.ar} مجددًا. شكرًا لتفهّمكم.`,
+          ar: `${pAr}: اكتملت الصيانة المجدولة، وأصبح بالإمكان استخدام ${a.ar} مجددًا. شكرًا لتفهّمكم.`,
         },
       };
   }

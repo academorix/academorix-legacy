@@ -119,7 +119,7 @@ const TABLE: FullCopy<Words> = {
     bodyLive: (what: string) => `يصل الزوار إلى ${what} عبر هذا النطاق الآن. تتجدد الشهادة تلقائيًا.`,
     bodyAttentionDns: (p: DomainStatusEmailProps) =>
       p.found
-        ? `أصبح سجل ${p.hostname} يشير الآن إلى ${p.found} بدل Academorix.`
+        ? `أصبح سجل ${p.hostname} يشير الآن إلى ${p.found} بدل أكاديموريكس.`
         : `لم نعد نجد سجلات ${p.hostname}.`,
     bodyAttentionCertificate: "تعذّر تجديد شهادة هذا النطاق.",
     bodyUntil: (p: DomainStatusEmailProps) =>

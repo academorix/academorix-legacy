@@ -74,6 +74,9 @@ console.community.rules.moderators
 console.community.rules.noPrivate
 console.community.rules.report
 console.community.rules.title
+console.community.videoConsent.kindDescription
+console.community.videoConsent.kindLabel
+console.community.videoConsent.staffNotice
 console.enrollment.leads.consentSwitch
 console.facilities.globalIdLinks.privacyBody
 console.myProfile.website.showMe
@@ -253,6 +256,15 @@ mobile.community.rules.moderators
 mobile.community.rules.noPrivate
 mobile.community.rules.report
 mobile.community.rules.title
+mobile.community.videoConsent.allow
+mobile.community.videoConsent.allowA11y
+mobile.community.videoConsent.askBody
+mobile.community.videoConsent.askTitle
+mobile.community.videoConsent.decline
+mobile.community.videoConsent.declineA11y
+mobile.community.videoConsent.description
+mobile.community.videoConsent.descriptionSelf
+mobile.community.videoConsent.label
 mobile.consent.allow
 mobile.consent.allowA11y
 mobile.consent.childrenBody

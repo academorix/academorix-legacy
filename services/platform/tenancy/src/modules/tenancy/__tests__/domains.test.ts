@@ -86,6 +86,16 @@ describe("custom domains: rules and the DNS check", () => {
     expect(normaliseHostname("elitefc.ae")).toBe("elitefc.ae");
     for (const bad of ["elite.academorix.com", "academorix.app", "10.0.0.1", "nodot", "-a.com", ""])
       expect(normaliseHostname(bad)).toBeNull();
+    // ACA-3137 FLAG 9: every platform suffix, the websites' .site and staging-aws's .online included.
+    for (const ours of [
+      "falcons.academorix.site",
+      "academorix.site",
+      "console.academorix.online",
+      "falcons.sites.academorix.online",
+      "x.academorix.dev",
+      "preview.workers.dev",
+    ])
+      expect(normaliseHostname(ours), ours).toBeNull();
     // Row 20.27: a company domain we don't serve is the academy's to use.
     expect(normaliseHostname("academy.figentra.com")).toBe("academy.figentra.com");
   });

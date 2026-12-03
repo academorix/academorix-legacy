@@ -1,0 +1,13 @@
+{
+  "videoConsent": {
+    "label": "Community video",
+    "description": "I agree that my child may appear in live streams, clips and replays in the academy's community. Only signed-in members of this academy can watch. Cloudflare, our video provider, handles the video and may process and serve it outside the UAE. Replays are kept for the academy's replay period, 30 days at most. If I say no, staff must keep my child out of the camera's view. I can withdraw at any time in the Consent Centre. Clips tagged with my child are hidden within minutes and deleted within 30 days, except items kept as evidence for an open safety review, which are deleted 30 days after the review closes. Replays that may show my child are deleted. This is separate from coaching video.",
+    "descriptionSelf": "I agree that my child may appear in live streams, clips and replays in the academy's community. Only signed-in members of this academy can watch. Cloudflare, our video provider, handles the video and may process and serve it outside the UAE. Replays are kept for the academy's replay period, 30 days at most. If I say no, staff must keep my child out of the camera's view. I can withdraw at any time in the Consent Centre. Clips tagged with my child are hidden within minutes and deleted within 30 days, except items kept as evidence for an open safety review, which are deleted 30 days after the review closes. Replays that may show my child are deleted. This is separate from coaching video.",
+    "askTitle": "Community video",
+    "askBody": "We need your answer before {first} can appear in community live, clips or replays. You can change it any time in the Consent Centre.",
+    "allow": "Allow",
+    "decline": "Don't allow",
+    "allowA11y": "Allow community video for {first}",
+    "declineA11y": "Don't allow community video for {first}"
+  }
+}

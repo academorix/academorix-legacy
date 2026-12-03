@@ -92,7 +92,7 @@ test("the sign-up link is the console of the same environment, at the academy st
   );
   assert.equal(
     signUpLink("ops.academorix.online"),
-    "https://app.academorix.online/sign-up?step=academy",
+    "https://console.academorix.online/sign-up?step=academy",
   );
   assert.equal(
     signUpLink("academorix-operator-dev.academorix.workers.dev"),

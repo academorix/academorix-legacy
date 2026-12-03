@@ -97,8 +97,9 @@ case "$env_name" in
     apps_store_url=https://apps-staging.academorix.com ;;
   staging-aws)
     # staging-aws (UAE): the production host map on academorix.online (owner direction 2026-11-13).
+    # console. is the console (ACA-3137 FLAG 3, as in production); app. only 301s to it.
     infisical_env=staging; wrangler_env=(--env staging-aws)
-    api=https://api.academorix.online; console_url=https://app.academorix.online
+    api=https://api.academorix.online; console_url=https://console.academorix.online
     sites_apex=sites.academorix.online
     site=https://academorix.online; cookie_domain=.academorix.online; console_apex=academorix.online
     help_url=https://help.academorix.online ;;

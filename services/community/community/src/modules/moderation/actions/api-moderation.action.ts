@@ -127,6 +127,18 @@ const safetyReview = (
 
 // --- report -----------------------------------------------------------------------------------------
 
+/**
+ * Whether a reported post shows a photo or clip: its own media, or for a share (which copies no
+ * media) the original's. A share of a text post, or of a removed original, has no picture.
+ */
+async function postHasPicture(em: Em, post: Post | null | undefined): Promise<boolean> {
+  if (!post) return false;
+  if (post.media.length > 0) return true;
+  if (!post.sharedPostId) return false;
+  const original = await em.findOne(PostRow, { id: post.sharedPostId });
+  return !!original && original.media.length > 0;
+}
+
 /** First tagged athlete the reporter is related to, else the first tagged: who a concern is about. */
 function concernAthlete(c: Ctx, tagged: readonly string[]): string | null {
   const own = [...c.viewer.childIds, ...(c.viewer.selfAthleteId ? [c.viewer.selfAthleteId] : [])];
@@ -163,10 +175,10 @@ export const reportContent = api(
             if (t.authorUserId === a.userID)
               throw APIError.failedPrecondition("You can't report your own item");
             // "A child without a photo yes" is about a picture (ACA-3280): a post or story with a
-            // photo or clip, or a share of one. A comment, a text-only post or a live stream is
-            // refused, so nothing is hidden on a reason that can't apply to it.
-            const hasPicture =
-              t.type === "post" && !!t.post && (t.post.media.length > 0 || !!t.post.sharedPostId);
+            // photo or clip, or a share of one. A share carries no media of its own, so it counts
+            // only when its original has a picture. A comment, a text-only post (or a share of
+            // one) or a live stream is refused, so nothing is hidden on a reason that can't apply.
+            const hasPicture = await postHasPicture(em, t.type === "post" ? t.post : null);
             if (!communityReportReasonFits(reason, { targetType: t.type, hasPicture }))
               throw APIError.invalidArgument(
                 "This reason is for a photo or video. Choose another reason.",

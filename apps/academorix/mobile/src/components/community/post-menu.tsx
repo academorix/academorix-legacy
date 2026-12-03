@@ -127,8 +127,10 @@ export function usePostMenu() {
                     targetType: "post",
                     targetId: id,
                     kind: post.kind,
-                    // Its own photo or clip, or a share of one (the server says the same).
-                    picture: post.media.length > 0 || post.sharedPost ? "1" : "0",
+                    // Its own photo or clip, or a share of a post that has one (a share of a
+                    // text post has none; the server says the same).
+                    picture:
+                      post.media.length > 0 || (post.sharedPost?.media.length ?? 0) > 0 ? "1" : "0",
                   },
                 }),
             },

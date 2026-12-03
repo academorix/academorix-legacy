@@ -526,6 +526,24 @@ describe("report, block, moderate", () => {
     expect(comments.comments.map((x) => x.id)).toContain(c.id);
   });
 
+  it("a child-without-a-photo-yes report is refused on a share of a text post (ACA-3280)", async () => {
+    const original = await post(W.coach, W.u10.path, { body: "Words only, no picture" });
+    const share = await post(W.headCoach, W.u10.path, { sharedPostId: original.id, body: "" });
+    expect(share.sharedPost).toMatchObject({ id: original.id, available: true, media: [] });
+    const onShare = community.reportContent(
+      {
+        idempotencyKey: idem(),
+        targetType: "post",
+        targetId: share.id,
+        reason: "no_photo_consent",
+      },
+      as(W.guardian),
+    );
+    expect(await code(onShare)).toBe("invalid_argument");
+    // Nothing was hidden: the share stays up for everyone else.
+    expect(await feedIds(W.otherGuardian)).toContain(share.id);
+  });
+
   it("blocking hides a member's posts and stops their comments on yours", async () => {
     const p = await post(W.coach, W.u10.path, { body: "From the coach" });
     await community.setBlock(

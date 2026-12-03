@@ -30,11 +30,36 @@ function catalogWord(code: string, key: string): string | undefined {
   return typeof word === "string" ? word : undefined;
 }
 
-const index = (
-  readJson(".generated/registries/locale-namespaces.json") as {
-    namespaces: readonly IndexedNamespace[];
-  }
-).namespaces;
+/** A JSON object (not null, not an array). */
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === "object" && !Array.isArray(value);
+}
+
+/** One row of the catalogue index, checked field by field. */
+function isIndexedNamespace(value: unknown): value is IndexedNamespace {
+  if (!isRecord(value)) return false;
+  const { id, surfaces, movedFrom, locales } = value;
+  return (
+    typeof id === "string" &&
+    Array.isArray(surfaces) &&
+    surfaces.every((s) => typeof s === "string") &&
+    (movedFrom === null || typeof movedFrom === "string") &&
+    isRecord(locales) &&
+    Object.values(locales).every((l) => isRecord(l) && typeof l.path === "string")
+  );
+}
+
+/** The catalogue index gen writes, read without a cast: every row must have the index's shape. */
+function readIndex(): readonly IndexedNamespace[] {
+  const raw = readJson(".generated/registries/locale-namespaces.json");
+  const list: unknown = isRecord(raw) ? raw.namespaces : undefined;
+  if (!Array.isArray(list)) throw new Error("locale-namespaces.json has no namespaces list");
+  const rows = list.filter(isIndexedNamespace);
+  if (rows.length !== list.length) throw new Error("locale-namespaces.json has a malformed row");
+  return rows;
+}
+
+const index = readIndex();
 
 describe("the phone's own locale namespaces", () => {
   it("are declared for the phone with the prefix the loader uses", () => {

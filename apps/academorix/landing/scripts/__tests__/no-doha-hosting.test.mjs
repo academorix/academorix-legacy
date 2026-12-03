@@ -5,7 +5,8 @@
  * data is hosted or stored now, and no map draws its stored-data point at Doha.
  *
  * Scanned, sentence by sentence (a sentence is a claim when it names the place AND a hosting word, and
- * puts it neither in the past, on hold nor in a currency):
+ * puts it neither in the past nor on hold; currency phrases and Arabic vowel marks are removed first,
+ * and a ";" or "?" never splits a hosting word from its place):
  * - the public help corpus: its sources (the product, demo, AI, pricing and safety pages that
  *   services/scripts/public-help-corpus-gen.ts compiles) and the generated file;
  * - residency.json (apps/academorix/docs/src/internal/api, generated from processors.ts and data-regions.ts);
@@ -71,47 +72,63 @@ const CORPUS_SOURCES = [
  * end a word, so "الدوحة، قطر،" is two place names (the whole Arabic block hid them).
  */
 const AR_CHAR = "\\u0621-\\u065F\\u0670-\\u06D3";
-/** Doha, Qatar (never "Qatari", a currency) or a GCC-only promise, in English and Arabic. */
+/** Arabic vowel marks, the superscript alef and the tatweel: dropped before matching, so "قَطَر" is "قطر". */
+const AR_MARKS = /[\u064B-\u0652\u0670\u0640]/g;
+/** Currencies, as bound phrases: removed before matching, so "Qatari" elsewhere still counts as the place. */
+const CURRENCY = /\bQatari riyals?\b|\bQAR\b|[وب]?(?:ال)?ريال(?:ات)? (?:ال)?قطري(?:ة)?/gi;
+/** Doha, Qatar (and "Qatari"), with Arabic proclitics (و ف ب ك ل, ال), or a GCC-only promise. */
 const PLACE = new RegExp(
   [
     "\\bDoha\\b",
-    "\\bQatar\\b(?!i)",
-    `(?<![${AR_CHAR}])(?:ال)?دوحة(?![${AR_CHAR}])`,
-    `(?<![${AR_CHAR}])قطر(?![${AR_CHAR}])`,
+    "\\bQatar(?:i)?\\b",
+    `(?<![${AR_CHAR}])[وفبكل]{0,2}(?:ال|ل)?دوحة(?![${AR_CHAR}])`,
+    `(?<![${AR_CHAR}])[وفبكل]{0,2}(?:ال)?قطر(?:ي|ية|يين|يون)?(?![${AR_CHAR}])`,
     "\\bGCC[- ]only\\b",
     "\\b(?:only )?(?:in|inside|within) the GCC\\b",
     "الخليج(?: العربي)? فقط",
   ].join("|"),
   "i",
 );
-/** A word that makes the sentence about where data is hosted or stored. */
+/** A word that makes the sentence about where data is hosted or stored (Arabic without vowel marks). */
 const HOSTING =
-  /\bhost|\bstor(?:e|ed|es|age|ing)\b|\bkept\b|\bkeeps?\b|\blives?\b|\bstays?\b|data cent|\bbackups?\b|residen|يُستضاف|تُستضاف|مستضاف|استضاف|تخزين|تخزّن|مخزن|مخزّن|تُخزَّن|تخزَّن|احتياط|تبقى|يبقى|تُحفظ|محفوظ/i;
+  /\bhost|\bstor(?:e|ed|es|age|ing)\b|\bkept\b|\bkeeps?\b|\blives?\b|\bstays?\b|\bresid(?:e|es|ed|ing|en)|\bhoused\b|\bheld\b|\bsaved\b|\bserved from\b|\bsits?\b|data cent|\bbackups?\b|ستضا|ستضي|خزن|خزين|احتياط|تبقى|يبقى|حفظ|محفوظ|توجد|يوجد/i;
 /**
  * Phrases that put the place in the past or on the paused list: never an active claim. Each is a bound
  * phrase, never a single word that counts anywhere in the sentence: the paused-list words "paused due
  * to current circumstances", "was / were hosted, stored or kept", "before it" closing the sentence,
- * and the Arabic adverbs "سابقًا" and "في السابق" (never the adjective "السابق / السابقة / السابقين",
- * previous or former, nor "مسابقة", competition). Currencies need no exemption: PLACE already skips
- * "Qatari". "Before <date>", "archive", "retired", "no longer", "previously" and a bare "paused" are
- * not exemptions: "Before 31 December 2026, academy data is stored in Doha, Qatar" is a claim.
+ * and the Arabic adverbs "سابقا" and "في السابق" (matched with the vowel marks dropped; never the
+ * adjective "السابق / السابقة / السابقين", previous or former, nor "مسابقة", competition). Currencies
+ * need no exemption: CURRENCY removes them first. "Before <date>", "archive", "retired", "no longer",
+ * "previously" and a bare "paused" are not exemptions: "Before 31 December 2026, academy data is
+ * stored in Doha, Qatar" is a claim. An exemption covers only its own clause.
  */
 const NOT_ACTIVE = new RegExp(
   [
     "paused due to current circumstances",
-    "متوقّفة? بسبب الظروف الحالية",
+    "متوقفة? بسبب الظروف (?:الحالية|الراهنة)",
     "\\b(?:was|were) (?:hosted|stored|kept)\\b",
     "\\bbefore it(?=\\s*(?:[).;,]|$))",
-    `(?<![${AR_CHAR}])(?:سابقًا|سابقا)|في السابق(?![${AR_CHAR}])`,
+    `(?<![${AR_CHAR}])سابقا|في السابق(?![${AR_CHAR}])`,
   ].join("|"),
   "i",
 );
 
-/** The sentences of `text` that claim Doha, Qatar or the GCC only as where data is hosted now. */
+/**
+ * The sentences of `text` that claim Doha, Qatar or the GCC only as where data is hosted now. A
+ * sentence ends at ". ! \n"; inside it a ";" "؛" "?" "؟" starts a new clause, but a question and its
+ * answer, or two halves of a ";", stay one claim. An exemption covers only its own clause.
+ */
 export function activeGulfClaims(text) {
   return String(text)
-    .split(/(?<=[.!?؟؛;])\s+|\n+/)
-    .filter((s) => PLACE.test(s) && HOSTING.test(s) && !NOT_ACTIVE.test(s));
+    .split(/(?<=[.!])\s+|\n+/)
+    .filter((sentence) => {
+      const clauses = sentence
+        .replace(AR_MARKS, "")
+        .replace(CURRENCY, "")
+        .split(/(?<=[;؛?؟])\s*/);
+      const live = clauses.filter((c) => !NOT_ACTIVE.test(c));
+      return live.some((c) => PLACE.test(c)) && live.some((c) => HOSTING.test(c));
+    });
 }
 
 /** Every string inside `value`, with a path for the message. */
@@ -200,6 +217,27 @@ describe("the rule itself", () => {
       "Before 31 December 2026, academy data is stored in Doha, Qatar.",
       "Your data will be stored in Doha, Qatar before 2027.",
       "Your old site was hosted elsewhere; academy data is now stored in Doha, Qatar.",
+      // e3 fix round 1: "Qatari" as an adjective (only the currency phrase is removed), a ";" or "?"
+      // between the hosting word and the place, Arabic proclitics and vowel marks, and more hosting verbs:
+      "Academy data is hosted in Qatari data centres.",
+      "Academy data is stored on Qatari servers for now.",
+      "تُستضاف بياناتك في مراكز بيانات قطرية.",
+      "Academy data is stored in one place; that place is Doha, Qatar.",
+      "Where is academy data stored? Doha, Qatar.",
+      "أين تُخزَّن البيانات؟ في الدوحة، قطر.",
+      "تُستضاف البيانات في مكان واحد؛ الدوحة، قطر.",
+      "تُستضاف بياناتك بالدوحة.",
+      "تُستضاف بياناتك بقطر حالياً.",
+      "تُستضاف بياناتك في الدَّوحة، قَطَر.",
+      "Academy data resides in Doha, Qatar.",
+      "Academy data is housed in Doha, Qatar.",
+      "Academy data is held in Doha, Qatar.",
+      "Academy data is saved in Doha, Qatar.",
+      "Academy pages are served from Doha, Qatar.",
+      "نستضيف بياناتك في الدوحة، قطر.",
+      "يُحفظ سجل أكاديميتك في الدوحة، قطر.",
+      "تُخزن بياناتك في الدوحة، قطر.",
+      "توجد بياناتك في الدوحة، قطر.",
     ])
       assert.equal(activeGulfClaims(s).length, 1, s);
   });
@@ -447,7 +485,7 @@ describe("wave e3 cutover (a): a new academy website's seeded policies name no D
       for (const s of literals(readRepo(f)))
         for (const part of String(s).split(/(?<=[.!?؟؛;])\s+|\n+/)) {
           if (activeGulfClaims(part).length) found.push(`${f}: ${part.slice(0, 160)}`);
-          else if (HOSTING.test(part) && UAE_ONLY.test(part))
+          else if (HOSTING.test(part.replace(AR_MARKS, "")) && UAE_ONLY.test(part))
             found.push(`${f}: ${part.slice(0, 160)}`);
         }
     assert.deepEqual(found, []);
@@ -467,7 +505,7 @@ describe("wave e3 cutover (a): a new academy website's seeded policies name no D
       "تُخزَّن بياناتك في الإمارات.",
       "تخزّنها أكاديموريكس في الإمارات.",
     ])
-      assert.ok(HOSTING.test(s) && UAE_ONLY.test(s), s);
+      assert.ok(HOSTING.test(s.replace(AR_MARKS, "")) && UAE_ONLY.test(s), s);
     assert.ok(!UAE_ONLY.test("Prices in the UAE and Saudi Arabia are in their own currency."));
   });
 });

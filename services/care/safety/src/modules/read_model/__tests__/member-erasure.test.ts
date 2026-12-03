@@ -15,7 +15,9 @@ import type * as AuditPublish from "../../safety/functions/audit-publish.functio
 /*
  * Account erased: the member's directory name, the athlete login mirror and the pickup rows that
  * are the erased guardian themself are cleared in every academy. Pickup people a guardian entered
- * about OTHER people, other members and the cases stay; a redelivery changes nothing.
+ * about OTHER people, other members and the cases stay; a redelivery changes nothing. Since
+ * ACA-2769 (1df3965c7b) the people the erased guardian added stay but are suspended, and their
+ * live codes are cancelled (ACA-4033 brought this file up to date).
  */
 // The audit each academy's erasure publishes is captured (and still published).
 const audits: {
@@ -179,9 +181,15 @@ describe("safety: account erased, the member's own pickup photo", () => {
   const otherRowId = newPublicId("pickupAuthorisation");
   const otherPhoto = newPublicId("file");
   const row = (id: string) =>
-    q<{ name: string; photo_ref: string | null; revoked_at: string | null }>(
+    q<{
+      name: string;
+      photo_ref: string | null;
+      revoked_at: string | null;
+      suspended_at: string | null;
+    }>(
       tC,
-      `SELECT name, photo_ref, revoked_at::text AS revoked_at FROM pickup_authorisations WHERE id = ?::uuid`,
+      `SELECT name, photo_ref, revoked_at::text AS revoked_at, suspended_at::text AS suspended_at
+         FROM pickup_authorisations WHERE id = ?::uuid`,
       [fromPublicId("pickupAuthorisation", id)],
     ).then((r) => r[0]!);
 
@@ -197,7 +205,8 @@ describe("safety: account erased, the member's own pickup photo", () => {
     const athlete = fromPublicId("athlete", newPublicId("athlete"));
     for (const [id, name, ref, guardian] of [
       [rowId, "Pia Nasser", photo, erasedP],
-      [otherRowId, "Uncle Faisal", otherPhoto, null], // entered by the erased guardian: stays
+      // Entered by the erased guardian: stays (kept, not revoked), suspended since ACA-2769.
+      [otherRowId, "Uncle Faisal", otherPhoto, null],
     ] as const)
       await q(
         tC,
@@ -228,11 +237,15 @@ describe("safety: account erased, the member's own pickup photo", () => {
       photo_ref: photo,
       revoked_at: null, // rolled back with the rest: not revoked either
     });
+    // The person they added is not suspended either: the whole academy's change rolled back.
+    expect((await row(otherRowId)).suspended_at).toBeNull();
 
     spy.mockRestore();
     const removed = vi.spyOn(files, "removeOwnedFiles");
     const r = await onAccountErased({ version: 1, userId: erasedP });
-    expect(r.rows).toBe(1);
+    // ACA-4033: two rows since 1df3965c7b (ACA-2769): the erased guardian's own row is cleared and
+    // revoked, and the person they added is suspended.
+    expect(r.rows).toBe(2);
     expect(removed).toHaveBeenCalledTimes(1);
     expect(removed.mock.calls[0]![0]).toEqual({
       ownerId: rowId,
@@ -244,12 +257,15 @@ describe("safety: account erased, the member's own pickup photo", () => {
     const mine = await row(rowId);
     expect(mine).toMatchObject({ name: ERASED_NAME, photo_ref: null });
     expect(mine.revoked_at).not.toBeNull();
-    // A pickup person the guardian entered keeps their photo.
-    expect(await row(otherRowId)).toMatchObject({
+    // A pickup person the guardian entered keeps their photo and is not revoked, but is suspended
+    // (ACA-2769): off the desk list until a remaining guardian confirms them again.
+    const added = await row(otherRowId);
+    expect(added).toMatchObject({
       name: "Uncle Faisal",
       photo_ref: otherPhoto,
       revoked_at: null,
     });
+    expect(added.suspended_at).not.toBeNull();
   });
 
   it("a redelivery removes nothing more", async () => {
@@ -270,15 +286,20 @@ describe("safety: account erased, the member's own pickup photo", () => {
       { field: "pickupRowsCleared", after: 1, class: "internal" },
       { field: "pickupPhotosRemoved", after: 1, class: "internal" },
       { field: "pickupRowsRevoked", after: 1, class: "internal" },
+      // ACA-2769 (1df3965c7b): no live code to cancel here; the one person they added is suspended.
+      { field: "pickupCodesCancelled", after: 0, class: "internal" },
+      { field: "pickupPeopleSuspended", after: 1, class: "internal" },
     ]);
     expect(a.reason).toBe(REVOKE_REASON);
     expect(JSON.stringify(a)).not.toMatch(/Pia|Nasser|\+971/);
   });
 
-  it("a redelivery keeps the first revocation time", async () => {
+  it("a redelivery keeps the first revocation and suspension times", async () => {
     const before = (await row(rowId)).revoked_at;
+    const suspendedBefore = (await row(otherRowId)).suspended_at;
     await onAccountErased({ version: 1, userId: erasedP });
     expect((await row(rowId)).revoked_at).toBe(before);
+    expect((await row(otherRowId)).suspended_at).toBe(suspendedBefore);
   });
 });
 

@@ -17,6 +17,7 @@ import type { ConsentChangedV1 } from "../../../../../../care/safety/src/infra/t
 import { auditRecorded } from "../../../../../../platform/audit/src/infra/topics";
 import { careFiles } from "../../../../../../platform/files/src/infra/buckets";
 import { storeUpload } from "../../../../../../platform/files/src/modules/files/actions/upload.action";
+import { tokenOf } from "../../../../../../platform/files/src/modules/files/__tests__/upload-token";
 import {
   setVideoAllowanceForTests,
   type VideoAllowanceHook,
@@ -128,10 +129,9 @@ async function uploadedMatch(fixtureId: string) {
     as(),
   );
   for (const p of up.parts)
-    expect(
-      (await storeUpload(p.url.split("/").pop() ?? "", "video/mp4", Buffer.alloc(p.sizeBytes)))
-        .status,
-    ).toBe(200);
+    expect((await storeUpload(tokenOf(p.url), "video/mp4", Buffer.alloc(p.sizeBytes))).status).toBe(
+      200,
+    );
   const done = await video_analysis.matchUploaded({ idempotencyKey: idem(), id: m.id }, as());
   return { matchId: m.id, jobId: done.job?.id ?? "" };
 }

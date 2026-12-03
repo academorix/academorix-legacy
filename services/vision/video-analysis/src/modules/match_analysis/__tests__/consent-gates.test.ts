@@ -17,6 +17,7 @@ import { giveFamilyConsent } from "../../../../../../care/safety/src/__tests__/t
 import { MetricReadingRow } from "../../../../../../academorix/development/src/database/entities/entities";
 import { getOrm as devOrm } from "../../../../../../academorix/development/src/database/orm";
 import { storeUpload } from "../../../../../../platform/files/src/modules/files/actions/upload.action";
+import { tokenOf } from "../../../../../../platform/files/src/modules/files/__tests__/upload-token";
 import {
   VideoEventRow,
   VideoPlayerMetricRow,
@@ -112,7 +113,7 @@ beforeAll(async () => {
     as(),
   );
   for (const p of up.parts)
-    await storeUpload(p.url.split("/").pop()!, "video/mp4", Buffer.alloc(p.sizeBytes));
+    await storeUpload(tokenOf(p.url), "video/mp4", Buffer.alloc(p.sizeBytes));
   await video_analysis.matchUploaded({ idempotencyKey: idem(), id: matchId }, as());
 });
 afterAll(async () => {
@@ -155,7 +156,7 @@ describe("a child needs both consents", () => {
       as(),
     );
     for (const p of up.parts)
-      await storeUpload(p.url.split("/").pop()!, "video/mp4", Buffer.alloc(p.sizeBytes));
+      await storeUpload(tokenOf(p.url), "video/mp4", Buffer.alloc(p.sizeBytes));
     await video_analysis.matchUploaded({ idempotencyKey: idem(), id: m.id }, as());
     matchId = m.id;
     const guardian = { authData: w.guardian };

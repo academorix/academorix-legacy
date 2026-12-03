@@ -10,6 +10,7 @@ import { notifications, settings, video_analysis } from "~encore/clients";
 
 import { idem } from "#lib/testing";
 import { storeUpload } from "../../../../platform/files/src/modules/files/actions/upload.action";
+import { tokenOf } from "../../../../platform/files/src/modules/files/__tests__/upload-token";
 import { MAX_ANALYSIS_ATTEMPTS } from "../modules/match_analysis/actions/api.action";
 import { setVideoAllowanceForTests } from "../modules/match_analysis/services/allowance.service";
 import { VideoJobRow, VideoMatchRow } from "../database/entities/entities";
@@ -78,7 +79,7 @@ beforeAll(async () => {
     as(),
   );
   for (const p of up.parts)
-    await storeUpload(p.url.split("/").pop()!, "video/mp4", Buffer.alloc(p.sizeBytes));
+    await storeUpload(tokenOf(p.url), "video/mp4", Buffer.alloc(p.sizeBytes));
 });
 afterAll(async () => {
   await setTenantFlag(w.tenantId, "video.analysis", null);

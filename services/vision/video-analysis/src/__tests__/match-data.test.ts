@@ -11,6 +11,7 @@ import { video_analysis } from "~encore/clients";
 
 import { idem } from "../../../../platform/service-kit/testing";
 import { storeUpload } from "../../../../platform/files/src/modules/files/actions/upload.action";
+import { tokenOf } from "../../../../platform/files/src/modules/files/__tests__/upload-token";
 import { coachedFixture } from "../modules/match_analysis/services/access.service";
 import { VideoEventRow, VideoMatchRow } from "../database/entities/entities";
 import { onConsentChanged } from "../modules/match_analysis/actions/internal.action";
@@ -222,11 +223,7 @@ beforeAll(async () => {
     as(),
   );
   for (const p of up.parts) {
-    const res = await storeUpload(
-      must(p.url.split("/").pop(), "part id"),
-      "video/mp4",
-      Buffer.alloc(p.sizeBytes),
-    );
+    const res = await storeUpload(tokenOf(p.url), "video/mp4", Buffer.alloc(p.sizeBytes));
     if (res.status !== 200) throw new Error(`part upload answered ${res.status}`);
   }
   const done = await video_analysis.matchUploaded({ idempotencyKey: idem(), id: matchId }, as());

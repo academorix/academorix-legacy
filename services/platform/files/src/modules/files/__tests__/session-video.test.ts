@@ -17,6 +17,7 @@ import { FileRow } from "../../../database/entities/entities";
 import { file as recorderFile, fragments } from "../actions/fmp4-fixture";
 import { getOrm } from "../../../database/orm";
 import { storeUpload } from "../actions/upload.action";
+import { tokenOf } from "./upload-token";
 import { MATCH_VIDEO_PURPOSE, videoStorage } from "../../video/services/video-storage.service";
 
 const code = async (p: Promise<unknown>) => {
@@ -37,7 +38,7 @@ async function storedRecording(a: AuthData, bytes: Uint8Array, startedAt: string
   );
   let at = 0;
   for (const p of up.parts) {
-    const token = p.url.slice(p.url.lastIndexOf("/") + 1);
+    const token = tokenOf(p.url);
     expect(
       (await storeUpload(token, "video/mp4", Buffer.from(bytes.subarray(at, at + p.sizeBytes))))
         .status,

@@ -13,6 +13,7 @@ import type { AuthData } from "#lib/auth-data";
 import { idem } from "#lib/testing";
 import { careFiles } from "../../../../platform/files/src/infra/buckets";
 import { storeUpload } from "../../../../platform/files/src/modules/files/actions/upload.action";
+import { tokenOf } from "../../../../platform/files/src/modules/files/__tests__/upload-token";
 import {
   setVideoAllowanceForTests,
   type VideoAllowanceHook,
@@ -102,10 +103,9 @@ async function runningJob(fixtureId: string): Promise<{ matchId: string; jobId: 
     as(),
   );
   for (const p of up.parts)
-    expect(
-      (await storeUpload(p.url.split("/").pop() ?? "", "video/mp4", Buffer.alloc(p.sizeBytes)))
-        .status,
-    ).toBe(200);
+    expect((await storeUpload(tokenOf(p.url), "video/mp4", Buffer.alloc(p.sizeBytes))).status).toBe(
+      200,
+    );
   const done = await video_analysis.matchUploaded({ idempotencyKey: idem(), id: m.id }, as());
   const jobId = done.job?.id ?? "";
   cpu.setState((await job(jobId)).externalId ?? "", "running");

@@ -15,6 +15,7 @@ import { getOrm } from "../../../database/orm";
 import { onFileUploaded } from "../actions/scan.action";
 import { hasPdfMagic, NOT_A_PDF_CODE } from "../functions/pdf-magic.function";
 import { storeUpload } from "../actions/upload.action";
+import { tokenOf } from "./upload-token";
 
 /*
  * Academy website downloads (`site_download`, sites revamp wave 3f): a PDF only, at most 10 MB,
@@ -114,10 +115,6 @@ describe("site_download uploads", () => {
 describe("site_download content check (%PDF- magic)", () => {
   const PDF = Buffer.concat([Buffer.from("%PDF-1.4\n"), Buffer.alloc(200, 0x20)]);
   const HTML = Buffer.from("<html><script>alert(1)</script></html>" + " ".repeat(100));
-  const tokenOf = (url: string | null) => {
-    if (!url) throw new Error("expected an upload URL for a fresh upload");
-    return url.split("/").pop()!;
-  };
   /**
    * ACA-2218: the upload link now refuses bytes that are not a PDF (content-sniff.ts). The checks
    * below are the later defences, so such bytes go straight into the bucket, as for a file stored

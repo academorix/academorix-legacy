@@ -14,6 +14,7 @@ import { careFiles } from "../../../../../../platform/files/src/infra/buckets";
 import { FileRow } from "../../../../../../platform/files/src/database/entities/entities";
 import { getOrm as filesOrm } from "../../../../../../platform/files/src/database/orm";
 import { storeUpload } from "../../../../../../platform/files/src/modules/files/actions/upload.action";
+import { tokenOf } from "../../../../../../platform/files/src/modules/files/__tests__/upload-token";
 import {
   VideoEventRow,
   VideoJobRow,
@@ -82,7 +83,7 @@ describe("the pilot path", () => {
     expect(up.parts).toHaveLength(2);
     expect(up.parts.reduce((n, p) => n + p.sizeBytes, 0)).toBe(size);
     for (const p of up.parts) {
-      const token = p.url.split("/").pop()!;
+      const token = tokenOf(p.url);
       expect((await storeUpload(token, "video/mp4", Buffer.alloc(p.sizeBytes))).status).toBe(200);
     }
     const row = await withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>

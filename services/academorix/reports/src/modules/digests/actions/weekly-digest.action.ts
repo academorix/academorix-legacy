@@ -293,7 +293,8 @@ export async function weeklyDigestsFor(tenantId: string, now: Date, force = fals
     if (acc?.view) {
       audience = "staff";
       const store = await withTenant(orm, { tenantID: tenantId }, (em) =>
-        loadStore(em, (path) => coversPath({ grantedPaths: acc.grantedPaths }, path)),
+        // Only where the recipient holds reports.view (ACA-4047), never every granted path.
+        loadStore(em, (path) => coversPath({ grantedPaths: acc.viewPaths }, path)),
       );
       body = staffDigest(store, acc.finance, now, {
         assessmentsDue,

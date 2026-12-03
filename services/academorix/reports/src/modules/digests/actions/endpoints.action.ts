@@ -56,6 +56,7 @@ import {
   tooManyRows,
 } from "../../reports/functions/export-guard-flag.function";
 import { recordAudit } from "../../reports/functions/audit-publish.function";
+import { pathsHolding } from "../../reports/functions/report-reach.function";
 import {
   cursorOffset,
   viewPage,
@@ -161,8 +162,28 @@ function needReport(a: Caller, key: string) {
     );
 }
 
-export async function storeFor(em: Em, a: Pick<AuthData, "grantedPaths">): Promise<Store> {
-  return loadStore(em, (path) => coversPath(a, path));
+/** Whoever a report runs for: their grants (as iam reads them) and the paths they hold. */
+export type ReportReader = Parameters<typeof toIamGrants>[0] & Pick<AuthData, "grantedPaths">;
+
+/**
+ * The paths a report covers for `a` (ACA-4047): only the granted paths where `reports.view` holds
+ * (plus `also`, e.g. `reports.finance` for money figures), never every granted path. A member
+ * with reports.view on one branch and only another role on a second branch gets no rows of the
+ * second branch. From the grants only, never from a client's scope choice.
+ */
+export function reportReach(
+  a: ReportReader,
+  also: readonly AcademorixPermission[] = [],
+): { grantedPaths: string[] } {
+  return {
+    grantedPaths: pathsHolding(toIamGrants(a), a.grantedPaths, ["reports.view", ...also]),
+  };
+}
+
+/** The read models a report run sees: the teams under the caller's `reportReach` only. */
+export async function storeFor(em: Em, a: ReportReader): Promise<Store> {
+  const reach = reportReach(a);
+  return loadStore(em, (path) => coversPath(reach, path));
 }
 
 /** Keep the caller in the staff directory (names for saved reports / schedules). */
@@ -937,13 +958,16 @@ export const removeSavedReport = api(
 /** A recipient's permissions, resolved from iam now (never from a stored copy). */
 export async function recipientAccess(userId: string, tenantId: string) {
   const resolved = await iam.resolve({ userID: userId, tenantID: tenantId });
-  const perms = resolvePermissions(toIamGrants({ userID: userId, grants: resolved.grants }), null);
+  const grants = toIamGrants({ userID: userId, grants: resolved.grants });
+  const perms = resolvePermissions(grants, null);
   return {
     view: perms.has("reports.view"),
     finance: perms.has("reports.finance"),
     export: perms.has("reports.export"),
     role: consoleRoleOf({ grants: resolved.grants }) ?? "staff",
     grantedPaths: resolved.grantedPaths,
+    /** Where the recipient holds `reports.view` (ACA-4047): a digest covers these paths only. */
+    viewPaths: pathsHolding(grants, resolved.grantedPaths, ["reports.view"]),
   };
 }
 
@@ -1181,8 +1205,8 @@ export async function withIndex(
 }
 
 /**
- * Who previews a digest (ACA-3963): their session grants and whether they may export. A preview
- * never shows more than the viewer could run themself.
+ * Who previews a digest (ACA-3963): the paths where they hold `reports.view` (ACA-4047) and
+ * whether they may export. A preview never shows more than the viewer could run themself.
  */
 export interface DigestViewer {
   grantedPaths: readonly string[];
@@ -1191,7 +1215,8 @@ export interface DigestViewer {
 
 /**
  * The digest one recipient would get, re-checking their permissions and computing the report
- * over THEIR grants (a branch manager's digest only covers their branch). With a `viewer` (a
+ * over THEIR grants that carry `reports.view` (a branch manager's digest only covers their branch;
+ * a node where they hold only another role is left out, ACA-4047). With a `viewer` (a
  * preview, ACA-3963) the report is narrowed to the paths the viewer's grants cover too, and the
  * CSV needs the viewer's export permission as well, so a view-only member previewing a wider
  * recipient's digest sees only their own scope.
@@ -1213,10 +1238,7 @@ export async function buildDigest(
     );
   const store = await loadStore(
     em,
-    digestCovers(
-      { grantedPaths: acc.grantedPaths },
-      viewer && { grantedPaths: viewer.grantedPaths },
-    ),
+    digestCovers({ grantedPaths: acc.viewPaths }, viewer && { grantedPaths: viewer.grantedPaths }),
   );
   const r = run(
     store,
@@ -1300,7 +1322,8 @@ export const previewReportDigest = api(
           recipient,
           new Date(),
           {
-            grantedPaths: a.grantedPaths,
+            // Only where the caller holds reports.view (ACA-4047), never every granted path.
+            grantedPaths: reportReach(a).grantedPaths,
             exports: can(a, "reports.export", reportNode(a, "reports.export")),
           },
         );

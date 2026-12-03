@@ -159,6 +159,7 @@ export {
   useInvoice,
   useLockAttendanceMutation as useLockAttendance,
   useMarkAttendanceMutation as useMarkAttendance,
+  useMyRegistersToday,
   useReactivateGuardianLinkMutation as useReactivateGuardianLink,
   useRejectAttendanceMutation as useRejectAttendance,
   useRemoveGuardianLinkMutation as useRemoveGuardianLink,

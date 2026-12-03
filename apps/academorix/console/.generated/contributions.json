@@ -27,6 +27,13 @@
     },
     {
       "kind": "locale_namespace",
+      "key": "care.medical",
+      "product": "academorix",
+      "module": "care",
+      "source": "apps/academorix/console/src/modules/care/care.medical.locale.ts"
+    },
+    {
+      "kind": "locale_namespace",
       "key": "organization.sso",
       "product": "academorix",
       "module": "organization",

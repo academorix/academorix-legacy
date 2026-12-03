@@ -1,0 +1,37 @@
+{
+  "reason": {
+    "title": "Pourquoi ouvrir ce dossier médical ?",
+    "body": "C’est enregistré avec votre nom. Les responsables de l’enfant le voient dans « Qui a consulté ».",
+    "label": "Motif",
+    "placeholder": "Choisissez un motif",
+    "pickFirst": "Choisissez un motif pour ouvrir le dossier.",
+    "open": "Ouvrir le dossier",
+    "cancel": "Annuler"
+  },
+  "reasons": {
+    "preSessionCheck": "Contrôle avant la séance",
+    "injuryFollowUp": "Suivi de blessure",
+    "clearanceReview": "Revue de l’autorisation",
+    "emergency": "Urgence",
+    "familyRequest": "La famille l’a demandé"
+  },
+  "logged": "Cette ouverture est enregistrée avec votre nom et le motif « {reason} ». Les responsables de l’enfant le voient dans « Qui a consulté ».",
+  "notKept": "Rien n’est conservé sur cet appareil après la fermeture.",
+  "role": {
+    "medicalStaff": "Personnel médical"
+  },
+  "tabs": {
+    "profile": "Dossier",
+    "clearances": "Autorisations et blessures"
+  },
+  "immunisations": {
+    "name": "Nom",
+    "given": "Administré",
+    "nextDue": "Prochain rappel",
+    "overdue": "En retard",
+    "dueSoon": "Bientôt dû",
+    "none": "Aucun"
+  },
+  "clinicalOnly": "Personnel médical uniquement",
+  "rosterLogged": "L’ouverture d’un athlète est enregistrée dans son journal d’accès avec votre nom et le motif indiqué."
+}

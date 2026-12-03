@@ -58,6 +58,24 @@
       }
     },
     {
+      "key": "care.medical",
+      "kind": "locale_namespace",
+      "product": "academorix",
+      "unit": "apps/academorix/console",
+      "ownerModule": "care",
+      "source": "apps/academorix/console/src/modules/care/care.medical.locale.ts",
+      "declaration": {
+        "id": "care.medical",
+        "surfaces": [
+          "console",
+          "desktop"
+        ],
+        "visibility": "module",
+        "legal": [],
+        "movedFrom": "console.care.medicalAccess"
+      }
+    },
+    {
       "key": "common",
       "kind": "locale_namespace",
       "product": "platform",

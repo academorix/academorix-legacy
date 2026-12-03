@@ -324,6 +324,113 @@
       }
     },
     {
+      "id": "academorix.care.medical",
+      "namespace": "care.medical",
+      "product": "academorix",
+      "unit": "apps/academorix/console",
+      "module": "care",
+      "surfaces": [
+        "console",
+        "desktop"
+      ],
+      "visibility": "module",
+      "legal": [],
+      "movedFrom": "console.care.medicalAccess",
+      "source": "apps/academorix/console/src/modules/care/care.medical.locale.ts",
+      "locales": {
+        "ar": {
+          "path": "apps/academorix/console/assets/lang/ar/care.medical.json",
+          "entries": 25,
+          "hash": "sha256:24020229143bdf1b8442adfab167caf046c572bf5e0ef1689c602752acd65d9a",
+          "coverage": 1
+        },
+        "bn": {
+          "path": "apps/academorix/console/assets/lang/bn/care.medical.json",
+          "entries": 25,
+          "hash": "sha256:ce1586ae747558a6a859907c54e71bcfd2cedc4423545eafd2fe3afe2c2ba43f",
+          "coverage": 1
+        },
+        "de": {
+          "path": "apps/academorix/console/assets/lang/de/care.medical.json",
+          "entries": 25,
+          "hash": "sha256:24c70ca95f117d47db6aeb7833493a361c5e0e55c6550f8c87e109b78349cc07",
+          "coverage": 1
+        },
+        "en": {
+          "path": "apps/academorix/console/assets/lang/en/care.medical.json",
+          "entries": 25,
+          "hash": "sha256:96a06414d933c017e126ed77e39c4352bb644fb2a412530c83d7432b154d9387",
+          "coverage": 1
+        },
+        "es": {
+          "path": "apps/academorix/console/assets/lang/es/care.medical.json",
+          "entries": 25,
+          "hash": "sha256:0b78c037e18ce762f2e3754d134dd1d9baa06c99cedc532f0a715fb074e00545",
+          "coverage": 1
+        },
+        "fa": {
+          "path": "apps/academorix/console/assets/lang/fa/care.medical.json",
+          "entries": 25,
+          "hash": "sha256:d9791188d7a2fbdb875b73a45c70c59069a2ea28f0a19c857abe95df66861653",
+          "coverage": 1
+        },
+        "fil": {
+          "path": "apps/academorix/console/assets/lang/fil/care.medical.json",
+          "entries": 25,
+          "hash": "sha256:6fd889e2e56b6d1c381b016378d11b87ef302f7f60c1ae27f08eef837ad73404",
+          "coverage": 1
+        },
+        "fr": {
+          "path": "apps/academorix/console/assets/lang/fr/care.medical.json",
+          "entries": 25,
+          "hash": "sha256:7a04c6bd9246fa5b239e419ac617be234323526ddbd1b2a9a4b2c2fb5343a874",
+          "coverage": 1
+        },
+        "hi": {
+          "path": "apps/academorix/console/assets/lang/hi/care.medical.json",
+          "entries": 25,
+          "hash": "sha256:89a4a91bec3b563d3e171bdcca098eaf042e4873d59007a96c21b6e1d6ed149e",
+          "coverage": 1
+        },
+        "ml": {
+          "path": "apps/academorix/console/assets/lang/ml/care.medical.json",
+          "entries": 25,
+          "hash": "sha256:868758d80b63b0b282b86959bce6d88b5719d0eef5f490f205a94ca94166895c",
+          "coverage": 1
+        },
+        "pt-BR": {
+          "path": "apps/academorix/console/assets/lang/pt-BR/care.medical.json",
+          "entries": 25,
+          "hash": "sha256:b975c9321b6538d016b64a70503664d904a45b3d1ed6e7caeb8ecead4f0feb63",
+          "coverage": 1
+        },
+        "ru": {
+          "path": "apps/academorix/console/assets/lang/ru/care.medical.json",
+          "entries": 25,
+          "hash": "sha256:0f107ad2e461757775163899d5fae26e0584cb06485e3d9e1260958469586715",
+          "coverage": 1
+        },
+        "tr": {
+          "path": "apps/academorix/console/assets/lang/tr/care.medical.json",
+          "entries": 25,
+          "hash": "sha256:e6a899b0dbc5dfd890d7642846649c3fe0f56f2cfa08b3d40bbb55f7e6acdbd3",
+          "coverage": 1
+        },
+        "ur": {
+          "path": "apps/academorix/console/assets/lang/ur/care.medical.json",
+          "entries": 25,
+          "hash": "sha256:c381dc4764d400ed281ce6c80ceabbdabc5a5f191ff7107ed60204fa4c87316a",
+          "coverage": 1
+        },
+        "zh-Hans": {
+          "path": "apps/academorix/console/assets/lang/zh-Hans/care.medical.json",
+          "entries": 25,
+          "hash": "sha256:04626374c68c56953202394366d5625bcdf93581cb4cd8efc832823392e71cae",
+          "coverage": 1
+        }
+      }
+    },
+    {
       "id": "academorix.errors",
       "namespace": "errors",
       "product": "academorix",

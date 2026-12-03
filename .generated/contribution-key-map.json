@@ -70,6 +70,131 @@
     },
     {
       "kind": "locale",
+      "from": "console.care.medicalAccess.clinicalOnly",
+      "to": "academorix.care.medical::clinicalOnly"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.medicalAccess.immunisations.dueSoon",
+      "to": "academorix.care.medical::immunisations.dueSoon"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.medicalAccess.immunisations.given",
+      "to": "academorix.care.medical::immunisations.given"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.medicalAccess.immunisations.name",
+      "to": "academorix.care.medical::immunisations.name"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.medicalAccess.immunisations.nextDue",
+      "to": "academorix.care.medical::immunisations.nextDue"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.medicalAccess.immunisations.none",
+      "to": "academorix.care.medical::immunisations.none"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.medicalAccess.immunisations.overdue",
+      "to": "academorix.care.medical::immunisations.overdue"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.medicalAccess.logged",
+      "to": "academorix.care.medical::logged"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.medicalAccess.notKept",
+      "to": "academorix.care.medical::notKept"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.medicalAccess.reason.body",
+      "to": "academorix.care.medical::reason.body"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.medicalAccess.reason.cancel",
+      "to": "academorix.care.medical::reason.cancel"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.medicalAccess.reason.label",
+      "to": "academorix.care.medical::reason.label"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.medicalAccess.reason.open",
+      "to": "academorix.care.medical::reason.open"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.medicalAccess.reason.pickFirst",
+      "to": "academorix.care.medical::reason.pickFirst"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.medicalAccess.reason.placeholder",
+      "to": "academorix.care.medical::reason.placeholder"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.medicalAccess.reason.title",
+      "to": "academorix.care.medical::reason.title"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.medicalAccess.reasons.clearanceReview",
+      "to": "academorix.care.medical::reasons.clearanceReview"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.medicalAccess.reasons.emergency",
+      "to": "academorix.care.medical::reasons.emergency"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.medicalAccess.reasons.familyRequest",
+      "to": "academorix.care.medical::reasons.familyRequest"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.medicalAccess.reasons.injuryFollowUp",
+      "to": "academorix.care.medical::reasons.injuryFollowUp"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.medicalAccess.reasons.preSessionCheck",
+      "to": "academorix.care.medical::reasons.preSessionCheck"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.medicalAccess.role.medicalStaff",
+      "to": "academorix.care.medical::role.medicalStaff"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.medicalAccess.rosterLogged",
+      "to": "academorix.care.medical::rosterLogged"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.medicalAccess.tabs.clearances",
+      "to": "academorix.care.medical::tabs.clearances"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.medicalAccess.tabs.profile",
+      "to": "academorix.care.medical::tabs.profile"
+    },
+    {
+      "kind": "locale",
       "from": "error.code.ai_athlete_data_needs_bedrock",
       "to": "academorix.errors::ai_athlete_data_needs_bedrock"
     },

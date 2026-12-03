@@ -1,0 +1,37 @@
+{
+  "reason": {
+    "title": "Why open this medical profile?",
+    "body": "This is logged with your name. The child's guardians see it in Who viewed.",
+    "label": "Reason",
+    "placeholder": "Pick a reason",
+    "pickFirst": "Pick a reason to open the profile.",
+    "open": "Open the profile",
+    "cancel": "Cancel"
+  },
+  "reasons": {
+    "preSessionCheck": "Pre-session check",
+    "injuryFollowUp": "Injury follow-up",
+    "clearanceReview": "Clearance review",
+    "emergency": "Emergency",
+    "familyRequest": "The family asked"
+  },
+  "logged": "This open is logged with your name and the reason \"{reason}\". The child's guardians see it in Who viewed.",
+  "notKept": "Not kept on this device after you close it.",
+  "role": {
+    "medicalStaff": "Medical staff"
+  },
+  "tabs": {
+    "profile": "Profile",
+    "clearances": "Clearances and injuries"
+  },
+  "immunisations": {
+    "name": "Name",
+    "given": "Given",
+    "nextDue": "Next due",
+    "overdue": "Overdue",
+    "dueSoon": "Due soon",
+    "none": "None"
+  },
+  "clinicalOnly": "Medical staff only",
+  "rosterLogged": "Opening an athlete is logged in their access log with your name and the reason you give."
+}

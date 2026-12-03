@@ -65,6 +65,26 @@
           }
         },
         {
+          "id": "academorix.care.medical",
+          "files": {
+            "ar": "apps/academorix/console/assets/lang/ar/care.medical.json",
+            "bn": "apps/academorix/console/assets/lang/bn/care.medical.json",
+            "de": "apps/academorix/console/assets/lang/de/care.medical.json",
+            "en": "apps/academorix/console/assets/lang/en/care.medical.json",
+            "es": "apps/academorix/console/assets/lang/es/care.medical.json",
+            "fa": "apps/academorix/console/assets/lang/fa/care.medical.json",
+            "fil": "apps/academorix/console/assets/lang/fil/care.medical.json",
+            "fr": "apps/academorix/console/assets/lang/fr/care.medical.json",
+            "hi": "apps/academorix/console/assets/lang/hi/care.medical.json",
+            "ml": "apps/academorix/console/assets/lang/ml/care.medical.json",
+            "pt-BR": "apps/academorix/console/assets/lang/pt-BR/care.medical.json",
+            "ru": "apps/academorix/console/assets/lang/ru/care.medical.json",
+            "tr": "apps/academorix/console/assets/lang/tr/care.medical.json",
+            "ur": "apps/academorix/console/assets/lang/ur/care.medical.json",
+            "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/care.medical.json"
+          }
+        },
+        {
           "id": "academorix.errors",
           "files": {
             "ar": "packages/academorix/domain/assets/lang/ar/errors.json",
@@ -463,6 +483,26 @@
             "tr": "apps/academorix/console/assets/lang/tr/billing.json",
             "ur": "apps/academorix/console/assets/lang/ur/billing.json",
             "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/billing.json"
+          }
+        },
+        {
+          "id": "academorix.care.medical",
+          "files": {
+            "ar": "apps/academorix/console/assets/lang/ar/care.medical.json",
+            "bn": "apps/academorix/console/assets/lang/bn/care.medical.json",
+            "de": "apps/academorix/console/assets/lang/de/care.medical.json",
+            "en": "apps/academorix/console/assets/lang/en/care.medical.json",
+            "es": "apps/academorix/console/assets/lang/es/care.medical.json",
+            "fa": "apps/academorix/console/assets/lang/fa/care.medical.json",
+            "fil": "apps/academorix/console/assets/lang/fil/care.medical.json",
+            "fr": "apps/academorix/console/assets/lang/fr/care.medical.json",
+            "hi": "apps/academorix/console/assets/lang/hi/care.medical.json",
+            "ml": "apps/academorix/console/assets/lang/ml/care.medical.json",
+            "pt-BR": "apps/academorix/console/assets/lang/pt-BR/care.medical.json",
+            "ru": "apps/academorix/console/assets/lang/ru/care.medical.json",
+            "tr": "apps/academorix/console/assets/lang/tr/care.medical.json",
+            "ur": "apps/academorix/console/assets/lang/ur/care.medical.json",
+            "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/care.medical.json"
           }
         },
         {

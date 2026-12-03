@@ -1,0 +1,37 @@
+{
+  "reason": {
+    "title": "Bu sağlık profilini neden açıyorsunuz?",
+    "body": "Bu, adınızla kaydedilir. Çocuğun velileri bunu Kim görüntüledi bölümünde görür.",
+    "label": "Neden",
+    "placeholder": "Bir neden seçin",
+    "pickFirst": "Profili açmak için bir neden seçin.",
+    "open": "Profili aç",
+    "cancel": "İptal"
+  },
+  "reasons": {
+    "preSessionCheck": "Seans öncesi kontrol",
+    "injuryFollowUp": "Sakatlık takibi",
+    "clearanceReview": "İzin incelemesi",
+    "emergency": "Acil durum",
+    "familyRequest": "Aile istedi"
+  },
+  "logged": "Bu açılış adınız ve \"{reason}\" nedeniyle kaydedilir. Çocuğun velileri bunu Kim görüntüledi bölümünde görür.",
+  "notKept": "Kapattıktan sonra bu cihazda tutulmaz.",
+  "role": {
+    "medicalStaff": "Sağlık ekibi"
+  },
+  "tabs": {
+    "profile": "Profil",
+    "clearances": "İzinler ve sakatlıklar"
+  },
+  "immunisations": {
+    "name": "Ad",
+    "given": "Yapıldı",
+    "nextDue": "Sonraki doz",
+    "overdue": "Gecikmiş",
+    "dueSoon": "Yakında",
+    "none": "Yok"
+  },
+  "clinicalOnly": "Yalnızca sağlık ekibi",
+  "rosterLogged": "Bir sporcuyu açmak, adınız ve belirttiğiniz nedenle birlikte sporcunun erişim kaydına yazılır."
+}

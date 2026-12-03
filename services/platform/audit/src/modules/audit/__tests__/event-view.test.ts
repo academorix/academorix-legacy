@@ -1,7 +1,7 @@
 import { createAuditLog, MASK, verifyChain, type AuditDraft } from "@academorix/audit";
 import { describe, expect, it } from "vitest";
 
-import { eventView } from "../functions/event-view.function";
+import { eventView, LIST_GRANT, listView } from "../functions/event-view.function";
 
 /*
  * ACA-4009, the read path's one shaping function (pure; no database). No view the API sends
@@ -115,5 +115,74 @@ describe("audit views carry no chain hashes (ACA-4009)", () => {
 
   it("the chain over the stored events still verifies (the server's check is unchanged)", () => {
     expect(verifyChain(log.all())).toMatchObject({ ok: true, count: 4, contentChecked: 4 });
+  });
+});
+
+/*
+ * ACA-4003 / ACA-4009 wave h4: the log page's builder (`listView`, also the history's) over an OLD
+ * medical row, written before the neutral label, whose target label IS the diagnosis. The mask
+ * reaches every field: the label (masked, never null), the special changes, the reason. The ids
+ * stay (the reader filters and links by them), so the check looks for the diagnosis token, not for
+ * text the ids share.
+ */
+describe("the log page masks an old injury row's diagnosis in every field (ACA-4003)", () => {
+  const TOKEN = "dxq7k2m9";
+  const OLD_DX = `Diagnosis-${TOKEN} ACL tear`;
+  const old = createAuditLog().append({
+    ...base,
+    target: { type: "injury", id: "inj_old", label: OLD_DX, athleteId: "ath_adam" },
+    changes: [{ field: "label", before: undefined, after: OLD_DX, class: "special" }],
+    reason: `Seen by physio: ${OLD_DX}`,
+  });
+
+  /** Every string anywhere in the value, keys included. */
+  const strings = (v: unknown): string[] =>
+    typeof v === "string"
+      ? [v]
+      : Array.isArray(v)
+        ? v.flatMap(strings)
+        : v && typeof v === "object"
+          ? Object.entries(v).flatMap(([k, x]) => [k, ...strings(x)])
+          : [];
+
+  it("the list grant reveals nothing, whoever reads the list", () => {
+    expect(LIST_GRANT).toEqual({ pii: false, special: false });
+    expect(Object.isFrozen(LIST_GRANT)).toBe(true);
+  });
+
+  it("no field of the row carries the diagnosis; the label is the mask, not null", () => {
+    const v = listView(old);
+    for (const s of strings(v)) {
+      expect(s).not.toContain(TOKEN);
+      expect(s).not.toContain("ACL");
+    }
+    expect(JSON.stringify(v)).not.toContain(TOKEN);
+    expect(v.target.label).not.toBeNull();
+    expect(v.target.label).toBe(MASK);
+    expect(v.changes).toEqual([
+      { field: "label", before: undefined, after: MASK, class: "special", masked: true },
+    ]);
+    expect(v.reason).toBe(MASK);
+    expect(v.reasonMasked).toBe(true);
+    expect(v.redacted).toBe(true);
+    expect(v.revealable).toBe("special");
+    expect(v.target).toMatchObject({ type: "injury", id: "inj_old", athleteId: "ath_adam" });
+    for (const f of [...CHAIN, ...DEVICE, "labelMasked"])
+      expect(Object.hasOwn(v, f), f).toBe(false);
+  });
+
+  it("a page of rows (old injury, new injury, incident) is the same list builder throughout", () => {
+    const page = JSON.stringify([old, injury, incident].map(listView));
+    expect(page).not.toContain(TOKEN);
+    expect(page).not.toContain("ACL");
+    expect([old, injury, incident].map((e) => listView(e))).toEqual(
+      [old, injury, incident].map((e) => eventView(e, LIST_GRANT)),
+    );
+  });
+
+  it("only a reveal with reveal_special shows it (one event, not the list)", () => {
+    const shown = eventView(old, all);
+    expect(shown.target.label).toBe(OLD_DX);
+    expect(shown.redacted).toBe(false);
   });
 });

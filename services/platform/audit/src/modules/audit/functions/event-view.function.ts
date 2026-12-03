@@ -19,3 +19,22 @@ import type { AuditEventViewWire } from "./wire.function";
 export function eventView(e: AuditEvent, grant: RevealGrant): AuditEventViewWire {
   return withholdReporter(redactSafeguardingView(toWireView(redactEvent(e, grant))));
 }
+
+/**
+ * ACA-3192: lists (the log and a record's history) stay masked for EVERY reader, a holder of
+ * `audit.reveal_pii` / `audit.reveal_special` too. Their grant only says who may reveal
+ * (`canReveal`); the values come one event at a time through `revealAuditEvent`, with a stated
+ * reason, and that reveal is itself logged (`record.viewed`).
+ */
+export const LIST_GRANT: RevealGrant = Object.freeze({ pii: false, special: false });
+
+/**
+ * One row of a list page (the log and a record's history): the event as `eventView` shapes it
+ * under `LIST_GRANT`. ACA-4003: an old medical row whose label IS its diagnosis leaves with the
+ * mask as its label (never null), its special changes and reason masked, and the diagnosis in no
+ * field at all. The ids (`target.id`, `athleteId`, `parent`) are kept: they are what the reader
+ * filters and links by.
+ */
+export function listView(e: AuditEvent): AuditEventViewWire {
+  return eventView(e, LIST_GRANT);
+}

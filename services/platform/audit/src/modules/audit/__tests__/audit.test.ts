@@ -415,8 +415,12 @@ describe("audit log", () => {
 describe("medical labels are special category (ACA-4003)", () => {
   it("audit.view without reveal_special never sees nor finds an old injury row's diagnosis; a reveal with a reason shows it and is logged", async () => {
     const hex = newPublicId("event").slice(-8);
+    // The diagnosis gets its own random token (as in the ACA-4009 case below): the ids are built
+    // from `hex`, and a masked view keeps `target.id` and `athleteId` (history also echoes its
+    // `targetId`), so a page check for `hex` would match the ids, not a leak (ACA-4009 wave h4).
+    const dxToken = newPublicId("event").slice(-8);
     // An old row, written before the neutral label: the diagnosis is the target label.
-    const diagnosis = `Diagnosis-${hex} ACL tear`;
+    const diagnosis = `Diagnosis-${dxToken} ACL tear`;
     const athleteId = `ath_d${hex}`;
     const injuryId = `inj_d${hex}`;
     await appendAuditEvent(
@@ -443,7 +447,8 @@ describe("medical labels are special category (ACA-4003)", () => {
       ["log", log],
       ["history", hist],
     ] as const) {
-      expect(JSON.stringify(page), name).not.toContain(hex);
+      expect(JSON.stringify(page), name).not.toContain(dxToken);
+      expect(JSON.stringify(page), name).not.toContain("ACL");
       const ev = page.items.find((e) => e.target.id === injuryId)!;
       expect(ev.target.label, name).not.toBeNull();
       expect(ev.target.label, name).not.toContain("ACL");
@@ -457,7 +462,7 @@ describe("medical labels are special category (ACA-4003)", () => {
       grants: [grant("owner", rootPath), grant("dsl", rootPath)],
     });
     for (const who of [owner, holder]) {
-      const found = await audit.auditLog({ q: `Diagnosis-${hex}` }, { authData: who });
+      const found = await audit.auditLog({ q: `Diagnosis-${dxToken}` }, { authData: who });
       expect(found.items.some((e) => e.target.id === injuryId)).toBe(false);
     }
     // The action label still finds it, masked.
@@ -480,7 +485,7 @@ describe("medical labels are special category (ACA-4003)", () => {
         .filter((m) => m.action === "record.viewed" && m.target.id === injuryId);
       expect(viewed).toHaveLength(1);
       expect(viewed[0]!.reason).toContain("Checking the injury record");
-      expect(JSON.stringify(viewed[0])).not.toContain(hex);
+      expect(JSON.stringify(viewed[0])).not.toContain(dxToken);
       expect(viewed[0]!.target.label).toBe("Injury");
     } finally {
       published.mockRestore();

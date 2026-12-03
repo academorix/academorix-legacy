@@ -24,6 +24,24 @@ export function exportAsksReason(guardOn: boolean, key: ReportKey, groupBy?: str
 }
 
 /**
+ * Whether a refusal says the server asks for a reason the console did not (ACA-4005): the export
+ * guard is on at the server while this console read it off (a member config loaded before a
+ * Platform Operator lifted the kill switch). The console then opens "Why do you need it?" instead
+ * of showing the refusal, so an export never goes out unasked whatever the console read.
+ */
+export function serverAsksReason(e: unknown): boolean {
+  return stableErrorCode(e) === "reports_export_reason_required";
+}
+
+/**
+ * Whether a print must be recorded by the server before the window opens although the console
+ * reads the guard off: the rows name people, so a guard the server holds on asks for a reason
+ * (`serverAsksReason`) instead of letting an unrecorded print through. Totals print at once.
+ */
+export const printRecordedFirst = (key: ReportKey, groupBy?: string | null): boolean =>
+  reportNamesPeople(key, groupBy);
+
+/**
  * What the reason step guards: the report CSV (a background job, the file kept one day), a file the
  * browser downloads at once (the term review CSV), or the print window (Print / save as PDF).
  */

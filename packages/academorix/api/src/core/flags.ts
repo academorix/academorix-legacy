@@ -1145,16 +1145,18 @@ export const CAPABILITY_FLAGS = {
    * `report.exported` audit record, and a passkey or app code proved in the last 10 minutes; a
    * report run or export past 10,000 rows stops with "narrow the filters". Read per request and fail
    * closed: only an OFF the flag store answers turns it off; an unreadable store or a failed read
-   * applies the guard. Off: today's export (enrolment only, no reason, no
-   * row stop). On in development and staging; OFF in production until the test track's adversarial
-   * verify (owner law, FIG-88 30 Nov: HIGH items ship with their flag off), then a Platform Operator
-   * turns it on. Global only.
+   * applies the guard. Off: today's export (enrolment only, no reason, no row stop).
+   * An access gate (CTO ruling 3 Dec, ACA-4005): GUARDED by default in every environment,
+   * production and every self-hosted environment included (each maps to one of the three columns
+   * below). No stored row means guarded; a stored global OFF, written by a Platform Operator, is the
+   * only kill switch. Pinned per environment in __tests__/report-export-guard-flag.test.ts. Global
+   * only.
    */
   "reports.exportGuard": {
     label: "Report exports that name people ask why, and reports stop at 10,000 rows",
     kind: "capability",
     type: "boolean",
-    default: { development: true, staging: true, production: false },
+    default: { development: true, staging: true, production: true },
     tenantOverridable: false,
     userOverridable: false,
   },

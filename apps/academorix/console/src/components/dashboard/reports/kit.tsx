@@ -31,10 +31,15 @@ import { useI18n, useT } from "@/components/i18n/i18n";
 import { useAcademyDefaults } from "@/hooks/use-academy-defaults";
 
 import { Bound } from "../commerce/kit";
-import { runWithToast } from "../crud";
 import { exportQueuedMessage } from "../notifications/running-jobs";
 import { ExportReasonDialog } from "./export-reason-dialog";
-import { exportAsksReason, printAsksReason, type ExportOutput } from "./export-reason-model";
+import {
+  exportAsksReason,
+  printAsksReason,
+  printRecordedFirst,
+  serverAsksReason,
+  type ExportOutput,
+} from "./export-reason-model";
 import { PRINT_LOCK_ATTRIBUTE, printOnce, usePrintLock } from "./print-lock";
 import { notify } from "@/components/platform/notify";
 import { useAllOfLevel } from "@academorix/tenancy";
@@ -305,6 +310,12 @@ export function ChartWithTable({
  * `report.exported` record (format `print` for a print); the print window opens only after the
  * server recorded it, and the browser's own print stays locked meanwhile (`usePrintLock`).
  * `rows`, `report` and `scope` are the run on screen, for the dialog's words only.
+ *
+ * The flag is guarded by default everywhere (ACA-4005), and the server's answer wins over the
+ * console's read of it: a press that skipped the dialog and is refused with
+ * `reports_export_reason_required` opens the dialog instead of an error, and a print of rows that
+ * name people is recorded by the server before the window opens even while the console reads the
+ * guard off, so no unguarded path is left when the server is guarded.
  */
 export function ExportButtons({
   input,
@@ -326,8 +337,11 @@ export function ExportButtons({
   const [asking, setAsking] = useState(false);
   // Kept while the dialog closes, so its words don't change under the closing animation.
   const [output, setOutput] = useState<Extract<ExportOutput, "csv" | "print">>("csv");
-  const asks = exportAsksReason(guardOn, input.key, input.groupBy);
-  const printAsks = printAsksReason(guardOn, input.key, input.groupBy);
+  // The server asked for a reason the console's read of the flag did not (ACA-4005): from then on
+  // this page asks first, whatever the flag read says.
+  const [serverAsked, setServerAsked] = useState(false);
+  const asks = serverAsked || exportAsksReason(guardOn, input.key, input.groupBy);
+  const printAsks = serverAsked || printAsksReason(guardOn, input.key, input.groupBy);
   // Locked whatever the member's role: without `reports.export` there is no print of these rows.
   usePrintLock(printAsks);
   if (!canExport) return null;
@@ -335,14 +349,30 @@ export function ExportButtons({
     setOutput(o);
     setAsking(true);
   };
+  /** A press without the dialog; a server that asks for a reason opens the dialog instead. */
+  const unasked = async (o: "csv" | "print", send: () => Promise<void>) => {
+    try {
+      await send();
+    } catch (e) {
+      if (serverAsksReason(e)) {
+        setServerAsked(true);
+        ask(o);
+        return;
+      }
+      notify.apiError(e);
+    }
+  };
+  const print = () => {
+    if (printAsks) return ask("print");
+    if (!printRecordedFirst(input.key, input.groupBy)) return window.print();
+    void unasked("print", async () => {
+      await pr.mutateAsync(input);
+      window.print();
+    });
+  };
   return (
     <div className="flex items-center gap-2 print:hidden">
-      <Button
-        isPending={pr.isPending}
-        size="sm"
-        variant="secondary"
-        onPress={() => (printAsks ? ask("print") : window.print())}
-      >
+      <Button isPending={pr.isPending} size="sm" variant="secondary" onPress={print}>
         <Printer aria-hidden className="size-4" />
         {t("console.ops.reports.printPdf")}
       </Button>
@@ -351,7 +381,12 @@ export function ExportButtons({
         size="sm"
         variant="secondary"
         onPress={() =>
-          asks ? ask("csv") : void runWithToast(() => ex.mutateAsync(input), exportQueuedMessage(t))
+          asks
+            ? ask("csv")
+            : void unasked("csv", async () => {
+                await ex.mutateAsync(input);
+                notify.success(exportQueuedMessage(t));
+              })
         }
       >
         <ArrowDownToLine aria-hidden className="size-4" />

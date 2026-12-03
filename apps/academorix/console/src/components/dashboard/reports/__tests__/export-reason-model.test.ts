@@ -14,8 +14,10 @@ import {
   exportHistoryFacts,
   namedPeople,
   printAsksReason,
+  printRecordedFirst,
   reasonToSend,
   riskNamesInPrint,
+  serverAsksReason,
   termReviewAsksReason,
   tooManyRowsOf,
 } from "../export-reason-model";
@@ -67,6 +69,30 @@ describe("reasonToSend", () => {
       ok: true,
       reason: { kind: "other", note: "Review with the head coach" },
     });
+  });
+});
+
+describe("the server's answer wins (ACA-4005)", () => {
+  it("opens the reason step on the server's reason_required refusal only", () => {
+    const asked = Object.assign(new ApiError("invalid_argument", "say why"), {
+      errorCode: "reports_export_reason_required",
+    });
+    assert.equal(serverAsksReason(asked), true);
+    const other = Object.assign(new ApiError("invalid_argument", "x"), {
+      errorCode: "reports_export_reason_unknown",
+    });
+    assert.equal(serverAsksReason(other), false);
+    assert.equal(serverAsksReason(new Error("x")), false);
+    assert.equal(serverAsksReason(null), false);
+  });
+
+  it("records a print of rows that name people with the server first, whatever the flag read", () => {
+    assert.equal(printRecordedFirst("attendance", "athlete"), true);
+    assert.equal(printRecordedFirst("attendance", "coach"), true);
+    assert.equal(printRecordedFirst("arrears"), true);
+    assert.equal(printRecordedFirst("coach_utilisation"), true);
+    assert.equal(printRecordedFirst("attendance", "team"), false);
+    assert.equal(printRecordedFirst("revenue"), false);
   });
 });
 

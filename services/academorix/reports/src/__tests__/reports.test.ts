@@ -1,12 +1,19 @@
 import { REPORT_EXPORT_GUARD_FLAG, REPORT_ROW_LIMIT } from "@academorix/domain";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { config, identity, reports } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { idem, outcomeOf, refusalCode } from "#lib/testing";
 import { auditRecorded } from "../../../../platform/audit/src/infra/topics";
+import {
+  flagEnvForTest,
+  flagStoreUnreachableForTest,
+} from "../../../../platform/config/src/modules/flags/services/store.service";
 import { runExportJob } from "../../../../platform/files/src/__tests__/export-testing";
-import { stopPastRowLimit } from "../modules/reports/functions/export-guard-flag.function";
+import {
+  exportGuardOn,
+  stopPastRowLimit,
+} from "../modules/reports/functions/export-guard-flag.function";
 import { code, reportsWorld, type ReportsWorld } from "./test-world";
 
 /*
@@ -235,6 +242,43 @@ describe("CSV export", () => {
       ),
     ).toBe("permission_denied");
   });
+});
+
+/*
+ * ACA-4005 (CTO 3 Dec): `reports.exportGuard` is an access gate, guarded by default in every
+ * environment. With no stored row (this world stores none) the catalogue default of each
+ * environment applies, and an unreadable flag store applies the guard too (read here through the
+ * service's own `exportGuardOn`, so the case does not depend on other gates' answers while the
+ * store is unreadable); a stored global OFF (`withGuardOff` stands in for it) is the only way to
+ * lift it.
+ */
+describe("ACA-4005: the export guard is on by default in every environment", () => {
+  const unasked = (a: AuthData, period: string) =>
+    reports.exportReport(
+      { idempotencyKey: idem(), key: "arrears", filters: { period } },
+      { authData: a },
+    );
+
+  afterEach(() => {
+    flagEnvForTest(null);
+    flagStoreUnreachableForTest(false);
+  });
+
+  for (const env of ["development", "staging", "production"] as const) {
+    it(`asks why in ${env} with no stored row`, async () => {
+      flagEnvForTest(env);
+      expect(await outcomeOf(unasked(fresh(w.finance), "quarter"))).toBe(
+        "reports_export_reason_required",
+      );
+    });
+
+    it(`reads the guard on in ${env}, with no stored row and with the flag store unreadable`, async () => {
+      flagEnvForTest(env);
+      expect(await exportGuardOn()).toBe(true);
+      flagStoreUnreachableForTest(true);
+      expect(await exportGuardOn()).toBe(true);
+    });
+  }
 });
 
 /*

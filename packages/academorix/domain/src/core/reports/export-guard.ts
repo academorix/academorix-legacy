@@ -109,8 +109,9 @@ export function checkReportExportReason(
 
 /**
  * What the platform flag store answered for `reports.exportGuard` (`config.platformCapabilityFlag`):
- * `source` is "store" when the stored flags were read, "defaults" when the store could not be read
- * and only the catalogue default (OFF in production) came back.
+ * `source` is "store" when the stored flags were read (an absent row reads as the catalogue
+ * default, guarded in every environment: ACA-4005), "defaults" when the store could not be read and
+ * only the catalogue default came back.
  */
 export interface ReportExportGuardRead {
   on: boolean;
@@ -119,9 +120,9 @@ export interface ReportExportGuardRead {
 
 /**
  * Whether the export guard applies (reason, fresh passkey, the 10,000-row stop and CSV-free
- * schedules), given the flag read. It fails closed: only an OFF the flag store itself answered turns
- * the guard off. A store that could not be read ("defaults", whose production value is OFF) or a
- * call that failed ("unreadable") applies the guard.
+ * schedules), given the flag read. It fails closed: only an OFF the flag store itself answered (a
+ * stored global OFF, the one kill switch) turns the guard off. A store that could not be read
+ * ("defaults") or a call that failed ("unreadable") applies the guard, whatever the default says.
  */
 export function exportGuardFrom(read: ReportExportGuardRead | "unreadable"): boolean {
   if (read === "unreadable" || read.source !== "store") return true;

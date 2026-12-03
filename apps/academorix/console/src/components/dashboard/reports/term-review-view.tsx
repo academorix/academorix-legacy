@@ -34,12 +34,12 @@ import { saveFile } from "@/functions/save-file.function";
 
 import { KpiStrip, MetricKpi } from "../analytics";
 import { Bound } from "../commerce/kit";
-import { runWithToast, useParamPatch } from "../crud";
+import { useParamPatch } from "../crud";
 import { formatDate, formatNumber } from "../format";
 import { PageShell } from "../layout";
 import { ErrorNote, Panel, RowsSkeleton } from "../ui";
 import { ExportReasonDialog } from "./export-reason-dialog";
-import { termReviewAsksReason } from "./export-reason-model";
+import { serverAsksReason, termReviewAsksReason } from "./export-reason-model";
 import { printOnce, usePrintLock } from "./print-lock";
 import { TermReviewDrafts } from "./term-review-drafts";
 import {
@@ -64,7 +64,9 @@ import {
  * ACA-3228 (flag `reports.exportGuard`): a term review names its athlete, so the CSV and the PDF
  * both open "Why do you need it?" first; the server checks the reason, asks for the passkey and
  * keeps the reason on the export record. The browser's own print stays locked meanwhile
- * (`usePrintLock`): only the audited copy prints.
+ * (`usePrintLock`): only the audited copy prints. The flag is guarded by default everywhere
+ * (ACA-4005); a press the console sent without the dialog and the server refused with
+ * `reports_export_reason_required` opens the dialog instead of an error.
  */
 
 const DEFINITION = ATHLETE_REPORTS[0]!;
@@ -103,7 +105,11 @@ export function TermReviewView() {
   const athletes = useTermReviewAthletes(can.view);
   const q = useTermReview(athleteId, query, can.view && ready);
   const ex = useExportTermReview();
-  const asksReason = termReviewAsksReason(useFlag(REPORT_EXPORT_GUARD_FLAG));
+  // ACA-4005: the server's answer wins over the console's read of the flag. A press that skipped
+  // the dialog and is refused with `reports_export_reason_required` asks first from then on.
+  const [serverAsked, setServerAsked] = useState(false);
+  const guardOn = useFlag(REPORT_EXPORT_GUARD_FLAG);
+  const asksReason = serverAsked || termReviewAsksReason(guardOn);
   // The audited copy of the last PDF export, shown (and printed) while the choice is unchanged.
   const [printed, setPrinted] = useState<{ key: string; review: TermReview } | null>(null);
   const [pending, setPending] = useState<TermReviewFormat | null>(null);
@@ -158,10 +164,22 @@ export function TermReviewView() {
       return;
     }
     setPending(format);
-    void runWithToast(
-      () => ex.mutateAsync({ ...query, athleteId, format }).then(done),
-      readyWords(format),
-    ).finally(() => setPending(null));
+    void ex
+      .mutateAsync({ ...query, athleteId, format })
+      .then((x) => {
+        done(x);
+        notify.success(readyWords(format));
+      })
+      .catch((e: unknown) => {
+        if (serverAsksReason(e)) {
+          setServerAsked(true);
+          setAskFormat(format);
+          setAsking(true);
+          return;
+        }
+        notify.apiError(e);
+      })
+      .finally(() => setPending(null));
   };
 
   /** The export once the member said why (the dialog keeps itself open on an error). */

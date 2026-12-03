@@ -1,7 +1,8 @@
 /**
  * @file export-guard-flag.function.ts
  * @description Purpose: reads the ACA-3228 platform flag `reports.exportGuard` and shapes the
- * 10,000-row refusal. On (development and staging; OFF in production until the adversarial verify):
+ * 10,000-row refusal. On by default in every environment, production included (an access gate,
+ * ACA-4005: no stored row means guarded; a stored global OFF is the only kill switch):
  * an export whose rows name people needs a reason and a fresh passkey or app code, and a run or
  * export past `REPORT_ROW_LIMIT` rows stops. Scheduled reports follow the same rule: a schedule of
  * a report that names people never attaches its CSV (the email carries a sign-in link only), and a

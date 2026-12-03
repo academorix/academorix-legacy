@@ -40,7 +40,7 @@ import { NavRow as ListNavRow } from "@/src/components/ui/nav-row";
 import { Rise } from "@/src/components/ui/rise";
 import { Screen } from "@/src/components/ui/screen";
 import { ToneGlow } from "@/src/components/ui/tone-glow";
-import { ViewSegment } from "@/src/components/ui/view-segment";
+import { SegmentedControl } from "@/src/components/ui/segmented-control";
 import { Eyebrow, Heading } from "@/src/components/ui/typography";
 import { SwitchRow } from "@/src/components/ui/switch-row";
 import { AppearanceEditor } from "@/src/components/appearance/appearance-editor";
@@ -260,12 +260,12 @@ export default function Settings() {
               <View className="gap-3">
                 <Eyebrow className="px-1">{t("mobile.settings.digits")}</Eyebrow>
                 {/* Western by default; Arabic-Indic pending the owner's confirmation. */}
-                <ViewSegment
-                  accessibilityLabel={t("mobile.settings.digits")}
-                  value={digits}
-                  onChange={(v) => setDigits(v === "arab" ? "arab" : "latn")}
-                  options={(["latn", "arab"] as const).map((v) => ({
-                    value: v,
+                <SegmentedControl
+                  label={t("mobile.settings.digits")}
+                  selectedKey={digits}
+                  onSelectionChange={(v) => setDigits(v === "arab" ? "arab" : "latn")}
+                  items={(["latn", "arab"] as const).map((v) => ({
+                    id: v,
                     label: t(`common.digits.${v}`),
                   }))}
                 />

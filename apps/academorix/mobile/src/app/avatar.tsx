@@ -40,7 +40,7 @@ import { RoleAvatar } from "@/src/components/ui/role-avatar";
 import { QueryState } from "@/src/components/ui/screen";
 import { ToneGlow } from "@/src/components/ui/tone-glow";
 import { Title } from "@/src/components/ui/typography";
-import { ViewSegment } from "@/src/components/ui/view-segment";
+import { SegmentedControl } from "@/src/components/ui/segmented-control";
 import { SwitchRow } from "@/src/components/ui/switch-row";
 import { toastFailure } from "@/src/components/commerce/feedback";
 import { BusyButton } from "@/src/components/ui/busy-button";
@@ -275,13 +275,13 @@ function Builder({
           ) : null}
         </Rise>
 
-        <ViewSegment<AvatarBuilderStep>
+        <SegmentedControl<AvatarBuilderStep>
           testID="avatar.steps"
-          accessibilityLabel={t("avatar.builder.steps")}
-          value={step}
-          onChange={setStep}
-          options={AVATAR_BUILDER_STEPS.map((s) => ({
-            value: s,
+          label={t("avatar.builder.steps")}
+          selectedKey={step}
+          onSelectionChange={setStep}
+          items={AVATAR_BUILDER_STEPS.map((s) => ({
+            id: s,
             label: t(`avatar.step.${s}` as never),
             testID: `avatar.step.${s}`,
           }))}

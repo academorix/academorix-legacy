@@ -25,7 +25,7 @@ import { headerAction, headerTextAction } from "@/src/components/header-toolbar/
 import { Empty } from "@/src/components/ui/empty";
 import { Rise } from "@/src/components/ui/rise";
 import { ToneGlow } from "@/src/components/ui/tone-glow";
-import { ViewSegment } from "@/src/components/ui/view-segment";
+import { SegmentedControl } from "@/src/components/ui/segmented-control";
 import { ListScreen, QueryState } from "@/src/components/ui/screen";
 import { useNotificationCategoryOffered } from "@/src/functions/modules.function";
 import { useToast } from "@/src/functions/toast.function";
@@ -239,10 +239,10 @@ export default function NotificationsInbox() {
             <PushPrimerCard />
             {bottomToolbar ? null : (
               <>
-                <ViewSegment<InboxFolder>
-                  value={folder}
-                  onChange={setFolder}
-                  options={FOLDERS.map((f) => ({ value: f.value, label: folderLabel(f) }))}
+                <SegmentedControl<InboxFolder>
+                  selectedKey={folder}
+                  onSelectionChange={setFolder}
+                  items={FOLDERS.map((f) => ({ id: f.value, label: folderLabel(f) }))}
                 />
 
                 <ScrollView

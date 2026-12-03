@@ -56,6 +56,17 @@
   --tracking-wider: 0.05em;
   --tracking-widest: 0.1em;
 
+  /*
+   * The segmented control (ui.md 5g.17, ACA-3099): the same token names as the web control
+   * (ACA-3098). A 10 pt track and a 6 pt thumb (the track's corners minus the 4 pt inset); the
+   * thumb slides 0.22 s on the indicator curve. Reanimated reads the numbers from
+   * src/components/ui/segmented-control-model.ts; its test holds the two in step.
+   */
+  --radius-control: 10px;
+  --radius-control-inner: 6px;
+  --duration-indicator: 220ms;
+  --ease-indicator: cubic-bezier(0.32, 0.72, 0, 1);
+
   /* Primitives */
   --color-volt: oklch(0.92 0.209 130);
   --color-volt-100: oklch(0.975 0.058 128);

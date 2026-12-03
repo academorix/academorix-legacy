@@ -31,7 +31,7 @@ export default function CoachRoster() {
   // The native search field keeps its own text: clearing it from "No teams match" goes through it.
   const searchRef = useRef<SearchBarCommands>(null);
   const needle = query.trim().toLowerCase();
-  // Bottom toolbar on iOS, Pro Segment on Android (row 4.23): which teams to list.
+  // Bottom toolbar on iOS, the SegmentedControl on Android (row 4.23): which teams to list.
   const [show, setShow] = useState<TeamFilter>("all");
   const options = [
     { value: "all", label: allOf("team", t("mobile.coach.roster.filterAll")) },

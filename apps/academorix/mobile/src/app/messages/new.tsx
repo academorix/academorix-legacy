@@ -29,7 +29,7 @@ import { SearchableMultiSelect } from "@/src/components/ui/searchable-multi-sele
 import { SearchableSelect } from "@/src/components/ui/searchable-select";
 import { optionsQueryState } from "@/src/components/ui/searchable-state";
 import { Title } from "@/src/components/ui/typography";
-import { ViewSegment } from "@/src/components/ui/view-segment";
+import { SegmentedControl } from "@/src/components/ui/segmented-control";
 import { useIsOnline } from "@/src/functions/connectivity.function";
 import { verticalScrollProps } from "@/src/functions/scroll.function";
 import { sendBlockFor } from "@/src/components/messages/send-gate";
@@ -142,18 +142,16 @@ export default function NewMessage() {
           <Title>{t("mobile.messages.new")}</Title>
         </Rise>
         {canGroup || canTeam ? (
-          <ViewSegment
+          <SegmentedControl
             testID="messagesNew.mode"
-            accessibilityLabel={t("mobile.messages.new")}
-            options={[
-              { value: "direct", label: t("mobile.messages.people") },
-              ...(canGroup ? [{ value: "group" as const, label: t("mobile.messages.group") }] : []),
-              ...(canTeam
-                ? [{ value: "team" as const, label: t("mobile.messages.wholeTeam") }]
-                : []),
+            label={t("mobile.messages.new")}
+            items={[
+              { id: "direct", label: t("mobile.messages.people") },
+              ...(canGroup ? [{ id: "group" as const, label: t("mobile.messages.group") }] : []),
+              ...(canTeam ? [{ id: "team" as const, label: t("mobile.messages.wholeTeam") }] : []),
             ]}
-            value={mode}
-            onChange={setMode}
+            selectedKey={mode}
+            onSelectionChange={setMode}
           />
         ) : null}
 
@@ -170,15 +168,15 @@ export default function NewMessage() {
               onChange={setTeamId}
               isRequired
             />
-            <ViewSegment
+            <SegmentedControl
               testID="messagesNew.teamKind"
-              accessibilityLabel={t("mobile.messages.teamFallback")}
-              options={[
-                { value: "announcement" as const, label: t("mobile.messages.teamAnnouncement") },
-                { value: "conversation" as const, label: t("mobile.messages.teamConversation") },
+              label={t("mobile.messages.teamFallback")}
+              items={[
+                { id: "announcement" as const, label: t("mobile.messages.teamAnnouncement") },
+                { id: "conversation" as const, label: t("mobile.messages.teamConversation") },
               ]}
-              value={teamKind}
-              onChange={setTeamKind}
+              selectedKey={teamKind}
+              onSelectionChange={setTeamKind}
             />
             <View className="flex-row items-start gap-2 px-1">
               <Icon as={teamKind === "conversation" ? Users : Megaphone} size={14} color="muted" />

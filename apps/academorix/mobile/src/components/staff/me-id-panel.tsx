@@ -21,7 +21,7 @@ import { Rise } from "@/src/components/ui/rise";
 import { Card, Section } from "@/src/components/ui/section";
 import { SheetHeader } from "@/src/components/ui/sheet-header";
 import { ToneGlow } from "@/src/components/ui/tone-glow";
-import { ViewSegment } from "@/src/components/ui/view-segment";
+import { SegmentedControl } from "@/src/components/ui/segmented-control";
 import { useI18n } from "@/src/components/i18n/i18n";
 
 import { StaffIdCard } from "./me-id-card";
@@ -97,14 +97,14 @@ export function StaffIdPanel({
           />
         )}
         {showGate ? (
-          <ViewSegment<IdView>
+          <SegmentedControl<IdView>
             testID="staffId.view"
-            accessibilityLabel={t("mobile.staffId.view.a11y")}
-            value={view}
-            onChange={setView}
-            options={[
-              { value: "card", label: t("mobile.staffId.view.card"), testID: "staffId.view.card" },
-              { value: "gate", label: t("mobile.staffId.view.gate"), testID: "staffId.view.gate" },
+            label={t("mobile.staffId.view.a11y")}
+            selectedKey={view}
+            onSelectionChange={setView}
+            items={[
+              { id: "card", label: t("mobile.staffId.view.card"), testID: "staffId.view.card" },
+              { id: "gate", label: t("mobile.staffId.view.gate"), testID: "staffId.view.gate" },
             ]}
           />
         ) : null}

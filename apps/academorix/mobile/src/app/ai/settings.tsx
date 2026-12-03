@@ -41,7 +41,7 @@ import { LinkRow, RowGroup } from "@/src/components/safety/link-row";
 import { QueryPending } from "@/src/components/ui/screen";
 import { Eyebrow, Title } from "@/src/components/ui/typography";
 import { SwitchRow } from "@/src/components/ui/switch-row";
-import { ViewSegment } from "@/src/components/ui/view-segment";
+import { SegmentedControl } from "@/src/components/ui/segmented-control";
 import { useIsOnline } from "@/src/functions/connectivity.function";
 import { relativeFromNow } from "@/src/functions/format.function";
 import * as Haptics from "@/src/functions/haptics.function";
@@ -265,12 +265,12 @@ function Choice<V extends string>({
   return (
     <View className="gap-2">
       <Text className="font-body-medium text-sm text-foreground">{label}</Text>
-      <ViewSegment<V>
-        accessibilityLabel={label}
-        value={value}
+      <SegmentedControl<V>
+        label={label}
+        selectedKey={value}
         isDisabled={disabled}
-        onChange={onChange}
-        options={options.map(([v, key]) => ({ value: v, label: t(key) }))}
+        onSelectionChange={onChange}
+        items={options.map(([v, key]) => ({ id: v, label: t(key) }))}
       />
     </View>
   );
@@ -466,11 +466,11 @@ function ProviderChoiceRow({ settings }: { settings: AiSettings }) {
       <Text className="font-body-medium text-sm text-foreground">
         {t("mobile.ai.settings.provider.choose")}
       </Text>
-      <ViewSegment<ProviderChoice>
-        accessibilityLabel={t("mobile.ai.settings.provider.choose")}
-        value={value}
+      <SegmentedControl<ProviderChoice>
+        label={t("mobile.ai.settings.provider.choose")}
+        selectedKey={value}
         isDisabled={!online || update.isPending}
-        onChange={(v) => {
+        onSelectionChange={(v) => {
           update.mutate(
             {
               enabled: settings.enabled,
@@ -486,8 +486,8 @@ function ProviderChoiceRow({ settings }: { settings: AiSettings }) {
             },
           );
         }}
-        options={settings.choices.map((c) => ({
-          value: c as ProviderChoice,
+        items={settings.choices.map((c) => ({
+          id: c as ProviderChoice,
           label: label(c),
           accessibilityLabel: label(c),
         }))}

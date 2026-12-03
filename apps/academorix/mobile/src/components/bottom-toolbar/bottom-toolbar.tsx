@@ -1,14 +1,14 @@
 import * as Haptics from "@/src/functions/haptics.function";
 import { Stack } from "expo-router";
-import { ViewSegment } from "@/src/components/ui/view-segment";
+import { SegmentedControl } from "@/src/components/ui/segmented-control";
 import type { ComponentProps, ReactElement, ReactNode } from "react";
 import { Platform } from "react-native";
 
 /*
  * Bottom toolbar for list screens (row 4.23). iOS: a `Stack.Toolbar placement="bottom"` holding a
  * filter Menu (and optional bulk actions). Android has no bottom toolbar, so the same options
- * render as a HeroUI Pro `Segment` in the list header (`FilterSegment`). A screen calls both and
- * each draws only on its own platform; the screen owns the state.
+ * render as the one `SegmentedControl` (ui.md 5g.17) in the list header (`FilterSegment`). A
+ * screen calls both and each draws only on its own platform; the screen owns the state.
  */
 
 type SFSymbol = Extract<ComponentProps<typeof Stack.Toolbar.Menu>["icon"], string>;
@@ -62,7 +62,7 @@ export function filterToolbar<T extends string>({
   );
 }
 
-/** Android (and web): the same options as a Pro Segment. Draws nothing on iOS. */
+/** Android (and web): the same options as the SegmentedControl. Draws nothing on iOS. */
 export function FilterSegment<T extends string>({
   options,
   value,
@@ -74,10 +74,10 @@ export function FilterSegment<T extends string>({
 }) {
   if (bottomToolbarOn) return null;
   return (
-    <ViewSegment<T>
-      value={value}
-      onChange={onChange}
-      options={options.map((o) => ({ value: o.value, label: o.label }))}
+    <SegmentedControl<T>
+      selectedKey={value}
+      onSelectionChange={onChange}
+      items={options.map((o) => ({ id: o.value, label: o.label }))}
     />
   );
 }

@@ -5,7 +5,7 @@
  "version": "0.1.0",
  "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
  "summary": {
-  "catalogue": 3155,
+  "catalogue": 3159,
   "tools": 426,
   "generated": 421,
   "hand": 5,
@@ -54,12 +54,12 @@
    "document": 8,
    "export": 4,
    "message_send": 2,
-   "not_member_endpoint": 1411,
+   "not_member_endpoint": 1413,
    "risk_never": 543,
-   "risk_unread": 528,
+   "risk_unread": 529,
    "secret": 5,
    "sensitive": 27,
-   "service_never": 71,
+   "service_never": 72,
    "special_category": 1,
    "tenant_argument": 13,
    "write_unread": 17
@@ -21844,8 +21844,9 @@
    "source": "generated",
    "module": "reports",
    "class": "previewReportDigest",
-   "permission": "reports.view",
+   "permission": "reports.finance",
    "permissions": [
+    "reports.finance",
     "reports.view"
    ],
    "risk": "L1",

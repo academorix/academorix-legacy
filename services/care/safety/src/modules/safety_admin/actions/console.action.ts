@@ -32,6 +32,12 @@ import { can, requirePermission, tenantCaller } from "#lib/authz";
 import { coded, guard, withCode } from "#lib/errors";
 import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { recordAudit } from "../../safety/functions/audit-publish.function";
+import {
+  CREDENTIAL_READERS,
+  credentialBoardLevel,
+  mayReadCredentialBoard,
+} from "../services/credential-reach.service";
+import { staffReach, teamNodes } from "../services/staff-reach.service";
 import { triageHoursOf } from "../../safety/services/triage-hours";
 import { idempotencyStore } from "../../../infra/cache";
 import {
@@ -160,6 +166,21 @@ const write = <T>(a: Caller, op: string, key: string | undefined, fn: (em: Em) =
 
 function requireConsole(a: Caller) {
   requirePermission(a, "console.access", null);
+}
+
+/**
+ * ACA-3192: the credential board answers only a console member holding one of the explicit
+ * CREDENTIAL_READERS (`safety.manage`, or `reception.checkin`: the front desk and a head coach),
+ * never the console area table (`canOpenConsolePath`), so a UI-only widening of the Staff
+ * credentials page never widens this read. Before, any console role (a coach, finance, medical
+ * staff) read every staff member's credentials.
+ */
+function requireCredentialsPage(a: Caller) {
+  if (!mayReadCredentialBoard((p, path) => can(a, p, path)))
+    throw coded.permissionDenied(
+      "missing_permission",
+      "missing permission safety.manage or reception.checkin",
+    );
 }
 
 // --- safeguarding cases (restricted) ------------------------------------------------------------
@@ -583,9 +604,11 @@ export const credentialBoard = api(
     guard(async () => {
       const a = tenantCaller();
       await gate.requireModule("credentials", a.tenantID);
-      requireConsole(a);
+      requireCredentialsPage(a);
       return withTenant(await getOrm(), a, async (em) => {
-        const staff = await em.find(StaffRow, {}, { orderBy: { name: "asc" } });
+        const nodes = await teamNodes(em);
+        const inReach = await staffReach(em, a, CREDENTIAL_READERS, nodes);
+        const staff = (await em.find(StaffRow, {}, { orderBy: { name: "asc" } })).filter(inReach);
         const creds = await credentialsOf(
           em,
           staff.map((s) => s.id),
@@ -600,6 +623,16 @@ export const credentialBoard = api(
             blocked: rows.filter((r) => !r.verified).length,
           },
           kinds: [...CREDENTIAL_KINDS],
+          // ACA-3192 wave f6: the reader's level (academy / node / team), on the same root test
+          // staffReach narrows by and the caller's own grants, so the console's line is the
+          // server's answer, never a client guess.
+          ...credentialBoardLevel(
+            (p, path) => can(a, p, path),
+            academyRootOf(a),
+            CREDENTIAL_READERS,
+            a.grantedPaths,
+            nodes,
+          ),
         };
       });
     }),
@@ -623,7 +656,10 @@ export const saveCredential = api(
       return write(a, "saveCredential", req.idempotencyKey, async (em) => {
         fromPublicId("staff", req.staffId);
         const s = await em.findOne(StaffRow, { id: req.staffId as never });
-        if (!s) throw coded.notFound("safety_staff_member_not_found", "staff member not found");
+        // ACA-3192 follow-up: a staff member outside the caller's safety.manage reach is not found
+        // (the answer is their credential row), as one in another academy is.
+        if (!s || !(await staffReach(em, a, ["safety.manage"]))(s))
+          throw coded.notFound("safety_staff_member_not_found", "staff member not found");
         if (!(req.kind in CREDENTIAL_LABELS))
           throw coded.invalidArgument("safety_choose_credential", "Choose the credential");
         if (!/^\d{4}-\d{2}-\d{2}$/.test(req.issuedOn) || !/^\d{4}-\d{2}-\d{2}$/.test(req.expiresOn))

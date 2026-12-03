@@ -1240,6 +1240,12 @@ export interface AdminAthleteDetail {
     at: string;
     byName: string;
   } | null;
+  /**
+   * Who chose the athlete's character and when (ACA-3346); null while none is chosen and the
+   * default cast character shows. Only the family chooses it. `byName` / `at` are null where
+   * the server no longer knows them (a choice saved before it was recorded).
+   */
+  characterChoice: { byName: string | null; at: string | null } | null;
   statusActions: readonly StatusActionOption[];
   guardians: readonly GuardianView[];
   consents: ConsentSummary;

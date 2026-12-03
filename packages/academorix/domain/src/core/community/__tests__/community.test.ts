@@ -741,14 +741,14 @@ describe("retention", () => {
     ).toBe("2028-11-11T00:00:00.000Z");
   });
 
-  it("media goes after 30 days, unless a report is open", () => {
+  it("media goes after 29 days (inside the signed 30, ACA-3163), unless a report is open", () => {
     expect(
       communityRetention({
         removedAt,
         involvesMinor: true,
         hasOpenReport: false,
       }).mediaPurgeAt.toISOString(),
-    ).toBe("2026-12-11T00:00:00.000Z");
+    ).toBe("2026-12-10T00:00:00.000Z");
     const open = communityRetention({ removedAt, involvesMinor: true, hasOpenReport: true });
     expect(open.mediaPurgeAt).toEqual(open.retainUntil);
   });

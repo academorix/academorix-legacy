@@ -1,0 +1,7 @@
+{
+  "nextSession": "Next session",
+  "nextSessionNone": "None scheduled",
+  "nextSessionOn": "Next session {when}",
+  "daysLate": "{count, plural, one {# day late} other {# days late}}",
+  "amountOverdue": "{amount} overdue"
+}

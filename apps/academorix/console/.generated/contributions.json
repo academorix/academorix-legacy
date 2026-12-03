@@ -20,6 +20,13 @@
     },
     {
       "kind": "locale_namespace",
+      "key": "athletes.list",
+      "product": "academorix",
+      "module": "athletes",
+      "source": "apps/academorix/console/src/modules/athletes/athletes.list.locale.ts"
+    },
+    {
+      "kind": "locale_namespace",
       "key": "billing",
       "product": "academorix",
       "module": "billing",
@@ -27,10 +34,31 @@
     },
     {
       "kind": "locale_namespace",
+      "key": "care.safety",
+      "product": "academorix",
+      "module": "care",
+      "source": "apps/academorix/console/src/modules/care/care.safety.locale.ts"
+    },
+    {
+      "kind": "locale_namespace",
+      "key": "care.suspended",
+      "product": "academorix",
+      "module": "care",
+      "source": "apps/academorix/console/src/modules/care/care.suspended.locale.ts"
+    },
+    {
+      "kind": "locale_namespace",
       "key": "community",
       "product": "academorix",
       "module": "community",
       "source": "apps/academorix/console/src/modules/community/community.locale.ts"
+    },
+    {
+      "kind": "locale_namespace",
+      "key": "documents",
+      "product": "academorix",
+      "module": "documents",
+      "source": "apps/academorix/console/src/modules/documents/documents.locale.ts"
     },
     {
       "kind": "locale_namespace",
@@ -45,6 +73,13 @@
       "product": "academorix",
       "module": "people",
       "source": "apps/academorix/console/src/modules/people/people.locale.ts"
+    },
+    {
+      "kind": "locale_namespace",
+      "key": "settings.groups",
+      "product": "academorix",
+      "module": "settings",
+      "source": "apps/academorix/console/src/modules/settings/settings.groups.locale.ts"
     },
     {
       "kind": "locale_namespace",

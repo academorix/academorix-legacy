@@ -8,7 +8,6 @@ import {
   useAttachDocumentFile,
   useDeleteDocument,
   useDocumentQueue,
-  useFileDownloadUrl,
   useReplaceDocument,
   useUpdateDocument,
   useVerifyDocument,
@@ -33,7 +32,7 @@ import {
   Plus,
   TrashBin,
 } from "@gravity-ui/icons";
-import { Button, Dropdown, Label, Modal, Switch } from "@heroui/react";
+import { Button, Dropdown, Label, Switch } from "@heroui/react";
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { OcrReview } from "@/components/platform/files/ocr-review";
 import { ContextMenu, type ContextMenuAction, type ContextMenuSpec } from "@/components/platform";
@@ -48,11 +47,11 @@ import { useT } from "@/components/i18n/i18n";
 
 import type { FieldValue } from "../crud";
 import { useStackedOverlay } from "../drawer";
-import { FileScanChip, fileScanHelpKey, useFileScan } from "@/components/platform/files/file-scan";
 import { CreateFlow } from "../flows/create-flow";
 import { defineCreateFlow } from "../flows/types";
 import { formatDate } from "../format";
 import { fieldHelp } from "../help/registry";
+import { ScanPreview } from "./document-open";
 import { DocumentStatusChip } from "./chips";
 import { NoteDialog, type NoteDialogSpec } from "./note-dialog";
 import { TabHeader } from "./profile-kit";
@@ -258,93 +257,6 @@ export function expiryText(t: Translate<AcademorixMessageKey>, d: DocumentView):
     date: formatDate(d.expiresOn!),
     count: d.daysToExpiry,
   });
-}
-
-export interface ScanFile {
-  id: FileRef["id"];
-  name: string;
-  mime: string;
-}
-
-/** The scan in a dialog: a PDF in a frame, an image as an image. The URL is signed per read. */
-export function ScanPreview({
-  doc,
-  file,
-  onClose,
-}: {
-  doc: DocumentView;
-  file: ScanFile;
-  onClose: () => void;
-}) {
-  const t = useT();
-  // A file opens only once the scan says clean; held back, it says why and never opens.
-  const scan = useFileScan(file.id);
-  const url = useFileDownloadUrl(scan.canOpen ? file.id : null);
-  const src = scan.canOpen ? (url.data?.url ?? null) : null;
-  const helpKey = fileScanHelpKey(scan.state);
-  return (
-    <Modal.Backdrop isOpen onOpenChange={(o) => !o && onClose()}>
-      <Modal.Container size="lg">
-        <Modal.Dialog aria-label={t("console.athletes.documents.view", { type: doc.typeLabel })}>
-          <Modal.CloseTrigger />
-          <Modal.Header>
-            <Modal.Heading>{doc.typeLabel}</Modal.Heading>
-            <p className="type-small text-muted">
-              <bdi>{file.name}</bdi>
-            </p>
-            <FileScanChip state={scan.state} />
-          </Modal.Header>
-          <Modal.Body>
-            {!scan.canOpen && helpKey ? (
-              <p className="type-small text-muted" role="status">
-                {t(helpKey)}
-              </p>
-            ) : url.isError ? (
-              <p className="type-small text-danger" role="alert">
-                {t("console.athletes.documents.previewFailed")}
-              </p>
-            ) : !src ? (
-              <p className="type-small text-muted" role="status">
-                {t("console.athletes.documents.previewLoading")}
-              </p>
-            ) : file.mime === "application/pdf" ? (
-              <object
-                aria-label={t("console.athletes.documents.view", { type: doc.typeLabel })}
-                className="h-[70vh] w-full rounded-surface border border-separator"
-                data={src}
-                type="application/pdf"
-              >
-                <p className="type-small p-4 text-muted">
-                  {t("console.athletes.documents.previewFailed")}
-                </p>
-              </object>
-            ) : (
-              <img
-                alt={t("console.athletes.documents.view", { type: doc.typeLabel })}
-                className="mx-auto max-h-[70vh] rounded-surface object-contain"
-                src={src}
-              />
-            )}
-          </Modal.Body>
-          <Modal.Footer>
-            {src ? (
-              <a
-                className="type-small font-medium text-link underline-offset-4 hover:underline"
-                href={src}
-                rel="noopener noreferrer"
-                target="_blank"
-              >
-                {t("console.athletes.documents.openNewTab")}
-              </a>
-            ) : null}
-            <Button slot="close" variant="tertiary">
-              {t("console.athletes.common.close")}
-            </Button>
-          </Modal.Footer>
-        </Modal.Dialog>
-      </Modal.Container>
-    </Modal.Backdrop>
-  );
 }
 
 export function DocumentsTab({ detail }: { detail: AdminAthleteDetail }) {
@@ -788,6 +700,7 @@ export function DocumentsTab({ detail }: { detail: AdminAthleteDetail }) {
       />
       {previewing && scans.get(previewing.id) ? (
         <ScanPreview
+          athleteName={`${detail.athlete.firstName} ${detail.athlete.lastName}`}
           doc={previewing}
           file={scans.get(previewing.id)!}
           onClose={() => setPreviewing(null)}

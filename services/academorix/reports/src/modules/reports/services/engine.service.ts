@@ -177,7 +177,8 @@ export async function loadStore(em: Em, visible: (scopePath: string) => boolean)
   const athletes = new Map(
     (await em.find(RptAthleteRow, {})).map((x) => [
       x.id as string,
-      { name: x.name, photoUrl: x.photoUrl ?? null },
+      // ACA-3954 (CTO ruling 3 Dec): never a child's photo in a report; initials on the client.
+      { name: x.name, photoUrl: null },
     ]),
   );
   const people = new Map(
@@ -315,10 +316,20 @@ export const previousRange = (r: RangeWire): RangeWire => {
   };
 };
 
-export function scopeLabel(s: Store, f: ReportFilters, range: RangeWire): string {
+/**
+ * The words above a report run: branch · sport · team · period. With no branch filter it says
+ * "All branches"; a caller that knows the run covers less (a digest computed over a branch-only
+ * recipient's grants, ACA-3963) passes `unfiltered` to name what it does cover instead.
+ */
+export function scopeLabel(
+  s: Store,
+  f: ReportFilters,
+  range: RangeWire,
+  unfiltered = "All branches",
+): string {
   const branch = f.branchScopeId
     ? [...s.teams.values()].find((t) => t.branchScopeId === f.branchScopeId)?.branchName
-    : "All branches";
+    : unfiltered;
   return [
     branch,
     f.sportKey ? sport(f.sportKey).name : null,
@@ -445,7 +456,8 @@ export function athleteAttendance(
   const cur = mine((e) => inRange(e.startsAt, range));
   const title = new Map(s.sessions.map((e) => [e.eventId, e.title]));
   return {
-    athlete: { id: athleteId, name: a.name, photoUrl: a.photoUrl },
+    // ACA-3954: the attendance profile header draws initials, never the child's photo.
+    athlete: { id: athleteId, name: a.name, photoUrl: null },
     teams: [
       ...new Set(
         s.enrollments

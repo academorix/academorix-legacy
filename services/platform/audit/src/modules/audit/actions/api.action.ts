@@ -51,6 +51,14 @@ function revealGrant(a: AuthData): RevealGrant {
 }
 
 /**
+ * ACA-3192: lists (the log and a record's history) stay masked for EVERY reader, a holder of
+ * `audit.reveal_pii` / `audit.reveal_special` too. Their grant only says who may reveal
+ * (`canReveal`); the values come one event at a time through `revealAuditEvent`, with a stated
+ * reason, and that reveal is itself logged (`record.viewed`).
+ */
+const LIST_GRANT: RevealGrant = Object.freeze({ pii: false, special: false });
+
+/**
  * The restricted key to a safeguarding case (the DSL rota; never implied by owner / admin). Its
  * audit events are hidden from everyone else and redacted for the people who hold it (ACA-2200).
  */
@@ -165,7 +173,7 @@ export const auditLog = api(
           [tenantUuid, ...pred.params],
         );
         return {
-          items: page.map((r) => view(r.event as AuditEvent, grant)),
+          items: page.map((r) => view(r.event as AuditEvent, LIST_GRANT)),
           nextCursor: rows.length > limit ? encodeCursor(page.at(-1)!.seq) : null,
           chain: await chainStatus(em),
           canReveal: grant,
@@ -238,7 +246,7 @@ export const recordHistory = api(
           // (an athlete's history reaches the case through `athleteId`, a case's through its id).
           items: rows
             .filter((r) => caseEventShown(r.event as AuditEvent, !hideCases))
-            .map((r) => view(r.event as AuditEvent, grant)),
+            .map((r) => view(r.event as AuditEvent, LIST_GRANT)),
           canReveal: grant,
           chain: await chainStatus(em),
         };

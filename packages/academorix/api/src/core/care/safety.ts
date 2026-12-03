@@ -365,7 +365,18 @@ export interface CredentialBoard {
   rows: readonly CredentialRow[];
   counts: { verified: number; expiring: number; blocked: number };
   kinds: readonly CredentialKind[];
+  /**
+   * The server's answer (ACA-3192 wave f6), never worked out on the client: `academy` (a root
+   * reader, every staff member, no line), `node` (a reader above teams: "Showing staff of your
+   * {level} teams") or `team` (a reader on teams only: "Showing staff of your teams").
+   */
+  scope: CredentialBoardScope;
+  /** For `node`: the reader's own granted node whose level the line names; null otherwise. */
+  scopePath: string | null;
 }
+
+/** The level a credential board reader is narrowed at (ACA-3192 wave f6). */
+export type CredentialBoardScope = "academy" | "node" | "team";
 
 export interface SafetySettings {
   ratioRules: readonly RatioRule[];

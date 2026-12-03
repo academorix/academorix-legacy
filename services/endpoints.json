@@ -8344,6 +8344,13 @@
     "path": "/tenancy/plan",
     "resource": "academyPlan"
   },
+  "tenancy.academySuspension": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/tenancy/suspension",
+    "resource": "academyPlan"
+  },
   "tenancy.choosePlan": {
     "expose": true,
     "auth": true,
@@ -9247,6 +9254,13 @@
     "auth": true,
     "method": "GET",
     "path": "/attendance/:eventId",
+    "resource": "events"
+  },
+  "attendance.myRegistersToday": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/attendance/today",
     "resource": "events"
   },
   "tenancy.tenantContext": {

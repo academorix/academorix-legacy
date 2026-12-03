@@ -115473,7 +115473,7 @@
      "revoked"
     ]
    },
-   "source": "services/academorix/development/src/modules/development/actions/api-shares.action.ts:442"
+   "source": "services/academorix/development/src/modules/development/actions/api-shares.action.ts:449"
   },
   {
    "service": "development",
@@ -115524,7 +115524,7 @@
      "revoked"
     ]
    },
-   "source": "services/academorix/development/src/modules/development/actions/api-shares.action.ts:421"
+   "source": "services/academorix/development/src/modules/development/actions/api-shares.action.ts:428"
   },
   {
    "service": "development",
@@ -115715,7 +115715,7 @@
     ],
     "name": "ShareLinkWire"
    },
-   "source": "services/academorix/development/src/modules/development/actions/api-shares.action.ts:227"
+   "source": "services/academorix/development/src/modules/development/actions/api-shares.action.ts:229"
   },
   {
    "service": "development",
@@ -120046,7 +120046,7 @@
     ],
     "name": "PublicShareWire"
    },
-   "source": "services/academorix/development/src/modules/development/actions/api-shares.action.ts:504"
+   "source": "services/academorix/development/src/modules/development/actions/api-shares.action.ts:511"
   },
   {
    "service": "development",
@@ -120141,7 +120141,7 @@
     ],
     "name": "PublicShareWire"
    },
-   "source": "services/academorix/development/src/modules/development/actions/api-shares.action.ts:491"
+   "source": "services/academorix/development/src/modules/development/actions/api-shares.action.ts:498"
   },
   {
    "service": "documents",
@@ -301831,6 +301831,9 @@
              },
              "phone": {
               "type": "string"
+             },
+             "phoneMasked": {
+              "type": "string"
              }
             },
             "required": [
@@ -302375,7 +302378,7 @@
      "athletes"
     ]
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1385"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1388"
   },
   {
    "service": "medical",
@@ -302656,6 +302659,9 @@
           },
           "phone": {
            "type": "string"
+          },
+          "phoneMasked": {
+           "type": "string"
           }
          },
          "required": [
@@ -302707,7 +302713,7 @@
     ],
     "name": "MedicalCardViewWire"
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:501"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:502"
   },
   {
    "service": "medical",
@@ -302987,6 +302993,9 @@
           },
           "phone": {
            "type": "string"
+          },
+          "phoneMasked": {
+           "type": "string"
           }
          },
          "required": [
@@ -303038,7 +303047,7 @@
     ],
     "name": "MedicalCardViewWire"
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:648"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:651"
   },
   {
    "service": "medical",
@@ -303271,6 +303280,9 @@
             },
             "phone": {
              "type": "string"
+            },
+            "phoneMasked": {
+             "type": "string"
             }
            },
            "required": [
@@ -303602,7 +303614,7 @@
     ],
     "name": "MedicalProfileViewWire"
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:979"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:982"
   },
   {
    "service": "medical",
@@ -303807,6 +303819,9 @@
             },
             "phone": {
              "type": "string"
+            },
+            "phoneMasked": {
+             "type": "string"
             }
            },
            "required": [
@@ -304138,7 +304153,7 @@
     ],
     "name": "MedicalProfileViewWire"
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1147"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1150"
   },
   {
    "service": "medical",
@@ -304332,6 +304347,9 @@
             },
             "phone": {
              "type": "string"
+            },
+            "phoneMasked": {
+             "type": "string"
             }
            },
            "required": [
@@ -304663,7 +304681,7 @@
     ],
     "name": "MedicalProfileViewWire"
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1072"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1075"
   },
   {
    "service": "medical",
@@ -304849,6 +304867,9 @@
             },
             "phone": {
              "type": "string"
+            },
+            "phoneMasked": {
+             "type": "string"
             }
            },
            "required": [
@@ -305180,7 +305201,7 @@
     ],
     "name": "MedicalProfileViewWire"
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:818"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:821"
   },
   {
    "service": "medical",
@@ -305528,6 +305549,9 @@
             },
             "phone": {
              "type": "string"
+            },
+            "phoneMasked": {
+             "type": "string"
             }
            },
            "required": [
@@ -305859,7 +305883,7 @@
     ],
     "name": "MedicalProfileViewWire"
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:847"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:850"
   },
   {
    "service": "medical",
@@ -306004,7 +306028,7 @@
     ],
     "name": "MedicalRosterWire"
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1238"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1241"
   },
   {
    "service": "medical",
@@ -306085,7 +306109,7 @@
      "athletes"
     ]
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1328"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1331"
   },
   {
    "service": "messaging",

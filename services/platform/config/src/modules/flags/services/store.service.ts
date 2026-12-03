@@ -26,6 +26,7 @@ import { warn } from "encore.dev/log";
 
 import { envConfig, type EnvName } from "#lib/env-config";
 import { assertFakesAllowed } from "#lib/provider-mode";
+import { withResidencyRule } from "#lib/residency-interim";
 import {
   LATEST_ATTESTATIONS_SQL,
   latestAttestationsParams,
@@ -226,13 +227,19 @@ export async function effectiveFlags(
     const global = needsAttestationRecords(stored) ? await attestedGlobal(stored) : stored;
     return {
       source: "store",
-      values: failClosedCarves(layerFlags(FLAG_CATALOGUE, env, { global, tenant, user })),
+      // ACA-3137: `residency.interimEu` is on while the host runs in an interim place, whatever the store says.
+      values: withResidencyRule(
+        failClosedCarves(layerFlags(FLAG_CATALOGUE, env, { global, tenant, user })),
+      ),
     };
   } catch (e) {
     warn("config: flag store unreachable, serving catalogue defaults", {
       error: e instanceof Error ? e.name : "unknown",
     });
-    return { source: "defaults", values: failClosedCarves(layerFlags(FLAG_CATALOGUE, env)) };
+    return {
+      source: "defaults",
+      values: withResidencyRule(failClosedCarves(layerFlags(FLAG_CATALOGUE, env))),
+    };
   }
 }
 

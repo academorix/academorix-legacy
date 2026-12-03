@@ -300,6 +300,7 @@ export const goLiveFixture: Res<tenancy.ServiceClient, "goLive"> = {
 export const signupDataRegionsFixture: Res<tenancy.ServiceClient, "signupDataRegions"> = {
   cellRegion: "cellRegion",
   pickerEnabled: false,
+  cellInterim: null,
 };
 
 /** `POST /tenancy/billing/subscribe` (tenancy.subscribeAcademyPlan) */

@@ -31,6 +31,7 @@ import { caller } from "#lib/authz";
 import { coded, guard } from "#lib/errors";
 import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { authAs } from "#lib/synthetic-auth";
+import { currentInterimRegion, RESIDENCY_INTERIM_EU_FLAG } from "#lib/residency-interim";
 import { originChanges, originOf, type ActionOrigin } from "./action-origin";
 import { recordAudit } from "../functions/audit-publish.function";
 import { idempotencyStore } from "../../../infra/cache";
@@ -1166,9 +1167,27 @@ export const operatorLeads = api(
 const scalar = (v: unknown): boolean | number | string | null =>
   typeof v === "boolean" || typeof v === "number" || typeof v === "string" ? v : null;
 
+/**
+ * The interim EU entry a cell runs in, on the wire (ACA-3137): written out for Encore's parser, the
+ * same members as the domain's `InterimRegionKey`. The handler returns the domain key into it, so a
+ * new interim entry fails the typecheck until the wire names it too.
+ */
+export type OperatorInterimRegionWire = "eu-milan" | "eu-paris";
+
+/** `GET /support/operator/flags`. */
+export interface OperatorFlagsWire {
+  flags: OperatorFlagWire[];
+  environment: string;
+  /**
+   * The interim EU entry this cell runs in (ACA-3137: `eu-milan` in eu-south-1, `eu-paris` in
+   * eu-west-3), or null. The Ops banner names the running region from it, never from a guess.
+   */
+  interimRegion?: OperatorInterimRegionWire | null;
+}
+
 export const operatorFlags = api(
   { expose: true, sensitive: true, auth: true, method: "GET", path: "/support/operator/flags" },
-  async (): Promise<{ flags: OperatorFlagWire[]; environment: string }> =>
+  async (): Promise<OperatorFlagsWire> =>
     guard(async () => {
       await operatorFor(false);
       const [{ overrides }, state, { attestations }] = await Promise.all([
@@ -1191,18 +1210,22 @@ export const operatorFlags = api(
         ]),
       );
       const catalogue: FlagCatalogue = FLAG_CATALOGUE;
+      // ACA-3137: on interim EU hosting the host rule holds residency.interimEu on (config forces it),
+      // so its default here reads on too and the Ops banner shows, naming the running region.
+      const interim = currentInterimRegion();
+      const interimHost = interim !== null;
       const flags = Object.entries(catalogue).map(([key, def]): OperatorFlagWire => ({
         key,
         kind: def.kind,
         type: def.type,
         label: def.label,
-        default: def.default[env],
+        default: key === RESIDENCY_INTERIM_EU_FLAG && interimHost ? true : def.default[env],
         override: scalar(set.get(key)),
         tenantOverridable: def.tenantOverridable,
         plans: def.plans ? [...def.plans] : null,
         attestation: attested.get(key) ?? null,
       }));
-      return { flags, environment: state.env };
+      return { flags, environment: state.env, interimRegion: interim?.key ?? null };
     }),
 );
 

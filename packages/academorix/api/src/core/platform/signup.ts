@@ -10,6 +10,7 @@ import {
   type BillingInterval,
   type DataRegionId,
   type Id,
+  type InterimRegionKey,
   type Money,
   type PlanLimitKind,
   type SignupCountry,
@@ -134,6 +135,11 @@ export interface SignupDataRegions {
   cellRegion: DataRegionId;
   /** Flag `tenancy.signup.regionPicker`: show "Where should your academy's data be stored?". */
   pickerEnabled: boolean;
+  /**
+   * The interim EU entry the cell runs in (ACA-3137: `eu-milan`, `eu-paris`), or null/absent. Where
+   * `cellRegion`'s data is hosted reads from it (`hostedDataRegion(cellRegion, cellInterim)`).
+   */
+  cellInterim?: InterimRegionKey | null;
 }
 
 /**

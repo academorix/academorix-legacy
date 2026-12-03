@@ -8,9 +8,10 @@
  * here, never a local wrapper.
  */
 import { cn } from "@heroui/styles";
-import { AE, BH, EU, KW, OM, QA, SA, SE, US } from "country-flag-icons/react/3x2";
+import { AE, BH, EU, FR, IT, KW, OM, QA, SA, SE, US } from "country-flag-icons/react/3x2";
 
-const FLAGS = { AE, BH, EU, KW, OM, QA, SA, SE, US } as const;
+// IT and FR: the interim EU hosting places on /trust (Milan, Paris; ACA-3137).
+const FLAGS = { AE, BH, EU, FR, IT, KW, OM, QA, SA, SE, US } as const;
 
 /** An ISO 3166 code the site shows, or `EU`. */
 export type CountryCode = keyof typeof FLAGS;

@@ -1,5 +1,6 @@
 import {
   DATA_REGION_REGISTRY,
+  hostedRegistry,
   regionForEncoreEnv,
   WHATSAPP_PHONE_NUMBER_ID,
   type DataRegion,
@@ -8,12 +9,14 @@ import {
 import { appMeta } from "encore.dev";
 
 import { isPreview } from "./seed/policy";
+import { readSelfhostRegion } from "./selfhost-region";
 
 /*
  * Per-environment configuration — NON-secret values only, in code.
  *
  * Encore Cloud does not hand arbitrary process environment variables to a deployed service, so
- * nothing here (or anywhere in `services/`) reads `process.env`. Secrets stay in Encore `secret(…)` declarations
+ * nothing here reads `process.env` (the self-hosted image's few host variables are read in their own
+ * files: ./selfhost-region.ts, ./runtime-memory.ts). Secrets stay in Encore `secret(…)` declarations
  * (a human sets each value); everything else that differs per environment lives in this one file,
  * selected by `appMeta().environment`:
  *
@@ -1193,16 +1196,31 @@ export function shortLinkUrl(c: Pick<EnvConfig, "shortLinkOrigin" | "apiBaseUrl"
 export function regionFor(
   encoreEnvName: string,
   registry: readonly DataRegion[] = DATA_REGION_REGISTRY,
+  selfhostRegion?: string | null,
 ): DataRegion {
-  return regionForEncoreEnv(encoreEnvName, registry);
+  return regionForEncoreEnv(encoreEnvName, registry, selfhostRegion);
 }
 
 /**
  * The region this cell serves. A cell only ever holds its own region's academies and accounts:
  * `provisionTenant` refuses any other region, and sign-up accepts only this one.
+ *
+ * A self-hosted cell whose host runs in an interim place (ACA-3137: `ACADEMORIX_SELFHOST_REGION`
+ * eu-south-1 or eu-west-3, ./selfhost-region.ts) reports the same region id with the interim cloud
+ * region, hosting place and processor policy (`regionForEncoreEnv`): Milan or Paris never reports as
+ * me-central-1 or Doha. Everywhere else the host says nothing and the answer is as before.
  */
 export function currentRegion(): DataRegion {
-  return regionFor(appMeta().environment.name);
+  return regionFor(appMeta().environment.name, DATA_REGION_REGISTRY, readSelfhostRegion());
+}
+
+/**
+ * The region registry as this cell reports it (ACA-3137): its own region as `currentRegion()` answers
+ * it (an interim EU cell names Milan or Paris), every other region as registered (`hostedRegistry`).
+ * The registry itself everywhere else.
+ */
+export function currentRegistry(): readonly DataRegion[] {
+  return hostedRegistry(currentRegion());
 }
 
 /** The running environment's configuration. */

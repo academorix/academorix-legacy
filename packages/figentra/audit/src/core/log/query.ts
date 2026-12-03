@@ -5,6 +5,7 @@
  */
 import { AUDIT_ACTIONS, type AuditAction, type AuditModule, type AuditTargetType } from "./actions";
 import type { AuditEvent } from "./event";
+import { labelClass } from "../privacy/classification";
 import type { AuditIso as Iso } from "../primitives";
 import type { RetentionClass } from "./retention";
 
@@ -24,7 +25,11 @@ export interface AuditQuery {
   to?: Iso;
   /** Only events at or under this scope node. */
   scopePath?: string;
-  /** Free text over actor name, target label and action label. */
+  /**
+   * Free text over actor name, target label and action label. A special-category label (a
+   * medical record's, ACA-4003) is never searched unless `revealSpecial` is set: the search
+   * must not tell a reader what the masked label says.
+   */
   q?: string;
   cursor?: string | null;
   /** 1–100, default 50. */
@@ -55,7 +60,16 @@ export function isUnderScope(path: string, ancestor: string): boolean {
   return path === ancestor || path.startsWith(`${ancestor}.`);
 }
 
-export function matchesAuditQuery(e: AuditEvent, q: AuditQuery): boolean {
+export interface AuditMatchOptions {
+  /** The reader may see special-category labels (the server's lists never do: ACA-3192). */
+  revealSpecial?: boolean;
+}
+
+export function matchesAuditQuery(
+  e: AuditEvent,
+  q: AuditQuery,
+  opts: AuditMatchOptions = {},
+): boolean {
   if (q.actorUserId && e.actor.userId !== q.actorUserId) return false;
   if (q.action && e.action !== q.action) return false;
   if (q.module && AUDIT_ACTIONS[e.action].module !== q.module) return false;
@@ -72,8 +86,9 @@ export function matchesAuditQuery(e: AuditEvent, q: AuditQuery): boolean {
   if (q.scopePath && !isUnderScope(e.scopePath, q.scopePath)) return false;
   if (q.q) {
     const needle = q.q.trim().toLowerCase();
-    const hay =
-      `${e.actor.name} ${e.target.label ?? ""} ${AUDIT_ACTIONS[e.action].label}`.toLowerCase();
+    const label =
+      labelClass(e.target.type) === "special" && !opts.revealSpecial ? "" : (e.target.label ?? "");
+    const hay = `${e.actor.name} ${label} ${AUDIT_ACTIONS[e.action].label}`.toLowerCase();
     if (needle && !hay.includes(needle)) return false;
   }
   return true;
@@ -94,11 +109,12 @@ export function clampLimit(limit: number | undefined): number {
 export function queryAudit(
   events: readonly AuditEvent[],
   q: AuditQuery = {},
+  opts: AuditMatchOptions = {},
 ): AuditPage<AuditEvent> {
   const below = decodeCursor(q.cursor);
   const limit = clampLimit(q.limit);
   const matching = events
-    .filter((e) => (below === null || e.seq < below) && matchesAuditQuery(e, q))
+    .filter((e) => (below === null || e.seq < below) && matchesAuditQuery(e, q, opts))
     .sort((a, b) => b.seq - a.seq);
   const items = matching.slice(0, limit);
   const last = items.at(-1);

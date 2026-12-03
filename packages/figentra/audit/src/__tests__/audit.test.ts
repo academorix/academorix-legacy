@@ -249,8 +249,13 @@ describe("redaction", () => {
     const views = log.all().map((e) => redactEvent(e, REVEAL_NONE));
     const events = views.map(viewAsEvent);
     expect(verifyChain(events).ok).toBe(false); // content was masked
+    // The medical card's label is masked too (ACA-4003): its header verifies by its links only.
+    expect(
+      verifyChain(events, { isRedacted: (e) => views.find((v) => v.id === e.id)!.redacted }).ok,
+    ).toBe(false);
     const r = verifyChain(events, {
       isRedacted: (e) => views.find((v) => v.id === e.id)!.redacted,
+      isHeaderRedacted: (e) => !!views.find((v) => v.id === e.id)!.labelMasked,
     });
     expect(r).toMatchObject({ ok: true, contentChecked: 0 });
   });

@@ -51,6 +51,9 @@ describe("generated messaging hooks", () => {
 
   it("the hand file keeps the stream-driven inbox and says why", () => {
     expect(src).toContain("Stays here, with its reason");
-    expect(src.match(/useQuery\(/g)?.length).toBe(2);
+    // + the quick reactions, the crest reaction and the held-replies notice: no endpoint registry
+    // entry yet (G7 in hand-written-hooks.registry.ts);
+    // stale since the structure transplant b7bd9e3c13 merged development's hooks
+    expect(src.match(/useQuery\(/g)?.length).toBe(5);
   });
 });

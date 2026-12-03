@@ -404,11 +404,14 @@ export namespace audit {
         } | null
     }
 
+    /**
+     * The chain as a reader sees it: ok or broken, and the event count (ACA-4009: no head hash, not even
+     * a prefix; the server verifies the chain over the stored events).
+     */
     export interface AuditChainStatusWire {
         ok: boolean
         count: number
         headSeq: number | null
-        headHash: string | null
         checkedAt: string
         broken: {
             seq: number
@@ -432,14 +435,9 @@ export namespace audit {
         revealable: string | null
         requestId: string
         idempotencyKey: string | null
-        ipHash: string | null
-        uaHash: string | null
         occurredAt: string
         retention: string
         retainUntil: string
-        contentDigest: string
-        prevHash: string
-        hash: string
     }
 
     export interface AuditLogPageWire {

@@ -28,6 +28,18 @@ import { auditRecorded } from "../../../../../audit/src/infra/topics";
 import { getOrm } from "../../../database/orm";
 import { runStaffPhotoHashCron } from "../actions/staff-photo-hashes";
 import { storeUpload } from "../actions/upload.action";
+import { UPLOAD_TOKEN_PARAM } from "../actions/upload-url";
+
+/**
+ * The upload token of a minted upload URL. Since 32c0764d58 (ACA-2952 f2) it rides the query,
+ * `<api>/file-uploads?t=<token>`, never the last path segment; a URL without one fails loudly here
+ * instead of answering a quiet 404 that a refusal assertion would read as a pass.
+ */
+const tokenOf = (url: string | null): string => {
+  const token = url ? new URL(url).searchParams.get(UPLOAD_TOKEN_PARAM) : null;
+  if (!token) throw new Error("expected an upload URL that carries its token");
+  return token;
+};
 
 let A: OpsWorld;
 let B: OpsWorld;
@@ -66,7 +78,7 @@ async function upload(w: OpsWorld, purpose: string, bytes: Buffer) {
     { idempotencyKey: idem(), purpose, name: "photo", mime: "image/png", sizeBytes: bytes.length },
     { authData: w.owner },
   );
-  expect((await storeUpload(r.uploadUrl!.split("/").pop()!, "image/png", bytes)).status).toBe(200);
+  expect((await storeUpload(tokenOf(r.uploadUrl), "image/png", bytes)).status).toBe(200);
   await files.completeUpload({ idempotencyKey: idem(), fileId: r.file.id }, { authData: w.owner });
   return r.file.id;
 }

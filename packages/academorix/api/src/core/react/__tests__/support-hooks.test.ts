@@ -17,7 +17,9 @@ const src = readFileSync(new URL("../support.tsx", import.meta.url), "utf8");
 describe("generated support hooks", () => {
   it("every read is keyed under the support root, each under its own name", () => {
     const reads = Object.values(E).filter((s) => s.method === "GET");
-    expect(reads.length).toBe(21);
+    // 21 + the sign-in slides and What's new (support.consoleContent, support.whatsNew): stale
+    // since 1fa5706fa6 added them to the registry
+    expect(reads.length).toBe(23);
     const prefixes = reads.map((s) => JSON.stringify(endpointKey(s, {}).slice(0, 2)));
     expect(new Set(prefixes).size).toBe(prefixes.length);
     for (const s of reads) expect(endpointKey(s, {})[0]).toBe("support");
@@ -50,8 +52,13 @@ describe("generated support hooks", () => {
   it("the hand file keeps only the hooks that cannot be generated, each with a reason", () => {
     const handWrites =
       src.match(/export const use\w+ = \(\) => \{\s*const api = useApi\(\)/g) ?? [];
-    expect(handWrites.length).toBe(5);
+    // 5 + the add-on action (two endpoints), the safeguarding-lead confirm, the DSL rota health and
+    // its dead-letter clear: stale since the structure transplant b7bd9e3c13 merged development's
+    // hooks (and bed9623c73 for the rota health); each is in hand-written-hooks.registry.ts with
+    // its group and reason
+    expect(handWrites.length).toBe(9);
     expect(src).toContain("Stays here, with its reason");
-    expect(src.match(/useQuery\(/g)?.length).toBe(2);
+    // 2 + the tenant add-ons, the safeguarding-lead confirmations and the DSL rota health (G7)
+    expect(src.match(/useQuery\(/g)?.length).toBe(5);
   });
 });

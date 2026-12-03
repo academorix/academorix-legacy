@@ -75267,9 +75267,9 @@
     "default": false
    },
    "input": {
-    "type": "{ idempotencyKey: Header<\"Idempotency-Key\">; injuryId: string; kind: string; body: string; fileId?: string | null; enteredOn: string; /** ACA-3500: a listed read reason; only then does the answer carry the profile (`writeAnswer`). */ reasonCode?: string; }",
+    "type": "{ idempotencyKey: Header<\"Idempotency-Key\">; injuryId: string; kind: string; body: string; fileId?: string | null; enteredOn: string; /** ACA-3500: a listed read reason; only then does the answer carry the profile (`writeAnswer`). */ reasonKind?: string; }",
     "fields": 7,
-    "hash": "5f4e8038d39c"
+    "hash": "e2a330fb0f15"
    },
    "output": {
     "type": "MedicalWriteAckWire",
@@ -75407,9 +75407,9 @@
     "default": false
    },
    "input": {
-    "type": "{ athleteId: string; eventId?: Query<string>; reason?: Query<string>; /** * ACA-3500 / ACA-3960: the listed reason a medical staff reader picked, as on the profile read * (the card is part of the same record). Required for them with `care.medicalReadReason` on. */ reasonCode?: Query<string>; }",
-    "fields": 4,
-    "hash": "2e72601303b6"
+    "type": "{ athleteId: string; eventId?: Query<string>; /** * ACA-3500 / ACA-3960: the listed reason a medical staff reader picked, as on the profile read * (the card is part of the same record). Required for them with `care.medicalReadReason` on. */ reasonKind?: Query<string>; }",
+    "fields": 3,
+    "hash": "280859a5c640"
    },
    "output": {
     "type": "MedicalCardViewWire",
@@ -75504,9 +75504,9 @@
     "default": false
    },
    "input": {
-    "type": "{ athleteId: string; eventId?: Query<string>; reason?: Query<string>; /** ACA-3500: the listed reason a medical staff reader picked (`@academorix/domain` read-reason). */ reasonCode?: Query<string>; }",
-    "fields": 4,
-    "hash": "2e72601303b6"
+    "type": "{ athleteId: string; eventId?: Query<string>; /** ACA-3500: the listed reason a medical staff reader picked (`@academorix/domain` read-reason). */ reasonKind?: Query<string>; }",
+    "fields": 3,
+    "hash": "280859a5c640"
    },
    "output": {
     "type": "MedicalProfileViewWire",
@@ -75789,9 +75789,9 @@
     "default": false
    },
    "input": {
-    "type": "{ idempotencyKey: Header<\"Idempotency-Key\">; athleteId: string; kind: string; outcome: string; restrictions?: string | null; issuedOn: string; expiresOn?: string | null; reference?: string | null; injuryId?: string | null; /** ACA-3500: a listed read reason; only then does the answer carry the profile (`writeAnswer`). */ reasonCode?: string; }",
+    "type": "{ idempotencyKey: Header<\"Idempotency-Key\">; athleteId: string; kind: string; outcome: string; restrictions?: string | null; issuedOn: string; expiresOn?: string | null; reference?: string | null; injuryId?: string | null; /** ACA-3500: a listed read reason; only then does the answer carry the profile (`writeAnswer`). */ reasonKind?: string; }",
     "fields": 10,
-    "hash": "c21eb5d8bc78"
+    "hash": "002e536cc473"
    },
    "output": {
     "type": "MedicalWriteAckWire",
@@ -75846,9 +75846,9 @@
     "default": false
    },
    "input": {
-    "type": "{ idempotencyKey: Header<\"Idempotency-Key\">; athleteId: string; label: string; occurredOn: string; incidentId?: string | null; /** ACA-3500: a listed read reason; only then does the answer carry the profile (`writeAnswer`). */ reasonCode?: string; }",
+    "type": "{ idempotencyKey: Header<\"Idempotency-Key\">; athleteId: string; label: string; occurredOn: string; incidentId?: string | null; /** ACA-3500: a listed read reason; only then does the answer carry the profile (`writeAnswer`). */ reasonKind?: string; }",
     "fields": 6,
-    "hash": "4a9581376367"
+    "hash": "6b4435f598eb"
    },
    "output": {
     "type": "MedicalWriteAckWire",
@@ -76173,9 +76173,9 @@
     "default": false
    },
    "input": {
-    "type": "{ idempotencyKey: Header<\"Idempotency-Key\">; athleteId: string; card?: CardInput; immunisations: ImmunisationWire[]; emergencyPlan: EmergencyPlanWire | null; clinicalNotes: string; /** `profile.version` as the form loaded it (0 when the profile was never saved). */ expectedVersion: number; /** `profile.cardVersion` as the form loaded it; required when `card` is sent. */ expectedCardVersion?: number; /** ACA-3500: a listed read reason; only then does the answer carry the profile (`writeAnswer`). */ reasonCode?: string; }",
+    "type": "{ idempotencyKey: Header<\"Idempotency-Key\">; athleteId: string; card?: CardInput; immunisations: ImmunisationWire[]; emergencyPlan: EmergencyPlanWire | null; clinicalNotes: string; /** `profile.version` as the form loaded it (0 when the profile was never saved). */ expectedVersion: number; /** `profile.cardVersion` as the form loaded it; required when `card` is sent. */ expectedCardVersion?: number; /** ACA-3500: a listed read reason; only then does the answer carry the profile (`writeAnswer`). */ reasonKind?: string; }",
     "fields": 9,
-    "hash": "b7b5fde9a11a"
+    "hash": "4eeb4c6e287f"
    },
    "output": {
     "type": "MedicalWriteAckWire",

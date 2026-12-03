@@ -302608,17 +302608,8 @@
      }
     },
     {
-     "name": "reason",
-     "wireName": "reason",
-     "in": "query",
-     "required": false,
-     "schema": {
-      "type": "string"
-     }
-    },
-    {
-     "name": "reasonCode",
-     "wireName": "reasonCode",
+     "name": "reasonKind",
+     "wireName": "reasonKind",
      "in": "query",
      "required": false,
      "schema": {
@@ -302813,7 +302804,7 @@
     ],
     "name": "MedicalCardViewWire"
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:518"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:520"
   },
   {
    "service": "medical",
@@ -303152,7 +303143,7 @@
     ],
     "name": "MedicalCardViewWire"
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:673"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:674"
   },
   {
    "service": "medical",
@@ -303258,8 +303249,8 @@
      }
     },
     {
-     "name": "reasonCode",
-     "wireName": "reasonCode",
+     "name": "reasonKind",
+     "wireName": "reasonKind",
      "in": "body",
      "required": false,
      "schema": {
@@ -303852,8 +303843,8 @@
      }
     },
     {
-     "name": "reasonCode",
-     "wireName": "reasonCode",
+     "name": "reasonKind",
+     "wireName": "reasonKind",
      "in": "body",
      "required": false,
      "schema": {
@@ -304435,8 +304426,8 @@
      }
     },
     {
-     "name": "reasonCode",
-     "wireName": "reasonCode",
+     "name": "reasonKind",
+     "wireName": "reasonKind",
      "in": "body",
      "required": false,
      "schema": {
@@ -304992,17 +304983,8 @@
      }
     },
     {
-     "name": "reason",
-     "wireName": "reason",
-     "in": "query",
-     "required": false,
-     "schema": {
-      "type": "string"
-     }
-    },
-    {
-     "name": "reasonCode",
-     "wireName": "reasonCode",
+     "name": "reasonKind",
+     "wireName": "reasonKind",
      "in": "query",
      "required": false,
      "schema": {
@@ -305476,7 +305458,7 @@
     ],
     "name": "MedicalProfileViewWire"
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:906"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:907"
   },
   {
    "service": "medical",
@@ -305697,8 +305679,8 @@
      }
     },
     {
-     "name": "reasonCode",
-     "wireName": "reasonCode",
+     "name": "reasonKind",
+     "wireName": "reasonKind",
      "in": "body",
      "required": false,
      "schema": {

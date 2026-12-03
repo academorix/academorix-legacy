@@ -84,6 +84,7 @@ test("the repository: the checked-in manifest pins every migration and legal rec
     "v1.0.1",
     "v1.0.2",
     "v1.0.3",
+    "v1.0.4",
     "v2.2",
     "v2.2.1",
   ]);

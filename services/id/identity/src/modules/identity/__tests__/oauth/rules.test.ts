@@ -3,6 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { AI_CONNECTOR_AREA_SCOPES, AI_CONNECTOR_SCOPES } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
+import { configFor } from "#lib/env-config";
 import { NEVER_TOOL_SERVICES } from "../../../../../../../academorix/assistant/src/modules/ai_consent/functions/security/safety-lines";
 import {
   OAUTH_DISCOVERY_ON,
@@ -305,23 +306,32 @@ describe("audience binding (RFC 8707)", () => {
     ).toBe("wrong_resource");
   });
 
-  it("the resources are the MCP server's own host first, then its endpoint on the API", () => {
-    expect(
-      oauthResources({
-        apiBaseUrl: "https://api.academorix.com/",
-        sessionCookieDomain: "academorix.com",
-      }),
-    ).toEqual(["https://mcp.academorix.com/mcp", "https://api.academorix.com/mcp"]);
-    expect(
-      oauthResources({ apiBaseUrl: "http://127.0.0.1:4000", sessionCookieDomain: "" }),
-    ).toEqual(["http://127.0.0.1:4000/mcp"]);
+  it("the only resource is the MCP endpoint on the API (ACA-3137 FLAG 6)", () => {
+    expect(oauthResources({ apiBaseUrl: "https://api.academorix.com/" })).toEqual([
+      "https://api.academorix.com/mcp",
+    ]);
+    expect(oauthResources({ apiBaseUrl: "http://127.0.0.1:4000" })).toEqual([
+      "http://127.0.0.1:4000/mcp",
+    ]);
     // ACA-2725: the session endpoint never takes an OAuth token (ACA-2726 retires it).
-    expect(
-      oauthResources({
-        apiBaseUrl: "https://api.academorix.com",
-        sessionCookieDomain: "academorix.com",
-      }),
-    ).not.toContain("https://api.academorix.com/assistant/mcp");
+    expect(oauthResources({ apiBaseUrl: "https://api.academorix.com" })).not.toContain(
+      "https://api.academorix.com/assistant/mcp",
+    );
+  });
+
+  it("no environment issues a token for mcp.<apex> until that host is routed (ACA-3137 FLAG 6)", () => {
+    for (const [type, api, encoreEnv, expected] of [
+      ["production", "https://x.encr.app", "production-aws", "https://api.academorix.com/mcp"],
+      ["production", "https://x.encr.app", "production", "https://api.academorix.com/mcp"],
+      ["staging", "https://x.encr.app", "staging-aws", "https://api.academorix.online/mcp"],
+      ["staging", "https://x.encr.app", "staging", "https://staging.api.academorix.com/mcp"],
+    ] as const) {
+      const audiences = oauthResources(configFor(type, api, encoreEnv));
+      expect(audiences, encoreEnv).toEqual([expected]);
+      for (const a of audiences) expect(new URL(a).hostname.startsWith("mcp."), a).toBe(false);
+    }
+    // The OAuth server stays dark in production (flip with `ai.oauth`).
+    expect(OAUTH_DISCOVERY_ON.production).toBe(false);
   });
 });
 

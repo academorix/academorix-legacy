@@ -10,11 +10,14 @@ import {
   localeFor,
   localizeHref,
   normalizeHost,
+  OWN_DOMAINS,
   OWN_IMAGE_HOSTS,
   paragraphs,
   pathFrom,
   safeColor,
 } from "../../src/functions/site-url.function.ts";
+// The one source of truth for our domains (ACA-3137 FLAG 9), read from its source file.
+import { PLATFORM_DOMAINS } from "../../../../../packages/academorix/domain/src/core/platform/platform-hosts.ts";
 
 test("normalizeHost lowercases and drops the port and trailing dot; rejects junk", () => {
   assert.equal(normalizeHost("Falcons.Academorix.Site:443"), "falcons.academorix.site");
@@ -99,6 +102,15 @@ test("an academy image never points at one of our own hosts (review S4)", () => 
   ])
     assert.equal(httpsUrl(url), null, url);
   assert.equal(isOwnHost("api.academorix.com"), true);
+  // ACA-3137 FLAG 9: the copy is the one platform list, staging-aws's .online included.
+  assert.deepEqual([...OWN_DOMAINS], [...PLATFORM_DOMAINS]);
+  for (const host of [
+    "api.academorix.online",
+    "falcons.sites.academorix.online",
+    "academorix.site",
+  ])
+    assert.equal(isOwnHost(host), true, host);
+  assert.equal(httpsUrl("https://api.academorix.online/a.png"), null);
   // Look-alikes and other people's hosts are still fine.
   for (const url of [
     "https://cdn.test/logo.png",

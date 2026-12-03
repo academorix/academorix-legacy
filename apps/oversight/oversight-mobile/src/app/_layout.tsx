@@ -94,7 +94,7 @@ function RootStack() {
           name="alert/[id]"
           options={{ title: t("oversight.mobile.alerts.recordTitle") }}
         />
-        {(["approval/decide", "alert/dismiss", "step-up"] as const).map((name) => (
+        {(["approval/decide", "step-up"] as const).map((name) => (
           <Stack.Screen
             key={name}
             name={name}

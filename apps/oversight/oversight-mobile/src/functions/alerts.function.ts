@@ -1,20 +1,12 @@
-import type {
-  AlertDismissReason,
-  AlertLevel,
-  AlertReturnRule,
-  AlertRow,
-  DayBriefKind,
-  DayBriefLine,
-} from "@academorix/oversight-api";
-import { holdsAPerson } from "@academorix/oversight-api/privacy";
+import type { AlertLevel, AlertRow, DayBriefKind, DayBriefLine } from "@academorix/oversight-api";
 
 import type { Tone } from "./map-view.function";
 
 /*
  * The official's alerts and day brief on the phone (M3, ACA-1331), with no React (the node test runs
  * it): an alert's level as a tone, an icon and a word together, the values of its sentence, where it
- * is, the check of a dismissal before it is sent, and where a line of the brief goes. What the
- * official may do with an alert is the row's own `can`; the server decides the rest.
+ * is, what the phone offers on it, and where a line of the brief goes. What the official may do with
+ * an alert is the row's own `can`; the server decides the rest.
  */
 
 /**
@@ -27,33 +19,21 @@ export const LEVEL_TONE: Readonly<Record<AlertLevel, Tone>> = {
   info: "default",
 };
 
-/** The four reasons of a dismissal, in the web's order. */
-export const DISMISS_REASONS: readonly AlertDismissReason[] = [
-  "handled_in_case",
-  "figures_wrong",
-  "not_a_risk",
-  "other",
-];
+/**
+ * What the phone offers on an alert (board OversightOfficialHome frame 5, ACA-3950): acknowledging
+ * when the row allows it and nobody has yet; dismissing is never done on the phone, so an alert the
+ * row lets the official dismiss only says to do it from the console. Both follow the server's `can`.
+ */
+export interface AlertActions {
+  readonly acknowledge: boolean;
+  readonly dismissOnConsole: boolean;
+}
 
-export const RETURN_RULES: readonly AlertReturnRule[] = ["next_week", "only_if_worse"];
-
-/** A dismissal's note: at least 20 characters, up to 500, in the official's own words. */
-export const NOTE_MIN = 20;
-export const NOTE_MAX = 500;
-
-export type DismissProblem = "reason" | "note_short" | "note_long" | "names_person";
-
-/** The phone's check of a dismissal before it is sent (the server checks again). */
-export function dismissProblem(
-  reason: AlertDismissReason | null,
-  note: string,
-): DismissProblem | null {
-  if (!reason) return "reason";
-  const text = note.trim();
-  if (text.length < NOTE_MIN) return "note_short";
-  if (text.length > NOTE_MAX) return "note_long";
-  if (holdsAPerson(text)) return "names_person";
-  return null;
+export function alertActions(alert: Pick<AlertRow, "can" | "acknowledged">): AlertActions {
+  return {
+    acknowledge: alert.can.acknowledge && !alert.acknowledged,
+    dismissOnConsole: alert.can.dismiss,
+  };
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;

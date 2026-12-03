@@ -130,16 +130,6 @@ const RUNTIME: Record<string, readonly string[]> = {
     "corrective_overdue_case",
   ],
   "oversight.level.": ["serious", "warning", "info"],
-  "oversight.alerts.reason.": [
-    "handled_in_case",
-    "figures_wrong",
-    "not_a_risk",
-    "other",
-    "figures_wrong.hint",
-    "not_a_risk.hint",
-    "other.hint",
-  ],
-  "oversight.alerts.dismiss.": ["next_week", "only_if_worse"],
 };
 const runtime = Object.entries(RUNTIME).flatMap(([prefix, values]) =>
   values.map((v) => prefix + v),
@@ -176,8 +166,6 @@ describe("the app's words", () => {
       "oversight.alerts.title.",
       "oversight.alerts.detail.",
       "oversight.level.",
-      "oversight.alerts.reason.",
-      "oversight.alerts.dismiss.",
     ])
       expect(code).toContain(`\`${prefix}\${`);
   });

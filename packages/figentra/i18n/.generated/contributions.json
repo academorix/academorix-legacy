@@ -10,6 +10,13 @@
       "product": "platform",
       "module": "common",
       "source": "packages/figentra/i18n/src/modules/common/common.locale.ts"
+    },
+    {
+      "kind": "locale_namespace",
+      "key": "oversight",
+      "product": "platform",
+      "module": "oversight",
+      "source": "packages/figentra/i18n/src/modules/oversight/oversight.locale.ts"
     }
   ]
 }

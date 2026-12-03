@@ -70,7 +70,9 @@ named below.
    `src/functions/step-up.function.ts`); after a right code the person presses again, nothing is
    replayed for them. The server decides when a code is needed (`OVERSIGHT_STEP_UP`); the phone only
    asks for it, so no switch of the app guards it. Open alerts are `useOpenAlerts` (`listAlerts`, tab
-   `open`): acknowledge and dismiss follow the row's `can`; assigning, the other tabs and the filters
+   `open`): acknowledge follows the row's `can`; dismissing is the console's (board
+   OversightOfficialHome frame 5, ACA-3950), so an alert the row lets the official dismiss says only
+   "Dismiss this alert from the console" (`alertActions`); assigning, the other tabs and the filters
    stay on the web. The app reads the authority's session only (`@academorix/oversight-api`), never
    an academy's. The rules are pure and tested in node (`src/functions/approvals.function.ts`,
    `src/functions/alerts.function.ts`, `src/functions/step-up.function.ts`,
@@ -94,6 +96,6 @@ pnpm --filter @academorix/oversight-mobile lint
 | Database key | SecureStore, this device only, while unlocked | never in a file, log or the database; removed at sign-out |
 | Push token | sent once to `registerPushDevice` | never kept on the phone or answered by the server; a push carries a change kind and read roots only |
 | Position | read at a visit's start or close, handed to that call | never watched, kept or sent elsewhere; foreground only |
-| Day brief, the approvals inbox, open alerts (M3) | react-query's memory only, never a file (the approvals the sync keeps are the encrypted store's, row above) | the signed-in official; counts, actions and academies, never a child; a restricted alert says only that it exists; reasons and dismissal notes are screened for a person on the phone and by the server |
+| Day brief, the approvals inbox, open alerts (M3) | react-query's memory only, never a file (the approvals the sync keeps are the encrypted store's, row above) | the signed-in official; counts, actions and academies, never a child; a restricted alert says only that it exists; reasons are screened for a person on the phone and by the server; no dismissal note is written on the phone |
 | Step-up code (M3) | typed into the step-up sheet, sent once to `completeStepUp` | never kept, logged or cached; the sheet forgets it on every answer |
 | Face, fingerprint or passcode (the biometric lock) | the phone's own check (`expo-local-authentication`) | never read by the app: it learns only yes or no; nothing is kept or sent |

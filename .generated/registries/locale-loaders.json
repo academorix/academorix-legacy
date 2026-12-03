@@ -484,6 +484,14 @@
             "ur": "packages/figentra/i18n/assets/lang/ur/common.json",
             "zh-Hans": "packages/figentra/i18n/assets/lang/zh-Hans/common.json"
           }
+        },
+        {
+          "id": "platform.oversight",
+          "files": {
+            "ar": "packages/figentra/i18n/assets/lang/ar/oversight.json",
+            "en": "packages/figentra/i18n/assets/lang/en/oversight.json",
+            "ru": "packages/figentra/i18n/assets/lang/ru/oversight.json"
+          }
         }
       ],
       "flat": [

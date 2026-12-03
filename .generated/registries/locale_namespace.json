@@ -238,6 +238,23 @@
       }
     },
     {
+      "key": "oversight",
+      "kind": "locale_namespace",
+      "product": "platform",
+      "unit": "packages/figentra/i18n",
+      "ownerModule": "oversight",
+      "source": "packages/figentra/i18n/src/modules/oversight/oversight.locale.ts",
+      "declaration": {
+        "id": "oversight",
+        "surfaces": [
+          "oversight"
+        ],
+        "visibility": "module",
+        "legal": [],
+        "movedFrom": null
+      }
+    },
+    {
       "key": "people",
       "kind": "locale_namespace",
       "product": "academorix",

@@ -1,13 +1,16 @@
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+
 import type { ApprovalStep, PendingAction } from "@academorix/oversight-api";
 import { createFixtureOversightApi } from "@academorix/oversight-api/fixture";
 import { describe, expect, it } from "vitest";
 
 import {
+  alertActions,
   alertDetailKey,
   alertValues,
   alertWhere,
   briefTarget,
-  dismissProblem,
   hasWebOnlyLines,
 } from "../alerts.function";
 import {
@@ -225,13 +228,33 @@ describe("the alerts and the brief", () => {
     ).toBe("oversight.alerts.detail.corrective_overdue_case");
   });
 
-  it("checks a dismissal before it is sent", () => {
-    expect(dismissProblem(null, "x".repeat(30))).toBe("reason");
-    expect(dismissProblem("not_a_risk", "too short")).toBe("note_short");
-    expect(dismissProblem("other", "x".repeat(501))).toBe("note_long");
+  it("never dismisses on the phone: an alert the official may dismiss points to the console", () => {
+    const can = { acknowledge: true, assign: false, dismiss: true };
+    expect(alertActions({ can, acknowledged: null })).toEqual({
+      acknowledge: true,
+      dismissOnConsole: true,
+    });
+    expect(Object.keys(alertActions({ can, acknowledged: null }))).not.toContain("dismiss");
     expect(
-      dismissProblem("figures_wrong", "The academy sent corrected figures this morning."),
-    ).toBeNull();
+      alertActions({
+        can: { acknowledge: false, assign: true, dismiss: false },
+        acknowledged: null,
+      }),
+    ).toEqual({ acknowledge: false, dismissOnConsole: false });
+    // The phone has no dismiss sheet to open (board OversightOfficialHome frame 5).
+    const sheet = fileURLToPath(new URL("../../app/alert/dismiss.tsx", import.meta.url));
+    expect(existsSync(sheet)).toBe(false);
+  });
+
+  it("offers acknowledge once, as the row says", async () => {
+    const api = await signedIn("head_of_licensing");
+    const page = await api.listAlerts({ tab: "open" });
+    expect(page.items.some((a) => a.can.dismiss)).toBe(true);
+    for (const alert of page.items) {
+      const actions = alertActions(alert);
+      expect(actions.acknowledge).toBe(alert.can.acknowledge && !alert.acknowledged);
+      expect(actions.dismissOnConsole).toBe(alert.can.dismiss);
+    }
   });
 
   it("opens approvals and alerts on the phone and leaves the rest to the web", () => {

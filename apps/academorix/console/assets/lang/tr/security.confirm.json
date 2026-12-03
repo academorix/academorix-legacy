@@ -1,6 +1,6 @@
 {
   "title": "Siz olduğunuzu doğrulayın",
-  "description": "Önemli bir değişiklikten önce kişiden geçiş anahtarı veya kodla kendisi olduğunu kanıtlamasını isteriz. Süre içinde tekrar sormayız.",
+  "description": "Önemli bir değişiklikten önce kişiden geçiş anahtarı veya kodla kendisi olduğunu kanıtlamasını isteriz. Belirlediğiniz süre içinde aynı türden değişiklik için tekrar sormayız.",
   "always": {
     "title": "Her zaman sorulur",
     "badge": "Academorix belirler",
@@ -58,7 +58,7 @@
     "confirmed": {
       "chip": "{minutes} dk için doğrulandı",
       "body": "Geçiş anahtarıyla doğrulandı. Bu sürede başka bir iade doğrudan geçer.",
-      "other": "Daha kısa süreli veya her seferinde sorulan bir değişiklik yine de sorar."
+      "other": "Bu süre içinde bir takımı silmek yine de sorar: her değişiklik türünün kendi süresi vardır."
     }
   },
   "audit": {

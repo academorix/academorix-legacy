@@ -1,9 +1,10 @@
 /**
  * @file step-up-readers.service.ts
- * @description Purpose: what iam's "Confirm it's you" checks read (ACA-3565): the platform flag
- * `security.stepUpPolicy`, the academy's `security.stepUp.actions` rows and whether the member has a
- * factor to prove. Boundary: reads only; `requireStepUpFor` (platform/service-kit/step-up-policy.ts)
- * decides. Here, not in the shared kit: Encore attributes a `~encore/clients` call to the service
+ * @description Purpose: what iam's "Confirm it's you" checks ask (ACA-3565): the platform flag
+ * `security.stepUpPolicy`, the academy's `security.stepUp.actions` rows, whether the member has a
+ * factor to prove, and identity's ledger, which binds a proof to the kind of change it confirmed.
+ * Boundary: `requireStepUpFor` (platform/service-kit/step-up-policy.ts) decides; here only the
+ * calls. Here, not in the shared kit: Encore attributes a `~encore/clients` call to the service
  * whose file makes it. The academy is the caller's own (AuthData), never a request field.
  * Governing contract: platform/service-kit/step-up-policy.ts.
  */
@@ -28,5 +29,7 @@ export function stepUpReaders(tenantId: string | null): StepUpPolicyReaders {
       return r.tenants[0]?.values[STEP_UP_POLICY_SETTING_KEY];
     },
     enrolled: () => identity.secondFactorEnrolled(),
+    // Identity's ledger: each kind of change has its own window (step-up-claim.action.ts).
+    claim: (r) => identity.claimStepUpProof(r),
   };
 }

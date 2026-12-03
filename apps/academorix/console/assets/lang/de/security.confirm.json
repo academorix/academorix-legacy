@@ -1,6 +1,6 @@
 {
   "title": "Bestätigen Sie, dass Sie es sind",
-  "description": "Vor einer wichtigen Änderung bitten wir die Person, sich mit einem Passkey oder einem Code auszuweisen. Innerhalb des Zeitfensters fragen wir nicht erneut.",
+  "description": "Vor einer wichtigen Änderung bitten wir die Person, sich mit einem Passkey oder einem Code auszuweisen. Innerhalb des festgelegten Zeitfensters fragen wir für dieselbe Art von Änderung nicht erneut.",
   "always": {
     "title": "Immer abgefragt",
     "badge": "Von Academorix festgelegt",
@@ -58,7 +58,7 @@
     "confirmed": {
       "chip": "Bestätigt für {minutes} Min.",
       "body": "Mit Passkey bestätigt. Eine weitere Erstattung in dieser Zeit geht direkt durch.",
-      "other": "Eine Änderung mit kürzerem Zeitfenster oder eine, die jedes Mal abgefragt wird, fragt trotzdem."
+      "other": "Ein Team in dieser Zeit zu löschen, würde trotzdem nachfragen: Jede Art von Änderung hat ihr eigenes Zeitfenster."
     }
   },
   "audit": {

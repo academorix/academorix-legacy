@@ -14,8 +14,12 @@
  *   - Also ask for these: the academy's choice, each with its own switch and window (5, 10 or 30
  *     minutes). Refunds ask only above the academy's amount (integer minor units, AGENTS.md rule 3).
  *
- * "Every time" is a confirmation from the last `STEP_UP_EVERY_TIME_MINUTES`: the one the "Confirm
- * it's you" prompt has just made for this act, never one from earlier in the session.
+ * Each kind of change has its own window (board: "Deleting a team in that time would still ask").
+ * A confirmation counts only when the "Confirm it's you" prompt made it (identity records each
+ * step-up proof; a sign-in does not count) and is bound to the first kind of change that uses it
+ * (`stepUpClaimDecision`): inside its window the same kind goes straight through, any other kind
+ * asks again. "Every time" is a proof from the last `STEP_UP_EVERY_TIME_MINUTES` that no change has
+ * used yet, spent by this one.
  *
  * Behind the platform flag `security.stepUpPolicy` (HIGH: off in production until the test track's
  * adversarial verify). Off: every act keeps today's guard. An unreadable flag or policy asks
@@ -57,6 +61,11 @@ export const STEP_UP_OPTIONAL_ACTIONS = [
 ] as const satisfies readonly StepUpOptionalAction[];
 
 export type StepUpAction = StepUpAlwaysAction | StepUpOptionalAction;
+
+export const STEP_UP_ACTIONS = [
+  ...STEP_UP_ALWAYS_ACTIONS,
+  ...STEP_UP_OPTIONAL_ACTIONS,
+] as const satisfies readonly StepUpAction[];
 
 /** `strong`: a passkey, an app code or a backup code. `standard`: the emailed code counts too. */
 export type StepUpFactor = "strong" | "standard";
@@ -131,6 +140,10 @@ export const DEFAULT_STEP_UP_POLICY: StepUpPolicy = {
 export const isStepUpAlwaysAction = (a: StepUpAction): a is StepUpAlwaysAction =>
   (STEP_UP_ALWAYS_ACTIONS as readonly string[]).includes(a);
 
+/** Whether `v` names an act of the policy (a request field read by identity). */
+export const isStepUpAction = (v: unknown): v is StepUpAction =>
+  (STEP_UP_ACTIONS as readonly unknown[]).includes(v);
+
 const isObj = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 
@@ -164,9 +177,12 @@ export function stepUpPolicyProblem(v: unknown): string | null {
   return null;
 }
 
+/** Whether `v` is a well-formed policy (`stepUpPolicyProblem` finds nothing). */
+export const isStepUpPolicy = (v: unknown): v is StepUpPolicy => stepUpPolicyProblem(v) === null;
+
 /** The policy, or null when the value is not one (read as "unreadable": ask). */
 export function parseStepUpPolicy(v: unknown): StepUpPolicy | null {
-  return stepUpPolicyProblem(v) === null ? (v as StepUpPolicy) : null;
+  return isStepUpPolicy(v) ? v : null;
 }
 
 /** Whether the policy applies, from the flag's answer (null = the flag couldn't be read: apply). */
@@ -208,6 +224,40 @@ export function stepUpDemand(action: StepUpAction, facts: StepUpFacts): StepUpDe
     if (typeof amount === "number" && Number.isFinite(amount) && amount <= threshold) return null;
   }
   return { factor, windowMinutes: row.minutes };
+}
+
+/** The factor an act takes: always-asked acts a strong one, the academy's rows their own. */
+export function stepUpFactorOf(action: StepUpAction): StepUpFactor {
+  return isStepUpAlwaysAction(action)
+    ? STEP_UP_ALWAYS[action].factor
+    : STEP_UP_OPTIONAL_FACTOR[action];
+}
+
+/** Whether a confirmation is spent by the act that uses it ("Every time"). */
+export function stepUpSingleUse(action: StepUpAction): boolean {
+  return isStepUpAlwaysAction(action) && STEP_UP_ALWAYS[action].everyTime;
+}
+
+/** What a step-up proof has been used for: the first kind of change that used it. */
+export interface StepUpProofClaim {
+  act: StepUpAction;
+  /** The act was "Every time": the proof is spent. */
+  single: boolean;
+}
+
+/**
+ * Whether a step-up proof may confirm `action`, given what has used it (`existing`; null = nothing
+ * yet). `claim`: bind it to this kind now. `reuse`: it was bound to this same kind, which is not
+ * "Every time", and stays inside that kind's window. `refuse`: another kind used it, or it was
+ * spent, or this act is "Every time" and needs a proof nothing has used: ask again.
+ */
+export function stepUpClaimDecision(
+  existing: StepUpProofClaim | null,
+  action: StepUpAction,
+): "claim" | "reuse" | "refuse" {
+  if (!existing) return "claim";
+  if (existing.single || stepUpSingleUse(action)) return "refuse";
+  return existing.act === action ? "reuse" : "refuse";
 }
 
 /** The rows whose value differs between two policies (the console's save bar counts them). */

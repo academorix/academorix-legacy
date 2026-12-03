@@ -316,9 +316,9 @@ export const createGrant = api(
       requirePermission(a, "iam.grants.manage", scope.path);
       // A co-owner hands control of the academy: a person with a fresh strong second factor.
       if (req.role === "owner") await requireOwnerChangeProof(a);
-      // ACA-3565: giving someone a role asks "Confirm it's you" when the academy chose so (making
-      // someone an owner is always asked, just above).
-      else if (req.role) await requireStepUpFor(a, "roleChange", stepUpReaders(a.tenantID));
+      // ACA-3565: giving someone a role or a single permission asks "Confirm it's you" when the
+      // academy chose so (making someone an owner is always asked, just above).
+      else await requireStepUpFor(a, "roleChange", stepUpReaders(a.tenantID));
       // The business type sets the grantable roles (row 2.49, as on invites): a gym has no
       // head coach. The tenant comes from AuthData, never the request.
       let customPermissions: string[] | null = null;
@@ -617,8 +617,8 @@ export const updateGrant = api(
       });
       if (editProblem) throw OWNER_GRANT_REFUSALS[editProblem]();
       if (held.role === "owner") await requireOwnerChangeProof(a);
-      // ACA-3565: changing a role's reach or end asks when the academy chose so.
-      else if (held.role) await requireStepUpFor(a, "roleChange", stepUpReaders(a.tenantID));
+      // ACA-3565: changing a role's or a permission's reach or end asks when the academy chose so.
+      else await requireStepUpFor(a, "roleChange", stepUpReaders(a.tenantID));
       return idempotent(
         idempotencyStore,
         {
@@ -756,8 +756,9 @@ export const revokeGrant = api(
         if (!can(a, "settings.ownership.transfer", held.scopePath))
           throw OWNER_GRANT_REFUSALS.owner_change_needs_owner();
         await requireOwnerChangeProof(a);
-      } else if (held?.role && !held.revokedAt) {
-        // ACA-3565: taking a role away asks when the academy chose so (after the permission check).
+      } else if (held && !held.revokedAt) {
+        // ACA-3565: taking a role or a permission away asks when the academy chose so (after the
+        // permission check).
         requirePermission(a, "iam.grants.manage", held.scopePath);
         await requireStepUpFor(a, "roleChange", stepUpReaders(a.tenantID));
       }

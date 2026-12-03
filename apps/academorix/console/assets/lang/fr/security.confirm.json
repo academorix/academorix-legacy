@@ -1,6 +1,6 @@
 {
   "title": "Confirmez que c'est vous",
-  "description": "Avant un changement important, nous demandons à la personne de prouver son identité avec une clé d'accès ou un code. Pendant le délai, nous ne redemandons pas.",
+  "description": "Avant un changement important, nous demandons à la personne de prouver son identité avec une clé d'accès ou un code. Pendant le délai que vous fixez, nous ne redemandons pas pour le même type de changement.",
   "always": {
     "title": "Toujours demandé",
     "badge": "Défini par Academorix",
@@ -58,7 +58,7 @@
     "confirmed": {
       "chip": "Confirmé pour {minutes} min",
       "body": "Confirmé avec une clé d'accès. Un autre remboursement pendant ce temps passe directement.",
-      "other": "Un changement avec un délai plus court, ou demandé à chaque fois, demande quand même."
+      "other": "Supprimer une équipe pendant ce temps demanderait quand même : chaque type de changement a son propre délai."
     }
   },
   "audit": {

@@ -302,6 +302,17 @@ async function pilotSwitchOn(id: AddOnId): Promise<boolean> {
  * @throws ApiError `failed_precondition` `tenancy_add_on_status_unavailable` when the Ops record or
  *   the pilot switch can't be read (never a start on a guess).
  */
+/**
+ * ACA-3565: starting an app that can change records is always asked (a passkey or app code, again
+ * after 10 min while the "Confirm it's you" policy is on); one that only reads is not. One rule for
+ * every way an academy starts an add-on itself: installing it here, trying it
+ * (add-on-trials.action.ts) and buying it (add-on-purchase.ts). Call it after the permission check.
+ */
+export async function requireAppStartStepUp(a: AuthData, id: AddOnId): Promise<void> {
+  if ((addOnDataAccess(id)?.changes.length ?? 0) > 0)
+    await requireStepUpFor(a, "appInstall", stepUpReaders(a.tenantID));
+}
+
 export async function storeStatusHere(id: AddOnId): Promise<AddOnStoreStatus | null> {
   if (storeCategoryOfAddOn(id) === null) return null;
   return addOnStoreStatus(id, await statusChip(id), await pilotSwitchOn(id), envConfig());
@@ -450,10 +461,7 @@ export const installAddOn = api(
       const a = tenantCaller();
       requirePermission(a, "settings.billing.manage", academyRoot(a));
       const id = catalogueAddOn(req.addOn);
-      // ACA-3565: an app that can change records is always asked (a passkey or app code, again
-      // after 10 min while the "Confirm it's you" policy is on); one that only reads is not.
-      if ((addOnDataAccess(id)?.changes.length ?? 0) > 0)
-        await requireStepUpFor(a, "appInstall", stepUpReaders(a.tenantID));
+      await requireAppStartStepUp(a, id);
       return idempotent(
         idempotencyStore,
         {

@@ -1,6 +1,6 @@
 {
   "title": "Kumpirmahin na ikaw ito",
-  "description": "Bago ang malaking pagbabago, hinihiling namin sa tao na patunayang siya ito gamit ang passkey o code. Sa loob ng takdang oras, hindi na kami muling magtatanong.",
+  "description": "Bago ang malaking pagbabago, hinihiling namin sa tao na patunayang siya ito gamit ang passkey o code. Sa loob ng takdang oras na itinakda ninyo, hindi na kami muling magtatanong para sa parehong uri ng pagbabago.",
   "always": {
     "title": "Laging hinihingi",
     "badge": "Itinakda ng Academorix",
@@ -58,7 +58,7 @@
     "confirmed": {
       "chip": "Nakumpirma sa loob ng {minutes} min",
       "body": "Nakumpirma gamit ang passkey. Ang isa pang refund sa oras na iyon ay diretsong dadaan.",
-      "other": "Ang pagbabagong may mas maikling takdang oras, o hinihingi bawat beses, ay magtatanong pa rin."
+      "other": "Ang pagbura ng team sa oras na iyon ay magtatanong pa rin: may sariling takdang oras ang bawat uri ng pagbabago."
     }
   },
   "audit": {

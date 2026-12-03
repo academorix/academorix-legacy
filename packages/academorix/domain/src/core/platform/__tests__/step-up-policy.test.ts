@@ -1,7 +1,8 @@
 /**
  * @file step-up-policy.test.ts
  * @description The "Confirm it's you" policy rule (ACA-3565): always-asked acts, the academy's own
- * rows, the refund threshold, fail-closed reads and the value check the settings definition uses.
+ * rows, the refund threshold, fail-closed reads, the value check the settings definition uses and
+ * which kind of change a confirmation belongs to (each kind its own window).
  */
 import { describe, expect, it } from "vitest";
 
@@ -9,11 +10,16 @@ import {
   DEFAULT_STEP_UP_POLICY,
   STEP_UP_ALWAYS_ACTIONS,
   STEP_UP_EVERY_TIME_MINUTES,
+  isStepUpAction,
+  isStepUpPolicy,
   parseStepUpPolicy,
+  stepUpClaimDecision,
   stepUpDemand,
+  stepUpFactorOf,
   stepUpPolicyChanges,
   stepUpPolicyEnforced,
   stepUpPolicyProblem,
+  stepUpSingleUse,
   type StepUpPolicy,
 } from "../step-up-policy";
 
@@ -110,14 +116,17 @@ describe("stepUpPolicyProblem / parseStepUpPolicy", () => {
     expect(stepUpPolicyProblem({ ...DEFAULT_STEP_UP_POLICY, payoutBank: { on: false } })).toMatch(
       /unknown row/,
     );
-    expect(stepUpPolicyProblem(withRow({ teamDelete: { on: true, minutes: 7 as never } }))).toMatch(
-      /5, 10 or 30/,
-    );
+    // Raw stored values: what a settings row may hold, not what the type allows.
+    const raw = (row: string, value: Record<string, unknown>): Record<string, unknown> => ({
+      ...DEFAULT_STEP_UP_POLICY,
+      [row]: value,
+    });
+    expect(stepUpPolicyProblem(raw("teamDelete", { on: true, minutes: 7 }))).toMatch(/5, 10 or 30/);
     expect(
-      stepUpPolicyProblem(
-        withRow({ teamDelete: { on: true, minutes: 5, amountMinor: 1 } as never }),
-      ),
+      stepUpPolicyProblem(raw("teamDelete", { on: true, minutes: 5, amountMinor: 1 })),
     ).toMatch(/not allowed/);
+    expect(isStepUpPolicy(raw("teamDelete", { on: "yes", minutes: 5 }))).toBe(false);
+    expect(isStepUpPolicy(DEFAULT_STEP_UP_POLICY)).toBe(true);
     expect(
       stepUpPolicyProblem(withRow({ refunds: { on: true, minutes: 5, amountMinor: 1.5 } })),
     ).toMatch(/minor units/);
@@ -136,5 +145,41 @@ describe("stepUpPolicyChanges", () => {
     });
     expect(stepUpPolicyChanges(DEFAULT_STEP_UP_POLICY, after)).toEqual(["refunds", "teamDelete"]);
     expect(stepUpPolicyChanges(after, after)).toEqual([]);
+  });
+});
+
+describe("stepUpClaimDecision: each kind of change has its own window", () => {
+  it("binds an unused confirmation to the first kind of change that uses it", () => {
+    expect(stepUpClaimDecision(null, "teamDelete")).toBe("claim");
+    expect(stepUpClaimDecision(null, "payoutBank")).toBe("claim");
+  });
+
+  it("lets the same kind through again, and asks for any other kind", () => {
+    const used = { act: "refunds" as const, single: false };
+    expect(stepUpClaimDecision(used, "refunds")).toBe("reuse");
+    // Board: "Deleting a team in that time would still ask".
+    expect(stepUpClaimDecision(used, "teamDelete")).toBe("refuse");
+    expect(stepUpClaimDecision(used, "payrollBankFile")).toBe("refuse");
+  });
+
+  it("every time: needs a confirmation nothing has used, and spends it", () => {
+    expect(stepUpClaimDecision({ act: "payoutBank", single: true }, "payoutBank")).toBe("refuse");
+    expect(stepUpClaimDecision({ act: "roleChange", single: false }, "closeAcademy")).toBe(
+      "refuse",
+    );
+    expect(stepUpSingleUse("payoutBank")).toBe(true);
+    expect(stepUpSingleUse("closeAcademy")).toBe(true);
+    expect(stepUpSingleUse("ownershipTransfer")).toBe(true);
+    expect(stepUpSingleUse("payrollBankFile")).toBe(false);
+    expect(stepUpSingleUse("refunds")).toBe(false);
+  });
+
+  it("knows the acts and their factor", () => {
+    expect(isStepUpAction("teamDelete")).toBe(true);
+    expect(isStepUpAction("deleteEverything")).toBe(false);
+    expect(isStepUpAction(3)).toBe(false);
+    expect(stepUpFactorOf("appInstall")).toBe("strong");
+    expect(stepUpFactorOf("teamDelete")).toBe("standard");
+    expect(stepUpFactorOf("refunds")).toBe("strong");
   });
 });

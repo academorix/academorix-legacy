@@ -81,7 +81,8 @@ export function saveLine(saved: StepUpPolicy, draft: StepUpPolicy): SaveLine {
 export const WINDOW_IDS = ["5", "10", "30"] as const;
 export type WindowId = (typeof WINDOW_IDS)[number];
 
-export const windowId = (m: StepUpWindowChoice): WindowId => String(m) as WindowId;
+export const windowId = (m: StepUpWindowChoice): WindowId =>
+  m === 5 ? "5" : m === 30 ? "30" : "10";
 
 export const windowOf = (id: WindowId): StepUpWindowChoice =>
   id === "5" ? 5 : id === "30" ? 30 : 10;

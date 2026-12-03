@@ -1,6 +1,6 @@
 {
   "title": "Confirm it's you",
-  "description": "Before a major change we ask the person to prove it's them with a passkey or a code. Inside the window, we don't ask again.",
+  "description": "Before a major change we ask the person to prove it's them with a passkey or a code. Inside the window they set, we don't ask again for the same kind of change.",
   "always": {
     "title": "Always asked",
     "badge": "Set by Academorix",
@@ -58,7 +58,7 @@
     "confirmed": {
       "chip": "Confirmed for {minutes} min",
       "body": "Confirmed with a passkey. Another refund in that time goes straight through.",
-      "other": "A change with a shorter window, or one asked every time, still asks."
+      "other": "Deleting a team in that time would still ask: each kind of change has its own window."
     }
   },
   "audit": {

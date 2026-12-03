@@ -20,6 +20,11 @@
  *   enrolment rule, except on an act that already had a guard (`whenOff` given): it refuses what
  *   that guard refused before.
  * - The academy's rows are read only for an optional act; a read that fails asks (fail closed).
+ * - Each kind of change has its own window (board: "Deleting a team in that time would still
+ *   ask"): after the fresh check, identity's ledger (`claim`, identity.claimStepUpProof) must say the
+ *   session's latest proof was made by the "Confirm it's you" prompt and is bound to this kind (the
+ *   first kind that used it) or to nothing yet. "Every time" needs a proof nothing has used, and
+ *   spends it. No ledger reader, or no answer, asks again (fail closed).
  * - Call it after the permission check, so a caller without the permission learns nothing.
  */
 import {
@@ -32,8 +37,21 @@ import {
 
 import type { AuthData } from "./auth-data";
 import { coded } from "./errors";
-import { requireFresh, secondFactorRuleApplies, type SecondFactorEnrolledCall } from "./step-up";
-import type { FreshCaller } from "./step-up-rule";
+import {
+  STEP_UP_REQUIRED,
+  STEP_UP_STRONG_REQUIRED,
+  requireFresh,
+  secondFactorRuleApplies,
+  type SecondFactorEnrolledCall,
+} from "./step-up";
+import { freshWindowMs, type FreshCaller } from "./step-up-rule";
+
+/** What a service asks identity's step-up ledger: may the session's latest proof confirm `act`? */
+export interface StepUpClaimRequest {
+  act: StepUpAction;
+  /** The act's window for this caller (the realm's may be shorter), in minutes. */
+  windowMinutes: number;
+}
 
 /** How a service reads what the rule needs (its own `~encore/clients` calls). */
 export interface StepUpPolicyReaders {
@@ -43,6 +61,8 @@ export interface StepUpPolicyReaders {
   policy?(): Promise<unknown>;
   /** `identity.secondFactorEnrolled`, so a member with nothing to prove is told to turn one on. */
   enrolled?: SecondFactorEnrolledCall;
+  /** `identity.claimStepUpProof`: binds the proof to the act's kind (absent: every act asks). */
+  claim?(req: StepUpClaimRequest): Promise<{ ok: boolean }>;
 }
 
 export interface StepUpForOptions {
@@ -99,4 +119,17 @@ export async function requireStepUpFor(
     enrolled: readers.enrolled,
     now: opts.now,
   });
+  // Each kind of change has its own window: the ledger binds the proof to this kind.
+  const windowMinutes = freshWindowMs(a, demand.windowMinutes) / 60_000;
+  let ok = false;
+  try {
+    ok = readers.claim ? (await readers.claim({ act: action, windowMinutes })).ok === true : false;
+  } catch {
+    ok = false;
+  }
+  if (!ok)
+    throw coded.permissionDenied(
+      "step_up_required",
+      demand.factor === "strong" ? STEP_UP_STRONG_REQUIRED : STEP_UP_REQUIRED,
+    );
 }

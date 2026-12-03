@@ -1,6 +1,6 @@
 {
   "title": "Confirme que é você",
-  "description": "Antes de uma mudança importante, pedimos que a pessoa prove que é ela com uma chave de acesso ou um código. Dentro do prazo, não pedimos de novo.",
+  "description": "Antes de uma mudança importante, pedimos que a pessoa prove que é ela com uma chave de acesso ou um código. Dentro do prazo que vocês definirem, não pedimos de novo para o mesmo tipo de mudança.",
   "always": {
     "title": "Sempre solicitado",
     "badge": "Definido pela Academorix",
@@ -58,7 +58,7 @@
     "confirmed": {
       "chip": "Confirmado por {minutes} min",
       "body": "Confirmado com chave de acesso. Outro reembolso nesse tempo passa direto.",
-      "other": "Uma mudança com prazo menor, ou solicitada toda vez, ainda pede confirmação."
+      "other": "Excluir uma equipe nesse período ainda pediria confirmação: cada tipo de mudança tem seu próprio prazo."
     }
   },
   "audit": {

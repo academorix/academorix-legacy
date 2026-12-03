@@ -1,6 +1,6 @@
 {
   "title": "Confirma que eres tú",
-  "description": "Antes de un cambio importante pedimos a la persona que demuestre que es ella con una llave de acceso o un código. Dentro del plazo, no volvemos a pedirlo.",
+  "description": "Antes de un cambio importante pedimos a la persona que demuestre que es ella con una llave de acceso o un código. Dentro del plazo que fijen, no volvemos a pedirlo para el mismo tipo de cambio.",
   "always": {
     "title": "Siempre se pide",
     "badge": "Definido por Academorix",
@@ -58,7 +58,7 @@
     "confirmed": {
       "chip": "Confirmado durante {minutes} min",
       "body": "Confirmado con llave de acceso. Otro reembolso en ese tiempo pasa directamente.",
-      "other": "Un cambio con un plazo más corto, o que se pide cada vez, se sigue pidiendo."
+      "other": "Eliminar un equipo en ese tiempo lo seguiría pidiendo: cada tipo de cambio tiene su propio plazo."
     }
   },
   "audit": {

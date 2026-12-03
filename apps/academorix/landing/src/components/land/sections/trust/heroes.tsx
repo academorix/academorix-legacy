@@ -6,7 +6,12 @@
  * (`residencyHero`, board LandDataResidency). Light, no slanted lime panel. Server components.
  */
 import { Check, CircleCheck } from "@gravity-ui/icons";
-import { dataRegion, defaultDataRegion } from "@/src/functions/marketing/residency.function";
+import {
+  dataRegion,
+  defaultDataRegion,
+  hostedDataRegion,
+} from "@/src/functions/marketing/residency.function";
+import { getResidencyView } from "@/src/functions/marketing/residency-status.function";
 import { cn } from "@heroui/styles";
 import type { CSSProperties } from "react";
 
@@ -345,12 +350,22 @@ export function ResidencyHero({ section, site }: SectionProps<ResidencyHeroSecti
  * of cards and the hub between them. From 900 px of scene the three columns are joined by lines
  * (`scene-motion.tsx`); below that the cards stand in one column in reading order beside a spine.
  * The cards are buttons: hover, focus or a press lifts one and lights its line. Every word stays
- * visible at rest. The hub's flag is where the data is hosted today (`hosting.country`).
+ * visible at rest. The hub's flag is where the data is hosted today (`hosting.country`), read at
+ * request time (ACA-3137 wave h3, `getResidencyView`): the running interim place (IT, FR) while the API
+ * names one, the registry's place while it answers with the cell's own region, and no flag at all when
+ * the API can't be reached (a check mark stands in; never a Gulf flag as where data is).
  */
-export function TrustHero({ section }: SectionProps<TrustHeroSection>) {
+export async function TrustHero({ section }: SectionProps<TrustHeroSection>) {
   const id = section.anchor ?? section._key;
-  const region = defaultDataRegion();
-  const hosting = region.hosting?.country.toUpperCase();
+  const view = await getResidencyView();
+  const home = defaultDataRegion();
+  const region =
+    view.kind === "interim"
+      ? (hostedDataRegion(home.id, view.active.key) ?? home)
+      : view.kind === "registry"
+        ? home
+        : null;
+  const hosting = region?.hosting?.country.toUpperCase();
   const homeFlag = isFlagCode(hosting) ? hosting : null;
   const [button, link] = section.ctas ?? [];
   const scene = section.scene;

@@ -1219,16 +1219,10 @@ export namespace support {
 }
         }
 
-        public async operatorFlags(): Promise<{
-    flags: OperatorFlagWire[]
-    environment: string
-}> {
+        public async operatorFlags(): Promise<OperatorFlagsWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/flags`)
-            return await resp.json() as {
-    flags: OperatorFlagWire[]
-    environment: string
-}
+            return await resp.json() as OperatorFlagsWire
         }
 
         /**
@@ -3456,6 +3450,26 @@ export namespace support {
          */
         canCancel: boolean
     }
+
+    /**
+     * `GET /support/operator/flags`.
+     */
+    export interface OperatorFlagsWire {
+        flags: OperatorFlagWire[]
+        environment: string
+        /**
+         * The interim EU entry this cell runs in (ACA-3137: `eu-milan` in eu-south-1, `eu-paris` in
+         * eu-west-3), or null. The Ops banner names the running region from it, never from a guess.
+         */
+        interimRegion?: OperatorInterimRegionWire | null
+    }
+
+    /**
+     * The interim EU entry a cell runs in, on the wire (ACA-3137): written out for Encore's parser, the
+     * same members as the domain's `InterimRegionKey`. The handler returns the domain key into it, so a
+     * new interim entry fails the typecheck until the wire names it too.
+     */
+    export type OperatorInterimRegionWire = "eu-milan" | "eu-paris"
 
     export interface OperatorStarterKindWire {
         kind: "terms" | "refund" | "privacy"

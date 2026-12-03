@@ -23,7 +23,7 @@ import { ArrowDownToLine } from "@gravity-ui/icons";
 import { Button, Description, Input, Label, Link, TextField } from "@heroui/react";
 import { useState } from "react";
 
-import { DataRegionHostingLabel } from "@/components/platform/data-region";
+import { DataRegionHostingLabel, useHostedRegion } from "@/components/platform/data-region";
 import { notify } from "@/components/platform/notify";
 import { useI18n, useTn } from "@/components/i18n/i18n";
 
@@ -54,9 +54,11 @@ export function DataRegionRows() {
   const { tenant } = useTenant();
   const lead = usePublicWebsitePrivacyLead().data?.contact ?? null;
   const region = tenant?.dataRegion ? dataRegion(tenant.dataRegion) : undefined;
+  // ACA-3137: on interim EU hosting the cell's own region reads the running place (Milan, Paris).
+  const hosted = useHostedRegion(region);
   if (!region && !lead) return null;
   // ACA-2125: where the data is hosted today (DPA §8), never the region's name.
-  const hosting = region ? dataRegionHosting(region, locale) : null;
+  const hosting = hosted ? dataRegionHosting(hosted, locale) : null;
   return (
     <SettingsRows>
       {region ? (

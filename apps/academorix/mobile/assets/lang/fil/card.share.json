@@ -8,10 +8,8 @@
     "previewA11y": "Ang larawang lalabas sa iyong phone: ang card ni {name}, may iginuhit na karakter."
   },
   "checks": {
-    "label": "Mga tsek sa privacy",
     "firstName": "Unang pangalan lang. Walang pangalan ng team o akademya.",
     "drawn": "Iginuhit na karakter, hindi litrato.",
-    "noPicture": "Walang larawan: walang pahintulot sa litrato.",
     "link": "Isang pampublikong link na kusang hihinto."
   }
 }

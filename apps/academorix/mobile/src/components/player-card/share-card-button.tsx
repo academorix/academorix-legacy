@@ -19,6 +19,7 @@ import { Text, View } from "react-native";
 import { ShareNote } from "@/src/components/share/share-sheet";
 import { useShareLocale, useShareSheet } from "@/src/components/share/use-share-sheet";
 import { BusyButton } from "@/src/components/ui/busy-button";
+import { FallbackText } from "@/src/components/ui/fallback-text";
 import { Icon } from "@/src/components/ui/icon";
 import { useT } from "@/src/components/i18n/i18n";
 import { useIsOnline } from "@/src/functions/connectivity.function";
@@ -217,7 +218,8 @@ function CardShareSheet({
                       color={c === "noPicture" ? "muted" : "success"}
                     />
                     <Text className="flex-1 font-body text-sm text-foreground">
-                      {checksText[i]}
+                      {/* A consent line a catalogue leaves out shows the approved English, marked. */}
+                      <FallbackText k={`mobile.cardShare.checks.${c}`} text={checksText[i] ?? ""} />
                     </Text>
                   </View>
                 ))}

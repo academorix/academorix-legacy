@@ -8,10 +8,8 @@
     "previewA11y": "A imagem que sai do seu celular: o cartão de {name}, com um personagem desenhado."
   },
   "checks": {
-    "label": "Verificações de privacidade",
     "firstName": "Só o primeiro nome. Sem nome de time ou academia.",
     "drawn": "Um personagem desenhado, não uma foto.",
-    "noPicture": "Sem imagem: não há consentimento de foto.",
     "link": "Um link público que para de funcionar sozinho."
   }
 }

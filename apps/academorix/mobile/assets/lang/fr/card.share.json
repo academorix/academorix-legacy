@@ -8,10 +8,8 @@
     "previewA11y": "L'image qui quitte votre téléphone : la carte de {name}, avec un personnage dessiné."
   },
   "checks": {
-    "label": "Vérifications de confidentialité",
     "firstName": "Prénom uniquement. Aucun nom d'équipe ni d'académie.",
     "drawn": "Un personnage dessiné, pas une photo.",
-    "noPicture": "Pas d'image : aucun consentement photo.",
     "link": "Un lien public qui cesse de fonctionner tout seul."
   }
 }

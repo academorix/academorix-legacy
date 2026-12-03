@@ -49,12 +49,16 @@ export const CARE_UPLOADS_WITHOUT_SCANNER_VALUE = "staging";
  * - `selfhost_requires_scanner`: the store holds the flag OFF on a self-hosted environment the
  *   guard holds (production, or staging without the override): refused, the guard behaves as if
  *   the flag were ON.
+ * - `region_unknown` (ACA-3982): the cell has no active region (a self-host whose
+ *   `ACADEMORIX_SELFHOST_REGION` is unset or not a region the model knows): refused, never written
+ *   to a bucket in a default region.
  */
 export type CareUploadRefusal =
   | "scanner_missing"
   | "refused_by_flag"
   | "flag_unreadable_selfhost"
-  | "selfhost_requires_scanner";
+  | "selfhost_requires_scanner"
+  | "region_unknown";
 
 /**
  * One read of the flag: the store's answer, or a read that failed. `source: "defaults"` means config
@@ -165,6 +169,9 @@ export function careSelfHostGuard(env: CareGateEnvironment): CareSelfHostGuard {
 /**
  * The decision, in this order:
  * 1. No scanner here: refused (`scanner_missing`), whatever the flag says (ACA-2192, unchanged).
+ * 1a. No active region (ACA-3982, `activeRegion` empty or absent: the caller passes
+ *    `activeRegionFor` the environment): refused (`region_unknown`), everywhere. Fail closed: an
+ *    absent value refuses too.
  * 2. The store answered ON: refused (`refused_by_flag`), everywhere.
  * 3. Encore Cloud: the store's OFF is open, and an unreadable flag is open too (the catalogue
  *    default, OFF), so a config outage there, where step 1 already fails closed, does not stop
@@ -177,8 +184,11 @@ export function careUploadDecision(input: {
   scanner: boolean;
   flag: CareFlagRead;
   env: CareGateEnvironment;
+  /** The cell's active cloud region (ACA-3982); null or absent = unknown = refused. */
+  activeRegion?: string | null;
 }): CareUploadDecision {
   if (!input.scanner) return { open: false, reason: "scanner_missing" };
+  if (!input.activeRegion) return { open: false, reason: "region_unknown" };
   const f = input.flag;
   const answered = f.ok && f.source === "store";
   if (answered && f.on) return { open: false, reason: "refused_by_flag" };

@@ -70,8 +70,12 @@ const withOverride = (env: CareGateEnvironment, v = "staging"): CareGateEnvironm
   allowWithoutScanner: v,
 });
 
-const decide = (env: CareGateEnvironment, flag: CareFlagRead, scanner = true) =>
-  careUploadDecision({ scanner, flag, env });
+const decide = (
+  env: CareGateEnvironment,
+  flag: CareFlagRead,
+  scanner = true,
+  activeRegion: string | null | undefined = "eu-south-1",
+) => careUploadDecision({ scanner, flag, env, activeRegion });
 
 describe("care-files write gate (ACA-3142)", () => {
   it("names the flag and the two variables", () => {
@@ -257,5 +261,43 @@ describe("care-files write gate (ACA-3142)", () => {
         ]);
       }
     });
+  });
+});
+
+// ACA-3982: a cell with no active region (a self-host whose ACADEMORIX_SELFHOST_REGION is unset or
+// unknown) stores nothing: refused `region_unknown` before the flag is even considered, everywhere, and
+// an absent region refuses too (fail closed). With no scanner the scanner refusal still comes first.
+describe("care-files writes refuse an unknown region (ACA-3982)", () => {
+  it.each([null, undefined, ""])(
+    "activeRegion %j refuses region_unknown whatever the flag",
+    (r) => {
+      for (const env of [...ENCORE_CLOUD, ...PROD_SELFHOST, ...STAGING_SELFHOST])
+        for (const flag of [storeOn, storeOff, failed, catalogueOnly]) {
+          // careUploadDecision itself, so an absent region stays absent (no helper default)
+          const input = r === undefined ? {} : { activeRegion: r };
+          expect(
+            careUploadDecision({ scanner: true, flag, env: withOverride(env), ...input }),
+          ).toEqual({
+            open: false,
+            reason: "region_unknown",
+          });
+          expect(careUploadDecision({ scanner: false, flag, env, ...input })).toEqual({
+            open: false,
+            reason: "scanner_missing",
+          });
+        }
+    },
+  );
+
+  it("a known active region leaves the gate as it was", () => {
+    for (const r of ["eu-south-1", "eu-north-1", "me-central-1"]) {
+      for (const env of ENCORE_CLOUD)
+        expect(decide(env, storeOff, true, r)).toEqual({ open: true, reason: null });
+      for (const env of PROD_SELFHOST)
+        expect(decide(env, storeOff, true, r)).toEqual({
+          open: false,
+          reason: "selfhost_requires_scanner",
+        });
+    }
   });
 });

@@ -138,18 +138,24 @@ describe("regionForEncoreEnv with the host's region", () => {
     }
   });
 
-  it("is unchanged, the same object, without an interim host region", () => {
-    for (const region of [
-      undefined,
-      null,
-      "",
-      "me-central-1",
-      "me-south-1",
-      "eu-west-1",
-      "eu-north-1",
-    ])
-      expect(regionForEncoreEnv("production-selfhost", DATA_REGION_REGISTRY, region)).toBe(uae);
-    expect(regionForEncoreEnv("production-selfhost")).toBe(uae);
+  it("is unchanged, the same object, in the registry's own region (me-central-1)", () => {
+    expect(regionForEncoreEnv("production-selfhost", DATA_REGION_REGISTRY, "me-central-1")).toBe(
+      uae,
+    );
+  });
+
+  it("ACA-3982: off interim hosting it reports its active region, none when the host says nothing known", () => {
+    const bahrain = regionForEncoreEnv("production-selfhost", DATA_REGION_REGISTRY, "me-south-1");
+    expect(bahrain.cloudRegion).toBe("me-south-1");
+    expect(bahrain.interim).toBeUndefined();
+    expect(bahrain.hosting).toBe(uae.hosting);
+    for (const region of [undefined, null, "", "eu-west-1", "eu-north-1"]) {
+      const cell = regionForEncoreEnv("production-selfhost", DATA_REGION_REGISTRY, region);
+      expect(cell.id).toBe("uae");
+      expect(cell.cloudRegion).toBeNull();
+      expect(cell.processors.fileScan.location).toBeNull();
+    }
+    expect(regionForEncoreEnv("production-selfhost").cloudRegion).toBeNull();
   });
 
   it("a cell that is not self-hosted ignores the host region (Encore Cloud never sets it)", () => {

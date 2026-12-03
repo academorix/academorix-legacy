@@ -4,15 +4,17 @@
 // Runtime: encore service (files)
 // Governing contract: apps/academorix/docs/src/internal/adr/0041-video-analysis-pipeline.md, apps/academorix/docs/src/internal/adr/0073-video-analysis-cpu-doha.md
 
+import { activeCloudRegion } from "@academorix/domain";
 import { appMeta } from "encore.dev";
 
 import {
   runningSelfHosted,
   runtimeCredentials,
-  selfHostRegion,
   RuntimeCredentials,
+  SELFHOST_REGION_ENV as AWS_REGION_ENV,
   type AwsCredentials,
 } from "#lib/aws-runtime-credentials";
+import { SELFHOST_REGION_ENV as HOST_REGION_ENV } from "#lib/selfhost-region";
 import { readAppSecret } from "#lib/secrets";
 import {
   checkGcsVideoBuckets,
@@ -23,6 +25,9 @@ import {
   videoBucketAwsAccessKeyId as keyId,
   videoBucketAwsSecretAccessKey as keySecret,
 } from "../../../infra/secrets";
+
+/** The process variables (the host region, the self-host marker, `AWS_REGION`). */
+const env = () => process.env as Record<string, string | undefined>;
 
 /*
  * The Doha bucket (ADR 0073, `video.storage.provider` = "gcs"; gcs-video.ts): a private GCS bucket
@@ -57,13 +62,30 @@ export function gcsVideoBucketFor(
  * The bucket name is not secret and lives in code, by Encore environment NAME exactly as
  * `SCAN_BUCKET_BY_ENV_NAME` in scan.ts does. It is EMPTY on purpose: infrastructure fills it when
  * the private bucket exists (the runbook), and the storage stays closed until then and until the
- * video privacy assessment is signed (`video.privacy.assessmentSigned`). The region is fixed for this
- * superseded bucket only. Match video is children's data and is stored in Qatar (Doha), in the GCS
- * bucket above (ADR 0073); history: ADR 0045 planned to keep it in the UAE in this bucket.
+ * video privacy assessment is signed (`video.privacy.assessmentSigned`). Its region is the cell's
+ * ACTIVE region (ACA-3982, `videoBucketRegion`), never a fixed one. Match video is children's data
+ * and is stored in the GCS bucket above (ADR 0073); history: ADR 0045 planned this bucket.
  */
 
-/** The only region the superseded S3 bucket may live in (history: ADR 0045's UAE plan). */
-export const VIDEO_BUCKET_REGION = "me-central-1";
+/**
+ * The region of the S3 video bucket for this cell (ACA-3982): the region model's one active region
+ * (`activeCloudRegion` in @academorix/domain). Off a self-host: the cloud region of the data region
+ * serving the environment name. On a self-host (the marker or the name, `runningSelfHosted`): the
+ * host's `ACADEMORIX_SELFHOST_REGION` when the model knows it, and, when `AWS_REGION` is set as well
+ * (`academorix-up` writes both from the stack's `-c region`), only while the two agree. Null = refused
+ * (no target, no upload): unset, unknown or disagreeing, never a default region.
+ */
+export function videoBucketRegion(
+  encoreEnvName: string,
+  runtimeEnv: Record<string, string | undefined>,
+): string | null {
+  const selfHosted = runningSelfHosted(runtimeEnv, encoreEnvName);
+  if (!selfHosted) return activeCloudRegion(encoreEnvName, undefined);
+  const active = activeCloudRegion(encoreEnvName, runtimeEnv[HOST_REGION_ENV], { selfHosted });
+  if (!active) return null;
+  const aws = runtimeEnv[AWS_REGION_ENV]?.trim().toLowerCase();
+  return aws && aws !== active ? null : active;
+}
 
 /** Video bucket names by Encore environment NAME. Empty until the buckets exist. */
 export const VIDEO_BUCKET_BY_ENV_NAME: Readonly<Record<string, string>> = {};
@@ -89,13 +111,16 @@ export function videoTarget(
     buckets?: Readonly<Record<string, string>>;
     accessKeyId?: string;
     secretAccessKey?: string;
+    /** The process variables the region is read from; defaults to `process.env`. */
+    env?: Record<string, string | undefined>;
   } = {},
 ): S3Target | null {
   const bucket = videoBucketFor(encoreEnvName, opts.buckets);
   const accessKeyId = opts.accessKeyId ?? readAppSecret(keyId) ?? "";
   const secretAccessKey = opts.secretAccessKey ?? readAppSecret(keySecret) ?? "";
-  if (!bucket || !accessKeyId || !secretAccessKey) return null;
-  return { bucket, region: VIDEO_BUCKET_REGION, accessKeyId, secretAccessKey };
+  const region = videoBucketRegion(encoreEnvName, opts.env ?? env());
+  if (!bucket || !accessKeyId || !secretAccessKey || !region) return null;
+  return { bucket, region, accessKeyId, secretAccessKey };
 }
 
 /*
@@ -119,14 +144,14 @@ export interface VideoTargetDeps {
   credentials?: () => Promise<AwsCredentials | null>;
 }
 
-const env = () => process.env as Record<string, string | undefined>;
 let keyless: RuntimeCredentials | null = null;
-const defaultCredentials = () =>
+/** One cached keyless identity per process, in the region the target was resolved for. */
+const defaultCredentials = (region: string) =>
   (keyless ??= new RuntimeCredentials(() =>
     runtimeCredentials({
       env: env(),
       send: (u, i) => fetch(u, i),
-      region: selfHostRegion(env()) ?? VIDEO_BUCKET_REGION,
+      region,
       imds: runningSelfHosted(env(), appMeta().environment.name),
       sessionName: "academorix-files-video",
     }),
@@ -148,10 +173,10 @@ export async function resolveVideoTarget(
     const keyed = videoTarget(encoreEnvName, deps);
     if (keyed) return keyed;
   }
-  // On a self-host the bucket lives in the configured self-host region; without one, refuse.
-  const region = selfHosted ? selfHostRegion(runtimeEnv) : VIDEO_BUCKET_REGION;
+  // The bucket lives in the cell's active region (ACA-3982); without one, refuse.
+  const region = videoBucketRegion(encoreEnvName, runtimeEnv);
   if (!region) return null;
-  const c = await (deps.credentials ?? defaultCredentials)();
+  const c = await (deps.credentials ?? (() => defaultCredentials(region)))();
   if (!c) return null;
   return {
     bucket,

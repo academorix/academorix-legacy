@@ -665,6 +665,77 @@ export function selfhostRegionRefused(
   return stagingRegionForEncoreEnv(envName, r) === undefined;
 }
 
+/* ------------------------------------------ the ONE active runtime region (ACA-3982) */
+
+/**
+ * The coded refusal a runtime reader returns when its cell has no active region (ACA-3982): a
+ * self-hosted cell whose host region is unset or not a region the model knows. Written out (never
+ * computed): it is logged and may reach an Encore response.
+ */
+export type ActiveRegionRefusal = "region_unknown";
+
+/** The one value of {@link ActiveRegionRefusal}. */
+export const ACTIVE_REGION_UNKNOWN: ActiveRegionRefusal = "region_unknown";
+
+/** A cloud region code ("eu-south-1", "me-central-1"); anything else is never an active region. */
+const CLOUD_REGION_CODE = /^[a-z]{2}(?:-[a-z]+)+-\d{1,2}$/;
+
+/**
+ * The ONE active cloud region of a cell (ACA-3982, CTO 3 Dec 2026, cutover-blocking): every runtime
+ * region (SES sending, the scan-staging bucket, the video bucket, the region a cell reports, its
+ * in-region processors) derives from this answer, never from a hard-coded region.
+ *
+ * - A self-hosted cell (an exact self-hosted environment name, `isSelfhostEnvName`, or `selfHosted`
+ *   when the caller saw the self-host marker): the region its host says it runs in
+ *   (`ACADEMORIX_SELFHOST_REGION`, set by `academorix-up` from the stack's `-c region`), trimmed,
+ *   any case, and only when the model knows it: a data region's own cloud region (the GCC pair,
+ *   me-central-1 and me-south-1), an interim entry's (eu-south-1, eu-west-3), or the staging place's
+ *   (eu-north-1) for the exact `staging-selfhost` name alone (`selfhostRegionRefused`). Unset, empty,
+ *   malformed or any other region: null. FAIL CLOSED: the caller refuses (email not sent, upload
+ *   refused, {@link ACTIVE_REGION_UNKNOWN}); it never falls back to the default region.
+ * - Any other cell (Encore Cloud, local, `encore test`): the cloud region of the data region that
+ *   serves its environment name (`regionForEncoreEnv` without a host), read from the registry. The
+ *   host variable is never read for it.
+ */
+export function activeCloudRegion(
+  envName: string | null | undefined,
+  selfhostRegion: string | null | undefined,
+  opts: { readonly selfHosted?: boolean; readonly registry?: readonly DataRegion[] } = {},
+): string | null {
+  const registry = opts.registry ?? DATA_REGION_REGISTRY;
+  const name = envName ?? "";
+  if (opts.selfHosted !== true && !isSelfhostEnvName(name)) {
+    const served =
+      registry.find((r) => r.environments.some((e) => e.name === name)) ??
+      defaultDataRegion(registry);
+    return served.cloudRegion;
+  }
+  const r = selfhostRegion?.trim().toLowerCase();
+  if (!r || !CLOUD_REGION_CODE.test(r)) return null;
+  if (selfhostRegionRefused(name, r)) return null;
+  if (stagingRegionForEncoreEnv(name, r)) return r;
+  if (INTERIM_REGION_REGISTRY.some((e) => e.cloudRegion === r)) return r;
+  if (registry.some((d) => d.cloudRegion === r)) return r;
+  return null;
+}
+
+/**
+ * `region` as a cell whose active cloud region is `active` reports it (ACA-3982): the same id,
+ * name, status and hosting words, with `cloudRegion` and every `in_region` processor's location
+ * (the file scan) moved to `active`. Null `active` (a self-hosted cell with no known host region)
+ * reports no cloud region and no in-region location, never the registry's. `region` itself, the
+ * same object, when `active` already is its cloud region.
+ */
+export function withActiveCloudRegion(region: DataRegion, active: string | null): DataRegion {
+  if (active === region.cloudRegion) return region;
+  const processors = {} as { [K in ProcessorKey]: ProcessorPolicy };
+  for (const key of Object.keys(region.processors) as ProcessorKey[]) {
+    const p = region.processors[key];
+    processors[key] = p.use === "in_region" ? { ...p, location: active } : p;
+  }
+  return { ...region, cloudRegion: active, processors };
+}
+
 /**
  * Where academy data is hosted, in full: the privacy policy's "International transfers" clause
  * (v1.0 §10). Not the help centre (ACA-2124: help.academorix.com is not served yet).
@@ -709,9 +780,11 @@ export function liveDataRegions(
  * A self-hosted environment whose host runs in an interim entry's cloud region (`selfhostRegion`,
  * ACA-3137: production-selfhost in eu-south-1 or eu-west-3) reports the served region with the
  * interim entry's cloud region, hosting place and processor policy (`withInterimHosting`): Milan
- * or Paris never reports as me-central-1 or Doha. Without `selfhostRegion` the answer is exactly as before.
- * A staging place (`STAGING_REGION_REGISTRY`, eu-north-1) never changes this answer: it is a label for the
- * staging cell's public residency answer only, and no production environment can pick it.
+ * or Paris never reports as me-central-1 or Doha. Any other self-hosted environment (ACA-3982) reports its
+ * ACTIVE cloud region (`activeCloudRegion`: the host's region when the model knows it, else none) as its
+ * `cloudRegion` and in-region processor locations (`withActiveCloudRegion`), with the served region's
+ * hosting words unchanged; so a self-hosted cell with no host region never reports me-central-1. Every
+ * environment that is not self-hosted answers exactly as before.
  */
 export function regionForEncoreEnv(
   envName: string,
@@ -722,7 +795,12 @@ export function regionForEncoreEnv(
     registry.find((r) => r.environments.some((e) => e.name === envName)) ??
     defaultDataRegion(registry);
   const interim = interimRegionForEncoreEnv(envName, selfhostRegion);
-  return interim ? withInterimHosting(region, interim) : region;
+  if (interim) return withInterimHosting(region, interim);
+  // ACA-3982: a self-hosted cell's cloud region and in-region processors are its active region
+  // (null when the host says nothing the model knows), never the registry's me-central-1.
+  return isSelfhostEnvName(envName)
+    ? withActiveCloudRegion(region, activeCloudRegion(envName, selfhostRegion, { registry }))
+    : region;
 }
 
 /** A region's display name in a catalogue locale (English for any other). */

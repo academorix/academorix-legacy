@@ -23,10 +23,11 @@
   "observability": { "enabled": false },
   "vars": {
     "BUCKET": "academorix-shp-brand-assets-REPLACE-WITH-KS-ACCOUNT-ID",
-    // The production-selfhost region (GCC only: me-central-1 or me-south-1). Default me-central-1.
+    // The production-selfhost region: the stack's `-c region=` (GCC: me-central-1 or me-south-1).
     // Interim EU (eu-south-1 Milan, or eu-west-3 Paris) also needs "INTERIM_EU": "true" here; leave it
-    // out for a GCC region.
-    "REGION": "me-central-1",
+    // out for a GCC region. EMPTY on purpose (ACA-3982): no default region; until it is set the Worker
+    // refuses every request (`regionAllowed` is false, bare 502, no S3 request).
+    "REGION": "",
     "CACHE_SECONDS": "86400",
   },
   // Declared, not attached: the CTO attaches `brand-selfhost.academorix.com/*` (placeholder host) at go-live.

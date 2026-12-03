@@ -1,4 +1,5 @@
 import {
+  activeCloudRegion,
   DATA_REGION_REGISTRY,
   hostedRegistry,
   regionForEncoreEnv,
@@ -54,6 +55,13 @@ export type EnvName = "local" | "test" | "staging" | "production";
 
 export interface EnvConfig {
   readonly name: EnvName;
+  /**
+   * The ONE active cloud region of this cell (ACA-3982, `activeCloudRegion` in @academorix/domain):
+   * every runtime region here (`email.ses.region`) derives from it. Null on a self-hosted cell whose
+   * host region (`ACADEMORIX_SELFHOST_REGION`) is unset or unknown: email is then refused
+   * (`region_unknown`), never sent from a default region.
+   */
+  readonly activeRegion: string | null;
   /**
    * This environment's public API origin, no trailing slash: the custom domain when one is set
    * (PUBLIC_API_ORIGIN — same site as the console, so Better Auth's session cookie is first-party),
@@ -369,8 +377,12 @@ const EMAIL_ACADEMY_DOMAIN: Record<EmailEnvKey, string> = {
   stagingAws: EMAIL_SENDING_DOMAIN,
   prodAws: EMAIL_SENDING_DOMAIN,
 };
-/** `email.ses.region`. Whether SES is offered in this region is for the owner to confirm in the SES console. */
-const EMAIL_SES_REGION = "me-central-1";
+/*
+ * `email.ses.region` is the cell's active region (ACA-3982, `EnvConfig.activeRegion`), never a fixed
+ * one: production-selfhost in eu-south-1 sends from eu-south-1 (SES sending and Mail Manager are both
+ * offered there), a cell with no known region sends nothing (`ses:bad_region`, and `sendEmail` refuses
+ * `region_unknown` first).
+ */
 /** `email.ses.configurationSet`: the SES configuration set that publishes Bounce / Complaint / Delivery to SNS. */
 const EMAIL_SES_CONFIGURATION_SET: Record<EmailEnvKey, string> = {
   staging: "",
@@ -1062,6 +1074,7 @@ export function configFor(
   apiBaseUrl: string,
   encoreEnvName = "",
   ownOrigin = false,
+  activeRegion: string | null = activeRegionFor(encoreEnvName),
 ): EnvConfig {
   const hosts = hostSetFor(name, encoreEnvName, ownOrigin);
   const api = (PUBLIC_API_ORIGIN[hosts] || apiBaseUrl).replace(/\/+$/, "");
@@ -1075,6 +1088,7 @@ export function configFor(
       : FOOTBAR_PRODUCTION_CLIENT_ID;
   return {
     name,
+    activeRegion,
     apiBaseUrl: api,
     consoleUrl: origins.consoleUrl,
     authUrl: origins.authUrl,
@@ -1165,7 +1179,7 @@ export function configFor(
         academy: `${EMAIL_FROM_LOCAL}@${sandbox ? EMAIL_ACCOUNT_DOMAIN : EMAIL_ACADEMY_DOMAIN[emailKey]}`,
       },
       ses: {
-        region: EMAIL_SES_REGION,
+        region: activeRegion ?? "",
         configurationSet: sandbox ? "" : EMAIL_SES_CONFIGURATION_SET[emailKey],
         accountId: sandbox ? "" : EMAIL_SES_ACCOUNT_ID[emailKey],
         topic: sandbox ? "" : EMAIL_SES_TOPIC[emailKey],
@@ -1212,6 +1226,26 @@ export function regionFor(
  */
 export function currentRegion(): DataRegion {
   return regionFor(appMeta().environment.name, DATA_REGION_REGISTRY, readSelfhostRegion());
+}
+
+/** The self-host marker the self-host app container carries (`ACADEMORIX_SELFHOST=1`, infra/selfhost). */
+const SELFHOST_MARKER = "ACADEMORIX_SELFHOST";
+
+/**
+ * The active cloud region of a cell running under `encoreEnvName` here (ACA-3982): the region model's
+ * one answer (`activeCloudRegion`) from the environment name, the host's `ACADEMORIX_SELFHOST_REGION`
+ * and the self-host marker (a marked container is self-hosted whatever its name). Null = unknown on a
+ * self-host: the caller refuses (`region_unknown`), it never picks a region.
+ */
+export function activeRegionFor(encoreEnvName: string): string | null {
+  return activeCloudRegion(encoreEnvName, readSelfhostRegion(), {
+    selfHosted: process.env[SELFHOST_MARKER]?.trim() === "1",
+  });
+}
+
+/** This process's active cloud region (`activeRegionFor` the running Encore environment). */
+export function currentActiveRegion(): string | null {
+  return activeRegionFor(appMeta().environment.name);
 }
 
 /**

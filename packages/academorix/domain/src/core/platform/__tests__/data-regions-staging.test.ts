@@ -102,7 +102,12 @@ describe("staging-selfhost + eu-north-1: the staging place is active", () => {
 
   it("never becomes an interim entry, the platform flag rule or the region a cell reports", () => {
     expect(interimRegionForEncoreEnv("staging-selfhost", "eu-north-1")).toBeUndefined();
-    expect(regionForEncoreEnv("staging-selfhost", DATA_REGION_REGISTRY, "eu-north-1")).toBe(uae);
+    // ACA-3982: the cell's runtime region is its active one (eu-north-1); id, words and interim stay.
+    const cell = regionForEncoreEnv("staging-selfhost", DATA_REGION_REGISTRY, "eu-north-1");
+    expect(cell.id).toBe("uae");
+    expect(cell.interim).toBeUndefined();
+    expect(cell.hosting).toBe(uae.hosting);
+    expect(cell.cloudRegion).toBe("eu-north-1");
   });
 
   it("is not active for staging-selfhost in any other region", () => {

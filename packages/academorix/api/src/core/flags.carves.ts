@@ -57,6 +57,8 @@ export const CARVE_FLAGS_FAIL_CLOSED = {
     "ACA-2797: Video Analytics usage ledger in services/vision/video-allowance",
   "carve.approvals.enabled":
     "ACA-2804 (HIGH: money): approvals in services/desk/approvals; copy-back is ACA-3159 (declared on the 2804 carve branch)",
+  "carve.tenancy_realms.enabled":
+    "ACA-2799 (HIGH: access control, CTO ruling 2 Dec, FIG-88): realms (sign-in authorities) in services/oversight/oversight; no copy-back, so it fails closed (declared on the 2799 carve branch)",
 } as const satisfies Readonly<Record<string, string>>;
 
 /** A carve flag key that fails closed (no copy-back yet). */

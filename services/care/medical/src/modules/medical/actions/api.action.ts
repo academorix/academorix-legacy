@@ -30,6 +30,7 @@ import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header, type Query } from "encore.dev/api";
 import { warn } from "encore.dev/log";
+import { expireInSeconds } from "encore.dev/storage/cache";
 import { files, notifications, safety, scheduling } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
@@ -40,7 +41,13 @@ import { sendIntents } from "#lib/notify-intents";
 import { allowedOn } from "#lib/relations";
 import { latestDayAnywhere } from "#lib/latest-day";
 import { recordAudit } from "../functions/audit-publish.function";
-import { idempotencyStore } from "../../../infra/cache";
+import { idempotencyStore, readOpenings } from "../../../infra/cache";
+import {
+  OPENING_GAP_SECONDS,
+  openingKey,
+  recordMedicalRead,
+  type OpeningMarks,
+} from "../functions/family-line.function";
 import {
   CardRow,
   ClearanceRow,
@@ -388,7 +395,25 @@ async function tellAvailability(
   }
 }
 
-/** `record.viewed` on the chain for every read; the family's log for non-guardian content reads. */
+/**
+ * The medical cache as the opening marker (ACA-3500 f3): each read slides the expiry by
+ * `OPENING_GAP_SECONDS`; a key that was already there means the reading is still open.
+ */
+const openingMarks: OpeningMarks = {
+  touch: async (key) =>
+    (await readOpenings.getAndSet(key, "1", {
+      expiry: expireInSeconds(OPENING_GAP_SECONDS),
+    })) !== undefined,
+  forget: async (key) => {
+    await readOpenings.delete(key);
+  },
+};
+
+/**
+ * `record.viewed` on the chain for EVERY read; the family's log for non-guardian content reads,
+ * once per opening (ACA-3500 f3, `recordMedicalRead`): the card screen re-reads every 60 s, and
+ * the family sees one "Who viewed" line per viewer, per record, per opening, not one a minute.
+ */
 async function auditRead(
   a: Caller,
   x: CareAthlete,
@@ -406,32 +431,49 @@ async function auditRead(
   // F-11: the client's reason is a capped, marked note after the server's basis, never the reason.
   // ACA-3500: a picked reason is the server's own words for its code, right after the basis.
   const why = readReason(basisWithReadReason(basis, picked), reason);
-  await recordAudit(a, a.tenantID, {
-    action: "record.viewed",
-    scopePath: x.scopePath,
-    target: {
-      type: target,
-      id: x.id,
-      label: x.firstName,
-      athleteId: x.id,
-      eventId: access.eventId,
-    },
-    reason: `${why} (${access.scope})`,
-  });
   const guardian = x.guardianUserIds.includes(a.userID) || x.athleteUserId === a.userID;
-  if (!guardian && (access.scope === "full" || access.scope === "emergency"))
-    await medicalAccessed.publish({
-      version: 1,
-      dedupeKey: newPublicId("event"),
+  await recordMedicalRead(
+    {
+      audit: () =>
+        recordAudit(a, a.tenantID, {
+          action: "record.viewed",
+          scopePath: x.scopePath,
+          target: {
+            type: target,
+            id: x.id,
+            label: x.firstName,
+            athleteId: x.id,
+            eventId: access.eventId,
+          },
+          reason: `${why} (${access.scope})`,
+        }),
+      familyLine: async () => {
+        await medicalAccessed.publish({
+          version: 1,
+          dedupeKey: newPublicId("event"),
+          tenantId: a.tenantID,
+          athleteId: x.id,
+          actorUserId: a.userID,
+          actorName: await callerName(a),
+          actorRole: a.grants.find((g) => g.role)?.role ?? "staff",
+          reason: why,
+          eventId: access.eventId,
+          occurredAt: new Date().toISOString(),
+        });
+      },
+    },
+    openingMarks,
+    openingKey({
       tenantId: a.tenantID,
-      athleteId: x.id,
       actorUserId: a.userID,
-      actorName: await callerName(a),
-      actorRole: a.grants.find((g) => g.role)?.role ?? "staff",
-      reason: why,
+      athleteId: x.id,
+      target,
       eventId: access.eventId,
-      occurredAt: new Date().toISOString(),
-    });
+      basis: access.basis,
+      reasonCode: picked,
+    }),
+    !guardian && (access.scope === "full" || access.scope === "emergency"),
+  );
 }
 
 /**

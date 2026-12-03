@@ -6,5 +6,8 @@
     "title": "Mostrar valores ocultos",
     "logged": "Solo tú ves los valores. Esto queda registrado con tu nombre y el motivo.",
     "reasonShort": "Indica por qué necesitas ver estos valores (al menos 3 caracteres)."
+  },
+  "credentials": {
+    "scoped": "Se muestra el personal de {teams} de su {branch}"
   }
 }

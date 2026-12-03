@@ -6,5 +6,8 @@
     "title": "Reveal hidden values",
     "logged": "The values show only to you. This reveal is logged with your name and the reason.",
     "reasonShort": "Say why you need to see these values (at least 3 characters)."
+  },
+  "credentials": {
+    "scoped": "Showing staff of your {branch}'s {teams}"
   }
 }

@@ -226,3 +226,24 @@ describe("a branch reader sees their branch's staff only (batch-48 review)", () 
     expect(await ids(w.frontDesk)).toEqual(expect.arrayContaining([officeStaff, u14Staff]));
   });
 });
+
+describe("the board says when it is narrowed (wave f5: scoped, from the server)", () => {
+  const scoped = async (who: AuthData) => (await safety.credentialBoard({ authData: who })).scoped;
+
+  it("root readers get scoped=false: owner, admin, the academy's front desk", async () => {
+    expect(await scoped(w.owner)).toBe(false);
+    expect(await scoped(w.admin)).toBe(false);
+    expect(await scoped(w.frontDesk)).toBe(false);
+  });
+
+  it("a branch reader and a head coach get scoped=true", async () => {
+    for (const role of ["front_desk", "branch_manager"])
+      expect(
+        await scoped(
+          authAs({ tenantID: w.tenantId, grants: [grant(role, w.branch.path)], name: role }),
+        ),
+        role,
+      ).toBe(true);
+    expect(await scoped(w.headCoach)).toBe(true);
+  });
+});

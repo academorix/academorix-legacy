@@ -6,5 +6,8 @@
     "title": "Ipakita ang mga nakatagong value",
     "logged": "Ikaw lang ang makakakita ng mga value. Itinatala ang pagpapakitang ito kasama ang pangalan mo at ang dahilan.",
     "reasonShort": "Sabihin kung bakit kailangan mong makita ang mga value na ito (hindi bababa sa 3 character)."
+  },
+  "credentials": {
+    "scoped": "Ipinapakita ang staff ng {teams} ng iyong {branch}"
   }
 }

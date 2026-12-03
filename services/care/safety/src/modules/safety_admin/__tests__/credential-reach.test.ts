@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   CREDENTIAL_READERS,
+  credentialBoardScoped,
   mayReadCredentialBoard,
   staffReachFrom,
   type HoldsAt,
@@ -116,5 +117,38 @@ describe("whose rows a reader gets (by node)", () => {
     expect(writes("branch_manager", NORTH)(STAFF.north10)).toBe(true);
     expect(writes("branch_manager", NORTH)(STAFF.south14)).toBe(false);
     expect(writes("front_desk", ROOT)(STAFF.north10)).toBe(false);
+  });
+});
+
+describe("the board's scoped flag (wave f5: the console's branch line follows it)", () => {
+  const scoped = (role: string, node: string, root: string | null = ROOT) =>
+    credentialBoardScoped(holdsFor(role, node), root, CREDENTIAL_READERS);
+
+  it("root readers (owner, admin, the academy's front desk) get scoped=false", () => {
+    for (const role of ["owner", "admin", "front_desk"])
+      expect(scoped(role, ROOT), role).toBe(false);
+  });
+
+  it("branch readers (front desk, branch manager on a branch) and a head coach get scoped=true", () => {
+    expect(scoped("front_desk", NORTH)).toBe(true);
+    expect(scoped("branch_manager", SOUTH)).toBe(true);
+    expect(scoped("head_coach", "acad.north.u10")).toBe(true);
+  });
+
+  it("agrees with the rows: scoped=false exactly when every staff member comes back", () => {
+    for (const [role, node] of [
+      ["owner", ROOT],
+      ["front_desk", ROOT],
+      ["front_desk", NORTH],
+      ["branch_manager", SOUTH],
+      ["head_coach", "acad.north.u10"],
+    ] as const)
+      expect(seen(role, node).length === Object.keys(STAFF).length, `${role}@${node}`).toBe(
+        !scoped(role, node),
+      );
+  });
+
+  it("fails closed: with no academy root known, even an owner's board is scoped", () => {
+    expect(scoped("owner", ROOT, null)).toBe(true);
   });
 });

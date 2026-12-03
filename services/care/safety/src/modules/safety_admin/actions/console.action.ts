@@ -35,6 +35,7 @@ import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { recordAudit } from "../../safety/functions/audit-publish.function";
 import {
   CREDENTIAL_READERS,
+  credentialBoardScoped,
   mayReadCredentialBoard,
   staffReachFrom,
 } from "../services/credential-reach.service";
@@ -640,6 +641,13 @@ export const credentialBoard = api(
             blocked: rows.filter((r) => !r.verified).length,
           },
           kinds: [...CREDENTIAL_KINDS],
+          // ACA-3192 wave f5: the same root test staffReach narrows by, so the console's
+          // "your branch's teams" line is the server's answer, never a client guess.
+          scoped: credentialBoardScoped(
+            (p, path) => can(a, p, path),
+            academyRootOf(a),
+            CREDENTIAL_READERS,
+          ),
         };
       });
     }),

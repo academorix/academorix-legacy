@@ -6,5 +6,8 @@
     "title": "Afficher les valeurs masquées",
     "logged": "Vous seul voyez les valeurs. Cet affichage est enregistré avec votre nom et le motif.",
     "reasonShort": "Indiquez pourquoi vous devez voir ces valeurs (au moins 3 caractères)."
+  },
+  "credentials": {
+    "scoped": "Personnel des {teams} de votre {branch}"
   }
 }

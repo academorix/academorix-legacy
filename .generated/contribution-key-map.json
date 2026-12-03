@@ -70,6 +70,11 @@
     },
     {
       "kind": "locale",
+      "from": "console.care.safetyMap.credentials.scoped",
+      "to": "academorix.care.safety::credentials.scoped"
+    },
+    {
+      "kind": "locale",
       "from": "console.care.safetyMap.restricted.body",
       "to": "academorix.care.safety::restricted.body"
     },

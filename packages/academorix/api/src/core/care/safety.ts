@@ -365,6 +365,11 @@ export interface CredentialBoard {
   rows: readonly CredentialRow[];
   counts: { verified: number; expiring: number; blocked: number };
   kinds: readonly CredentialKind[];
+  /**
+   * The server's answer (ACA-3192): the rows are narrowed to the reader's branch or team, so the
+   * board says "Showing staff of your branch's teams". Never worked out on the client.
+   */
+  scoped: boolean;
 }
 
 export interface SafetySettings {

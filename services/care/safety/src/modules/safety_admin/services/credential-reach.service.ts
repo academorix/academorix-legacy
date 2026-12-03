@@ -40,6 +40,21 @@ export function mayReadCredentialBoard(holds: HoldsAt): boolean {
 }
 
 /**
+ * ACA-3192 wave f5 (CTO 3 Dec): whether the caller's board is narrowed, that is, they hold none
+ * of `perms` on the academy's root (a branch or team reader). The board response carries it as
+ * `scoped`, so the console's "Showing staff of your branch's teams" line follows the server's
+ * answer and is never guessed from a role or a grant on the client. Fails closed: with no root
+ * known, the board is scoped (and `staffReachFrom` narrows it).
+ */
+export function credentialBoardScoped(
+  holds: HoldsAt,
+  root: string | null,
+  perms: readonly AcademorixPermission[],
+): boolean {
+  return !(root && perms.some((p) => holds(p, root)));
+}
+
+/**
  * Whose credentials the caller may see, by node. One of `perms` held on the academy's root
  * (owner, admin, the academy's front desk): every staff member. Otherwise (a head coach on their
  * team's node; a front desk or branch manager granted on a branch; any role granted on a team)
@@ -52,7 +67,7 @@ export function staffReachFrom(
   perms: readonly AcademorixPermission[],
   teamPaths: ReadonlyMap<string, string>,
 ): (staff: StaffTeams) => boolean {
-  if (root && perms.some((p) => holds(p, root))) return () => true;
+  if (!credentialBoardScoped(holds, root, perms)) return () => true;
   return (s) =>
     s.teamIds.some((t) => {
       const path = teamPaths.get(t);

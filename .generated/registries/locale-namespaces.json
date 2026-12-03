@@ -538,6 +538,112 @@
       }
     },
     {
+      "id": "academorix.medical.access",
+      "namespace": "medical.access",
+      "product": "academorix",
+      "unit": "apps/academorix/mobile",
+      "module": "medical",
+      "surfaces": [
+        "mobile"
+      ],
+      "visibility": "module",
+      "legal": [],
+      "movedFrom": "mobile.medicalAccess",
+      "source": "apps/academorix/mobile/src/modules/medical/medical.access.locale.ts",
+      "locales": {
+        "ar": {
+          "path": "apps/academorix/mobile/assets/lang/ar/medical.access.json",
+          "entries": 20,
+          "hash": "sha256:bcde30c472dd0ec464a23c2554669471afbcf21c28ff8f43857a99d2d1e5f734",
+          "coverage": 1
+        },
+        "bn": {
+          "path": "apps/academorix/mobile/assets/lang/bn/medical.access.json",
+          "entries": 20,
+          "hash": "sha256:5ccbb67ea6b381c518ae68783344f52109acbca8310ad08d46abc1797601a354",
+          "coverage": 1
+        },
+        "de": {
+          "path": "apps/academorix/mobile/assets/lang/de/medical.access.json",
+          "entries": 20,
+          "hash": "sha256:d404f0fb0087a8ff56293b24620b849546e1f5716e7258cbac3a724b7822a2bc",
+          "coverage": 1
+        },
+        "en": {
+          "path": "apps/academorix/mobile/assets/lang/en/medical.access.json",
+          "entries": 20,
+          "hash": "sha256:c874661e8f0175357e8be52e9729e2e34c266f8e1d6141bd4a0ff23f29c56865",
+          "coverage": 1
+        },
+        "es": {
+          "path": "apps/academorix/mobile/assets/lang/es/medical.access.json",
+          "entries": 20,
+          "hash": "sha256:0a2e7fffbdf7c0d267d854b05f63ff07765b620f12362cdbf8c97604618ce05e",
+          "coverage": 1
+        },
+        "fa": {
+          "path": "apps/academorix/mobile/assets/lang/fa/medical.access.json",
+          "entries": 20,
+          "hash": "sha256:f292d82873db2b7199f40c0ae7df0d89def7bc9c890847179366435c70f5f49c",
+          "coverage": 1
+        },
+        "fil": {
+          "path": "apps/academorix/mobile/assets/lang/fil/medical.access.json",
+          "entries": 20,
+          "hash": "sha256:70b98e8220e1ef1e9cb9998251a88ce60ec1e3e96d3a2a5174e15e56b21481b2",
+          "coverage": 1
+        },
+        "fr": {
+          "path": "apps/academorix/mobile/assets/lang/fr/medical.access.json",
+          "entries": 20,
+          "hash": "sha256:7dcbf6569853221edd2f8cab70da01ce4aa1fe812e5cf2af384bf70e0f512687",
+          "coverage": 1
+        },
+        "hi": {
+          "path": "apps/academorix/mobile/assets/lang/hi/medical.access.json",
+          "entries": 20,
+          "hash": "sha256:49b3f65c9c9efc3fe6482c69310395f0118ed22ef9b7c5a8e2fa4387f653135f",
+          "coverage": 1
+        },
+        "ml": {
+          "path": "apps/academorix/mobile/assets/lang/ml/medical.access.json",
+          "entries": 20,
+          "hash": "sha256:6999a235f35893236007acd4979a5481c1ddbe006a70c1cac6c695e1953ea8e7",
+          "coverage": 1
+        },
+        "pt-BR": {
+          "path": "apps/academorix/mobile/assets/lang/pt-BR/medical.access.json",
+          "entries": 20,
+          "hash": "sha256:b008f718c899b6081d6880901f9837a8fb8393dae2cd6c613eae82b33ee35a0b",
+          "coverage": 1
+        },
+        "ru": {
+          "path": "apps/academorix/mobile/assets/lang/ru/medical.access.json",
+          "entries": 20,
+          "hash": "sha256:ee4ca8830ea5a9c7a0246bb030061d2a818539f351dc8748382d2e90e524456c",
+          "coverage": 1
+        },
+        "tr": {
+          "path": "apps/academorix/mobile/assets/lang/tr/medical.access.json",
+          "entries": 20,
+          "hash": "sha256:e514cc9edf2da91d03fe717a33c83c8128e2dc7eaa3a0e970909b033aa328e67",
+          "coverage": 1
+        },
+        "ur": {
+          "path": "apps/academorix/mobile/assets/lang/ur/medical.access.json",
+          "entries": 20,
+          "hash": "sha256:6b7a19a41a2f600ce666e724ada79a5996a897f1b861ebc3452a40fddb013a72",
+          "coverage": 1
+        },
+        "zh-Hans": {
+          "path": "apps/academorix/mobile/assets/lang/zh-Hans/medical.access.json",
+          "entries": 20,
+          "hash": "sha256:a0716e659dd90af86a2d00ce910c7b7c289e5fb33a9feaf3a2a8f1cca446eefa",
+          "coverage": 1
+        }
+      }
+    },
+    {
       "id": "academorix.organization.sso",
       "namespace": "organization.sso",
       "product": "academorix",

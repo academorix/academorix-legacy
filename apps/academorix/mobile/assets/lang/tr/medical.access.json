@@ -1,0 +1,30 @@
+{
+  "reason": {
+    "title": "Bu kartı neden açıyorsunuz?",
+    "body": "Bu, adınızla kaydedilir. Çocuğun velileri bunu Kim görüntüledi bölümünde görür.",
+    "label": "Neden",
+    "placeholder": "Bir neden seçin",
+    "pickFirst": "Kartı açmak için bir neden seçin.",
+    "open": "Kartı aç",
+    "cancel": "İptal"
+  },
+  "reasons": {
+    "preSessionCheck": "Seans öncesi kontrol",
+    "injuryFollowUp": "Sakatlık takibi",
+    "clearanceReview": "İzin incelemesi",
+    "emergency": "Acil durum",
+    "familyRequest": "Aile istedi"
+  },
+  "logged": {
+    "openedAt": "{time} saatinde açıldı",
+    "reason": "Neden: {reason}. Ailenin Kim görüntüledi bölümünde gösterilir."
+  },
+  "team": {
+    "subtitle": "Yalnızca durumlar. Ayrıntılar her seferinde bir kartta açılır.",
+    "filter": "Duruma göre filtrele",
+    "any": "Tüm durumlar",
+    "injured": "Sakat",
+    "expired": "Süresi doldu",
+    "noMatch": "Bu durumda kimse yok."
+  }
+}

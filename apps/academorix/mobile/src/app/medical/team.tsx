@@ -1,9 +1,16 @@
 import { useMyTeams, useTeamMedicalStatus } from "@academorix/api/react";
 import { router } from "expo-router";
 import { useState } from "react";
+import { Text } from "react-native";
 
 import { splitName } from "@/src/components/safety/labels";
 import { LinkRow, RowGroup } from "@/src/components/safety/link-row";
+import {
+  TEAM_STATUS_FILTERS,
+  matchesTeamFilter,
+  type TeamStatusFilter,
+} from "@/src/components/safety/medical-read-reason-model";
+import { ChoiceGroup } from "@/src/components/ui/choice-group";
 import { Empty } from "@/src/components/ui/empty";
 import { Pill } from "@/src/components/ui/pill";
 import { QueryState, Screen } from "@/src/components/ui/screen";
@@ -17,6 +24,8 @@ import { useI18n } from "@/src/components/i18n/i18n";
  * Team medical status — coaches. Status words only (available / injured / cleared, and
  * whether a pre-participation clearance is in date); the same words drive Coach Studio's
  * availability. Opening a player shows the emergency view only inside a session window.
+ * ACA-3500 (board MobileSafetyMedical frame 8): "Statuses only" and a status filter (any, injured,
+ * expired clearance) over the server's own words.
  */
 export default function TeamMedical() {
   const { t } = useI18n();
@@ -24,8 +33,12 @@ export default function TeamMedical() {
   const [teamId, setTeamId] = useState<string | null>(null);
   const current = teamId ?? teams.data?.[0]?.team.id ?? null;
   const status = useTeamMedicalStatus(current);
+  const [filter, setFilter] = useState<TeamStatusFilter>("any");
   return (
     <Screen onRefresh={() => status.refetch()}>
+      <Text className="px-1 font-body text-sm text-muted">
+        {t("mobile.medicalAccess.team.subtitle")}
+      </Text>
       {(teams.data?.length ?? 0) > 1 ? (
         // A searchable picker, not a wrap of chips (M4).
         <SearchableSelect
@@ -38,11 +51,27 @@ export default function TeamMedical() {
           }}
         />
       ) : null}
+      <ChoiceGroup
+        label={t("mobile.medicalAccess.team.filter")}
+        testIDPrefix="medical.team.filter"
+        options={TEAM_STATUS_FILTERS.map((f) => ({ value: f.value, label: t(f.label) }))}
+        value={filter}
+        onChange={(v) => setFilter(TEAM_STATUS_FILTERS.find((f) => f.value === v)?.value ?? "any")}
+      />
       <QueryState query={status} title={t("mobile.queryState.title.medicalTeam")}>
         {(rows) =>
-          rows.length ? (
+          rows.length && !rows.some((r) => matchesTeamFilter(r, filter)) ? (
+            <Empty
+              compact
+              calm
+              pictogram="athlete"
+              testID="medical.team.noMatch"
+              title={t("mobile.medicalAccess.team.noMatch")}
+            />
+          ) : rows.length ? (
             <RowGroup>
-              {[...rows]
+              {rows
+                .filter((r) => matchesTeamFilter(r, filter))
                 .sort(
                   (a, b) =>
                     Number(b.status.status !== "available") -

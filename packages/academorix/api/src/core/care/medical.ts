@@ -27,6 +27,7 @@ import type {
   MedicalClearance,
   MedicalProfile,
   MedicalProfileAccess,
+  MedicalReadReason,
 } from "@academorix/domain";
 
 import type { Idempotent } from "../idempotency";
@@ -93,6 +94,11 @@ export interface MedicalProfileView {
   canManageClearances: boolean;
   /** The date the server's clearance word is decided from (pre-participation), or null. */
   clearanceExpiresOn: string | null;
+  /**
+   * ACA-3500: the reason this read logged for a medical staff reader (what the family sees in Who
+   * viewed); null for any other read and for a write's answer.
+   */
+  readReason: MedicalReadReason | null;
 }
 
 export interface TeamMedicalStatus {
@@ -110,7 +116,15 @@ export interface MedicalApi {
   /** Every call is audited as `record.viewed`; coaches pass the session for the window. */
   medicalProfile(
     athleteId: Id<"athlete">,
-    query?: { eventId?: Id<"event">; reason?: string },
+    query?: {
+      eventId?: Id<"event">;
+      reason?: string;
+      /**
+       * ACA-3500: the listed reason a medical staff reader picked. With `care.medicalReadReason` on,
+       * their read without one is refused `medical_read_reason_required` (the phone then asks).
+       */
+      reasonCode?: MedicalReadReason;
+    },
   ): Promise<MedicalProfileView>;
   /**
    * Medical staff: the whole profile (the card part writes through to safety's card).

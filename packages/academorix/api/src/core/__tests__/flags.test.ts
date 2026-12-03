@@ -1222,6 +1222,21 @@ describe("care.consentDataMinimum (ACA-3017, HIGH)", () => {
   });
 });
 
+describe("care.medicalReadReason (ACA-3500, HIGH)", () => {
+  it("is off everywhere until an operator turns it on, global only", () => {
+    for (const env of APP_ENVS)
+      expect([env, defaultFlags(env)["care.medicalReadReason"]]).toEqual([env, false]);
+    expect(overrideRefusal(FLAG_CATALOGUE, "care.medicalReadReason", "global", true)).toBeNull();
+    expect(overrideRefusal(FLAG_CATALOGUE, "care.medicalReadReason", "tenant", true)).toBe(
+      "not_overridable",
+    );
+    expect(overrideRefusal(FLAG_CATALOGUE, "care.medicalReadReason", "user", true)).toBe(
+      "not_overridable",
+    );
+    expect(FLAG_META["care.medicalReadReason"]?.owner).toBe("safety");
+  });
+});
+
 describe("support.ai.redaction (ACA-2896, HIGH)", () => {
   const KEY = "support.ai.redaction";
 

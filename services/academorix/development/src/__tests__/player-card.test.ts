@@ -223,6 +223,21 @@ describe("player card photo: only the athlete's coaches and guardians receive it
       grants: [grant("front_desk", W.branchPath)],
       name: "Hala Desk",
     });
+    const admin = authAs({
+      tenantID: W.tenantId,
+      grants: [grant("admin", W.rootPath)],
+      name: "Rana Admin",
+    });
+    // Sees the athlete and holds `playercard.assess` over the branch, unconditionally, but has
+    // no coaching link to the team: authority over the academy is not coaching the athlete.
+    const assessor = authAs({
+      tenantID: W.tenantId,
+      grants: [
+        grant("branch_manager", W.branchPath),
+        { ...grant("x", W.branchPath), role: null, permission: "playercard.assess" },
+      ],
+      name: "Yousef Assessor",
+    });
     await development.setCardPhoto(
       {
         idempotencyKey: idem(),
@@ -239,8 +254,10 @@ describe("player card photo: only the athlete's coaches and guardians receive it
       expect(x.portrait).toEqual({ kind: "cutout", uri: "files/fil_aca3979_cutout" });
     }
 
-    // Staff who may see the athlete but don't coach them: no photo ref anywhere on the wire.
-    for (const authData of [W.branchManager, frontDesk]) {
+    // Everyone who may see the athlete but doesn't coach them, owner and admin included (their
+    // `*` reaches playercard.assess on every team, which is not a coaching link): no photo ref
+    // anywhere on the wire, and they can't set the photo either.
+    for (const authData of [W.owner, admin, assessor, W.branchManager, frontDesk]) {
       const x = await development.playerCardExtras({ athleteId: kid }, { authData });
       expect(x.photoConsent).toBe(true);
       expect(x.portrait).toEqual({ kind: "silhouette", reason: "no_photo" });

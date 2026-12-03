@@ -3,6 +3,7 @@ import { ownLoginOf } from "#lib/own-login";
 import {
   ageOn,
   buildPlayerCard,
+  isWithin,
   formatTestValue,
   isPerformanceTestKey,
   normOverrides,
@@ -139,6 +140,22 @@ export function canOnTeam(
   t: Pick<DevTeam, "id" | "scopePath">,
 ): boolean {
   return allowedOn(a, permission, teamObject(t));
+}
+
+/**
+ * The caller coaches the team (ACA-3979): one of their grants covers the team's node and gives
+ * `playercard.assess` there only through the own-teams relation, as a coach or head-coach grant
+ * (or a custom own-teams grant) does. An unconditional grant of it, `*` included (owner, admin),
+ * is authority over the academy, not a coaching link, so it never counts, whatever else the
+ * caller may do.
+ */
+export function coachesTeam(a: AuthData, t: Pick<DevTeam, "id" | "scopePath">): boolean {
+  return a.grants.some((g) => {
+    if (!isWithin(t.scopePath, g.scopePath)) return false;
+    const one: AuthData = { ...a, grants: [g], grantedPaths: [g.scopePath] };
+    if (resolvePermissions(toIamGrants(one), g.scopePath).has("playercard.assess")) return false;
+    return allowedOn(one, "playercard.assess", teamObject(t));
+  });
 }
 
 // --- loaders -------------------------------------------------------------------------------------

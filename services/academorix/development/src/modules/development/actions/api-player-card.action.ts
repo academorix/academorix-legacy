@@ -32,6 +32,7 @@ import {
   athleteOr404,
   canOnTeam,
   canSeeAthlete,
+  coachesTeam,
   loadViewer,
   mayHave,
   teamsById,
@@ -58,12 +59,15 @@ import { callerName } from "./caller-name";
  *
  *  - settings: read by any member (the card needs them), changed with `settings.tenant.edit`;
  *  - special cards: the athlete's coaches or staff with `awards.issue` (own-teams relation);
- *  - photo: set by the athlete's coaches (`playercard.assess` on one of the athlete's teams) or
- *    guardians, only while photo consent is granted. The realistic photo and cut-out are served
- *    to those same people only (ACA-3979): every other viewer `canSeeAthlete` admits (staff
- *    above the team without the coaching permission, the athlete themself) gets no photo ref and
- *    the card falls back to the stylised avatar or initials. Without consent the portrait is the
- *    silhouette for everyone, even though the stored refs are kept until someone removes them.
+ *  - photo: set by the athlete's coaches or guardians, only while photo consent is granted. A
+ *    coach here is the coaching relation (`coachesTeam`: a grant on one of the athlete's teams
+ *    that gives `playercard.assess` through own-teams, as a coach or head coach holds it), never
+ *    an unconditional or `*` grant, so owner and admin are not the athlete's coaches. The
+ *    realistic photo and cut-out are served to those same people only (ACA-3979): every other
+ *    viewer `canSeeAthlete` admits (owner, admin, branch staff, front desk, the athlete
+ *    themself) gets no photo ref and the card falls back to the stylised avatar or initials.
+ *    Without consent the portrait is the silhouette for everyone, even though the stored refs
+ *    are kept until someone removes them.
  */
 
 const MAX_URI = 2048;
@@ -92,8 +96,9 @@ interface AthleteAccess {
   /** The caller may award a special card (a coach of one of the athlete's teams, or staff). */
   award: boolean;
   /**
-   * The caller is one of the athlete's coaches or a guardian, consent aside: may set the card
-   * photo and is the only viewer served the realistic photo and cut-out (ACA-3979).
+   * The caller coaches one of the athlete's teams (`coachesTeam`, never owner / admin through
+   * `*`) or is a guardian, consent aside: may set the card photo and make the avatar, and is the
+   * only viewer served the realistic photo and cut-out (ACA-3979).
    */
   photo: boolean;
 }
@@ -117,9 +122,7 @@ export async function access(em: Em, a: Caller, athleteId: string): Promise<Athl
     v,
     athlete,
     award: v.staff && teams.some((t) => canOnTeam(a, "awards.issue", t)),
-    photo:
-      v.childIds.has(athlete.id) ||
-      (v.staff && teams.some((t) => canOnTeam(a, "playercard.assess", t))),
+    photo: v.childIds.has(athlete.id) || (v.staff && teams.some((t) => coachesTeam(a, t))),
   };
 }
 

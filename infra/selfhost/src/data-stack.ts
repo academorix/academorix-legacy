@@ -26,6 +26,7 @@ import {
   ssmPaths,
   type SelfhostConfig,
 } from "./config.ts";
+import { AssistantMailIngress } from "./mail-ingress.ts";
 import type { EncoreResources } from "./resources.ts";
 
 /** Props of {@link SelfhostDataStack}. */
@@ -89,6 +90,11 @@ export class SelfhostDataStack extends Stack {
   readonly edgeReaderPolicies: iam.Policy[] = [];
   /** Plain-String endpoint parameters (db host, one per cache) read by the infra-config generator. */
   readonly endpointParams: ssm.StringParameter[] = [];
+  /**
+   * The assistant's inbound mail (ACA-3137): SES Mail Manager → private bucket, both in the stack's region. Built only when
+   * `mailInboundAddress` is in context (empty = off).
+   */
+  readonly mail: AssistantMailIngress | undefined;
 
   constructor(scope: Construct, id: string, props: SelfhostDataStackProps) {
     super(scope, id, props);
@@ -370,6 +376,16 @@ export class SelfhostDataStack extends Stack {
           autoDeleteObjects: false,
         }),
     );
+
+    // --- the assistant's inbound mail (ACA-3137; the stack's region only, off without an address) --
+    this.mail = c.mailInboundAddress
+      ? new AssistantMailIngress(this, "AssistantMail", {
+          address: c.mailInboundAddress,
+          dataKey: this.dataKey,
+          accessLogs: logBucket,
+          region: c.region,
+        })
+      : undefined;
 
     // --- edge readers (public Encore buckets stay private; the Worker reads them signed) ----------
     props.resources.buckets.forEach((b, i) => {

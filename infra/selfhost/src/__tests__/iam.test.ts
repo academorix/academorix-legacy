@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: synth-time IAM assertions for production-selfhost (ACA-3137, CTO IAM rulings 2 Dec): no wildcard Allow outside the documented must-stay list, every created role and user carries academorix-selfhost-boundary, the boundary keeps its region lock and denies, and the host reads SSM only under its stage with kms:Decrypt via SSM only, and every KMS grant carries kms:ViaService (messaging key via SNS and SQS only); the host's exact parameter read list, and academorix-up reading the optional sentry-dsn by NAME (unset = Sentry off). Every synth assertion runs per region (me-central-1 default, me-south-1 for production, owner FIG-88 3 Dec; the interim EU regions eu-south-1 (Milan, preferred) and eu-west-3 (Paris, fallback) with -c interimEu=true, owner FIG-88 3 Dec): ARNs, kms:ViaService and SSM paths name the stack's own region. The bootstrap documents come in two pairs (CTO, 3 Dec): the DEFAULT pair allows exactly the two GCC regions and names no eu-* region, the EU-interim pair allows exactly those plus the two EU ones and differs from the default pair only in those region lists; bootstrap.sh refuses any other region, an EU region without --interim-eu, and --interim-eu with a GCC region, applies the default pair without the flag and the EU-interim pair only with it (checked on the exact documents a run hands to a fake aws).
+// Purpose: synth-time IAM assertions for production-selfhost (ACA-3137, CTO IAM rulings 2 Dec): no wildcard Allow outside the documented must-stay list, every created role and user carries academorix-selfhost-boundary, the boundary keeps its region lock and denies, and the host reads SSM only under its stage with kms:Decrypt via SSM only, and every KMS grant carries kms:ViaService (messaging key via SNS and SQS only); the host's exact parameter read list, and academorix-up reading the optional sentry-dsn by NAME (unset = Sentry off). Every synth assertion runs per region (me-central-1 default, me-south-1 for production, owner FIG-88 3 Dec; the interim EU regions eu-south-1 (Milan, preferred) and eu-west-3 (Paris, fallback) with -c interimEu=true, owner FIG-88 3 Dec): ARNs, kms:ViaService and SSM paths name the stack's own region. The bootstrap documents come in two pairs (CTO, 3 Dec): the DEFAULT pair allows exactly the two GCC regions and names no eu-* region, the EU-interim pair allows exactly those plus the two EU ones and differs from the default pair only in those region lists; bootstrap.sh refuses any other region, an EU region without --interim-eu, and --interim-eu with a GCC region, applies the default pair without the flag and the EU-interim pair only with it (checked on the exact documents a run hands to a fake aws). Also the assistant's mail ingress (CTO ruling 2 Dec; region model 3 Dec), in every region with -c mailInboundAddress: private SSE-KMS bucket with a lifecycle, a rule set whose only action is S3, default-deny traffic policy, every resource and ARN in the stack's own region, host read + delete on the prefix only.
 // Boundary: synth only, dummy account 000000000000, no AWS call; reads the committed bootstrap documents.
 // Runtime: node --test (type stripping), from infra/selfhost: `pnpm test`
 // Governing contract: infra/selfhost/RUNBOOK-PROD.md
@@ -31,6 +31,7 @@ import {
   GCC_REGIONS,
   INTERIM_REGIONS,
   isInterimRegion,
+  MAIL_INGRESS,
   SELFHOST_BOUNDARY,
   SELFHOST_REGIONS,
   type SelfhostRegion,
@@ -61,6 +62,11 @@ interface Principal {
   id: string;
   type: string;
   props: Json;
+}
+interface StackTemplate {
+  name: string;
+  region: string | undefined;
+  resources: Record<string, { Type: string; Properties?: Json }>;
 }
 interface Grant {
   stack: string;
@@ -103,10 +109,16 @@ function synth(extra: Json = {}) {
   );
   const principals: Principal[] = [];
   const grants: Grant[] = [];
+  const stacks: StackTemplate[] = [];
   for (const stack of app.synth().stacks) {
     const template = stack.template as {
       Resources?: Record<string, { Type: string; Properties?: Json }>;
     };
+    stacks.push({
+      name: stack.stackName,
+      region: stack.environment.region,
+      resources: template.Resources ?? {},
+    });
     for (const [id, r] of Object.entries(template.Resources ?? {})) {
       if (!r.Type.startsWith("AWS::IAM::")) continue;
       const props = r.Properties ?? {};
@@ -128,7 +140,7 @@ function synth(extra: Json = {}) {
           grants.push({ stack: stack.stackName, holder: id, principals: d.principals, statement });
     }
   }
-  return { principals, grants };
+  return { principals, grants, stacks };
 }
 
 /** An ARN of this account in `region`. */
@@ -175,6 +187,14 @@ const mustStay = (
     OsMetricsLogStreams: {
       why: "streams are named by the DB resource id, which exists only after the instance",
       resources: [arn("logs", "log-group:RDSOSMetrics:log-stream:*")],
+    },
+    MailManagerWritesInbound: {
+      why: "object ARN form of the mail bucket's one prefix (Mail Manager's writer role)",
+      resources: [/^<ref>\/inbound\/\*$/],
+    },
+    ReadDeleteInboundMail: {
+      why: "object ARN form of the mail bucket's one prefix (the host reads and deletes)",
+      resources: [/^<ref>\/inbound\/\*$/],
     },
     FailedBatchesObjects: {
       why: "object ARN form of the one Firehose backup bucket",
@@ -226,6 +246,8 @@ const matches = (patterns: string[], action: string) => patterns.some((p) => glo
  * Each context, in the default region (no `-c region`), in me-south-1 (`-c region=me-south-1`) and
  * in each interim EU region (`-c region=eu-south-1|eu-west-3 -c interimEu=true`).
  */
+/** The assistant's inbound address in the mail-ingress contexts (a test name, never a real mailbox). */
+const MAIL_ADDRESS = "ai@mail.academorix.test";
 const configs: [string, Json, SelfhostRegion][] = [
   ["default context", {}, "me-central-1"],
   [
@@ -257,6 +279,22 @@ const configs: [string, Json, SelfhostRegion][] = [
   [
     "-c region=eu-west-3 -c interimEu=true + betterStackLogs + betterStackAlarms",
     { region: "eu-west-3", interimEu: "true", betterStackLogs: "true", betterStackAlarms: "true" },
+    "eu-west-3",
+  ],
+  ["mail ingress", { mailInboundAddress: MAIL_ADDRESS }, "me-central-1"],
+  [
+    "-c region=me-south-1 + mail ingress",
+    { region: "me-south-1", mailInboundAddress: MAIL_ADDRESS },
+    "me-south-1",
+  ],
+  [
+    "-c region=eu-south-1 -c interimEu=true + mail ingress",
+    { region: "eu-south-1", interimEu: "true", mailInboundAddress: MAIL_ADDRESS },
+    "eu-south-1",
+  ],
+  [
+    "-c region=eu-west-3 -c interimEu=true + mail ingress",
+    { region: "eu-west-3", interimEu: "true", mailInboundAddress: MAIL_ADDRESS },
     "eu-west-3",
   ],
 ];
@@ -536,7 +574,9 @@ for (const [label, doc, , REGIONS] of PAIRS)
     });
   });
 
-for (const [name, extra, REGION] of configs.filter(([, x]) => !x.betterStackLogs))
+for (const [name, extra, REGION] of configs.filter(
+  ([, x]) => !x.betterStackLogs && !x.mailInboundAddress,
+))
   describe(`host role: keyless OCR and video (x7, no IAM user keys; ${name})`, () => {
     const { grants } = synth(extra);
     const host = grants.filter(
@@ -967,3 +1007,180 @@ describe("bootstrap wiring", () => {
       }
   });
 });
+
+for (const [name, extra, REGION] of configs.filter(([, x]) => x.mailInboundAddress))
+  describe(`assistant mail ingress (ACA-3137; ${name}): in the stack's region only`, () => {
+    const ofType = (stacks: StackTemplate[], type: string) =>
+      stacks.flatMap((st) =>
+        Object.entries(st.resources)
+          .filter(([, r]) => r.Type === type)
+          .map(([id, r]) => ({ stack: st, id, props: r.Properties ?? {} })),
+      );
+
+    it("builds nothing without an address (empty = off)", () => {
+      const without = Object.fromEntries(
+        Object.entries(extra).filter(([k]) => k !== "mailInboundAddress"),
+      );
+      const { stacks, grants } = synth(without);
+      for (const st of stacks)
+        for (const r of Object.values(st.resources))
+          assert.ok(!r.Type.startsWith("AWS::SES::"), `${st.name}: ${r.Type} without an address`);
+      assert.ok(!grants.some((g) => (g.statement.Sid ?? "").includes("InboundMail")));
+    });
+
+    const { stacks, grants } = synth(extra);
+    const mailTypes = [
+      "AWS::SES::MailManagerIngressPoint",
+      "AWS::SES::MailManagerRuleSet",
+      "AWS::SES::MailManagerTrafficPolicy",
+    ];
+    const buckets = ofType(stacks, "AWS::S3::Bucket").filter((b) =>
+      String(b.props.BucketName ?? "").startsWith("academorix-shp-assistant-mail-"),
+    );
+
+    it(`is in ${REGION} only, with no archive, relay, add-on, Lambda or SNS action`, () => {
+      for (const t of mailTypes) {
+        const found = ofType(stacks, t);
+        assert.equal(found.length, 1, `${t}: exactly one`);
+        assert.equal(found[0]!.stack.region, REGION, `${t} outside ${REGION}`);
+      }
+      assert.equal(buckets.length, 1, "exactly one mail bucket");
+      assert.equal(buckets[0]!.stack.region, REGION);
+      for (const t of [
+        "AWS::SES::MailManagerArchive",
+        "AWS::SES::MailManagerRelay",
+        "AWS::SES::MailManagerAddonInstance",
+        "AWS::SES::MailManagerAddonSubscription",
+      ])
+        assert.equal(ofType(stacks, t).length, 0, `${t} must not exist`);
+    });
+
+    it("keeps the bucket private, SSE-KMS with the data key, unversioned, expiring after a day", () => {
+      const b = buckets[0]!.props;
+      assert.deepEqual(b.PublicAccessBlockConfiguration, {
+        BlockPublicAcls: true,
+        BlockPublicPolicy: true,
+        IgnorePublicAcls: true,
+        RestrictPublicBuckets: true,
+      });
+      const enc = (b.BucketEncryption as Json).ServerSideEncryptionConfiguration as Json[];
+      assert.equal(enc.length, 1);
+      const rule = enc[0]!.ServerSideEncryptionByDefault as Json;
+      assert.equal(rule.SSEAlgorithm, "aws:kms");
+      assert.match(JSON.stringify(rule.KMSMasterKeyID), /DataKey/);
+      assert.equal(enc[0]!.BucketKeyEnabled, true);
+      assert.equal(b.VersioningConfiguration, undefined, "versioning would keep deleted mail");
+      const rules = (b.LifecycleConfiguration as Json).Rules as Json[];
+      const expire = rules.find((r) => r.ExpirationInDays !== undefined);
+      assert.ok(expire, "no expiration rule");
+      assert.equal(expire.ExpirationInDays, MAIL_INGRESS.retentionDays);
+      assert.equal(MAIL_INGRESS.retentionDays, 1);
+      assert.equal(expire.Status, "Enabled");
+    });
+
+    it("lets only Mail Manager's writer role put objects (bucket policy)", () => {
+      const policies = ofType(stacks, "AWS::S3::BucketPolicy").filter(
+        (p) => JSON.stringify(p.props.Bucket) === JSON.stringify({ Ref: buckets[0]!.id }),
+      );
+      assert.equal(policies.length, 1);
+      const doc = policies[0]!.props.PolicyDocument as { Statement: Statement[] };
+      const deny = doc.Statement.find((x) => x.Sid === "OnlyMailManagerWrites");
+      assert.ok(deny);
+      assert.equal(deny.Effect, "Deny");
+      assert.deepEqual(actions(deny), ["s3:PutObject"]);
+      assert.ok(deny.Condition?.ArnNotEquals?.["aws:PrincipalArn"]);
+    });
+
+    it("has a rule set whose ONLY action writes to that bucket's prefix, after SPF and DKIM PASS", () => {
+      const rs = ofType(stacks, "AWS::SES::MailManagerRuleSet")[0]!.props;
+      const rules = rs.Rules as Json[];
+      assert.equal(rules.length, 1);
+      const acts = rules[0]!.Actions as Json[];
+      assert.equal(acts.length, 1);
+      assert.deepEqual(Object.keys(acts[0]!), ["WriteToS3"]);
+      const w = acts[0]!.WriteToS3 as Json;
+      assert.deepEqual(w.S3Bucket, { Ref: buckets[0]!.id });
+      assert.equal(w.S3Prefix, MAIL_INGRESS.prefix);
+      assert.match(JSON.stringify(w.S3SseKmsKeyId), /DataKey/);
+      assert.equal(w.ActionFailurePolicy, "DROP");
+      const conds = JSON.stringify(rules[0]!.Conditions);
+      assert.ok(conds.includes(`"Attribute":"RECIPIENT"`) && conds.includes(MAIL_ADDRESS));
+      for (const v of ["SPF", "DKIM"])
+        assert.ok(
+          conds.includes(
+            `{"VerdictExpression":{"Evaluate":{"Attribute":"${v}"},"Operator":"EQUALS","Values":["PASS"]}}`,
+          ),
+          `${v} PASS missing`,
+        );
+    });
+
+    it("denies by default and admits the assistant's one address; the ingress point is OPEN with TLS required", () => {
+      const tp = ofType(stacks, "AWS::SES::MailManagerTrafficPolicy")[0]!.props;
+      assert.equal(tp.DefaultAction, "DENY");
+      assert.equal(tp.MaxMessageSizeBytes, MAIL_INGRESS.maxMessageBytes);
+      assert.deepEqual(tp.PolicyStatements, [
+        {
+          Action: "ALLOW",
+          Conditions: [
+            {
+              StringExpression: {
+                Evaluate: { Attribute: "RECIPIENT" },
+                Operator: "EQUALS",
+                Values: [MAIL_ADDRESS],
+              },
+            },
+          ],
+        },
+      ]);
+      const ip = ofType(stacks, "AWS::SES::MailManagerIngressPoint")[0]!.props;
+      assert.equal(ip.Type, "OPEN");
+      assert.equal(ip.TlsPolicy, "REQUIRED");
+      assert.equal(ip.IngressPointConfiguration, undefined);
+    });
+
+    it("gives the host read + delete on the prefix only, a prefix-bound list, and kms:Decrypt via S3 for that bucket", () => {
+      const host = grants.filter(
+        (g) => g.statement.Effect === "Allow" && g.principals.some((p) => p.startsWith("HostRole")),
+      );
+      const rd = host.find((g) => g.statement.Sid === "ReadDeleteInboundMail");
+      assert.ok(rd);
+      assert.deepEqual([...actions(rd.statement)].sort(), ["s3:DeleteObject", "s3:GetObject"]);
+      assert.deepEqual(resources(rd.statement), ["<ref>/inbound/*"]);
+      const lb = host.find((g) => g.statement.Sid === "ListInboundMail");
+      assert.ok(lb);
+      assert.deepEqual(actions(lb.statement), ["s3:ListBucket"]);
+      assert.deepEqual(lb.statement.Condition, {
+        StringEquals: { "s3:prefix": `${MAIL_INGRESS.prefix}/` },
+      });
+      const dec = host.find((g) => g.statement.Sid === "DecryptInboundMail");
+      assert.ok(dec);
+      assert.deepEqual(actions(dec.statement), ["kms:Decrypt"]);
+      assert.equal(
+        dec.statement.Condition?.StringEquals?.["kms:ViaService"],
+        `s3.${REGION}.amazonaws.com`,
+      );
+      assert.ok(dec.statement.Condition?.StringEquals?.["kms:EncryptionContext:aws:s3:arn"]);
+      // The host never writes the mail bucket: its Objects grant names only the Encore buckets.
+      const objects = host.find((g) => g.statement.Sid === "Objects");
+      assert.equal(resources(objects!.statement).length, loadEncoreResources().buckets.length);
+    });
+
+    it("lets only SES (this account, a Mail Manager rule set) assume the writer, to put + encrypt only", () => {
+      const roles = ofType(stacks, "AWS::IAM::Role").filter((r) =>
+        r.id.includes("AssistantMailWriter"),
+      );
+      assert.equal(roles.length, 1);
+      const trust = JSON.stringify(roles[0]!.props.AssumeRolePolicyDocument);
+      assert.ok(trust.includes(`"Service":"ses.amazonaws.com"`));
+      assert.ok(trust.includes(`"aws:SourceAccount":"${ACCOUNT}"`));
+      assert.ok(trust.includes(`arn:aws:ses:${REGION}:${ACCOUNT}:mailmanager-rule-set/*`));
+      const writer = grants.filter((g) => g.principals.some((p) => p === roles[0]!.id));
+      const acts = writer.flatMap((g) => actions(g.statement)).sort();
+      assert.deepEqual(acts, ["kms:Encrypt", "kms:GenerateDataKey", "s3:PutObject"]);
+      const kms = writer.find((g) => g.statement.Sid === "MailManagerEncryptsInbound");
+      assert.equal(
+        kms?.statement.Condition?.StringEquals?.["kms:ViaService"],
+        `s3.${REGION}.amazonaws.com`,
+      );
+    });
+  });

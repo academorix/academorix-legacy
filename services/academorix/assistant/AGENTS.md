@@ -205,14 +205,19 @@
   decline). Typed text never approves. Never log a Telegram user id, chat id, text, token or Bot API URL. Telegram joins
   `BRIEF_SENDABLE_CHANNELS` only after the test track passes this adapter.
 - Email (ACA-2738, `channels/email-rule.ts` pure / `channels/email.ts` Encore, `ai.channels.email`, off in production):
-  inbound arrives through the existing SES path only. SES receives mail for `email.assistantInbound.address`
-  (lib/env-config.ts, "" = off) and a receipt rule publishes it to the SNS topic `email.assistantInbound.topic`; the one
-  SES webhook (notifications `ses-webhook.ts`) verifies the SNS signature, certificate host and topic, then hands that
-  topic's "Received" notifications to `POST /internal/assistant/channels/email/inbound` (`receiveAssistantEmail`,
-  internal, sensitive). There: addressed to the assistant, SPF + DKIM + DMARC PASS (DMARC ties the passing domain to
+  inbound arrives through SES Mail Manager in the configured self-host region only (ACA-3137, CTO ruling 2 Dec; the
+  SES receipt rule / SNS hand-over is removed). Mail Manager's traffic policy admits `email.assistantInbound.address`
+  only and its rule set's one action writes the raw message, after its SPF + DKIM PASS, to the private SSE-KMS bucket
+  `email.assistantInbound.bucket` under `email.assistantInbound.prefix` (lib/env-config.ts, any "" = off;
+  infra/selfhost/src/mail-ingress.ts). The cron `assistant-email-inbound` (every minute) runs
+  `POST /internal/assistant/channels/email/poll` (`pollAssistantEmail`, internal, sensitive): it lists the prefix
+  (`channels/mail-store.ts`, SigV4 with the instance role, in the configured self-host region from `AWS_REGION`; unset = off), reads each object once and deletes it
+  after its parse, whatever the outcome (1-day lifecycle as the backstop). Mail Manager gives no DMARC pass result
+  and no spam / virus verdict, so `mailManagerVerdicts` leaves DMARC MISSING and the gate stays closed (every email
+  "unauthenticated", deleted unanswered) until the CTO decides a DMARC source. Per email: addressed to the assistant, SPF + DKIM + DMARC PASS (DMARC ties the passing domain to
   the From address the link is checked against) and no failed spam / virus scan, else never answered (no backscatter);
   exactly one From address, not the assistant's own and not a machine (Auto-Submitted, Precedence, list headers, a
-  report, mailer-daemon / no-reply); fresh (five minutes) and once (SES message id in `assistant/email-inbound`, two
+  report, mailer-daemon / no-reply); fresh (five minutes since stored) and once (the object id in `assistant/email-inbound`, two
   hours); then `runChannelMessage(emailAdapter, …)` with the linking ports, and one reply email through the brand kit
   ("assistant-answer", notifications `sendTransactionalEmail`, Reply-To the assistant's address). The MIME is read
   here without a library: the text/plain part (else HTML as text), attachments and attached emails counted and never
@@ -260,7 +265,7 @@
   brain has read the sender's live link, the reply it hands back carries `recordSend`, which `channels/ports.ts`
   `linkedCaller` binds to the linked person's AuthData from the link record (`resolveLinkedSender`). The Telegram,
   Apple and email webhooks call it through `meterReply` after their own send, with the messages that actually went
-  out and an id they already saw once (`tg:<update_id>`, `apple:<message id>`, `assistant-email:<SES message id>`),
+  out and an id they already saw once (`tg:<update_id>`, `apple:<message id>`, `assistant-email:<stored object id>`),
   so `ai.recordChannelCost` prices it from `CHANNEL_PRICES` (email = SES; Telegram and Apple 0) once per inbound
   message. Never bill from the message: no field, header or text in it may name who pays, and an adapter never calls
   `recordChannelSend` itself (`metering-wiring.test.ts`). A reply to a sender with no live link (the linking reply,
@@ -442,8 +447,8 @@
 | Assistant channel links (ACA-2755, built on by ACA-2718): channel, the sender id as SHA-256 only, a four-character hint (•••4567), verified / expires (90 days) / last used / stepped up / revoked times | `assistant_channel_links` (RLS ENABLE + FORCE) | personal | the member sees their own hint (Connected apps); never the full number or address; purged 30 days after revoke or expiry; erased with the account, on leaving and with the academy |
 | Channel link routes (ACA-2718): channel, sender SHA-256, academy id, link id | `assistant_channel_routes` (global by design, code-enforced; 32_channel_link_routes.up.sql) | internal | never read from a request; deleted with its link (unlink, revoke, STOP's UNLINK, leaver, account erasure, purge) and with the academy (tenant erasure) |
 | Pending channel links and step-ups (ACA-2718): channel, sender SHA-256 + hint, sign-in token SHA-256, the confirming member's id and session academy, code SHA-256 over the request id, tries | cache `assistant/link-request`, `link-token`, `link-owner`, `link-step-up` (`channels/link-pending.ts`) | internal | ten minutes, single use (taken atomically); never the token, the code or the number; dropped on account erasure |
-| Assistant email (ACA-2738, `channels/email*.ts`): an inbound email (sender address, subject, body, attachments) | memory only, per request | personal | read once in the request SES's notification arrives in: the address is compared with the link (its SHA-256) and used for the one reply; only the person's own words become the question (a forward is kept, untrusted); attachments are counted, never decoded; nothing logged, audited or stored; SES keeps no copy (an SNS-only receipt rule) |
-| Inbound emails seen (ACA-2738): SES's message id | cache `assistant/email-inbound/:message` (`channels/email.ts`) | internal | two hours; no address, subject or text |
+| Assistant email (ACA-2738, `channels/email*.ts`): an inbound email (sender address, subject, body, attachments) | the self-host region's mail bucket until the poll, then memory only | personal | ACA-3137: the raw message sits in the private bucket in the configured self-host region (SSE-KMS) until the next poll (at most a minute) reads it once and deletes it (1-day lifecycle backstop); in the poll the address is compared with the link (its SHA-256) and used for the one reply; only the person's own words become the question (a forward is kept, untrusted); attachments are counted, never decoded; nothing logged, audited or stored |
+| Inbound emails seen (ACA-2738, ACA-3137): the stored object id | cache `assistant/email-inbound/:message` (`channels/email.ts`) | internal | two hours; no address, subject or text |
 | Email approval reply-to (ACA-2738): retired by the strict email rule (CTO ruling 4, 30 Nov) | cache `assistant/email-reply/:tenant/:user/:turn` (declared in `cache.ts`, no longer written) | personal | nothing is written: email carries no approval controls, so no address is held for a decision; any old entry expires within 15 minutes |
 | Apple Messages for Business (ACA-2739, `channels/apple*.ts`): an inbound message (Apple's opaque id for the person, text, language hint) | memory only, per request | personal | read once in the request the MSP's webhook arrives in; the opaque id is the sender looked up in the link (as its SHA-256) and the conversation the reply goes to; attachments counted, never fetched; never logged, audited or sent to analytics |
 | Apple messages seen (ACA-2739): the MSP's message id | cache `assistant/apple-message/:message` (`channels/apple.ts`) | internal | ten minutes; no opaque id, conversation or text |

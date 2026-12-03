@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: the KS account blocks Lambda account-wide (3 Dec 2026: ListFunctions AccessDenied even for admin, every region; the Milan Data stack rolled back on the VPC restrict-default-SG custom resource), so no production-selfhost stack may create a Lambda or any custom resource (logRetention, autoDeleteObjects, BucketDeployment and restrictDefaultSecurityGroup all create one), and no resource may attach the VPC's default security group.
+// Purpose: the KS account blocks Lambda account-wide (3 Dec 2026: ListFunctions AccessDenied even for admin, every region; the Milan Data stack rolled back on the VPC restrict-default-SG custom resource), so no production-selfhost stack may create a Lambda or any custom resource (logRetention, autoDeleteObjects, BucketDeployment and restrictDefaultSecurityGroup all create one), and no resource may attach the VPC's default security group; checked in every region, with and without the assistant's mail ingress.
 // Boundary: synth only, dummy account 000000000000, no AWS call.
 // Runtime: node --test (type stripping), from infra/selfhost: `pnpm test`
 // Governing contract: infra/selfhost/RUNBOOK-PROD.md
@@ -34,11 +34,24 @@ function templates(extra: Record<string, unknown>) {
   }));
 }
 
+/** A test inbound address (never a real mailbox). */
+const MAIL = "ai@mail.academorix.test";
 const SYNTHS: [string, Record<string, unknown>][] = [
   ["default (me-central-1)", {}],
   ["me-south-1", { region: "me-south-1" }],
   ["eu-south-1 interim", { region: "eu-south-1", interimEu: true }],
   ["eu-west-3 interim", { region: "eu-west-3", interimEu: true }],
+  // The assistant's mail ingress (off by default) adds an S3 bucket and Mail Manager: still no Lambda.
+  ["default + mail ingress", { mailInboundAddress: MAIL }],
+  ["me-south-1 + mail ingress", { region: "me-south-1", mailInboundAddress: MAIL }],
+  [
+    "eu-south-1 interim + mail ingress",
+    { region: "eu-south-1", interimEu: true, mailInboundAddress: MAIL },
+  ],
+  [
+    "eu-west-3 interim + mail ingress",
+    { region: "eu-west-3", interimEu: true, mailInboundAddress: MAIL },
+  ],
 ];
 
 describe("production-selfhost: no Lambda, no custom resource, no default SG", () => {

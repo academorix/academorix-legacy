@@ -18,6 +18,7 @@
         "secretsmanager:*",
         "firehose:*",
         "lambda:*",
+        "ses:*",
         "ssm:GetParameter",
         "ssm:GetParameters",
         "ssm:PutParameter",

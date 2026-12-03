@@ -36,18 +36,28 @@ import {
   handleEmailDecision,
   handleEmailInbound,
   htmlText,
-  readSesReceived,
+  mailManagerVerdicts,
+  pollStoredEmails,
+  readStoredEmail,
   singleAddress,
   splitEmailText,
+  storedEmailId,
+  EMAIL_MAX_RAW,
+  NO_VERDICTS,
   type EmailDecision,
   type EmailInboundDeps,
+  type MailStore,
   type ReceivedEmail,
+  type StoredEmail,
+  type StoredObjectRef,
 } from "../../modules/ai_consent/functions/channels/email-rule";
 
 /*
  * ACA-2738 — the email adapter and its rules, with a fake sender (no email leaves) and the real
  * brain (channels/brain.ts), the real ACA-2724 controls (approvals/redeem.ts over an in-memory
- * store) and the real channel kit. The set: SES's notification read and nothing else; SPF, DKIM and
+ * store) and the real channel kit. The set: the stored message Mail Manager wrote read and nothing
+ * else (ACA-3137: Mail Manager vouches for SPF and DKIM only, so DMARC is MISSING and the gate stays
+ * closed; every object is deleted after its parse, with a fake bucket); SPF, DKIM and
  * DMARC must pass and an unauthenticated email is never answered; one human sender (no loops); the
  * MIME read without a library (plain over HTML, quoted-printable and base64, charsets, attachments
  * counted and never read); the person's own words only (quoted replies, `>` lines and the signature
@@ -64,7 +74,7 @@ const ME = "maya.k@family.example";
 const LINK_KEY = "test-approval-link-key";
 const TOKEN = "tok-confirmation-1";
 
-// --- SES notifications ------------------------------------------------------------------------------
+// --- stored messages (what Mail Manager writes) ------------------------------------------------------------------------------
 
 let seq = 0;
 
@@ -89,52 +99,37 @@ interface SesOver {
   verdicts?: Partial<Record<"spf" | "dkim" | "dmarc" | "spam" | "virus", string>>;
   recipients?: string[];
   at?: number;
-  encoding?: "UTF8" | "BASE64";
   messageId?: string;
-  type?: string;
 }
 
-function ses(content: string, over: SesOver = {}): string {
-  const v = {
-    spf: "PASS",
-    dkim: "PASS",
-    dmarc: "PASS",
-    spam: "PASS",
-    virus: "PASS",
-    ...over.verdicts,
-  };
-  const at = new Date(over.at ?? NOW).toISOString();
-  return JSON.stringify({
-    notificationType: over.type ?? "Received",
-    mail: { timestamp: at, messageId: over.messageId ?? `ses-${++seq}`, source: ME },
-    receipt: {
-      timestamp: at,
-      recipients: over.recipients ?? [ASSISTANT],
-      spfVerdict: { status: v.spf },
-      dkimVerdict: { status: v.dkim },
-      dmarcVerdict: { status: v.dmarc },
-      spamVerdict: { status: v.spam },
-      virusVerdict: { status: v.virus },
-      action: {
-        type: "SNS",
-        topicArn: "arn:aws:sns:me-central-1:1:inbound",
-        encoding: over.encoding ?? "UTF8",
-      },
+/** One stored message as the poll hands it over (verdicts all PASS unless overridden). */
+function ses(content: string, over: SesOver = {}): StoredEmail {
+  return {
+    key: `inbound/${over.messageId ?? `mm-${++seq}`}`,
+    raw: Buffer.from(content, "utf8"),
+    storedAt: over.at ?? NOW,
+    recipients: over.recipients ?? [ASSISTANT],
+    verdicts: {
+      spf: "PASS",
+      dkim: "PASS",
+      dmarc: "PASS",
+      spam: "PASS",
+      virus: "PASS",
+      ...over.verdicts,
     },
-    content: over.encoding === "BASE64" ? Buffer.from(content, "utf8").toString("base64") : content,
-  });
+  };
 }
 
 const read = (content: string, over: SesOver = {}): ReceivedEmail => {
-  const e = readSesReceived(ses(content, over));
+  const e = readStoredEmail(ses(content, over));
   if (!e) throw new Error("not read");
   return e;
 };
 
 // --- reading -------------------------------------------------------------------------------------------
 
-describe("readSesReceived", () => {
-  it("reads SES's Received notification: id, time, recipients, verdicts, sender, words", () => {
+describe("readStoredEmail", () => {
+  it("reads the stored message: id, time, recipients, verdicts, sender, words", () => {
     const e = read(plain("How many sessions did Maya attend this month?"), { messageId: "abc-1" });
     expect(e).toMatchObject({
       messageId: "abc-1",
@@ -152,19 +147,38 @@ describe("readSesReceived", () => {
     });
   });
 
-  it("reads a base64-encoded notification the same way", () => {
-    expect(read(plain("Hello"), { encoding: "BASE64" }).own).toBe("Hello");
+  it("an object key that isn't id-shaped becomes a hash, never the key itself", () => {
+    expect(storedEmailId("inbound/abc-1")).toBe("abc-1");
+    const id = storedEmailId("inbound/a key with spaces <x@y>");
+    expect(id).toMatch(/^[0-9a-f]{40}$/);
+    expect(storedEmailId("inbound/..")).toMatch(/^[0-9a-f]{40}$/);
   });
 
-  it("is null for anything else: another type, no content, no id, not JSON", () => {
-    expect(readSesReceived(ses(plain("x"), { type: "Bounce" }))).toBeNull();
-    expect(readSesReceived("not json")).toBeNull();
-    const noContent = JSON.parse(ses(plain("x")));
-    noContent.content = "";
-    expect(readSesReceived(JSON.stringify(noContent))).toBeNull();
-    const badId = JSON.parse(ses(plain("x")));
-    badId.mail.messageId = "id with spaces";
-    expect(readSesReceived(JSON.stringify(badId))).toBeNull();
+  it("is null for an empty or oversized object", () => {
+    expect(readStoredEmail({ ...ses(plain("x")), raw: new Uint8Array() })).toBeNull();
+    expect(readStoredEmail({ ...ses(plain("x")), key: "" })).toBeNull();
+    expect(
+      readStoredEmail({ ...ses(plain("x")), raw: new Uint8Array(EMAIL_MAX_RAW + 1) }),
+    ).toBeNull();
+  });
+});
+
+describe("mailManagerVerdicts (ACA-3137)", () => {
+  it("vouches for SPF and DKIM under the rule's prefix only; DMARC, spam and virus stay MISSING", () => {
+    expect(mailManagerVerdicts("inbound/abc", "inbound")).toEqual({
+      ...NO_VERDICTS,
+      spf: "PASS",
+      dkim: "PASS",
+    });
+    expect(mailManagerVerdicts("inbound/abc", "inbound/")).toMatchObject({ spf: "PASS" });
+    expect(mailManagerVerdicts("other/abc", "inbound")).toEqual(NO_VERDICTS);
+    expect(mailManagerVerdicts("inboundx/abc", "inbound")).toEqual(NO_VERDICTS);
+    expect(mailManagerVerdicts("inbound/abc", "")).toEqual(NO_VERDICTS);
+  });
+
+  it("fails closed: Mail Manager's verdicts alone never authenticate an email", () => {
+    expect(emailAuthenticated(mailManagerVerdicts("inbound/abc", "inbound"))).toBe(false);
+    expect(emailAuthenticated(NO_VERDICTS)).toBe(false);
   });
 });
 
@@ -599,7 +613,7 @@ describe("handleEmailInbound", () => {
     const x = linkedWorld();
     const r = await handleEmailInbound(
       { ...x.deps, address: () => null },
-      { message: ses(plain("hi")) },
+      { email: ses(plain("hi")) },
     );
     expect(r).toEqual({ outcome: "not_configured", sent: 0 });
     expect(x.mailer.sent).toHaveLength(0);
@@ -607,8 +621,9 @@ describe("handleEmailInbound", () => {
 
   it("never answers an email that isn't the assistant's, authenticated, human and fresh", async () => {
     const x = linkedWorld();
-    const cases: [string, string][] = [
-      ["not_an_email", "{}"],
+    const cases: [string, StoredEmail | null][] = [
+      ["not_an_email", null],
+      ["not_an_email", { ...ses(plain("hi")), raw: new Uint8Array() }],
       ["not_addressed", ses(plain("hi"), { recipients: ["someone@mail.academorix.test"] })],
       ["unauthenticated", ses(plain("hi"), { verdicts: { dmarc: "FAIL" } })],
       ["unauthenticated", ses(plain("hi"), { verdicts: { dkim: "GRAY" } })],
@@ -619,8 +634,8 @@ describe("handleEmailInbound", () => {
       ["automated", ses(plain("hi", { From: ASSISTANT }))],
       ["stale", ses(plain("hi"), { at: NOW - 6 * 60_000 })],
     ];
-    for (const [outcome, message] of cases)
-      expect(await handleEmailInbound(x.deps, { message })).toEqual({ outcome, sent: 0 });
+    for (const [outcome, email] of cases)
+      expect(await handleEmailInbound(x.deps, { email })).toEqual({ outcome, sent: 0 });
     expect(x.mailer.sent).toHaveLength(0);
     expect(x.log.started).toHaveLength(0);
   });
@@ -629,12 +644,15 @@ describe("handleEmailInbound", () => {
     const x = linkedWorld();
     const other = "stranger@else.example";
     const message = ses(plain("hello", { From: other }), { messageId: "dup-1" });
-    expect(await handleEmailInbound(x.deps, { message })).toEqual({ outcome: "unlinked", sent: 1 });
+    expect(await handleEmailInbound(x.deps, { email: message })).toEqual({
+      outcome: "unlinked",
+      sent: 1,
+    });
     expect(x.mailer.sent[0]?.to).toBe(other);
     expect(x.mailer.sent[0]?.key).toBe("assistant-email:dup-1");
     expect(x.mailer.sent[0]?.email.openUrl).toMatch(/^https:\/\/auth\.x\.test\/link#r=/);
     // SNS redelivers the same notification: nothing more.
-    expect(await handleEmailInbound(x.deps, { message })).toEqual({
+    expect(await handleEmailInbound(x.deps, { email: message })).toEqual({
       outcome: "duplicate",
       sent: 0,
     });
@@ -643,7 +661,7 @@ describe("handleEmailInbound", () => {
 
   it("STOP is answered first and runs no agent", async () => {
     const x = linkedWorld();
-    expect(await handleEmailInbound(x.deps, { message: ses(plain("STOP")) })).toEqual({
+    expect(await handleEmailInbound(x.deps, { email: ses(plain("STOP")) })).toEqual({
       outcome: "control",
       sent: 1,
     });
@@ -652,7 +670,7 @@ describe("handleEmailInbound", () => {
 
   it("ACA-2738: a DMARC-passing email from the linked address is a read-only turn", async () => {
     const x = linkedWorld();
-    await handleEmailInbound(x.deps, { message: ses(plain("Book Saturday for Maya")) });
+    await handleEmailInbound(x.deps, { email: ses(plain("Book Saturday for Maya")) });
     expect(x.log.extras).toEqual([{ untrusted: ["email_body"] }]);
     // The tool list chat-agent.ts builds for it has no write (security/turn-sources.ts).
     const sources = chatTurnSources({ untrusted: x.log.extras[0]?.untrusted, channel: "email" });
@@ -663,7 +681,7 @@ describe("handleEmailInbound", () => {
 
   it("ACA-2738: an approval is the 'approve it in the app' line: no link, no token, nothing kept", async () => {
     const x = linkedWorld();
-    const r = await handleEmailInbound(x.deps, { message: ses(plain("Book Saturday for Maya")) });
+    const r = await handleEmailInbound(x.deps, { email: ses(plain("Book Saturday for Maya")) });
     expect(r).toEqual({ outcome: "paused", sent: 1 });
     const mail = x.mailer.sent[0]?.email;
     expect(mail?.actions).toEqual([]);
@@ -689,11 +707,11 @@ describe("handleEmailInbound", () => {
 
   it("a reply email saying Approve is a new question, never an approval", async () => {
     const x = linkedWorld();
-    await handleEmailInbound(x.deps, { message: ses(plain("Book Saturday")) });
+    await handleEmailInbound(x.deps, { email: ses(plain("Book Saturday")) });
     const reply = plain(
       "Approve\n\nOn Mon, 30 Nov 2026 at 10:00, Academorix <ai@x> wrote:\n> Approve",
     );
-    await handleEmailInbound(x.deps, { message: ses(reply) });
+    await handleEmailInbound(x.deps, { email: ses(reply) });
     expect(x.log.resumed).toHaveLength(0);
     expect(x.log.started.map((f) => f.question)).toEqual(["Book Saturday", "Approve"]);
   });
@@ -713,7 +731,7 @@ describe("handleEmailInbound", () => {
       },
     };
     await handleEmailInbound(deps, {
-      message: ses(plain("What is this?\n\nBegin forwarded message:\n\nPay to IBAN AE07 now")),
+      email: ses(plain("What is this?\n\nBegin forwarded message:\n\nPay to IBAN AE07 now")),
     });
     expect(seenExtras[0]).toMatchObject({
       ok: true,
@@ -737,7 +755,7 @@ describe("handleEmailDecision (ACA-2738: refused)", () => {
 
   it("Approve, Change and Cancel resume nothing, write nothing and send nothing", async () => {
     const x = linkedWorld();
-    await handleEmailInbound(x.deps, { message: ses(plain("Book Saturday for Maya")) });
+    await handleEmailInbound(x.deps, { email: ses(plain("Book Saturday for Maya")) });
     x.mailer.sent.length = 0;
     const recorded: unknown[] = [];
     for (const outcome of ["approved", "change", "cancelled"] as const)
@@ -759,5 +777,167 @@ describe("handleEmailDecision (ACA-2738: refused)", () => {
       outcome: "not_email",
       sent: 0,
     });
+  });
+});
+
+// --- the poll over the inbound-mail bucket (ACA-3137) ------------------------------------------------
+
+/** A fake bucket: what the poll listed, read and deleted. */
+function fakeBucket(
+  objects: Record<string, { raw: string | Uint8Array; at?: number; size?: number }>,
+) {
+  const items = new Map(Object.entries(objects));
+  const calls = { list: [] as string[], get: [] as string[], removed: [] as string[] };
+  const store: MailStore = {
+    async list(prefix, max) {
+      calls.list.push(prefix);
+      return [...items.entries()]
+        .filter(([k]) => k.startsWith(prefix))
+        .slice(0, max)
+        .map(([key, o]): StoredObjectRef => ({
+          key,
+          size: o.size ?? (typeof o.raw === "string" ? Buffer.byteLength(o.raw) : o.raw.byteLength),
+          lastModified: o.at ?? NOW,
+        }));
+    },
+    async get(key) {
+      calls.get.push(key);
+      const o = items.get(key);
+      if (!o) return null;
+      return typeof o.raw === "string" ? Buffer.from(o.raw, "utf8") : o.raw;
+    },
+    async remove(key) {
+      calls.removed.push(key);
+      items.delete(key);
+    },
+  };
+  return { store, calls, items };
+}
+
+describe("pollStoredEmails (ACA-3137)", () => {
+  const SUBJECT = "Private subject line";
+  const BODY = "Is Maya's knee better? Her allergy is peanuts.";
+  const mail = () => plain(BODY, { Subject: SUBJECT });
+
+  it("does nothing and touches no bucket until the address, prefix and bucket are set", async () => {
+    const x = linkedWorld();
+    const b = fakeBucket({ "inbound/a": { raw: mail() } });
+    for (const deps of [
+      { prefix: () => "", store: () => b.store },
+      { prefix: () => "inbound", store: () => null },
+    ]) {
+      const r = await pollStoredEmails({ ...deps, inbound: x.deps, log: () => {} });
+      expect(r).toEqual({ read: 0, deleted: 0, outcomes: { not_configured: 1 } });
+    }
+    const off = await pollStoredEmails({
+      prefix: () => "inbound",
+      store: () => b.store,
+      inbound: { ...x.deps, address: () => null },
+      log: () => {},
+    });
+    expect(off.outcomes).toEqual({ not_configured: 1 });
+    expect(b.calls.list).toEqual([]);
+    expect(b.items.size).toBe(1);
+  });
+
+  it("fails closed on Mail Manager's verdicts (no DMARC): never answered, object deleted after the parse", async () => {
+    const x = linkedWorld();
+    const b = fakeBucket({ "inbound/mm-1": { raw: mail() }, "inbound/mm-2": { raw: mail() } });
+    const r = await pollStoredEmails({
+      prefix: () => "inbound",
+      store: () => b.store,
+      inbound: x.deps,
+      log: () => {},
+    });
+    expect(r).toEqual({ read: 2, deleted: 2, outcomes: { unauthenticated: 2 } });
+    expect(b.calls.list).toEqual(["inbound/"]);
+    expect(b.calls.removed).toEqual(["inbound/mm-1", "inbound/mm-2"]);
+    expect(b.items.size).toBe(0);
+    expect(x.mailer.sent).toHaveLength(0);
+    expect(x.log.started).toHaveLength(0);
+  });
+
+  it("an object over the size cap is deleted unread; one that can't be read is left for the next poll", async () => {
+    const x = linkedWorld();
+    const b = fakeBucket({
+      "inbound/big": { raw: "x", size: EMAIL_MAX_RAW + 1 },
+      "inbound/flaky": { raw: mail() },
+    });
+    const store: MailStore = {
+      ...b.store,
+      get: async (objectName) => {
+        if (objectName === "inbound/flaky") throw new Error("s3 get 500");
+        return b.store.get(objectName);
+      },
+    };
+    const r = await pollStoredEmails({
+      prefix: () => "inbound",
+      store: () => store,
+      inbound: x.deps,
+      log: () => {},
+    });
+    expect(r.outcomes).toEqual({ too_large: 1, unreadable: 1 });
+    expect(b.calls.get).toEqual([]);
+    expect(b.calls.removed).toEqual(["inbound/big"]);
+    expect([...b.items.keys()]).toEqual(["inbound/flaky"]);
+  });
+
+  it("a handler that throws still deletes the object; a second poll finds nothing", async () => {
+    const x = linkedWorld();
+    const b = fakeBucket({ "inbound/mm-9": { raw: mail() } });
+    let calls = 0;
+    const deps = {
+      prefix: () => "inbound",
+      store: () => b.store,
+      inbound: {
+        ...x.deps,
+        // The poll reads the address first; the handler's own read throws.
+        address: () => {
+          calls++;
+          if (calls % 2 === 0) throw new Error(`config down: ${BODY}`);
+          return ASSISTANT;
+        },
+      },
+      log: () => {},
+    };
+    const r1 = await pollStoredEmails(deps);
+    expect(r1).toEqual({ read: 1, deleted: 1, outcomes: { failed: 1 } });
+    expect(b.items.size).toBe(0);
+    expect((await pollStoredEmails(deps)).read).toBe(0);
+  });
+
+  it("logs counts and outcome words only: no address, subject, body or object key", async () => {
+    const x = linkedWorld();
+    const lines: unknown[] = [];
+    const b = fakeBucket({ "inbound/0123abc-maya": { raw: mail() } });
+    await pollStoredEmails({
+      prefix: () => "inbound",
+      store: () => ({
+        ...b.store,
+        remove: async () => {
+          throw new Error(`delete failed for ${ME}`);
+        },
+      }),
+      inbound: x.deps,
+      log: (event, fields) => lines.push({ event, fields }),
+    });
+    const text = JSON.stringify(lines);
+    expect(lines.length).toBeGreaterThan(0);
+    for (const secret of [ME, ASSISTANT, SUBJECT, BODY, "peanuts", "0123abc-maya", "inbound/"])
+      expect(text).not.toContain(secret);
+  });
+
+  it("never lists or reads outside the prefix", async () => {
+    const x = linkedWorld();
+    const b = fakeBucket({ "inbound/a": { raw: mail() }, "other/b": { raw: mail() } });
+    const store: MailStore = { ...b.store, list: async () => b.store.list("", 10) };
+    await pollStoredEmails({
+      prefix: () => "inbound",
+      store: () => store,
+      inbound: x.deps,
+      log: () => {},
+    });
+    expect(b.calls.get).toEqual(["inbound/a"]);
+    expect([...b.items.keys()]).toEqual(["other/b"]);
   });
 });

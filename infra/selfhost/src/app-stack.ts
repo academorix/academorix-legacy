@@ -18,6 +18,7 @@ import {
   dlqName,
   ECR_REPOSITORY,
   LOG_GROUPS,
+  MAIL_INGRESS,
   NAME_PREFIX,
   queueName,
   SELFHOST_MARKER,
@@ -284,6 +285,23 @@ export class SelfhostAppStack extends Stack {
     const ownAccount = { StringEquals: { "s3:ResourceAccount": c.account } };
     allow("VideoObjects", VIDEO_OBJECT_ACTIONS, [`${videoBucketArn}/*`], ownAccount);
     allow("VideoList", VIDEO_LIST_ACTIONS, [videoBucketArn], ownAccount);
+    // ACA-3137: the assistant's inbound mail. Read and delete under the rule's prefix only (never
+    // put: only Mail Manager writes there), list that prefix only, and decrypt with the data key
+    // only via S3 for this one bucket.
+    if (data.mail) {
+      const mail = data.mail.bucket;
+      allow("ListInboundMail", ["s3:ListBucket"], [mail.bucketArn], {
+        StringEquals: { "s3:prefix": `${MAIL_INGRESS.prefix}/` },
+      });
+      allow(
+        "ReadDeleteInboundMail",
+        ["s3:GetObject", "s3:DeleteObject"],
+        [mail.arnForObjects(`${MAIL_INGRESS.prefix}/*`)],
+      );
+      allow("DecryptInboundMail", ["kms:Decrypt"], [data.dataKey.keyArn], {
+        StringEquals: { ...viaService("s3"), "kms:EncryptionContext:aws:s3:arn": mail.bucketArn },
+      });
+    }
     // The one log group, in the ARN form CloudFormation returns for it (`…:log-group:<name>:*`).
     allow(
       "Logs",
@@ -306,8 +324,8 @@ export class SelfhostAppStack extends Stack {
       securityGroup: data.hostSg,
       role: this.role,
       // IMDSv2 only, and a PUT hop limit of 2: the app container (Docker bridge, one hop more) takes
-      // this role's credentials from the instance metadata (the Encore runtime's AWS calls, and the
-      // keyless video store of x7), pinned here so a custom AMI cannot fall back to a limit of 1.
+      // this role's credentials from the instance metadata (the Encore runtime's AWS calls, the
+      // keyless video store of x7 and the assistant's inbound-mail poll), pinned here so a custom AMI cannot fall back to a limit of 1.
       httpTokens: ec2.HttpTokens.REQUIRED,
       httpPutResponseHopLimit: IMDS_HOP_LIMIT,
       associatePublicIpAddress: false,

@@ -372,12 +372,14 @@ a separate owner decision and gets its own runbook. Until then nothing is copied
        no `textract:` action (a keyless engine and that grant are a separate CTO decision). While off,
        `submitJob` answers `ocr_not_available` and a queued job ends `failed` / `not_configured` with
        the log line "document scanning is off on this self-host: …" naming the reason.
+     The assistant's mail bucket (§11): read + delete on its `inbound/` prefix only, never put.
 3. **Quotas and offerings.** The EC2 on-demand standard quota in me-central-1 is 5 vCPU, and
    m7i.xlarge uses 4. In me-south-1 check the same quota, and that the region offers m7i.xlarge,
    db.t4g.large, cache.t4g.small, RDS PostgreSQL 18 and Valkey 7.2; when one is missing, the CTO
    names the replacement and it goes in as `-c instanceType=` / `-c rdsInstanceType=` /
    `-c cacheNodeType=` / `-c pgMajor=` (§1). Also check: 1 NAT gateway with its Elastic IP, RDS,
-   ElastiCache. In the interim EU region eu-west-3 the headroom is probably 4 vCPU; in eu-south-1
+   ElastiCache, and, before `-c mailInboundAddress=` (§11), that the region offers SES Mail Manager.
+   In the interim EU region eu-west-3 the headroom is probably 4 vCPU; in eu-south-1
    (opt-in, Milan) the CTO checks it, and the offerings above, once the region is enabled. The
    host is the only EC2 instance, so m7i.xlarge (4 vCPU) fits 4 (§1a).
 4. **Pin the AMI.** After the first deploy, pin it with `-c amiId=<ami-…>`. Without a pin,
@@ -827,3 +829,62 @@ A failed restore test blocks the next release.
   The tunnel ingress (`cloudflare/tunnel-ingress.production.json`, with the 404 rule for
   `/internal/cron/*` before the app rule) is set by the CTO through the Cloudflare API (§3) with the
   tunnel, before the first start; the tunnel token is in `secrets/CloudflareTunnelToken`.
+
+## 11. Assistant inbound mail (ACA-3137, in the configured self-host region)
+
+CTO ruling 2 Dec (FIG-88): the Academorix Assistant's inbound email stays **in the configured
+self-host region** (the stack's `-c region`): SES Mail Manager in that region receives it, and the
+bucket, the writer role's `kms:ViaService` and the rule-set ARN all name it; nothing is fixed to one
+region. The ACA-2738 SES receipt-rule / SNS path is dropped and its code removed. Before the first
+apply in a region the CTO checks that it offers SES Mail Manager (the interim EU package, owner-signed
+3 Dec, covers eu-south-1). Code: `src/mail-ingress.ts` (CDK), the app side in
+`services/academorix/assistant/src/modules/ai_consent/functions/channels/` (`email.ts`,
+`email-rule.ts`, `mail-store.ts`).
+
+**What synth builds** (Data stack, only with `-c mailInboundAddress=<address>`; without it nothing):
+
+| Piece | Setting |
+| --- | --- |
+| Ingress point `academorix-shp-assistant-mail` | OPEN (public MX), TLS REQUIRED, no archive |
+| Traffic policy | DEFAULT DENY; one ALLOW: recipient EQUALS the address; messages over 10 MB refused |
+| Rule set | one rule: recipient EQUALS the address AND SPF PASS AND DKIM PASS → its **only** action, WriteToS3 (prefix `inbound`, SSE-KMS with the data key, failure DROP). Mail matching no rule is not stored |
+| Bucket `academorix-shp-assistant-mail-<account>` | block all public access, owner-enforced, TLS only, SSE-KMS (data key + bucket key), **unversioned**, lifecycle: expire after **1 day** (S3's shortest), abort uploads after 1 day; bucket policy: only the writer role may `s3:PutObject`; RETAIN (no object-emptying custom resource) |
+| Writer role (SES) | trust: `ses.amazonaws.com`, `aws:SourceAccount` = the account, `aws:SourceArn` like `arn:aws:ses:<region>:<account>:mailmanager-rule-set/*`; `s3:PutObject` on `inbound/*`, `kms:Encrypt` + `kms:GenerateDataKey` on the data key via `s3.<region>` for this bucket only; selfhost boundary |
+| Host role | `s3:ListBucket` with `s3:prefix` = `inbound/`, `s3:GetObject` + `s3:DeleteObject` on `inbound/*`, `kms:Decrypt` via `s3.<region>` for this bucket only. Never `s3:PutObject` |
+| Host metadata | IMDSv2 required, hop limit 2 (the app container signs its S3 calls with the instance role, in the region `academorix-up` hands it as `AWS_REGION`) |
+
+No Lambda or custom resource (the KS account blocks Lambda; `no-lambda.test.ts` synthesises every
+region with the mail context too), no SNS, no new KMS key, nothing outside the stack's region. The
+boundary and the CloudFormation execution policy (both pairs) add `ses:*`, region-locked to the same
+regions as every other service there.
+
+**Retention.** The app polls `inbound/` every minute (cron `assistant-email-inbound`, through the
+cron gateway on the self-host) and deletes each object right after its parse, whatever the outcome.
+The 1-day lifecycle is the backstop for an object the app could not read. Nothing logs an address,
+subject, body or object key.
+
+**Verdicts.** The assistant answers only mail that passes SPF, DKIM **and DMARC** with no failed
+spam / virus scan. Mail Manager gives SPF and DKIM verdicts only (the rule stores only mail that
+passes both); it has **no DMARC pass result** (its DMARC condition reads the sender domain's
+published policy, not an aligned pass) and **no spam / virus verdict** without a paid add-on. So the
+app's gate stays **closed**: every stored email is "unauthenticated" and deleted unanswered, until
+the CTO decides a DMARC source (an in-app DMARC alignment check over the stored message's DKIM `d=` /
+SPF domain, or an add-on whose processing stays in the configured self-host region).
+
+**Owner / CTO steps (names only; nothing here is applied by an agent):**
+
+1. Choose the address on a domain or subdomain used for nothing else (for example
+   `ai@<inbound subdomain>`), and synth/deploy the Data stack with
+   `-c mailInboundAddress=<address>` (with the apply gate, §10), in the stack's region.
+2. DNS (Cloudflare, the inbound subdomain): **MX**, priority 10, target = the stack output
+   `AssistantMailIngressARecord` (the ingress point's A record). No other record points mail
+   elsewhere. Keep the existing SPF / DKIM / DMARC records of the sending domain unchanged.
+3. Set the entry of `EMAIL_ASSISTANT_INBOUND` that production-selfhost resolves to (`emailEnvKey`) in
+   `services/platform/service-kit/env-config.ts` to `{ address, bucket: <output AssistantMailBucket>, prefix: <output AssistantMailPrefix> }` (names,
+   not secrets) and deploy. Any empty value keeps the channel off (the default: inbound mail is OFF).
+4. First-apply checks (CTO): send a test mail from a mailbox that passes SPF + DKIM; confirm one
+   object appears under `inbound/` and is gone within two minutes (the poll deleted it); confirm
+   a mail to any other recipient is refused at SMTP (traffic policy); confirm the writer role was
+   assumed (CloudTrail `AssumeRole` by `ses.amazonaws.com`).
+5. `ai.channels.email` stays OFF in production, and the DMARC gate above stays closed, until the
+   CTO decides the DMARC source and the residency register has the `assistantInboundMail` row.

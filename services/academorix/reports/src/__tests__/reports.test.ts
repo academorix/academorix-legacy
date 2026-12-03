@@ -448,6 +448,8 @@ describe("ACA-3228: the term review and Print go through the reason step", () =>
   });
 
   it("print of totals: no reason, no passkey, still recorded without one", async () => {
+    // Attendance by team names nobody in print: the analytics page keeps its named drop-out risk
+    // list out of the print while the flag is on (console riskNamesInPrint, ACA-3228 V0-B1).
     const audit = vi.spyOn(auditRecorded, "publish");
     try {
       expect(await outcomeOf(printAs(w.finance, { key: "attendance", groupBy: "team" }))).toBe(

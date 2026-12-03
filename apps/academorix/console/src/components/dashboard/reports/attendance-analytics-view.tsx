@@ -6,11 +6,13 @@ import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import {
   useAthleteAttendance,
   useAttendanceAnalytics,
+  useFlag,
   useReportCatalog,
 } from "@academorix/api/react";
 import {
   ATTENDANCE_DIMENSIONS,
   PERSON_DIMENSIONS,
+  REPORT_EXPORT_GUARD_FLAG,
   type AttendanceDimension,
   type DropoutRisk,
   type Id,
@@ -44,7 +46,7 @@ import {
 } from "./kit";
 import { EntityCombobox } from "../pickers";
 import { ReportTooMuchData } from "./export-reason-dialog";
-import { tooManyRowsOf } from "./export-reason-model";
+import { riskNamesInPrint, tooManyRowsOf } from "./export-reason-model";
 import { Mark } from "@/components/platform/mark";
 
 /*
@@ -81,6 +83,9 @@ export function AttendanceAnalyticsView() {
   const [filters, setFilters] = useState<ReportFilters>({ period: "4w" });
   const [coach, setCoach] = useState<string | null>(null);
   const [openedAt] = useState(() => new Date().toISOString());
+  // ACA-3228: while the guard is on, the named drop-out risk list stays out of Print / save as PDF
+  // (and the browser's own print), whatever the grouping; the key figures still print its count.
+  const riskInPrint = riskNamesInPrint(useFlag(REPORT_EXPORT_GUARD_FLAG));
   const catalog = useReportCatalog(can.view);
   const q = useAttendanceAnalytics(
     { ...filters, groupBy, coachStaffId: coach as Id<"staff"> | null },
@@ -284,6 +289,7 @@ export function AttendanceAnalyticsView() {
               </Panel>
 
               <Panel
+                className={riskInPrint ? undefined : "print:hidden"}
                 description={t("console.reports.attendanceAnalytics.explainableSignalsOverTheLast")}
                 title={t("console.reports.attendanceAnalytics.dropOutRisk")}
               >

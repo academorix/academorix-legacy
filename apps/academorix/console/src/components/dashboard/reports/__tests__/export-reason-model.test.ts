@@ -15,6 +15,7 @@ import {
   namedPeople,
   printAsksReason,
   reasonToSend,
+  riskNamesInPrint,
   termReviewAsksReason,
   tooManyRowsOf,
 } from "../export-reason-model";
@@ -33,6 +34,20 @@ describe("exportAsksReason", () => {
     assert.equal(namedPeople("coach_utilisation"), "coach");
     assert.equal(namedPeople("attendance", "coach"), "coach");
     assert.equal(namedPeople("attendance", "athlete"), "athlete");
+  });
+});
+
+describe("riskNamesInPrint", () => {
+  it("keeps the analytics page's named drop-out risk list out of the print while the guard is on", () => {
+    assert.equal(riskNamesInPrint(true), false);
+    assert.equal(riskNamesInPrint(false), true);
+  });
+
+  it("so the page's print by team names nobody, as the server's record of it says", () => {
+    // The print by team asks no reason (the server records it without one): fine only because the
+    // risk list, the one part of the page that names athletes in every grouping, is not printed.
+    assert.equal(printAsksReason(true, "attendance", "team"), false);
+    assert.equal(riskNamesInPrint(true), false);
   });
 });
 

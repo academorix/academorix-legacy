@@ -36,6 +36,15 @@ export type ExportOutput = "csv" | "download" | "print";
 export const printAsksReason = exportAsksReason;
 
 /**
+ * Whether the attendance analytics page (/attendance/analytics) prints its drop-out risk list, which
+ * names each at-risk athlete with their team and reasons, for every grouping. While the guard is on
+ * it never does: the list is kept out of Print / save as PDF and the browser's own print, so the
+ * page's print names nobody and the server's record of it (`recordReportPrint`, judged by the rows
+ * of its own run) is right to ask no reason for a grouping by team. Off: today's print.
+ */
+export const riskNamesInPrint = (guardOn: boolean): boolean => !guardOn;
+
+/**
  * Whether a term review's CSV or PDF asks for a reason first: whenever the guard is on, since a
  * term review always names its athlete (the server's `guardNamedOutput`).
  */

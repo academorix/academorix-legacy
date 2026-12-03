@@ -369,6 +369,8 @@ function givenReason(reason: ReportExportReasonWire | undefined): CheckedReason 
  * inside an Impersonation Session). The rows are the server's own run of the same report and
  * filters, never a client's word. Answers the reason the audit record keeps (null: none).
  * Flag off (or for a run that names nobody): today's export, and a valid reason given is kept.
+ * A print is judged the same way: the attendance analytics page's drop-out risk list (named in
+ * every grouping) is not printed while the flag is on, so its print by team names nobody.
  */
 async function guardExport(a: Caller, req: ExportReportRequest): Promise<CheckedReason | null> {
   if (!(await exportGuardOn())) return givenReason(req.reason);

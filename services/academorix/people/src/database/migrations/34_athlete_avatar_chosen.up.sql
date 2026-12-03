@@ -16,5 +16,7 @@ ALTER TABLE athletes
   ADD COLUMN avatar_chosen_by_user_id uuid NULL,
   ADD COLUMN avatar_chosen_at timestamptz NULL;
 
+-- NOT VALID: no scan of existing rows under the lock. Both columns were added above and are NULL in every
+-- existing row, so those rows already satisfy it; every insert and update from now on is checked.
 ALTER TABLE athletes ADD CONSTRAINT athletes_avatar_chosen_complete
-  CHECK ((avatar_chosen_by_user_id IS NULL) = (avatar_chosen_at IS NULL));
+  CHECK ((avatar_chosen_by_user_id IS NULL) = (avatar_chosen_at IS NULL)) NOT VALID;

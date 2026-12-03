@@ -34,6 +34,7 @@ import { readAppSecret } from "#lib/secrets";
 import { requireStepUpFor, type StepUpPolicyReaders } from "#lib/step-up-policy";
 import { assertPublicHost, systemResolverTxt } from "../functions/sso-dns.function";
 import {
+  ssoAdminGroups,
   ssoPrivilegedSave,
   ssoTrustChanges,
   type SsoGroupMapping,
@@ -105,7 +106,11 @@ import { ssoSecretKeyring as ssoKeyring } from "../../../infra/secrets";
  *     who is in an admin group (provider, secret, certificate, groups claim, jit on), asks the
  *     member saving it to confirm it's them (the always-asked `privilegedRole` act, CTO 3 Dec,
  *     ACA-3565) and is counted in the save's security event; applying a saved mapping at sign-in
- *     asks nothing.
+ *     asks nothing;
+ *   - on a connection whose saved mapping gives organization admin (admin-mapped), minting or
+ *     rotating the SCIM token (scim.action.ts) and adding or verifying a domain are the same
+ *     always-asked act, counted in their security events (ACA-4019, CTO 3 Dec); switching SCIM off
+ *     and removing a domain ask nothing.
  * Secrets: the OIDC client secret is sealed under `SsoSecretKeyring`, never returned or logged;
  * the SAML certificate is public material, shown by fingerprint ending.
  */
@@ -535,6 +540,42 @@ async function savedGroupRoles(
   return rows.map((r) => ({ group: r.group_name, role: r.role, reach: r.reach }));
 }
 
+/**
+ * The realm's single sign-on lock, held to the end of `tx`: a save (`saveConnection`) and a SCIM
+ * token mint (scim.action.ts) of one realm never interleave, so each decides on what is committed.
+ */
+export async function lockSsoRealm(tx: Transaction, realm: SsoRealm): Promise<void> {
+  await tx.exec`
+    SELECT pg_advisory_xact_lock(hashtextextended(${`sso-connection:${realm.kind}:${realm.id}`}, 0))`;
+}
+
+/**
+ * ACA-4019 (CTO 3 Dec): on an admin-mapped organization connection (a saved group gives admin),
+ * minting or rotating its SCIM token and adding or verifying one of its domains decide who can land
+ * in that admin group, so each is the always-asked `privilegedRole` act for the member doing it:
+ * "Confirm it's you", or refused before anything is written. Call it after the permission check.
+ * Answers how many admin groups the connection has (0: nothing was asked), for the act's security
+ * event (a count, never a group name). An authority's groups give official roles only (its
+ * administrator is never mappable) and an academy's connection maps none, so neither asks. `q` is
+ * the caller's transaction when it holds the realm's lock (`lockSsoRealm`), else the database.
+ */
+export async function requireStepUpOnAdminMapping(
+  q: Pick<Transaction, "queryAll">,
+  realm: SsoRealm,
+  a: AuthData,
+): Promise<number> {
+  if (realm.kind !== "organization") return 0;
+  const rows = await q.queryAll<{ group_name: string; role: string; reach: unknown }>`
+    SELECT g.group_name, g.role, g.reach
+    FROM sso_group_roles g JOIN sso_connections c ON c.id = g.connection_id
+    WHERE c.realm_kind = ${realm.kind} AND c.realm_id = ${realm.id}`;
+  const admins = ssoAdminGroups(
+    rows.map((r) => ({ group: r.group_name, role: r.role, reach: r.reach })),
+  );
+  if (admins.length) await requireStepUpFor(a, "privilegedRole", stepUpReadersFor(a));
+  return admins.length;
+}
+
 /** What a saved connection trusts (no secret: only whether a new one is sent counts). */
 const savedTrustOf = (c: ConnectionRow): SsoTrust => ({
   protocol: c.protocol,
@@ -568,8 +609,7 @@ async function saveConnection(
   // refused with identity_sso_changed; what one save decided is exactly what it writes.
   const tx = await db.begin();
   try {
-    await tx.exec`
-      SELECT pg_advisory_xact_lock(hashtextextended(${`sso-connection:${realm.kind}:${realm.id}`}, 0))`;
+    await lockSsoRealm(tx, realm);
     await saveConnectionIn(tx, realm, input, label, a, saver);
     await tx.commit();
   } catch (e) {
@@ -756,7 +796,12 @@ async function saveConnectionIn(
 
 /* -------------------------------------------------------------------------------- domains */
 
-async function addDomain(realm: SsoRealm, raw: string, by: string): Promise<SsoConnectionWire> {
+async function addDomain(
+  realm: SsoRealm,
+  raw: string,
+  by: string,
+  privilegedGroups = 0,
+): Promise<SsoConnectionWire> {
   const conn = await connectionOf(realm);
   if (!conn)
     throw coded.failedPrecondition("identity_sso_connect_first", "save the connection first");
@@ -780,7 +825,7 @@ async function addDomain(realm: SsoRealm, raw: string, by: string): Promise<SsoC
     action: "sso.domain.added",
     actorId: by,
     realm,
-    details: { domain },
+    details: { domain, privilegedGroups },
   });
   return connectionWire(conn);
 }
@@ -846,6 +891,8 @@ async function verifiedDomainsOf(conn: ConnectionRow): Promise<string[]> {
  * Verify a domain by its TXT record. In an organization that requires single sign-on, refused
  * while it would turn an owner or admin into a guest (the first verified domain makes everyone off
  * it one; org-sso-lockout.ts). `actorUserId` decides whether that refusal names them.
+ * `privilegedGroups` is the admin-mapped count the caller's step-up answered (ACA-4019), for the
+ * event.
  */
 export async function verifyDomain(
   realm: SsoRealm,
@@ -853,6 +900,7 @@ export async function verifyDomain(
   by: string,
   txt: TxtResolver = systemResolverTxt,
   actorUserId: string | null = null,
+  privilegedGroups = 0,
 ): Promise<SsoConnectionWire> {
   const conn = await connectionOf(realm);
   const domain = (raw ?? "").trim().toLowerCase();
@@ -890,7 +938,7 @@ export async function verifyDomain(
       action: "sso.domain.verified",
       actorId: by,
       realm,
-      details: { domain },
+      details: { domain, privilegedGroups },
     });
   } catch (e) {
     if ((e as { code?: string }).code === "23505" || /unique|duplicate/i.test(String(e)))
@@ -963,6 +1011,26 @@ async function removeDomain(
     details: { domain: domain.slice(0, 64) },
   });
   return connectionWire(conn);
+}
+
+/**
+ * An organization member's domain act, after `organizationSsoDomain`'s guard (manage_sso). Adding
+ * or verifying a domain on an admin-mapped connection asks the member to confirm it's them first
+ * (ACA-4019, `requireStepUpOnAdminMapping`); removing one narrows whose addresses the connection
+ * trusts and asks nothing. `txt` is injectable for tests.
+ */
+export async function organizationDomainAct(
+  realm: SsoRealm,
+  a: AuthData,
+  action: "add" | "verify" | "remove",
+  raw: string,
+  txt: TxtResolver = systemResolverTxt,
+): Promise<SsoConnectionWire> {
+  if (action !== "add" && action !== "verify") return removeDomain(realm, raw, a.userID, a.userID);
+  const privileged = await requireStepUpOnAdminMapping(db, realm, a);
+  return action === "add"
+    ? addDomain(realm, raw, a.userID, privileged)
+    : verifyDomain(realm, raw, a.userID, txt, a.userID, privileged);
 }
 
 /* ------------------------------------------------------------------------ the endpoints */
@@ -1038,12 +1106,7 @@ export const organizationSsoDomain = api(
         () => org,
         "",
         undefined,
-        (realm, a) =>
-          req.action === "add"
-            ? addDomain(realm, req.domain, a.userID)
-            : req.action === "verify"
-              ? verifyDomain(realm, req.domain, a.userID, systemResolverTxt, a.userID)
-              : removeDomain(realm, req.domain, a.userID, a.userID),
+        (realm, a) => organizationDomainAct(realm, a, req.action, req.domain),
       );
     }),
 );

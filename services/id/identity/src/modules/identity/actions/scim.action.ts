@@ -8,6 +8,7 @@ import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { identity, tenancy } from "~encore/clients";
 
+import type { AuthData } from "#lib/auth-data";
 import { authorityCaller } from "#lib/authz";
 import { coded, guard } from "#lib/errors";
 import { hitIp, type RateLimitRule } from "#lib/rate-limit";
@@ -15,10 +16,15 @@ import { signupAttempts } from "../../../infra/cache";
 import { db } from "../../../infra/database";
 import { onDirectoryDisabled } from "./oauth/lifecycle";
 import { requireOrgPermission } from "../../org/functions/org-guard.function";
-import { recordSecurityEvent } from "../../security/services/security-events-store.service";
+import {
+  recordSecurityEvent,
+  recordSecurityEventIn,
+} from "../../security/services/security-events-store.service";
 import {
   applyRole,
   DOMAIN_FAILURES,
+  lockSsoRealm,
+  requireStepUpOnAdminMapping,
   roleFromGroups,
   secureClaimedAccount,
 } from "../../sso/actions/sso.action";
@@ -36,6 +42,14 @@ import {
  * The token is stored as SHA-256 only. A SCIM user's address must be on one of the connection's
  * verified domains. Counts per day go to `scim_events`; no person data is logged.
  *
+ * Minting or rotating the token (switching on, or on again) on an admin-mapped organization
+ * connection (a saved group gives organization admin) is the always-asked `privilegedRole` act:
+ * the token provisions people into that admin group, so the owner minting it confirms it's them
+ * first, and the `sso.scim.enabled` event counts the admin groups and says whether it rotated
+ * (ACA-4019, CTO 3 Dec; ids and counts only, never the token). The decision, the new hash and the
+ * event happen in one transaction under the realm's lock (`lockSsoRealm`, as a save takes it).
+ * Switching it off asks nothing.
+ *
  * A person the directory switches off (`active: false`, or deleted) also loses every outside
  * assistant's OAuth grant at once, in every academy (ACA-2715, oauth/lifecycle.ts).
  */
@@ -49,27 +63,68 @@ const ERROR_SCHEMA = "urn:ietf:params:scim:api:messages:2.0:Error";
 
 /* ------------------------------------------------------------------------ switch on / off */
 
-async function setScim(kind: "organization" | "authority", id: string, on: boolean, by: string) {
-  const token = on ? `amx_scim_${randomBytes(32).toString("base64url")}` : null;
-  const row = await db.queryRow<{ id: string }>`
-    UPDATE sso_connections SET scim_enabled = ${on}, scim_token_hash = ${token ? sha(token) : null},
-      updated_at = now()
-    WHERE realm_kind = ${kind} AND realm_id = ${id} RETURNING id`;
-  if (!row)
-    throw coded.failedPrecondition("identity_sso_connect_first", "save the connection first");
-  await recordSecurityEvent({
-    action: on ? "sso.scim.enabled" : "sso.scim.disabled",
-    actorId: by,
-    realm: { kind, id },
-  });
-  return { enabled: on, token };
+async function setScim(kind: "organization" | "authority", id: string, on: boolean, a: AuthData) {
+  if (!on) {
+    const row = await db.queryRow<{ id: string }>`
+      UPDATE sso_connections SET scim_enabled = false, scim_token_hash = NULL, updated_at = now()
+      WHERE realm_kind = ${kind} AND realm_id = ${id} RETURNING id`;
+    if (!row)
+      throw coded.failedPrecondition("identity_sso_connect_first", "save the connection first");
+    await recordSecurityEvent({
+      action: "sso.scim.disabled",
+      actorId: a.userID,
+      realm: { kind, id },
+    });
+    return { enabled: false, token: null };
+  }
+  return mintScimToken({ kind, id }, a);
+}
+
+/**
+ * Mint a new directory token (switching on) or rotate it (on again): one transaction under the
+ * realm's lock reads the connection, asks "Confirm it's you" when it is admin-mapped (ACA-4019),
+ * then writes the new hash and its security event together. Refused: nothing is written and the
+ * old token keeps working.
+ */
+async function mintScimToken(
+  realm: { kind: "organization" | "authority"; id: string },
+  a: AuthData,
+): Promise<{ enabled: boolean; token: string | null }> {
+  const tx = await db.begin();
+  try {
+    await lockSsoRealm(tx, realm);
+    const conn = await tx.queryRow<{ id: string; scim_enabled: boolean }>`
+      SELECT id, scim_enabled FROM sso_connections
+      WHERE realm_kind = ${realm.kind} AND realm_id = ${realm.id}
+      FOR UPDATE`;
+    if (!conn)
+      throw coded.failedPrecondition("identity_sso_connect_first", "save the connection first");
+    const privilegedGroups = await requireStepUpOnAdminMapping(tx, realm, a);
+    const token = `amx_scim_${randomBytes(32).toString("base64url")}`;
+    await tx.exec`
+      UPDATE sso_connections SET scim_enabled = true, scim_token_hash = ${sha(token)},
+        updated_at = now()
+      WHERE id = ${conn.id}`;
+    await recordSecurityEventIn(tx, {
+      action: "sso.scim.enabled",
+      actorId: a.userID,
+      realm,
+      details: { privilegedGroups, rotated: conn.scim_enabled },
+    });
+    await tx.commit();
+    return { enabled: true, token };
+  } catch (e) {
+    await tx.rollback();
+    throw e;
+  }
 }
 
 /**
  * Switch an organization's directory sync on (a new token, shown once) or off. Single sign-on
  * management (`manage_sso`: owners, and admins who reach every academy); minting the token is the
  * owners' alone (`mint_scim_token`, CTO ruling 28 Nov 2026): a directory token provisions people
- * into every academy of the organization.
+ * into every academy of the organization. On an admin-mapped connection the owner also confirms
+ * it's them, after the owner check (ACA-4019, `mintScimToken`).
  */
 export const organizationScim = api(
   {
@@ -91,7 +146,7 @@ export const organizationScim = api(
           "identity_scim_owner_only",
           "only the organization's owners can turn on directory sync and mint its token",
         );
-      return setScim("organization", req.id, on, org.a.userID);
+      return setScim("organization", req.id, on, org.a);
     }),
 );
 
@@ -109,7 +164,7 @@ export const authorityScim = api(
       const a = authorityCaller();
       if (!a.authority.admin)
         throw coded.permissionDenied("identity_sso_admin_only", "only administrators can do that");
-      return setScim("authority", a.authority.authorityID, req.enabled === true, a.userID);
+      return setScim("authority", a.authority.authorityID, req.enabled === true, a);
     }),
 );
 

@@ -3,13 +3,15 @@
  * @description Unit tests for `ssoPrivilegedMappingChanges` (CTO ruling 3 Dec, ACA-3565): setting
  * or changing a directory-group mapping that gives organization admin is always asked; keeping,
  * removing or narrowing one is not; keeping an admin mapping while changing what decides who is in
- * its group (provider, secret, certificate, groups claim, jit on) is (fix round 1, B1). Pure: runs
- * without Encore.
+ * its group (provider, secret, certificate, groups claim, jit on) is (fix round 1, B1). A connection
+ * is admin-mapped (its SCIM token and domains are always asked, ACA-4019) when a saved group gives
+ * admin (`ssoAdminGroups`). Pure: runs without Encore.
  */
 import { describe, expect, it } from "vitest";
 
 import {
   SSO_PRIVILEGED_ORG_ROLES,
+  ssoAdminGroups,
   ssoPrivilegedMappingChanges,
   ssoPrivilegedSave,
   ssoTrustChanges,
@@ -192,5 +194,26 @@ describe("ssoPrivilegedSave", () => {
 
   it("removing the last admin mapping while swapping the provider asks nothing", () => {
     expect(ssoPrivilegedSave(kept, [kept[0]!], ["issuer"])).toEqual([]);
+  });
+});
+
+describe("ssoAdminGroups (ACA-4019: an admin-mapped connection)", () => {
+  it("names every group the saved mapping gives admin, whatever its reach", () => {
+    expect(
+      ssoAdminGroups([
+        { group: "Staff", role: "viewer", reach: all },
+        { group: "Heads", role: "admin", reach: all },
+        { group: "Leads", role: "admin", reach: some("ten_a") },
+      ]),
+    ).toEqual(["Heads", "Leads"]);
+  });
+
+  it("no mapping, or viewers only, is not admin-mapped", () => {
+    expect(ssoAdminGroups([])).toEqual([]);
+    expect(ssoAdminGroups([{ group: "Staff", role: "viewer", reach: all }])).toEqual([]);
+  });
+
+  it("a role no group may give (owner) is not read as admin", () => {
+    expect(ssoAdminGroups([{ group: "Founders", role: "owner", reach: all }])).toEqual([]);
   });
 });

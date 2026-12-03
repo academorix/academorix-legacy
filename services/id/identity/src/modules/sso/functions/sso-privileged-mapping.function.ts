@@ -5,11 +5,18 @@
  * always-asked `privilegedRole` act ("Confirm it's you" for the member saving it, and audited).
  * Applying a saved mapping when someone signs in, or through SCIM, asks nothing: only the save.
  * Boundary: pure (no Encore, no database); sso.action.ts reads the saved rows and asks the step-up.
- * Governing contract: services/platform/service-kit/step-up-policy.ts; Linear ACA-3565.
+ * Governing contract: services/platform/service-kit/step-up-policy.ts; Linear ACA-3565, ACA-4019.
  *
  *   ssoPrivilegedMappingChanges(saved, next)   ->  ["Heads"]   (the groups that now give admin anew)
  *   ssoTrustChanges(savedTrust, nextTrust)     ->  ["issuer"]  (what the connection now trusts anew)
  *   ssoPrivilegedSave(saved, next, trust)      ->  ["Heads"]   (asked when non-empty)
+ *   ssoAdminGroups(saved)                      ->  ["Heads"]   (the connection is admin-mapped)
+ *
+ * - A connection whose saved mapping gives admin is admin-mapped (ACA-4019, CTO 3 Dec): minting or
+ *   rotating its SCIM token and adding or verifying its domains decide who can land in an admin
+ *   group (a directory token provisions people; a verified domain is whose addresses it trusts),
+ *   so each is the same always-asked `privilegedRole` act for the member doing it. Switching SCIM
+ *   off and removing a domain narrow who can land there and ask nothing.
  *
  * - An organization's groups give admin or viewer (never owner: parseGroupRoles refuses it). Admin
  *   is the organization's own `privilegedRole` (giving organization admin is always asked, ACA-3565
@@ -128,5 +135,15 @@ export function ssoPrivilegedSave(
   trustChanged: readonly string[],
 ): string[] {
   if (!trustChanged.length) return ssoPrivilegedMappingChanges(saved, next);
-  return next.filter((m) => SSO_PRIVILEGED_ORG_ROLES.includes(m.role)).map((m) => m.group);
+  return ssoAdminGroups(next);
+}
+
+/**
+ * The groups a mapping maps to a privileged organization role (ACA-4019). Non-empty: the
+ * connection is admin-mapped, and minting or rotating its SCIM token or adding or verifying one of
+ * its domains is the always-asked `privilegedRole` act. An empty mapping, or viewers only, asks
+ * nothing.
+ */
+export function ssoAdminGroups(mapping: readonly SsoGroupMapping[]): string[] {
+  return mapping.filter((m) => SSO_PRIVILEGED_ORG_ROLES.includes(m.role)).map((m) => m.group);
 }

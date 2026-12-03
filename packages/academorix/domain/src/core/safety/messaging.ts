@@ -54,6 +54,25 @@ export function checkMessageThread(participants: readonly ThreadParticipant[]): 
   };
 }
 
+/** An athlete under 18 with no guardian on record: staff can't message them at all (ACA-3649). */
+export function hasNoGuardianOnRecord(p: ThreadParticipant): boolean {
+  return p.kind === "athlete" && (p.age ?? 0) < ADULT_AGE && (p.guardianUserIds ?? []).length === 0;
+}
+
+/**
+ * Why `viewer` can't start a conversation with `contact` because of the guardian copy, or null
+ * (ACA-3649). It is `checkMessageThread` on the pair, so a contact list never offers someone the
+ * server then refuses when the thread is started. Only the guardian-copy rule: whether families
+ * may message each other is the thread planner's (`planDirectThread`).
+ */
+export function guardianCopyBlock(
+  viewer: ThreadParticipant,
+  contact: ThreadParticipant,
+): string | null {
+  const check = checkMessageThread([viewer, contact]);
+  return check.ok ? null : check.reason;
+}
+
 /** Staff can never delete; a guardian or athlete may hide a message from their own view only. */
 export function canDeleteMessage(actor: ParticipantKind): boolean {
   return actor !== "staff";

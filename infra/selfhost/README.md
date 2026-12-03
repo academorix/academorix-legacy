@@ -7,7 +7,7 @@ on its host, and production needs the owner's own word (`RUNBOOK-PROD.md` §10).
 | Environment | Shape | Runbook | Crons |
 | --- | --- | --- | --- |
 | **staging-selfhost** (Part A) | docker compose on one KS host, test data only | [`RUNBOOK.md`](RUNBOOK.md) | [`CRONS.md`](CRONS.md) |
-| **production-selfhost** (Part B) | AWS CDK app in one GCC region (KS account; `-c region=`, default me-central-1, **production in me-south-1, Bahrain**, while me-central-1 is impaired; **interim: eu-south-1, Milan (eu-west-3, Paris, as fallback), with `-c interimEu=true`** while me-south-1 is unreachable, outside the GCC, RUNBOOK-PROD.md §1a): VPC, RDS, ElastiCache, SNS/SQS, S3, one EC2 host behind a Cloudflare Tunnel | [`RUNBOOK-PROD.md`](RUNBOOK-PROD.md) | [`CRONS-PROD.md`](CRONS-PROD.md) |
+| **production-selfhost** (Part B) | AWS CDK app in one GCC region (KS account; `-c region=`, default me-central-1, **production in me-south-1, Bahrain**, while me-central-1 is impaired; **interim: eu-south-1, Milan (eu-west-3, Paris, as fallback), with `-c interimEu=true`** while me-south-1 is unreachable, outside the GCC, RUNBOOK-PROD.md §1a): VPC, RDS, ElastiCache, SNS/SQS, S3, one EC2 host behind a Cloudflare Tunnel; the assistant's inbound mail through SES Mail Manager in the same region, off unless `-c mailInboundAddress=` (§11) | [`RUNBOOK-PROD.md`](RUNBOOK-PROD.md) | [`CRONS-PROD.md`](CRONS-PROD.md) |
 
 ## Crons: one design for both
 
@@ -46,7 +46,7 @@ pnpm --filter @academorix/infra-selfhost synth               # offline synth, pl
 SELFHOST_REGION=me-south-1 pnpm --filter @academorix/infra-selfhost synth   # the same in me-south-1 (production)
 SELFHOST_REGION=eu-south-1 SELFHOST_INTERIM_EU=true pnpm --filter @academorix/infra-selfhost synth  # interim EU, Milan (warns: outside the GCC)
 SELFHOST_REGION=eu-west-3 SELFHOST_INTERIM_EU=true pnpm --filter @academorix/infra-selfhost synth   # interim EU fallback, Paris
-pnpm --filter @academorix/infra-selfhost test                # IAM assertions at synth for the three regions (boundary, no wildcard Allow, per-stage SSM, kms:ViaService, exact parameter read list, optional sentry-dsn); region and AZs (GCC only, no me-central-1 string in a me-south-1 synth); image contents (no tests or test fixtures)
+pnpm --filter @academorix/infra-selfhost test                # IAM assertions at synth for the three regions (boundary, no wildcard Allow, per-stage SSM, kms:ViaService, exact parameter read list, optional sentry-dsn); region and AZs (GCC only, no me-central-1 string in a me-south-1 synth); image contents (no tests or test fixtures); mail ingress (off without `-c mailInboundAddress=`, in the stack's region, no Lambda)
 ```
 
 **Region (GCC only).** The CDK app takes `-c region=me-central-1|me-south-1` (default me-central-1; anything else

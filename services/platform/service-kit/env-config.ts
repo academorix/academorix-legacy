@@ -306,13 +306,20 @@ export interface EnvConfig {
       readonly topic: string;
     };
     /**
-     * ACA-2738, the Academorix Assistant by email: `address` is where people write to the assistant
-     * (SES receives it in `email.ses.region`; a receipt rule for that address publishes the whole
-     * message, UTF-8, to the SNS topic named `topic` in the same account), and the Reply-To of its
-     * answers. The SES webhook hands that topic's "Received" notifications to the assistant and
-     * nothing else's. "" = off (received mail is ignored; the assistant answers none). Not a secret.
+     * ACA-2738 / ACA-3137, the Academorix Assistant by email: `address` is where people write to the
+     * assistant, and the Reply-To of its answers. SES Mail Manager in the configured self-host region
+     * receives it (an
+     * OPEN ingress point whose traffic policy admits that address only) and its rule set's one
+     * action writes the raw message to the private bucket NAMED `bucket` under `prefix`
+     * (infra/selfhost/src/mail-ingress.ts); the assistant polls that prefix and deletes each object
+     * after its parse, in the region `academorix-up` hands the app (`AWS_REGION`; unset = off). Any "" = off (no mail
+     * is read; the assistant answers none). Names only, not secrets.
      */
-    readonly assistantInbound: { readonly address: string; readonly topic: string };
+    readonly assistantInbound: {
+      readonly address: string;
+      readonly bucket: string;
+      readonly prefix: string;
+    };
   };
 }
 
@@ -383,16 +390,20 @@ const EMAIL_SES_TOPIC: Record<EmailEnvKey, string> = {
   prodAws: "",
 };
 /**
- * `email.assistantInbound` (ACA-2738): the assistant's inbound address and the SNS topic NAME its
- * SES receipt rule publishes to, per environment. "" = off. The owner fills them once SES receiving
- * is set up (apps/academorix/docs/src/internal/runbooks/integrations-and-secrets.md, "Assistant email"); production stays off
- * while `ai.channels.email` is off.
+ * `email.assistantInbound` (ACA-2738, ACA-3137): the assistant's inbound address, the NAME of the
+ * private bucket SES Mail Manager writes to (in the configured self-host region) and the rule's prefix, per environment
+ * (the CDK app's outputs `AssistantMailBucket` / `AssistantMailPrefix`, infra/selfhost/RUNBOOK-PROD.md
+ * §11). "" = off. The owner fills them once the self-host mail ingress is applied; production stays
+ * off while `ai.channels.email` is off.
  */
-const EMAIL_ASSISTANT_INBOUND: Record<EmailEnvKey, { address: string; topic: string }> = {
-  staging: { address: "", topic: "" },
-  production: { address: "", topic: "" },
-  stagingAws: { address: "", topic: "" },
-  prodAws: { address: "", topic: "" },
+const EMAIL_ASSISTANT_INBOUND: Record<
+  EmailEnvKey,
+  { address: string; bucket: string; prefix: string }
+> = {
+  staging: { address: "", bucket: "", prefix: "" },
+  production: { address: "", bucket: "", prefix: "" },
+  stagingAws: { address: "", bucket: "", prefix: "" },
+  prodAws: { address: "", bucket: "", prefix: "" },
 };
 
 // --- Values the owner fills in (empty = off) -----------------------------------------------
@@ -1157,7 +1168,7 @@ export function configFor(
         topic: sandbox ? "" : EMAIL_SES_TOPIC[emailKey],
       },
       assistantInbound: sandbox
-        ? { address: "", topic: "" }
+        ? { address: "", bucket: "", prefix: "" }
         : { ...EMAIL_ASSISTANT_INBOUND[emailKey] },
     },
     // Never from a developer machine or a test run.

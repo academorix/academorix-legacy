@@ -522,7 +522,7 @@ describe("email provider switch (keyed on the Encore environment name)", () => {
     for (const name of ["local", "test"] as const)
       expect(configFor(name, "http://127.0.0.1:4000", "production-aws").email.ses.topic).toBe("");
   });
-  it("the assistant's inbound email is off everywhere until the owner sets it (ACA-2738)", () => {
+  it("the assistant's inbound email is off everywhere until the owner sets it (ACA-2738, ACA-3137)", () => {
     for (const [name, env] of [
       ["local", "production-aws"],
       ["test", "production-aws"],
@@ -533,7 +533,8 @@ describe("email provider switch (keyed on the Encore environment name)", () => {
     ] as const)
       expect(configFor(name, "https://x.test", env).email.assistantInbound).toEqual({
         address: "",
-        topic: "",
+        bucket: "",
+        prefix: "",
       });
   });
 });

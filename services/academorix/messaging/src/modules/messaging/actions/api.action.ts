@@ -15,6 +15,8 @@ import {
   checkCanPost,
   deliveryState,
   extractLinks,
+  guardianCopyBlock,
+  hasNoGuardianOnRecord,
   inThreadFolder,
   isCrestReaction,
   isGroupKind,
@@ -49,6 +51,7 @@ import {
   type ReplyQuote,
   type ThreadCandidate,
   type ThreadMember,
+  type ThreadParticipant,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
@@ -201,6 +204,13 @@ export interface ContactWire {
   detail: string;
   athleteIds: string[];
   minor: boolean;
+  /** An athlete under 18 with no guardian on record: staff can't message them (ACA-3649). */
+  noGuardianOnRecord: boolean;
+  /**
+   * Why the caller can't start a conversation with this contact (the guardian copy can't be
+   * made), or null. The server's own words; starting the thread refuses the same way.
+   */
+  blockedReason: string | null;
 }
 
 export interface InboxWire {
@@ -263,10 +273,32 @@ const fullName = (x: CareAthlete) => `${x.firstName} ${x.lastName}`;
 async function contextFor(v: Viewer): Promise<Ctx> {
   if (can(v.a, "messages.send", null))
     return safety.careContext({ allAthletes: true, allStaff: true });
+  // The caller's own athlete record comes too (a junior coach under 18): their age and guardians
+  // decide the guardian copy, and a missing record would count them as an adult (ACA-3649).
   if (v.coachedTeamIds.length && !v.childIds.length)
-    return safety.careContext({ teamIds: v.coachedTeamIds, allStaff: true });
+    return safety.careContext({
+      teamIds: v.coachedTeamIds,
+      allStaff: true,
+      ...(v.selfAthleteId ? { athleteIds: [v.selfAthleteId] } : {}),
+    });
   const own = [...v.childIds, ...(v.selfAthleteId ? [v.selfAthleteId] : [])];
   return safety.careContext({ athleteIds: own, teamIds: v.coachedTeamIds, allStaff: true });
+}
+
+/**
+ * The caller as a thread participant, for the guardian-copy rule. Their own athlete record decides
+ * their age; when it can't be read they count as a minor with no guardian on record, so a missing
+ * record refuses instead of opening a private channel with staff (ACA-3649, fail closed).
+ */
+function selfParticipant(v: Viewer, ctx: Ctx, kind: ParticipantKind): ThreadParticipant {
+  if (!v.selfAthleteId) return { userId: v.a.userID, kind };
+  const x = ctx.athletes.find((y) => y.id === v.selfAthleteId);
+  return {
+    userId: v.a.userID,
+    kind: "athlete",
+    age: x?.age ?? 0,
+    guardianUserIds: x?.guardianUserIds ?? [],
+  };
 }
 
 function contactsFor(v: Viewer, ctx: Ctx): ContactWire[] {
@@ -289,16 +321,32 @@ function contactsFor(v: Viewer, ctx: Ctx): ContactWire[] {
         detail: `${x.firstName}'s guardian`,
         athleteIds: [x.id],
         minor: false,
+        noGuardianOnRecord: false,
+        blockedReason: null,
       });
-    if (x.athleteUserId)
+    if (x.athleteUserId) {
+      const orphan = hasNoGuardianOnRecord({
+        userId: x.athleteUserId,
+        kind: "athlete",
+        age: x.age,
+        guardianUserIds: x.guardianUserIds,
+      });
       add({
         userId: x.athleteUserId,
         name: fullName(x),
         kind: "athlete",
-        detail: x.age < 18 ? `Athlete, ${x.age} — a guardian is copied` : `Athlete, ${x.age}`,
+        detail:
+          x.age >= 18
+            ? `Athlete, ${x.age}`
+            : orphan
+              ? `Athlete, ${x.age} — no guardian on record`
+              : `Athlete, ${x.age} — a guardian is copied`,
         athleteIds: [x.id],
         minor: x.age < 18,
+        noGuardianOnRecord: orphan,
+        blockedReason: null,
       });
+    }
   };
   const coached = new Set(v.coachedTeamIds);
   if (v.canSend)
@@ -315,6 +363,8 @@ function contactsFor(v: Viewer, ctx: Ctx): ContactWire[] {
           detail: "Staff",
           athleteIds: [],
           minor: false,
+          noGuardianOnRecord: false,
+          blockedReason: null,
         });
   const own = new Set([...v.childIds, ...(v.selfAthleteId ? [v.selfAthleteId] : [])]);
   for (const x of ctx.athletes.filter((y) => own.has(y.id))) {
@@ -330,6 +380,8 @@ function contactsFor(v: Viewer, ctx: Ctx): ContactWire[] {
           detail: `${p.title === "head_coach" ? "Head coach" : "Coach"} · ${x.teams.find((t) => t.teamId === team)?.teamName ?? "Team"}`,
           athleteIds: [x.id],
           minor: false,
+          noGuardianOnRecord: false,
+          blockedReason: null,
         });
       else if (p.office)
         add({
@@ -339,8 +391,27 @@ function contactsFor(v: Viewer, ctx: Ctx): ContactWire[] {
           detail: "Academy office",
           athleteIds: [x.id],
           minor: false,
+          noGuardianOnRecord: false,
+          blockedReason: null,
         });
     }
+  }
+  // The guardian copy, the same check starting the thread makes (ACA-3649): a minor with no
+  // guardian on record is offered but marked, never silently dropped or silently allowed.
+  const athletes = new Map(ctx.athletes.map((x) => [x.id, x]));
+  const self = selfParticipant(v, ctx, v.isStaff ? "staff" : "guardian");
+  for (const c of out.values()) {
+    const x = c.kind === "athlete" ? athletes.get(c.athleteIds[0]!) : undefined;
+    const them: ThreadParticipant =
+      c.kind === "athlete"
+        ? {
+            userId: c.userId,
+            kind: "athlete",
+            age: x?.age ?? 0,
+            guardianUserIds: x?.guardianUserIds ?? [],
+          }
+        : { userId: c.userId, kind: c.kind as ParticipantKind };
+    c.blockedReason = guardianCopyBlock(self, them);
   }
   return [...out.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
@@ -414,22 +485,17 @@ async function plan(
       guardianUserIds: x.guardianUserIds,
     };
   };
-  const self: ThreadCandidate = v.selfAthleteId
-    ? {
-        userId: v.a.userID,
-        kind: "athlete",
-        name: await callerName(v.a),
-        age: athletes.get(v.selfAthleteId)?.age ?? 99,
-        guardianUserIds: athletes.get(v.selfAthleteId)?.guardianUserIds ?? [],
-      }
-    : {
-        userId: v.a.userID,
-        kind:
-          v.isStaff && !(about.length > 0 && about.every((x) => v.childIds.includes(x)))
-            ? "staff"
-            : "guardian",
-        name: await callerName(v.a),
-      };
+  // The caller's own athlete record decides their age; a missing one fails closed (ACA-3649).
+  const self: ThreadCandidate = {
+    ...selfParticipant(
+      v,
+      ctx,
+      v.isStaff && !(about.length > 0 && about.every((x) => v.childIds.includes(x)))
+        ? "staff"
+        : "guardian",
+    ),
+    name: await callerName(v.a),
+  };
   const p = (group ? planGroupThread : planDirectThread)(
     self,
     chosen.map(candidate),
@@ -1679,22 +1745,21 @@ export const replyPrivately = api(
       });
       const own = [...v.childIds, ...(v.selfAthleteId ? [v.selfAthleteId] : [])];
       const about = src.athleteIds.find((x) => own.includes(x)) ?? null;
+      // The caller's own athlete record too: their age decides the guardian copy (ACA-3649).
       const ctx = await safety.careContext({
-        athleteIds: about ? [about] : [],
+        athleteIds: [
+          ...new Set([...(about ? [about] : []), ...(v.selfAthleteId ? [v.selfAthleteId] : [])]),
+        ],
         userIds: [src.createdBy],
         allStaff: true,
       });
       const sender = ctx.people.find((p) => p.userId === src.createdBy);
       const athletes = new Map(ctx.athletes.map((x) => [x.id, x]));
-      const self: ThreadCandidate = v.selfAthleteId
-        ? {
-            userId: a.userID,
-            kind: "athlete",
-            name: await callerName(a),
-            age: athletes.get(v.selfAthleteId)?.age ?? 99,
-            guardianUserIds: athletes.get(v.selfAthleteId)?.guardianUserIds ?? [],
-          }
-        : { userId: a.userID, kind: "guardian", name: await callerName(a) };
+      // A missing own athlete record fails closed (ACA-3649).
+      const self: ThreadCandidate = {
+        ...selfParticipant(v, ctx, "guardian"),
+        name: await callerName(a),
+      };
       const p = planDirectThread(
         self,
         [{ userId: src.createdBy, kind: "staff", name: sender?.name ?? "Coach" }],

@@ -28,6 +28,8 @@ import {
   dslQueue,
   generatePickupCode,
   guardianAccessView,
+  guardianCopyBlock,
+  hasNoGuardianOnRecord,
   isClearedToPlay,
   isOverdue,
   issuePickupCode,
@@ -653,6 +655,30 @@ describe("messaging rules", () => {
         { userId: "usr_zain", kind: "athlete", age: 15, guardianUserIds: ["usr_nadia"] },
       ]).addGuardians,
     ).toEqual([]);
+  });
+  it("flags a minor with no guardian on record and blocks staff from them (ACA-3649)", () => {
+    const staff = { userId: "usr_omar", kind: "staff" as const };
+    const orphan = { userId: "usr_x", kind: "athlete" as const, age: 12, guardianUserIds: [] };
+    const zain = {
+      userId: "usr_zain",
+      kind: "athlete" as const,
+      age: 15,
+      guardianUserIds: ["usr_nadia"],
+    };
+    expect(hasNoGuardianOnRecord(orphan)).toBe(true);
+    // Unknown age or guardians count as a minor with none: fail closed.
+    expect(hasNoGuardianOnRecord({ userId: "usr_q", kind: "athlete" })).toBe(true);
+    expect(hasNoGuardianOnRecord(zain)).toBe(false);
+    expect(hasNoGuardianOnRecord({ userId: "usr_y", kind: "athlete", age: 19 })).toBe(false);
+    expect(hasNoGuardianOnRecord(staff)).toBe(false);
+    expect(guardianCopyBlock(staff, orphan)).toMatch(/no guardian on record/);
+    // A minor viewer with no guardian can't message staff either.
+    expect(guardianCopyBlock(orphan, staff)).toMatch(/no guardian on record/);
+    expect(guardianCopyBlock(staff, zain)).toBeNull();
+    // A member of staff who is the minor's guardian is the copy.
+    expect(guardianCopyBlock({ userId: "usr_nadia", kind: "staff" }, zain)).toBeNull();
+    // No staff in the pair: the guardian copy doesn't apply (the planner refuses families).
+    expect(guardianCopyBlock({ userId: "usr_g", kind: "guardian" }, orphan)).toBeNull();
   });
   it("never lets staff delete and retains minor threads longer", () => {
     expect(canDeleteMessage("staff")).toBe(false);

@@ -1041,13 +1041,13 @@
         "ar": {
           "path": "packages/academorix/domain/assets/lang/ar/residency.json",
           "entries": 16,
-          "hash": "sha256:0182737702fde4bef9123997590aa602f1381b6e7369989cdbf687867933a607",
+          "hash": "sha256:3b97d6d11d842c81598c4f15e81c37acb3d389e4be8546523dd42468aa6e5101",
           "coverage": 1
         },
         "en": {
           "path": "packages/academorix/domain/assets/lang/en/residency.json",
           "entries": 16,
-          "hash": "sha256:150789fec3a645c36c222d5464eac52758ec4dbfa3a68786b61840481cc05ef6",
+          "hash": "sha256:25e954953fc90f92aae7940e06decd3dc3959ac9ae8728e3ce382d21e3fd8d92",
           "coverage": 1
         }
       }

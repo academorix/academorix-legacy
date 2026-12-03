@@ -1,0 +1,12 @@
+{
+  "archived": "Arşivlendi",
+  "more": "Daha fazla",
+  "print": "Bu listeyi yazdır",
+  "moved": "{name}, {column} sütununa taşındı",
+  "movedBack": "{name} yeniden {column} sütununda",
+  "undoMove": "{name} taşımasını geri al",
+  "undo": "Geri al",
+  "undoField": "{field} değişikliğini geri al",
+  "scaleStep": "{value} / {max}",
+  "noChoices": "Seçenek yok"
+}

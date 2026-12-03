@@ -255,6 +255,24 @@
       }
     },
     {
+      "key": "lists.rows",
+      "kind": "locale_namespace",
+      "product": "academorix",
+      "unit": "apps/academorix/console",
+      "ownerModule": "lists",
+      "source": "apps/academorix/console/src/modules/lists/lists.rows.locale.ts",
+      "declaration": {
+        "id": "lists.rows",
+        "surfaces": [
+          "console",
+          "desktop"
+        ],
+        "visibility": "module",
+        "legal": [],
+        "movedFrom": "console.lists.rows"
+      }
+    },
+    {
       "key": "medical",
       "kind": "locale_namespace",
       "product": "academorix",

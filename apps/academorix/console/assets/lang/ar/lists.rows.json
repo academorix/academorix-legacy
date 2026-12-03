@@ -1,0 +1,12 @@
+{
+  "archived": "مؤرشف",
+  "more": "المزيد",
+  "print": "طباعة هذه القائمة",
+  "moved": "تم نقل {name} إلى {column}",
+  "movedBack": "تمت إعادة {name} إلى {column}",
+  "undoMove": "التراجع عن نقل {name}",
+  "undo": "تراجع",
+  "undoField": "التراجع عن تغيير {field}",
+  "scaleStep": "{value} من {max}",
+  "noChoices": "لا توجد خيارات"
+}

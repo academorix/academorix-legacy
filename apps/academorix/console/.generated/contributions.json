@@ -69,6 +69,13 @@
     },
     {
       "kind": "locale_namespace",
+      "key": "lists.rows",
+      "product": "academorix",
+      "module": "lists",
+      "source": "apps/academorix/console/src/modules/lists/lists.rows.locale.ts"
+    },
+    {
+      "kind": "locale_namespace",
       "key": "medical.reason",
       "product": "academorix",
       "module": "medical",

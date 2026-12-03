@@ -725,6 +725,56 @@
     },
     {
       "kind": "locale",
+      "from": "console.lists.rows.archived",
+      "to": "academorix.lists.rows::archived"
+    },
+    {
+      "kind": "locale",
+      "from": "console.lists.rows.more",
+      "to": "academorix.lists.rows::more"
+    },
+    {
+      "kind": "locale",
+      "from": "console.lists.rows.moved",
+      "to": "academorix.lists.rows::moved"
+    },
+    {
+      "kind": "locale",
+      "from": "console.lists.rows.movedBack",
+      "to": "academorix.lists.rows::movedBack"
+    },
+    {
+      "kind": "locale",
+      "from": "console.lists.rows.noChoices",
+      "to": "academorix.lists.rows::noChoices"
+    },
+    {
+      "kind": "locale",
+      "from": "console.lists.rows.print",
+      "to": "academorix.lists.rows::print"
+    },
+    {
+      "kind": "locale",
+      "from": "console.lists.rows.scaleStep",
+      "to": "academorix.lists.rows::scaleStep"
+    },
+    {
+      "kind": "locale",
+      "from": "console.lists.rows.undo",
+      "to": "academorix.lists.rows::undo"
+    },
+    {
+      "kind": "locale",
+      "from": "console.lists.rows.undoField",
+      "to": "academorix.lists.rows::undoField"
+    },
+    {
+      "kind": "locale",
+      "from": "console.lists.rows.undoMove",
+      "to": "academorix.lists.rows::undoMove"
+    },
+    {
+      "kind": "locale",
       "from": "mobile.medicalCard.callA11y",
       "to": "academorix.medical::callA11y"
     },

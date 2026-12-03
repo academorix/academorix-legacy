@@ -1,0 +1,12 @@
+{
+  "archived": "已归档",
+  "more": "更多",
+  "print": "打印此列表",
+  "moved": "已将 {name} 移至 {column}",
+  "movedBack": "{name} 已回到 {column}",
+  "undoMove": "撤销移动 {name}",
+  "undo": "撤销",
+  "undoField": "撤销对 {field} 的更改",
+  "scaleStep": "{value}/{max}",
+  "noChoices": "没有可选项"
+}

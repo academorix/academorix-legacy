@@ -1,0 +1,12 @@
+{
+  "archived": "Archiviert",
+  "more": "Mehr",
+  "print": "Diese Liste drucken",
+  "moved": "{name} nach {column} verschoben",
+  "movedBack": "{name} ist wieder in {column}",
+  "undoMove": "Verschieben von {name} rückgängig machen",
+  "undo": "Rückgängig",
+  "undoField": "Änderung an {field} rückgängig machen",
+  "scaleStep": "{value} von {max}",
+  "noChoices": "Keine Auswahl vorhanden"
+}

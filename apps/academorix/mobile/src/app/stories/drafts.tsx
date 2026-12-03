@@ -23,7 +23,7 @@ import { Rise } from "@/src/components/ui/rise";
 import { StripeRow } from "@/src/components/ui/stripe-row";
 import { DataNum } from "@/src/components/ui/typography";
 import { SwitchRow } from "@/src/components/ui/switch-row";
-import { ViewSegment } from "@/src/components/ui/view-segment";
+import { SegmentedControl } from "@/src/components/ui/segmented-control";
 import { useIsOnline } from "@/src/functions/connectivity.function";
 import * as Haptics from "@/src/functions/haptics.function";
 import { toastFailure } from "@/src/components/commerce/feedback";
@@ -199,11 +199,11 @@ function DraftCard({ draft, canApprove }: { draft: StoryDraft; canApprove: boole
         <Text className="font-body-semibold text-sm text-foreground">
           {t("mobile.stories.captions.title")}
         </Text>
-        <ViewSegment<Lang>
-          accessibilityLabel={t("mobile.stories.captions.title")}
-          value={lang}
-          onChange={(v) => setLang((LANGS as readonly string[]).includes(v) ? v : "en")}
-          options={LANGS.map((l) => ({ value: l, label: t(`mobile.stories.captions.${l}`) }))}
+        <SegmentedControl<Lang>
+          label={t("mobile.stories.captions.title")}
+          selectedKey={lang}
+          onSelectionChange={(v) => setLang((LANGS as readonly string[]).includes(v) ? v : "en")}
+          items={LANGS.map((l) => ({ id: l, label: t(`mobile.stories.captions.${l}`) }))}
         />
         {editing ? (
           <FormField
@@ -237,16 +237,16 @@ function DraftCard({ draft, canApprove }: { draft: StoryDraft; canApprove: boole
         <Text className="font-body-semibold text-sm text-foreground">
           {t("mobile.stories.audience.label")}
         </Text>
-        <ViewSegment<"team" | "academy">
-          accessibilityLabel={t("mobile.stories.audience.label")}
+        <SegmentedControl<"team" | "academy">
+          label={t("mobile.stories.audience.label")}
           isDisabled={!open || edit.isPending || !online}
-          value={draft.audience === "academy" ? "academy" : "team"}
-          onChange={(v) => {
+          selectedKey={draft.audience === "academy" ? "academy" : "team"}
+          onSelectionChange={(v) => {
             if (!open || v === draft.audience) return;
             edit.mutate({ id: draft.id, audience: v }, done(t("mobile.stories.saved")));
           }}
-          options={(["team", "academy"] as const).map((a) => ({
-            value: a,
+          items={(["team", "academy"] as const).map((a) => ({
+            id: a,
             label: t(`mobile.stories.audience.${a}`),
             accessibilityLabel: t("mobile.stories.audienceA11y", {
               audience: t(`mobile.stories.audience.${a}`),

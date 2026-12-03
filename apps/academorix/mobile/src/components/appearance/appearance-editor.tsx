@@ -1,6 +1,6 @@
 import { TEXT_SIZES, toHex, toOklch } from "@academorix/theming";
 import * as Haptics from "@/src/functions/haptics.function";
-import { ViewSegment } from "@/src/components/ui/view-segment";
+import { SegmentedControl } from "@/src/components/ui/segmented-control";
 import { RadioButtonGroup } from "heroui-native-pro";
 import { Check } from "lucide-react-native";
 import { Image, Text, View, type ImageSourcePropType } from "react-native";
@@ -43,12 +43,12 @@ function Choice<T extends string>({
   disabled?: boolean;
 }) {
   return (
-    <ViewSegment<T>
+    <SegmentedControl<T>
       isDisabled={disabled}
-      value={value}
-      onChange={onChange}
-      options={options.map((o) => ({
-        value: o.id,
+      selectedKey={value}
+      onSelectionChange={onChange}
+      items={options.map((o) => ({
+        id: o.id,
         label: o.label,
         ...(o.testID ? { testID: o.testID } : {}),
       }))}

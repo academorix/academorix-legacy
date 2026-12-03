@@ -2,7 +2,7 @@ import type { EventSummary } from "@academorix/api";
 import { useEvents, useMyTeams } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
 import { useMemo, useState } from "react";
-import { ViewSegment } from "@/src/components/ui/view-segment";
+import { SegmentedControl } from "@/src/components/ui/segmented-control";
 import { ScrollView, View } from "react-native";
 
 import { bottomToolbarOn, filterToolbar } from "@/src/components/bottom-toolbar/bottom-toolbar";
@@ -145,13 +145,13 @@ export default function CoachSchedule() {
         header={
           <>
             <OfflineBanner />
-            <ViewSegment<Mode>
-              value={mode}
-              onChange={setMode}
-              accessibilityLabel={t("mobile.coach.schedule.modeA11y")}
+            <SegmentedControl<Mode>
+              selectedKey={mode}
+              onSelectionChange={setMode}
+              label={t("mobile.coach.schedule.modeA11y")}
               testID="coach.schedule.mode"
-              options={MODES.map((m) => ({
-                value: m,
+              items={MODES.map((m) => ({
+                id: m,
                 label: t(MODE_KEY[m]),
                 testID: `coach.schedule.mode.${m}`,
               }))}

@@ -1393,8 +1393,8 @@ Where it lives:
   from `components/ui/searchable-state.ts` gives `isLoading` / `isError`) for the loading and error rows above.
 - Mobile view switches (two to four mutually exclusive views or modes, such as People / Whole team in a new
   message): the phone `SegmentedControl` on HeroUI Native (ACA-3099, [5g.17](#5g17-segmented-control-owner-2-dec-2026)), with the selection haptic. It
-  replaces `ViewSegment` (`components/ui/view-segment.tsx`, Native Pro `Segment`); that wrapper and screens that
-  render `Segment` directly move to it as they are touched.
+  replaced `ViewSegment` (`components/ui/view-segment.tsx`, Native Pro `Segment`) on 3 Dec 2026: every phone
+  switch is `components/ui/segmented-control.tsx` and no screen renders `Segment` directly.
 
 ### Language switcher
 

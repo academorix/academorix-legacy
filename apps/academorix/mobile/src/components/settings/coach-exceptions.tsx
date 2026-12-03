@@ -6,7 +6,7 @@ import {
 } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
 import { Button, ListGroup } from "heroui-native";
-import { ViewSegment } from "@/src/components/ui/view-segment";
+import { SegmentedControl } from "@/src/components/ui/segmented-control";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
@@ -136,11 +136,11 @@ export function CoachExceptions({ staffId }: { staffId: Id<"staff"> }) {
           minimumDate={from}
           onChange={setUntil}
         />
-        <ViewSegment<AvailabilityExceptionReason>
-          value={reason}
-          onChange={setReason}
-          options={REASONS.map((r) => ({
-            value: r,
+        <SegmentedControl<AvailabilityExceptionReason>
+          selectedKey={reason}
+          onSelectionChange={setReason}
+          items={REASONS.map((r) => ({
+            id: r,
             label: t(`mobile.availability.exceptions.reason.${r}`),
           }))}
         />

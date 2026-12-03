@@ -187,7 +187,7 @@ function Register({
   const markAllPresent = () => markAll("present");
 
   // iOS: filter rows by mark + bulk "mark all as" in the bottom toolbar (row 4.23); Android keeps
-  // the Pro Segment and the "Mark all present" section action.
+  // the SegmentedControl and the "Mark all present" section action.
   const [show, setShow] = useState<AttendanceStatus | "all">("all");
   const statuses = Object.keys(ATTENDANCE) as AttendanceStatus[];
   const filterOptions = [

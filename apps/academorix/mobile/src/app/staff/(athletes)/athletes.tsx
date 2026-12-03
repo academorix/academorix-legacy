@@ -25,7 +25,7 @@ export default function StaffAthletes() {
   const { t } = useI18n();
   const [text, setText] = useState("");
   const q = useDeferredValue(text.trim());
-  // Bottom toolbar on iOS, Pro Segment on Android (row 4.23): everyone, or only those with a
+  // Bottom toolbar on iOS, the SegmentedControl on Android (row 4.23): everyone, or only those with a
   // document expiring or expired (the server filters).
   const [show, setShow] = useState<"all" | "documents">("all");
   const options = [

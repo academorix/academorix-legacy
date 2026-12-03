@@ -9,7 +9,7 @@ import {
 import * as Haptics from "@/src/functions/haptics.function";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button, ListGroup } from "heroui-native";
-import { ViewSegment } from "@/src/components/ui/view-segment";
+import { SegmentedControl } from "@/src/components/ui/segmented-control";
 import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
@@ -148,14 +148,14 @@ export default function ContactPreferences() {
 
       <View className="gap-3">
         <Eyebrow className="px-1">{t("common.language")}</Eyebrow>
-        <ViewSegment
-          accessibilityLabel={t("common.language")}
+        <SegmentedControl
+          label={t("common.language")}
           testID="contact.language"
-          value={prefs.language}
-          onChange={(v) => setPrefs({ ...prefs, language: v === "ar" ? "ar" : "en" })}
-          options={[
-            { value: "en", label: t("setting.option.locale.en"), testID: "contact.language.en" },
-            { value: "ar", label: t("setting.option.locale.ar"), testID: "contact.language.ar" },
+          selectedKey={prefs.language}
+          onSelectionChange={(v) => setPrefs({ ...prefs, language: v === "ar" ? "ar" : "en" })}
+          items={[
+            { id: "en", label: t("setting.option.locale.en"), testID: "contact.language.en" },
+            { id: "ar", label: t("setting.option.locale.ar"), testID: "contact.language.ar" },
           ]}
         />
       </View>

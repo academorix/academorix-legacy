@@ -1,6 +1,7 @@
 /*
- * L21 (view switches): at phone width a segmented switch keeps every option visible in equal parts
- * while every label fits uncut; when one would be cut, the same options become the library's Select.
+ * L21 (view switches; used by `SegmentedControl`, ui.md 5g.17): at phone width a segmented switch
+ * keeps every option visible in equal parts while every label fits uncut; when one would be cut,
+ * the same options become the library's Select.
  * A switch never scrolls sideways and never cuts a label. Pure, so the choice is tested in node.
  *
  * The test is a width budget, not a measurement of the rendered text (nothing can be measured
@@ -10,7 +11,8 @@
  * towards the Select: a label that is close is not risked.
  */
 
-/** Average advance of one character of a semibold 14 pt label, in points. */
+/** Average advance of one character of a 14 pt label, budgeted at semibold (wider than the
+ * control's medium labels, so the budget leans safe), in points. */
 export const CHAR_PT = 8.6;
 
 /** Padding on each side of an option's label, in points. */

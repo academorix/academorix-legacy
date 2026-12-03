@@ -45,7 +45,7 @@ export default function FamilyPayments() {
   const online = useIsOnline();
   // Saved cards only mean something where the app can take card payments.
   const cardsReady = useCardPayments().state === "ready";
-  // Invoice list filter (row 4.23): bottom toolbar on iOS, Pro Segment on Android.
+  // Invoice list filter (row 4.23): bottom toolbar on iOS, the SegmentedControl on Android.
   const [show, setShow] = useState<"all" | "open" | "history">("all");
   const options = [
     { value: "all" as const, label: t("mobile.family.payments.filter.all") },

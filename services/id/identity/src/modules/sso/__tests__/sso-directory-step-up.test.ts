@@ -9,7 +9,9 @@
  * `completeStepUp`) each succeeds and its security event counts the admin groups (ids and counts
  * only). On a viewer-only connection none of them asks, and switching SCIM off or removing a domain
  * never asks. A person the directory provisions into the admin-mapped group through SCIM is an
- * organization admin, and the same gate holds for them.
+ * organization admin, and the same gate holds for them. The save that first makes the connection
+ * admin-mapped names the domain verified before it and revokes the token minted before it
+ * (ACA-4025, sso-first-admin-directory.test.ts has the full cases): minting again is then asked.
  * Written for the test box; not run on the build boxes (owner law FIG-88: ship first, test behind).
  * Boundary: test-only; provisions its own organization, people and domains, never real data.
  * Runtime: `encore test` (vitest inside Encore: Postgres, pub/sub, cache).
@@ -88,7 +90,12 @@ describe("an admin-mapped connection's SCIM token and domains are always asked (
   const second = `${testSlug("dirtwo")}.example.org`;
   const third = `${testSlug("dirthree")}.example.org`;
 
-  const save = (by: AuthData, revision: number, groupToRole: GroupRole[]) =>
+  const save = (
+    by: AuthData,
+    revision: number,
+    groupToRole: GroupRole[],
+    confirmDirectory?: { verifiedDomains: string[]; revokeScimToken: boolean },
+  ) =>
     identity.saveOrganizationSso(
       {
         idempotencyKey: idem(),
@@ -99,6 +106,7 @@ describe("an admin-mapped connection's SCIM token and domains are always asked (
         oidc: { issuer: "https://idp.example.org", clientId: "client-d", clientSecret: "secret-d" },
         jit: false,
         groupToRole,
+        ...(confirmDirectory ? { confirmDirectory } : {}),
       },
       { authData: by },
     );
@@ -155,19 +163,24 @@ describe("an admin-mapped connection's SCIM token and domains are always asked (
     expect(await statusOf(first)).toBe("verified");
   });
 
-  it("the admin mapping itself is saved after a real confirmation (ACA-3565)", async () => {
-    expect(await stable(save(borrowed(O.owner), 1, ADMIN))).toMatch(/^step_up_/);
-    expect((await save(await completeStepUp(O.owner), 1, ADMIN)).revision).toBe(2);
+  it("the admin mapping itself is saved after a real confirmation (ACA-3565), revoking the token (ACA-4025)", async () => {
+    const inherited = { verifiedDomains: [first], revokeScimToken: true };
+    // Not naming what it inherits: refused with the list, before anything is asked or written.
+    expect(await stable(save(borrowed(O.owner), 1, ADMIN))).toBe("identity_sso_confirm_directory");
+    expect(await stable(save(borrowed(O.owner), 1, ADMIN, inherited))).toMatch(/^step_up_/);
+    expect(await tokenWorks(firstToken)).toBe(true);
+    expect((await save(await completeStepUp(O.owner), 1, ADMIN, inherited)).revision).toBe(2);
+    expect(await tokenWorks(firstToken)).toBe(false);
   });
 
-  it("rotating the token is asked: refused writes nothing and the old token keeps working", async () => {
+  it("minting a new token is asked: refused writes nothing and directory sync stays off", async () => {
     const before = await eventCount("sso.scim.enabled");
     expect(await stable(mint(borrowed(O.owner)))).toBe("step_up_required");
-    expect(await tokenWorks(firstToken)).toBe(true);
+    expect(await tokenWorks(firstToken)).toBe(false);
     expect(await eventCount("sso.scim.enabled")).toBe(before);
   });
 
-  it("a real confirmation rotates it: the old token stops, the new one works, audited", async () => {
+  it("a real confirmation mints it: the new one works, the revoked one never comes back, audited", async () => {
     const out = await mint(await completeStepUp(O.owner));
     expect(out).toMatchObject({ enabled: true });
     rotatedToken = out.token!;
@@ -177,7 +190,7 @@ describe("an admin-mapped connection's SCIM token and domains are always asked (
     expect(await lastEvent("sso.scim.enabled")).toEqual({
       actor: O.userId,
       privileged: 1,
-      rotated: true,
+      rotated: false,
     });
   });
 

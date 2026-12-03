@@ -247,6 +247,8 @@ export const PLATFORM_ERROR_CODES = [
   "identity_sso_invalid",
   "identity_sso_not_found",
   "identity_sso_group_above_you",
+  // a first admin mapping names the verified domains and the SCIM token it revokes (ACA-4025)
+  "identity_sso_confirm_directory",
   "identity_scim_owner_only",
   "identity_authority_admin_only",
   "identity_authority_email_domain_refused",

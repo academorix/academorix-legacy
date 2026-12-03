@@ -48,7 +48,9 @@ import {
  * first, and the `sso.scim.enabled` event counts the admin groups and says whether it rotated
  * (ACA-4019, CTO 3 Dec; ids and counts only, never the token). The decision, the new hash and the
  * event happen in one transaction under the realm's lock (`lockSsoRealm`, as a save takes it).
- * Switching it off asks nothing.
+ * Switching it off asks nothing. The save that first makes a connection admin-mapped revokes its
+ * live token (sso.action.ts, ACA-4025): directory sync is off until an owner mints again here,
+ * which then asks.
  *
  * A person the directory switches off (`active: false`, or deleted) also loses every outside
  * assistant's OAuth grant at once, in every academy (ACA-2715, oauth/lifecycle.ts).

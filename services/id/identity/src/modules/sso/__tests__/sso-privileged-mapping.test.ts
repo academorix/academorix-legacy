@@ -5,13 +5,17 @@
  * removing or narrowing one is not; keeping an admin mapping while changing what decides who is in
  * its group (provider, secret, certificate, groups claim, jit on) is (fix round 1, B1). A connection
  * is admin-mapped (its SCIM token and domains are always asked, ACA-4019) when a saved group gives
- * admin (`ssoAdminGroups`). Pure: runs without Encore.
+ * admin (`ssoAdminGroups`). The save that first makes it admin-mapped names every verified domain
+ * and the SCIM token it revokes (`ssoFirstAdminDirectory`, `ssoDirectoryConfirmed`, ACA-4025).
+ * Pure: runs without Encore.
  */
 import { describe, expect, it } from "vitest";
 
 import {
   SSO_PRIVILEGED_ORG_ROLES,
   ssoAdminGroups,
+  ssoDirectoryConfirmed,
+  ssoFirstAdminDirectory,
   ssoPrivilegedMappingChanges,
   ssoPrivilegedSave,
   ssoTrustChanges,
@@ -215,5 +219,87 @@ describe("ssoAdminGroups (ACA-4019: an admin-mapped connection)", () => {
 
   it("a role no group may give (owner) is not read as admin", () => {
     expect(ssoAdminGroups([{ group: "Founders", role: "owner", reach: all }])).toEqual([]);
+  });
+});
+
+describe("ssoFirstAdminDirectory (ACA-4025: the save that first makes a connection admin-mapped)", () => {
+  const viewers = [{ group: "Staff", role: "viewer", reach: all }];
+  const admins = [...viewers, { group: "Heads", role: "admin", reach: all }];
+  const live = {
+    verifiedDomains: ["B.example.org", "a.example.org", "a.example.org"],
+    scimTokenLive: true,
+  };
+
+  it("lists the verified domains (sorted, lower case, once) and the live token to revoke", () => {
+    expect(ssoFirstAdminDirectory(viewers, admins, live)).toEqual({
+      verifiedDomains: ["a.example.org", "b.example.org"],
+      revokeScimToken: true,
+    });
+  });
+
+  it("is the first save even with nothing to confirm (no domain, no token)", () => {
+    expect(
+      ssoFirstAdminDirectory([], admins, { verifiedDomains: [], scimTokenLive: false }),
+    ).toEqual({ verifiedDomains: [], revokeScimToken: false });
+  });
+
+  it("is null when the connection already was admin-mapped, or the save gives no admin", () => {
+    expect(ssoFirstAdminDirectory(admins, admins, live)).toBeNull();
+    expect(
+      ssoFirstAdminDirectory(admins, [{ group: "Leads", role: "admin", reach: all }], live),
+    ).toBeNull();
+    expect(ssoFirstAdminDirectory(viewers, viewers, live)).toBeNull();
+    expect(ssoFirstAdminDirectory(admins, viewers, live)).toBeNull();
+  });
+});
+
+describe("ssoDirectoryConfirmed (ACA-4025)", () => {
+  const need = { verifiedDomains: ["a.example.org", "b.example.org"], revokeScimToken: true };
+
+  it("passes the exact list, in any order or case", () => {
+    expect(ssoDirectoryConfirmed(need, need)).toBe(true);
+    expect(
+      ssoDirectoryConfirmed(need, {
+        verifiedDomains: ["B.example.org", "a.example.org"],
+        revokeScimToken: true,
+      }),
+    ).toBe(true);
+  });
+
+  it("refuses nothing sent, a domain short or extra, or the token not named", () => {
+    expect(ssoDirectoryConfirmed(need, undefined)).toBe(false);
+    expect(ssoDirectoryConfirmed(need, null)).toBe(false);
+    expect(
+      ssoDirectoryConfirmed(need, { verifiedDomains: ["a.example.org"], revokeScimToken: true }),
+    ).toBe(false);
+    expect(
+      ssoDirectoryConfirmed(need, {
+        verifiedDomains: [...need.verifiedDomains, "c.example.org"],
+        revokeScimToken: true,
+      }),
+    ).toBe(false);
+    expect(ssoDirectoryConfirmed(need, { ...need, revokeScimToken: false })).toBe(false);
+    expect(
+      ssoDirectoryConfirmed(need, { verifiedDomains: "a.example.org", revokeScimToken: true }),
+    ).toBe(false);
+    expect(ssoDirectoryConfirmed(need, { verifiedDomains: [1, 2], revokeScimToken: true })).toBe(
+      false,
+    );
+  });
+
+  it("a stale list (a domain verified since) is refused; nothing to confirm passes anything", () => {
+    const stale = { verifiedDomains: ["a.example.org"], revokeScimToken: false };
+    expect(
+      ssoDirectoryConfirmed(
+        { verifiedDomains: ["a.example.org", "b.example.org"], revokeScimToken: false },
+        stale,
+      ),
+    ).toBe(false);
+    expect(ssoDirectoryConfirmed({ verifiedDomains: [], revokeScimToken: false }, undefined)).toBe(
+      true,
+    );
+    expect(ssoDirectoryConfirmed({ verifiedDomains: [], revokeScimToken: true }, undefined)).toBe(
+      false,
+    );
   });
 });

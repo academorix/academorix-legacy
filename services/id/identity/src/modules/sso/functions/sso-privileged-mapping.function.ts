@@ -11,12 +11,20 @@
  *   ssoTrustChanges(savedTrust, nextTrust)     ->  ["issuer"]  (what the connection now trusts anew)
  *   ssoPrivilegedSave(saved, next, trust)      ->  ["Heads"]   (asked when non-empty)
  *   ssoAdminGroups(saved)                      ->  ["Heads"]   (the connection is admin-mapped)
+ *   ssoFirstAdminDirectory(saved, next, live)  ->  { verifiedDomains, revokeScimToken } | null
+ *   ssoDirectoryConfirmed(need, sent)          ->  true when the save names exactly that
  *
  * - A connection whose saved mapping gives admin is admin-mapped (ACA-4019, CTO 3 Dec): minting or
  *   rotating its SCIM token and adding or verifying its domains decide who can land in an admin
  *   group (a directory token provisions people; a verified domain is whose addresses it trusts),
  *   so each is the same always-asked `privilegedRole` act for the member doing it. Switching SCIM
  *   off and removing a domain narrow who can land there and ask nothing.
+ * - A save that FIRST makes a connection admin-mapped (no saved admin group, one in the save)
+ *   inherits what was set up while nothing asked (ACA-4025, CTO 3 Dec): a live SCIM token is
+ *   revoked with the save (never silently rotated; a new one comes only from the mint, which now
+ *   asks), and the member saving names every verified domain and the token being revoked in that
+ *   same save, the one their "Confirm it's you" proof covers. A save that names anything else is
+ *   refused with the list to confirm (`identity_sso_confirm_directory`).
  *
  * - An organization's groups give admin or viewer (never owner: parseGroupRoles refuses it). Admin
  *   is the organization's own `privilegedRole` (giving organization admin is always asked, ACA-3565
@@ -146,4 +154,61 @@ export function ssoPrivilegedSave(
  */
 export function ssoAdminGroups(mapping: readonly SsoGroupMapping[]): string[] {
   return mapping.filter((m) => SSO_PRIVILEGED_ORG_ROLES.includes(m.role)).map((m) => m.group);
+}
+
+/**
+ * What a save that FIRST makes a connection admin-mapped must confirm (ACA-4025): every domain
+ * verified while nothing asked (sorted, lower case) and whether a live SCIM token is revoked with
+ * it. Sent back as it came, in the save's `confirmDirectory`. A written-out interface: it reaches
+ * an Encore request and a refusal's details.
+ */
+export interface SsoDirectoryConfirmation {
+  /** The connection's verified domains, sorted, lower case. */
+  verifiedDomains: string[];
+  /** true: a live SCIM token is revoked with the save (minted again only through the mint). */
+  revokeScimToken: boolean;
+}
+
+/** What a connection has live now, read under the realm's lock (sso.action.ts). */
+export interface SsoLiveDirectory {
+  verifiedDomains: readonly string[];
+  scimTokenLive: boolean;
+}
+
+/** A domain as the list compares it. */
+const domainKey = (d: string) => d.trim().toLowerCase();
+
+/**
+ * Null unless this save is the one that first makes the connection admin-mapped (no admin group
+ * saved, one sent): then what it must confirm, even when that is nothing (no domain verified, no
+ * token), so the caller knows the save is the first one and audits it.
+ */
+export function ssoFirstAdminDirectory(
+  saved: readonly SsoGroupMapping[],
+  next: readonly SsoGroupMapping[],
+  live: SsoLiveDirectory,
+): SsoDirectoryConfirmation | null {
+  if (ssoAdminGroups(saved).length || !ssoAdminGroups(next).length) return null;
+  return {
+    verifiedDomains: [...new Set(live.verifiedDomains.map(domainKey))].sort(),
+    revokeScimToken: live.scimTokenLive,
+  };
+}
+
+/**
+ * Whether the save's `confirmDirectory` names exactly what `need` lists: the same verified domains
+ * (any order or case) and the same answer on the token. Nothing to confirm (no domain, no token)
+ * passes whatever was sent. Anything else (missing, a domain short or extra, a stale list) does
+ * not: the caller refuses with the current list.
+ */
+export function ssoDirectoryConfirmed(need: SsoDirectoryConfirmation, sent: unknown): boolean {
+  if (!need.verifiedDomains.length && !need.revokeScimToken) return true;
+  if (sent === null || typeof sent !== "object") return false;
+  if (Reflect.get(sent, "revokeScimToken") !== need.revokeScimToken) return false;
+  const domains: unknown = Reflect.get(sent, "verifiedDomains");
+  if (!Array.isArray(domains) || !domains.every((d) => typeof d === "string")) return false;
+  const got = [...new Set(domains.map(domainKey))].sort();
+  return (
+    got.length === need.verifiedDomains.length && got.every((d, i) => d === need.verifiedDomains[i])
+  );
 }

@@ -172766,7 +172766,7 @@
     ],
     "name": "SsoConnectionWire"
    },
-   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1144"
+   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1231"
   },
   {
    "service": "identity",
@@ -172812,7 +172812,7 @@
      "token"
     ]
    },
-   "source": "services/id/identity/src/modules/identity/actions/scim.action.ts:153"
+   "source": "services/id/identity/src/modules/identity/actions/scim.action.ts:155"
   },
   {
    "service": "identity",
@@ -172843,7 +172843,7 @@
      "startUrl"
     ]
    },
-   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1193"
+   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1280"
   },
   {
    "service": "identity",
@@ -173154,7 +173154,7 @@
      "connection"
     ]
    },
-   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1114"
+   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1201"
   },
   {
    "service": "identity",
@@ -173312,6 +173312,31 @@
        ],
        "name": "GroupRoleWire"
       }
+     }
+    },
+    {
+     "name": "confirmDirectory",
+     "wireName": "confirmDirectory",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "object",
+      "properties": {
+       "verifiedDomains": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "revokeScimToken": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "verifiedDomains",
+       "revokeScimToken"
+      ],
+      "name": "SsoDirectoryConfirmation"
      }
     },
     {
@@ -173626,7 +173651,7 @@
     ],
     "name": "SsoConnectionWire"
    },
-   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1127"
+   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1214"
   },
   {
    "service": "identity",
@@ -174624,7 +174649,7 @@
     ],
     "name": "SsoConnectionWire"
    },
-   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1225"
+   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1312"
   },
   {
    "service": "identity",
@@ -174653,7 +174678,7 @@
      "startUrl"
     ]
    },
-   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1252"
+   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1339"
   },
   {
    "service": "identity",
@@ -174962,7 +174987,7 @@
      "connection"
     ]
    },
-   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1206"
+   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1293"
   },
   {
    "service": "identity",
@@ -175118,6 +175143,31 @@
        ],
        "name": "GroupRoleWire"
       }
+     }
+    },
+    {
+     "name": "confirmDirectory",
+     "wireName": "confirmDirectory",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "object",
+      "properties": {
+       "verifiedDomains": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "revokeScimToken": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "verifiedDomains",
+       "revokeScimToken"
+      ],
+      "name": "SsoDirectoryConfirmation"
      }
     },
     {
@@ -175432,7 +175482,7 @@
     ],
     "name": "SsoConnectionWire"
    },
-   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1212"
+   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1299"
   },
   {
    "service": "identity",
@@ -187614,7 +187664,7 @@
      "buttons"
     ]
    },
-   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1321"
+   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1408"
   },
   {
    "service": "identity",
@@ -187650,7 +187700,7 @@
      "kept"
     ]
    },
-   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:2179"
+   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:2266"
   },
   {
    "service": "identity",
@@ -187745,7 +187795,7 @@
      "ready"
     ]
    },
-   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1340"
+   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1427"
   },
   {
    "service": "identity",
@@ -188946,7 +188996,7 @@
     ],
     "name": "SsoConnectionWire"
    },
-   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1090"
+   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1177"
   },
   {
    "service": "identity",
@@ -189001,7 +189051,7 @@
      "token"
     ]
    },
-   "source": "services/id/identity/src/modules/identity/actions/scim.action.ts:129"
+   "source": "services/id/identity/src/modules/identity/actions/scim.action.ts:131"
   },
   {
    "service": "identity",
@@ -189042,7 +189092,7 @@
      "startUrl"
     ]
    },
-   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1178"
+   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1265"
   },
   {
    "service": "identity",
@@ -189363,7 +189413,7 @@
      "connection"
     ]
    },
-   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1067"
+   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1154"
   },
   {
    "service": "identity",
@@ -189521,6 +189571,31 @@
        ],
        "name": "GroupRoleWire"
       }
+     }
+    },
+    {
+     "name": "confirmDirectory",
+     "wireName": "confirmDirectory",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "object",
+      "properties": {
+       "verifiedDomains": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "revokeScimToken": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "verifiedDomains",
+       "revokeScimToken"
+      ],
+      "name": "SsoDirectoryConfirmation"
      }
     },
     {
@@ -189844,7 +189919,7 @@
     ],
     "name": "SsoConnectionWire"
    },
-   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1076"
+   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1163"
   },
   {
    "service": "identity",
@@ -190081,7 +190156,7 @@
     ],
     "name": "DiscoverWire"
    },
-   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1294"
+   "source": "services/id/identity/src/modules/sso/actions/sso.action.ts:1381"
   },
   {
    "service": "identity",
@@ -190180,7 +190255,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/id/identity/src/modules/identity/actions/scim.action.ts:423"
+   "source": "services/id/identity/src/modules/identity/actions/scim.action.ts:425"
   },
   {
    "service": "identity",

@@ -8,7 +8,8 @@
  * admin (`ssoAdminGroups`). The save that first makes it admin-mapped names every verified domain
  * and the SCIM token it revokes (`ssoFirstAdminDirectory`, `ssoDirectoryConfirmed`, ACA-4025), and
  * every directory membership stored in the groups it makes admin; the ones not named are dropped
- * (`ssoUnconfirmedMemberships`, ACA-4029).
+ * (`ssoUnconfirmedMemberships`, ACA-4029). Every later save does the same for the groups it maps
+ * to admin anew (`ssoAdminMappingDirectory`, ACA-4052).
  * Pure: runs without Encore.
  */
 import { describe, expect, it } from "vitest";
@@ -16,6 +17,7 @@ import { describe, expect, it } from "vitest";
 import {
   SSO_PRIVILEGED_ORG_ROLES,
   ssoAdminGroups,
+  ssoAdminMappingDirectory,
   ssoDirectoryConfirmed,
   ssoFirstAdminDirectory,
   ssoPrivilegedMappingChanges,
@@ -403,5 +405,70 @@ describe("the first admin mapping lists the stored directory memberships (ACA-40
         { verifiedDomains: [], revokeScimToken: true },
       ),
     ).toBe(true);
+  });
+});
+
+describe("every later admin mapping lists the stored directory memberships (ACA-4052)", () => {
+  const heads = { group: "Heads", role: "admin", reach: all };
+  const boardViewer = { group: "Board", role: "viewer", reach: all };
+  const boardAdmin = { group: "Board", role: "admin", reach: all };
+  // A viewer-era token put usr_i in "Board" (unmapped then) and usr_h in "Heads".
+  const live = {
+    verifiedDomains: ["example.org"],
+    scimTokenLive: true,
+    memberships: [
+      { group: "Heads", userId: "usr_h" },
+      { group: "Board", userId: "usr_i" },
+    ],
+  };
+
+  it("a later save that maps a stored group to admin lists its members, no domain or token", () => {
+    const need = ssoAdminMappingDirectory([heads], [heads, boardAdmin], live);
+    expect(need).toEqual({
+      verifiedDomains: [],
+      revokeScimToken: false,
+      memberships: [{ group: "Board", userId: "usr_i" }],
+    });
+    // Not answered (the old later-save request): refused with the list.
+    expect(ssoDirectoryConfirmed(need!, undefined)).toBe(false);
+    expect(ssoDirectoryConfirmed(need!, { verifiedDomains: [], revokeScimToken: false })).toBe(
+      false,
+    );
+    // Answered keeping none: confirmed, the membership dropped with the save.
+    const none = { verifiedDomains: [], revokeScimToken: false, memberships: [] };
+    expect(ssoDirectoryConfirmed(need!, none)).toBe(true);
+    expect(ssoUnconfirmedMemberships(need!, none)).toEqual([{ group: "Board", userId: "usr_i" }]);
+    // Kept by name: nothing dropped. A membership of a group already admin is never listed.
+    const kept = { ...none, memberships: [{ group: "Board", userId: "usr_i" }] };
+    expect(ssoDirectoryConfirmed(need!, kept)).toBe(true);
+    expect(ssoUnconfirmedMemberships(need!, kept)).toEqual([]);
+    expect(
+      ssoDirectoryConfirmed(need!, { ...none, memberships: [{ group: "Heads", userId: "usr_h" }] }),
+    ).toBe(false);
+  });
+
+  it("a viewer group raised to admin, or an admin group widened, counts as anew", () => {
+    expect(
+      ssoAdminMappingDirectory([heads, boardViewer], [heads, boardAdmin], live)?.memberships,
+    ).toEqual([{ group: "Board", userId: "usr_i" }]);
+    const narrow = { group: "Heads", role: "admin", reach: some("aca_1") };
+    expect(ssoAdminMappingDirectory([narrow], [heads], live)?.memberships).toEqual([
+      { group: "Heads", userId: "usr_h" },
+    ]);
+  });
+
+  it("a later save that maps nothing anew, or whose new groups hold nobody, lists nothing", () => {
+    expect(ssoAdminMappingDirectory([heads, boardAdmin], [heads, boardAdmin], live)).toBeNull();
+    expect(ssoAdminMappingDirectory([heads, boardAdmin], [heads], live)).toBeNull();
+    expect(ssoAdminMappingDirectory([heads], [heads, boardViewer], live)).toBeNull();
+    const empty = { group: "Coaches", role: "admin", reach: all };
+    expect(ssoAdminMappingDirectory([heads], [heads, empty], live)).toBeNull();
+  });
+
+  it("the first admin mapping still answers as ssoFirstAdminDirectory", () => {
+    expect(ssoAdminMappingDirectory([boardViewer], [boardViewer, heads], live)).toEqual(
+      ssoFirstAdminDirectory([boardViewer], [boardViewer, heads], live),
+    );
+    expect(ssoAdminMappingDirectory([], [boardViewer], live)).toBeNull();
   });
 });

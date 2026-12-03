@@ -1582,9 +1582,9 @@ export namespace identity {
     jit: boolean
     groupToRole: GroupRoleWire[]
     /**
-     * The save that first makes the connection admin-mapped names what it inherits: every verified
-     * domain and whether the live SCIM token is revoked, as `identity_sso_confirm_directory` listed
-     * them (ACA-4025). Ignored by any other save.
+     * What `identity_sso_confirm_directory` listed, sent back: the first admin-mapped save names every
+     * verified domain and whether the live SCIM token is revoked (ACA-4025); any save that maps a
+     * group to admin anew names the stored directory memberships it keeps (ACA-4029, ACA-4052).
      */
     confirmDirectory?: SsoDirectoryConfirmation
 
@@ -1635,9 +1635,9 @@ export namespace identity {
     jit: boolean
     groupToRole: GroupRoleWire[]
     /**
-     * The save that first makes the connection admin-mapped names what it inherits: every verified
-     * domain and whether the live SCIM token is revoked, as `identity_sso_confirm_directory` listed
-     * them (ACA-4025). Ignored by any other save.
+     * What `identity_sso_confirm_directory` listed, sent back: the first admin-mapped save names every
+     * verified domain and whether the live SCIM token is revoked (ACA-4025); any save that maps a
+     * group to admin anew names the stored directory memberships it keeps (ACA-4029, ACA-4052).
      */
     confirmDirectory?: SsoDirectoryConfirmation
 
@@ -1747,9 +1747,9 @@ export namespace identity {
     jit: boolean
     groupToRole: GroupRoleWire[]
     /**
-     * The save that first makes the connection admin-mapped names what it inherits: every verified
-     * domain and whether the live SCIM token is revoked, as `identity_sso_confirm_directory` listed
-     * them (ACA-4025). Ignored by any other save.
+     * What `identity_sso_confirm_directory` listed, sent back: the first admin-mapped save names every
+     * verified domain and whether the live SCIM token is revoked (ACA-4025); any save that maps a
+     * group to admin anew names the stored directory memberships it keeps (ACA-4029, ACA-4052).
      */
     confirmDirectory?: SsoDirectoryConfirmation
 

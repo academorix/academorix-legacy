@@ -29,6 +29,9 @@ export const SHELL_ITEMS: Readonly<Record<string, string>> = {
   "whats-new": "What's &New",
   "privacy-policy": "&Privacy policy",
   terms: "&Terms",
+  // The venue wall (ACA-1236): its own window and session, run by main (README "The venue wall").
+  "venue-wall": "Open the venue &wall",
+  "venue-wall-forget": "Sign the venue wall out on this computer",
   // Non-production builds only.
   "show-welcome": "Show welcome again",
 };

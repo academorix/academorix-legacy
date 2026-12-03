@@ -301,3 +301,21 @@ test("zoom steps by 10% between half and double; reset is 100%", () => {
   assert.equal(nextZoom(0.5, -0.1), 0.5);
   assert.equal(nextZoom(1.7, null), 1);
 });
+
+test("Window offers the venue wall and its sign-out on this computer, signed in or not; main runs both", () => {
+  for (const state of [SIGNED_OUT, SIGNED_IN]) {
+    const menus = appMenu(model({ state }));
+    const windowMenu = menus.find((m) => m.id === "menu-window");
+    assert.ok(windowMenu);
+    const rows = ids(windowMenu.rows);
+    assert.ok(rows.includes("venue-wall"));
+    assert.ok(rows.includes("venue-wall-forget"));
+    assert.deepEqual(menuCommand("venue-wall", model({ state })), { kind: "wall" });
+    assert.deepEqual(menuCommand("venue-wall-forget", model({ state })), { kind: "wall-forget" });
+  }
+  const words = find(
+    appMenu(model({ labels: { "venue-wall": "Open the venue wall" } })),
+    "venue-wall",
+  );
+  assert.ok(words?.kind === "item" && words.label === "Open the venue wall");
+});

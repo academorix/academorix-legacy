@@ -63,9 +63,6 @@ export const revealAuditEventFixture: Res<audit.ServiceClient, "revealAuditEvent
   occurredAt: "occurredAt",
   retention: "retention",
   retainUntil: "retainUntil",
-  contentDigest: "contentDigest",
-  prevHash: "prevHash",
-  hash: "hash",
 };
 
 /** Every fixture of the domain by registry name, with the route that returns it. */

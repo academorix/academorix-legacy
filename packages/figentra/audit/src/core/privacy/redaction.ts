@@ -149,11 +149,9 @@ export const AUDIT_CHAIN_FIELDS = [
 
 /**
  * A view as it leaves the server (ACA-4009): no `labelMasked` (that stays server-side; the wire
- * carries `redacted`) and no chain fields. They stay optional in the type so a client reads an
- * older server's copy too; it never verifies the chain itself.
+ * carries `redacted`) and no chain fields. A client never verifies the chain itself.
  */
-export type AuditEventWireView = Omit<AuditEventView, AuditChainField | "labelMasked"> &
-  Partial<Pick<AuditEventView, AuditChainField>>;
+export type AuditEventWireView = Omit<AuditEventView, AuditChainField | "labelMasked">;
 
 /** The value without its chain fields (any shape that may carry them). */
 export function withoutChain<T extends Partial<Record<AuditChainField, string>>>(

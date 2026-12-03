@@ -49,21 +49,19 @@ export interface AuditEventViewWire {
   occurredAt: string;
   retention: string;
   retainUntil: string;
-  /**
-   * ACA-4009: never sent. Each chain field is a hash over what a redacted view withholds (and an
-   * unredacted neighbour's `prevHash` is a redacted event's `hash`). Optional so the client still
-   * reads an older copy; the chain is verified on the server (`chain`, `POST /audit/verify`).
-   */
-  contentDigest?: string;
-  prevHash?: string;
-  hash?: string;
+  // ACA-4009: no `hash`, `prevHash` or `contentDigest`. Each is a hash over what a redacted view
+  // withholds (and an unredacted neighbour's `prevHash` is a redacted event's `hash`); the chain is
+  // verified on the server (`chain`, `POST /audit/verify`).
 }
 
+/**
+ * The chain as a reader sees it: ok or broken, and the event count (ACA-4009: no head hash, not even
+ * a prefix; the server verifies the chain over the stored events).
+ */
 export interface AuditChainStatusWire {
   ok: boolean;
   count: number;
   headSeq: number | null;
-  headHash: string | null;
   checkedAt: string;
   broken: { seq: number; eventId: string; reason: string } | null;
 }

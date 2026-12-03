@@ -26395,15 +26395,6 @@
         },
         "retainUntil": {
          "type": "string"
-        },
-        "contentDigest": {
-         "type": "string"
-        },
-        "prevHash": {
-         "type": "string"
-        },
-        "hash": {
-         "type": "string"
         }
        },
        "required": [
@@ -26425,10 +26416,7 @@
         "uaHash",
         "occurredAt",
         "retention",
-        "retainUntil",
-        "contentDigest",
-        "prevHash",
-        "hash"
+        "retainUntil"
        ],
        "name": "AuditEventViewWire"
       }
@@ -26462,10 +26450,6 @@
         "type": "number",
         "nullable": true
        },
-       "headHash": {
-        "type": "string",
-        "nullable": true
-       },
        "checkedAt": {
         "type": "string"
        },
@@ -26494,7 +26478,6 @@
        "ok",
        "count",
        "headSeq",
-       "headHash",
        "checkedAt",
        "broken"
       ],
@@ -26510,7 +26493,7 @@
     ],
     "name": "RecordHistoryWire"
    },
-   "source": "services/platform/audit/src/modules/audit/actions/api.action.ts:193"
+   "source": "services/platform/audit/src/modules/audit/actions/api.action.ts:200"
   },
   {
    "service": "audit",
@@ -26822,15 +26805,6 @@
         },
         "retainUntil": {
          "type": "string"
-        },
-        "contentDigest": {
-         "type": "string"
-        },
-        "prevHash": {
-         "type": "string"
-        },
-        "hash": {
-         "type": "string"
         }
        },
        "required": [
@@ -26852,10 +26826,7 @@
         "uaHash",
         "occurredAt",
         "retention",
-        "retainUntil",
-        "contentDigest",
-        "prevHash",
-        "hash"
+        "retainUntil"
        ],
        "name": "AuditEventViewWire"
       }
@@ -26875,10 +26846,6 @@
        },
        "headSeq": {
         "type": "number",
-        "nullable": true
-       },
-       "headHash": {
-        "type": "string",
         "nullable": true
        },
        "checkedAt": {
@@ -26909,7 +26876,6 @@
        "ok",
        "count",
        "headSeq",
-       "headHash",
        "checkedAt",
        "broken"
       ],
@@ -26978,7 +26944,7 @@
     ],
     "name": "AuditLogPageWire"
    },
-   "source": "services/platform/audit/src/modules/audit/actions/api.action.ts:88"
+   "source": "services/platform/audit/src/modules/audit/actions/api.action.ts:94"
   },
   {
    "service": "audit",
@@ -27302,15 +27268,6 @@
      },
      "retainUntil": {
       "type": "string"
-     },
-     "contentDigest": {
-      "type": "string"
-     },
-     "prevHash": {
-      "type": "string"
-     },
-     "hash": {
-      "type": "string"
      }
     },
     "required": [
@@ -27332,14 +27289,11 @@
      "uaHash",
      "occurredAt",
      "retention",
-     "retainUntil",
-     "contentDigest",
-     "prevHash",
-     "hash"
+     "retainUntil"
     ],
     "name": "AuditEventViewWire"
    },
-   "source": "services/platform/audit/src/modules/audit/actions/api.action.ts:264"
+   "source": "services/platform/audit/src/modules/audit/actions/api.action.ts:271"
   },
   {
    "service": "audit",
@@ -27385,7 +27339,7 @@
     ],
     "name": "AuditSummaryWire"
    },
-   "source": "services/platform/audit/src/modules/audit/actions/api.action.ts:329"
+   "source": "services/platform/audit/src/modules/audit/actions/api.action.ts:344"
   },
   {
    "service": "audit",
@@ -27416,10 +27370,6 @@
       "type": "number",
       "nullable": true
      },
-     "headHash": {
-      "type": "string",
-      "nullable": true
-     },
      "checkedAt": {
       "type": "string"
      },
@@ -27448,13 +27398,12 @@
      "ok",
      "count",
      "headSeq",
-     "headHash",
      "checkedAt",
      "broken"
     ],
     "name": "AuditChainStatusWire"
    },
-   "source": "services/platform/audit/src/modules/audit/actions/api.action.ts:370"
+   "source": "services/platform/audit/src/modules/audit/actions/api.action.ts:385"
   },
   {
    "service": "audit",
@@ -302440,7 +302389,7 @@
      "athletes"
     ]
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1348"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1366"
   },
   {
    "service": "medical",
@@ -302772,7 +302721,7 @@
     ],
     "name": "MedicalCardViewWire"
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:495"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:496"
   },
   {
    "service": "medical",
@@ -303103,7 +303052,7 @@
     ],
     "name": "MedicalCardViewWire"
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:642"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:643"
   },
   {
    "service": "medical",
@@ -303662,7 +303611,7 @@
     ],
     "name": "MedicalProfileViewWire"
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:942"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:943"
   },
   {
    "service": "medical",
@@ -304193,7 +304142,7 @@
     ],
     "name": "MedicalProfileViewWire"
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1110"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1122"
   },
   {
    "service": "medical",
@@ -304713,7 +304662,7 @@
     ],
     "name": "MedicalProfileViewWire"
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1035"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1041"
   },
   {
    "service": "medical",
@@ -305216,7 +305165,7 @@
     ],
     "name": "MedicalProfileViewWire"
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:784"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:785"
   },
   {
    "service": "medical",
@@ -305890,7 +305839,7 @@
     ],
     "name": "MedicalProfileViewWire"
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:810"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:811"
   },
   {
    "service": "medical",
@@ -306035,7 +305984,7 @@
     ],
     "name": "MedicalRosterWire"
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1201"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1219"
   },
   {
    "service": "medical",
@@ -306116,7 +306065,7 @@
      "athletes"
     ]
    },
-   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1291"
+   "source": "services/care/medical/src/modules/medical/actions/api.action.ts:1309"
   },
   {
    "service": "messaging",
@@ -374419,7 +374368,7 @@
      "reference"
     ]
    },
-   "source": "services/care/safety/src/modules/session_safety/actions/coach.action.ts:1492"
+   "source": "services/care/safety/src/modules/session_safety/actions/coach.action.ts:1491"
   },
   {
    "service": "safety",
@@ -376660,7 +376609,7 @@
      "rosters"
     ]
    },
-   "source": "services/care/safety/src/modules/session_safety/actions/coach.action.ts:402"
+   "source": "services/care/safety/src/modules/session_safety/actions/coach.action.ts:403"
   },
   {
    "service": "safety",
@@ -382434,7 +382383,7 @@
      "teamName"
     ]
    },
-   "source": "services/care/safety/src/modules/session_safety/actions/coach.action.ts:439"
+   "source": "services/care/safety/src/modules/session_safety/actions/coach.action.ts:440"
   },
   {
    "service": "safety",
@@ -382536,7 +382485,7 @@
     ],
     "name": "ConcernReceiptWire"
    },
-   "source": "services/care/safety/src/modules/session_safety/actions/coach.action.ts:1340"
+   "source": "services/care/safety/src/modules/session_safety/actions/coach.action.ts:1339"
   },
   {
    "service": "safety",
@@ -389438,7 +389387,7 @@
     ],
     "name": "EmergencyBroadcastWire"
    },
-   "source": "services/care/safety/src/modules/session_safety/actions/coach.action.ts:1600"
+   "source": "services/care/safety/src/modules/session_safety/actions/coach.action.ts:1599"
   },
   {
    "service": "safety",
@@ -391930,7 +391879,7 @@
     ],
     "name": "IncidentWire"
    },
-   "source": "services/care/safety/src/modules/session_safety/actions/coach.action.ts:1248"
+   "source": "services/care/safety/src/modules/session_safety/actions/coach.action.ts:1247"
   },
   {
    "service": "safety",
@@ -392852,7 +392801,7 @@
     ],
     "name": "IncidentWire"
    },
-   "source": "services/care/safety/src/modules/session_safety/actions/coach.action.ts:1080"
+   "source": "services/care/safety/src/modules/session_safety/actions/coach.action.ts:1081"
   },
   {
    "service": "safety",
@@ -393964,7 +393913,7 @@
     ],
     "name": "VerifyPickupResultWire"
    },
-   "source": "services/care/safety/src/modules/session_safety/actions/coach.action.ts:788"
+   "source": "services/care/safety/src/modules/session_safety/actions/coach.action.ts:789"
   },
   {
    "service": "safety",
@@ -394647,7 +394596,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/care/safety/src/modules/session_safety/actions/coach.action.ts:494"
+   "source": "services/care/safety/src/modules/session_safety/actions/coach.action.ts:495"
   },
   {
    "service": "safety",
@@ -395072,7 +395021,7 @@
     ],
     "name": "SessionSafetyWire"
    },
-   "source": "services/care/safety/src/modules/session_safety/actions/coach.action.ts:608"
+   "source": "services/care/safety/src/modules/session_safety/actions/coach.action.ts:609"
   },
   {
    "service": "safety",
@@ -395449,7 +395398,7 @@
     ],
     "name": "SessionSafetyWire"
    },
-   "source": "services/care/safety/src/modules/session_safety/actions/coach.action.ts:376"
+   "source": "services/care/safety/src/modules/session_safety/actions/coach.action.ts:377"
   },
   {
    "service": "safety",

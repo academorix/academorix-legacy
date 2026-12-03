@@ -12,6 +12,12 @@ import {
 } from "../functions/safeguarding.function";
 import type { AuditEventViewWire } from "../functions/wire.function";
 
+/**
+ * What a stored event carries and no view may send (ACA-4009). Spread in, so a view under test
+ * receives them at run time although the wire type has no such fields.
+ */
+const SEALED_CHAIN = { contentDigest: "d", prevHash: "p", hash: "h" };
+
 const view = (over: Partial<AuditEventViewWire> = {}): AuditEventViewWire => ({
   id: "aud_1",
   seq: 1,
@@ -42,9 +48,7 @@ const view = (over: Partial<AuditEventViewWire> = {}): AuditEventViewWire => ({
   occurredAt: "2026-11-24T10:00:00.000Z",
   retention: "special",
   retainUntil: "2033-11-24T10:00:00.000Z",
-  contentDigest: "d",
-  prevHash: "p",
-  hash: "h",
+  ...SEALED_CHAIN,
   ...over,
 });
 

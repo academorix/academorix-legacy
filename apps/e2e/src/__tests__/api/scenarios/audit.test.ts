@@ -413,8 +413,8 @@ test.describe("audit log", () => {
       must(
         r,
         p,
-        v.ok === true && Number(v.count) > 0 && typeof v.headHash === "string",
-        "chain verifies with a count and a head hash",
+        v.ok === true && Number(v.count) > 0 && !Object.hasOwn(v, "headHash"),
+        "chain verifies with a count and no head hash (ACA-4009)",
       );
       const again = ok(await c.post("/audit/verify"), p, "verify again");
       must(

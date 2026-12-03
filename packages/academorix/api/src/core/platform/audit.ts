@@ -19,10 +19,9 @@ import type { Iso } from "@academorix/domain";
  */
 
 /**
- * One event as the client receives it. ACA-4009: the server sends no `hash`, `prevHash` or
- * `contentDigest` (each is a hash over what a redacted view withholds); they stay optional for an
- * older server's copy. The chain is verified by the server (`chain`, `verifyAuditChain`), never by
- * the client.
+ * One event as the client receives it. ACA-4009: no `hash`, `prevHash` or `contentDigest` (each is
+ * a hash over what a redacted view withholds). The chain is verified by the server (`chain`,
+ * `verifyAuditChain`), never by the client.
  */
 export type AuditEventView = AuditEventWireView;
 
@@ -52,8 +51,7 @@ export interface AuditChainStatus {
   /** Events checked (the whole tenant chain, not just this page). */
   count: number;
   headSeq: number | null;
-  /** Short head hash, for display ("a3f9…"). */
-  headHash: string | null;
+  // ACA-4009: no head hash (not even a prefix); the server verifies the chain.
   checkedAt: Iso;
   broken: { seq: number; eventId: string; reason: ChainBreak } | null;
 }

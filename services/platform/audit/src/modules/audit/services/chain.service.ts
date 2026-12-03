@@ -161,7 +161,6 @@ export async function verifyTenantChain(em: EntityManager): Promise<AuditChainSt
     ok: broken === null,
     count,
     headSeq: lastSeq > 0 ? lastSeq : null,
-    headHash: lastSeq > 0 ? `${anchor.slice(0, 4)}…` : null,
     checkedAt: new Date().toISOString(),
     broken,
   };
@@ -197,7 +196,6 @@ export async function chainStatus(em: EntityManager): Promise<AuditChainStatusWi
     ok: !!head.verifiedOk,
     count: head.verifiedCount,
     headSeq: head.seq > 0 ? head.seq : null,
-    headHash: head.seq > 0 ? `${head.hash.slice(0, 4)}…` : null,
     checkedAt: head.verifiedAt.toISOString(),
     broken:
       head.brokenSeq !== null && head.brokenSeq !== undefined

@@ -337362,7 +337362,7 @@
     ],
     "name": "ArchiveResultWire"
    },
-   "source": "services/academorix/people/src/modules/athletes/actions/athletes.action.ts:1773"
+   "source": "services/academorix/people/src/modules/athletes/actions/athletes.action.ts:1775"
   },
   {
    "service": "people",
@@ -340355,7 +340355,7 @@
     ],
     "name": "AthleteProfileWire"
    },
-   "source": "services/academorix/people/src/modules/athletes/actions/athletes.action.ts:421"
+   "source": "services/academorix/people/src/modules/athletes/actions/athletes.action.ts:423"
   },
   {
    "service": "people",
@@ -340515,7 +340515,7 @@
     ],
     "name": "AthleteWire"
    },
-   "source": "services/academorix/people/src/modules/athletes/actions/athletes.action.ts:1152"
+   "source": "services/academorix/people/src/modules/athletes/actions/athletes.action.ts:1154"
   },
   {
    "service": "people",
@@ -340585,7 +340585,7 @@
      "entries"
     ]
    },
-   "source": "services/academorix/people/src/modules/athletes/actions/athletes.action.ts:484"
+   "source": "services/academorix/people/src/modules/athletes/actions/athletes.action.ts:486"
   },
   {
    "service": "people",
@@ -340747,6 +340747,25 @@
        "at",
        "byName"
       ],
+      "nullable": true
+     },
+     "characterChoice": {
+      "type": "object",
+      "properties": {
+       "byName": {
+        "type": "string",
+        "nullable": true
+       },
+       "at": {
+        "type": "string",
+        "nullable": true
+       }
+      },
+      "required": [
+       "byName",
+       "at"
+      ],
+      "name": "AthleteCharacterChoiceWire",
       "nullable": true
      },
      "statusActions": {
@@ -341661,6 +341680,7 @@
      "athlete",
      "age",
      "lastStatusChange",
+     "characterChoice",
      "statusActions",
      "guardians",
      "consents",
@@ -341675,7 +341695,7 @@
     ],
     "name": "AdminAthleteDetailWire"
    },
-   "source": "services/academorix/people/src/modules/athletes/actions/athletes.action.ts:341"
+   "source": "services/academorix/people/src/modules/athletes/actions/athletes.action.ts:342"
   },
   {
    "service": "people",
@@ -341853,7 +341873,7 @@
     ],
     "name": "AthleteWire"
    },
-   "source": "services/academorix/people/src/modules/athletes/actions/athletes.action.ts:934"
+   "source": "services/academorix/people/src/modules/athletes/actions/athletes.action.ts:936"
   },
   {
    "service": "people",
@@ -341953,7 +341973,7 @@
     ],
     "name": "BulkResultWire"
    },
-   "source": "services/academorix/people/src/modules/athletes/actions/athletes.action.ts:1207"
+   "source": "services/academorix/people/src/modules/athletes/actions/athletes.action.ts:1209"
   },
   {
    "service": "people",
@@ -342876,7 +342896,7 @@
     ],
     "name": "ImportResultWire"
    },
-   "source": "services/academorix/people/src/modules/athletes/actions/athletes.action.ts:1343"
+   "source": "services/academorix/people/src/modules/athletes/actions/athletes.action.ts:1345"
   },
   {
    "service": "people",
@@ -342967,7 +342987,7 @@
      "more"
     ]
    },
-   "source": "services/academorix/people/src/modules/athletes/actions/athletes.action.ts:267"
+   "source": "services/academorix/people/src/modules/athletes/actions/athletes.action.ts:268"
   },
   {
    "service": "people",
@@ -344002,7 +344022,7 @@
     ],
     "name": "AdminAthletePageWire"
    },
-   "source": "services/academorix/people/src/modules/athletes/actions/athletes.action.ts:163"
+   "source": "services/academorix/people/src/modules/athletes/actions/athletes.action.ts:164"
   },
   {
    "service": "people",
@@ -344693,7 +344713,7 @@
     ],
     "name": "CreateAthleteResultWire"
    },
-   "source": "services/academorix/people/src/modules/athletes/actions/athletes.action.ts:733"
+   "source": "services/academorix/people/src/modules/athletes/actions/athletes.action.ts:735"
   },
   {
    "service": "people",

@@ -16,11 +16,22 @@
  * The maps' stored-data points: the /trust/data-residency hero, the /trust residency map, the /ai
  * safety step, the home data band's live shot and the company map.
  *
+ * Wave e3 (CTO rulings of 3 Dec 2026, cutover-blocking) adds:
+ * - the academy AI notice: its "To whom" line names Milan, Italy, for now, never Doha or Qatar, and
+ *   AI_NOTICE_VERSION moved past 2026-11-30.1, so an academy that accepted the old words is asked again;
+ * - the family consent's processing point (F5 part 4 row 5) keeps the video-analysis clause omitted;
+ * - legal v1.0.5 ships without the Doha sentence, with the 3 December 2026 date and Saudi Arabia
+ *   paused with no region code;
+ * - cutover (a): the policy templates a NEW academy website is seeded with name no Doha, Qatar or
+ *   UAE-only hosting;
+ * - cutover (b): a hosting claim read from Sanity (the Contact map's `flight.doha` and `flight.mapHome`,
+ *   or any line naming where data is hosted) shows the repository's signed words, never the dataset's.
+ *
  * Allowed: the region model's paused list (the UAE, Bahrain and Saudi Arabia "paused due to current
  * circumstances" in the `residency` namespace names no Doha); the frozen legal records (v1.0 to v1.0.4,
  * v2.2 and v2.2.1, in `legal-v1.generated.ts`, `legal-v22.generated.ts` and the docs legal folders) are
- * records and are not scanned. PENDING_CTO names the one catalogue line still waiting for a CTO decision;
- * it must still match (so a fix removes it here) and nothing may join it.
+ * records and are not scanned. PENDING_CTO named the catalogue lines waiting for a CTO decision; since
+ * wave e3 it is empty, and nothing may join it.
  *
  * Run: `pnpm --filter @academorix/landing test` (or `node scripts/run-node-tests.mjs` on this file).
  */
@@ -75,7 +86,7 @@ const PLACE = new RegExp(
 );
 /** A word that makes the sentence about where data is hosted or stored. */
 const HOSTING =
-  /\bhost|\bstor(?:e|ed|es|age|ing)\b|\bkept\b|\bkeeps?\b|\blives?\b|\bstays?\b|data cent|\bbackups?\b|residen|يُستضاف|تُستضاف|مستضاف|استضاف|تخزين|مخزن|مخزّن|تُخزَّن|تخزَّن|احتياط|تبقى|يبقى|تُحفظ|محفوظ/i;
+  /\bhost|\bstor(?:e|ed|es|age|ing)\b|\bkept\b|\bkeeps?\b|\blives?\b|\bstays?\b|data cent|\bbackups?\b|residen|يُستضاف|تُستضاف|مستضاف|استضاف|تخزين|تخزّن|مخزن|مخزّن|تُخزَّن|تخزَّن|احتياط|تبقى|يبقى|تُحفظ|محفوظ/i;
 /**
  * Phrases that put the place in the past or on the paused list: never an active claim. Each is a bound
  * phrase, never a single word that counts anywhere in the sentence: the paused-list words "paused due
@@ -116,14 +127,11 @@ function* strings(value, path = "") {
 }
 
 /**
- * Lines still waiting for a CTO decision (ACA-3137 e1 CTO points): the academy AI notice's To-whom line
- * names Google Cloud in Doha; rewording it needs a new AI_NOTICE_VERSION, which reads every academy's AI
- * as off until an owner accepts again. Exactly these; a fix removes them from this list.
+ * Lines waiting for a CTO decision. Empty since wave e3: the academy AI notice's To-whom line, the last
+ * one, names Milan, Italy, for now, with a new AI_NOTICE_VERSION (CTO ruling of 3 Dec 2026). Nothing may
+ * join it.
  */
-const PENDING_CTO = new Set([
-  "packages/figentra/i18n/assets/lang/en.json:.console.assistant.notice.to",
-  "packages/figentra/i18n/assets/lang/ar.json:.console.assistant.notice.to",
-]);
+const PENDING_CTO = new Set([]);
 
 /** The claims in `source` (a value walked string by string), as "source:path: sentence". */
 function claimsIn(source, value) {
@@ -247,7 +255,7 @@ describe("no public text names Doha, Qatar or the GCC only as where data is host
     assert.deepEqual(found, []);
   });
 
-  it("the en and ar catalogues, with only the lines waiting for the CTO", () => {
+  it("the en and ar catalogues, with no line waiting for the CTO", () => {
     const files = catalogueFiles();
     assert.ok(files.includes("packages/figentra/i18n/assets/lang/ar.json"));
     assert.ok(files.includes("packages/academorix/domain/assets/lang/en/residency.json"));
@@ -301,6 +309,221 @@ describe("no map draws its stored-data point at Doha", () => {
     assert.ok(
       Math.hypot(G.MILAN.x - G.DUBAI.x, G.MILAN.y - G.DUBAI.y) > 100,
       "company map at Doha",
+    );
+  });
+});
+
+/** The string literals of a TypeScript or JSON source, decoded (double-quoted only). */
+function literals(src) {
+  return [...src.matchAll(/"((?:[^"\\\n]|\\.)*)"/g)].map((m) => {
+    try {
+      return JSON.parse(`"${m[1]}"`);
+    } catch {
+      return m[1];
+    }
+  });
+}
+
+/** A sentence that says data is hosted or stored in the UAE, the Emirates or the GCC alone. */
+const UAE_ONLY =
+  /\b(?:in|inside|within) (?:the )?(?:UAE|United Arab Emirates)\b(?! (?:and|or|,))|\bstays? in the (?:UAE|GCC|Gulf)\b|في (?:دولة )?الإمارات(?: العربية المتحدة)?(?! (?:و|أو))/i;
+
+describe("wave e3: the academy AI notice names Milan, Italy, for now, with a new version", () => {
+  const KEY = "console.assistant.notice.to";
+  const flat = (locale) =>
+    JSON.parse(readRepo(`packages/figentra/i18n/assets/lang/${locale}.json`));
+
+  it("the To-whom line names no Doha or Qatar, in English and Arabic, and says where the data is now", () => {
+    const en = flat("en")[KEY];
+    const ar = flat("ar")[KEY];
+    assert.deepEqual(activeGulfClaims(en), []);
+    assert.deepEqual(activeGulfClaims(ar), []);
+    assert.doesNotMatch(en, /Doha|Qatar(?!i)|Google Cloud|outside/i);
+    assert.doesNotMatch(ar, /الدوحة|قطر|Google Cloud|خارج/);
+    assert.match(en, /hosted on Amazon Web Services in Milan, Italy, for now\./);
+    assert.match(ar, /تُستضاف بياناتك حالياً على Amazon Web Services في ميلانو، إيطاليا\./);
+  });
+
+  it("no catalogue holds an academy AI notice line naming Doha or Qatar", () => {
+    const found = catalogueFiles().flatMap((f) => {
+      const c = JSON.parse(readRepo(f));
+      return Object.entries(c)
+        .filter(([k, v]) => k.startsWith("console.assistant.notice.") && typeof v === "string")
+        .filter(([, v]) => /Doha|Qatar(?!i)|الدوحة|قطر/.test(v))
+        .map(([k]) => `${f}:${k}`);
+    });
+    assert.deepEqual(found, []);
+  });
+
+  it("AI_NOTICE_VERSION moved past 2026-11-30.1, and AI runs only on the current version", () => {
+    const src = readRepo("packages/academorix/domain/src/core/assistant/assistant.ts");
+    const m = src.match(/^export const AI_NOTICE_VERSION = "(\d{4}-\d{2}-\d{2})\.(\d+)";/m);
+    assert.ok(m, "the AI_NOTICE_VERSION line");
+    assert.ok(m[1] > "2026-11-30", `a later version than 2026-11-30.1: ${m[1]}.${m[2]}`);
+    assert.match(src, /\/\/ 2026-12-03\.1 \(ACA-3137/);
+    // The re-accept gate (addendum decision D3): an acceptance of any other version reads as AI off
+    // and as "notice outdated" (pinned by services/platform/ai .../__tests__/notice-bump.test.ts).
+    const gate = readRepo("services/platform/ai/src/modules/ai/actions/settings-read.action.ts");
+    assert.match(
+      gate,
+      /aiRuns = \(c: AiConfig\): boolean => c\.enabled && c\.noticeAccepted === AI_NOTICE_VERSION;/,
+    );
+    assert.match(
+      gate,
+      /c\.enabled && !!c\.noticeAccepted && c\.noticeAccepted !== AI_NOTICE_VERSION/,
+    );
+    const bump = readRepo("services/platform/ai/src/modules/ai/__tests__/notice-bump.test.ts");
+    assert.match(bump, /const PREVIOUS = "2026-11-30\.1";/);
+  });
+});
+
+describe("wave e3: the family consent's processing point keeps the video-analysis clause omitted (F5 row 5)", () => {
+  it("every catalogue's processing point names AI features only, with no {place} and no [CTO] note", () => {
+    const KEY = "familyConsent.point.processing.body";
+    const roots = [
+      "packages/figentra/i18n/assets/lang",
+      ...readdirSync(join(REPO, "apps/academorix"))
+        .map((app) => `apps/academorix/${app}/assets/lang`)
+        .filter((d) => existsSync(join(REPO, d))),
+    ];
+    const carried = [];
+    for (const root of roots)
+      for (const f of readdirSync(join(REPO, root)).filter((n) => n.endsWith(".json"))) {
+        const v = JSON.parse(readRepo(`${root}/${f}`))[KEY];
+        if (typeof v !== "string") continue;
+        carried.push(`${root}/${f}`);
+        assert.doesNotMatch(v, /\{place\}|\[|CTO|video|vidéo|vídeo|فيديو|видео/i, `${root}/${f}`);
+      }
+    assert.ok(carried.includes("packages/figentra/i18n/assets/lang/en.json"));
+    assert.ok(carried.includes("packages/figentra/i18n/assets/lang/ar.json"));
+    const en = JSON.parse(readRepo("packages/figentra/i18n/assets/lang/en.json"))[KEY];
+    assert.equal(
+      en,
+      "Some features also process data in other places: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic). Only the results are kept, and they're stored with the rest of your data.",
+    );
+  });
+});
+
+describe("wave e3: legal v1.0.5 ships without the Doha sentence", () => {
+  const DIR = "apps/academorix/docs/src/internal/policies/legal/v1.0.5";
+  const FILES = ["privacy", "dpa", "terms"].flatMap((k) => [`${k}.en.md`, `${k}.ar.md`]);
+
+  it("no v1.0.5 text names Doha, Qatar or the Google Cloud region, or deletes anything there", () => {
+    for (const f of FILES) {
+      const text = readRepo(`${DIR}/${f}`);
+      assert.doesNotMatch(text, /Doha|Qatar(?!i)|الدوحة|قطر|me-central1\b|\{move date\}/, f);
+      assert.deepEqual(activeGulfClaims(text), [], f);
+    }
+  });
+
+  it("the location list is dated 3 December 2026 and Saudi Arabia is paused with no region code", () => {
+    for (const k of ["privacy", "dpa"]) {
+      const en = readRepo(`${DIR}/${k}.en.md`);
+      const ar = readRepo(`${DIR}/${k}.ar.md`);
+      assert.match(en, /On 3 December 2026, the locations and their status are:/, k);
+      assert.match(ar, /وفي 3 ديسمبر 2026، كانت المواقع وحالاتها كما يلي:/, k);
+      assert.match(en, /^- Kingdom of Saudi Arabia — Paused due to current circumstances\.$/m, k);
+      assert.match(ar, /^- المملكة العربية السعودية — متوقّف بسبب الظروف الراهنة\.$/m, k);
+      assert.doesNotMatch(en, /KSA region|\[KSA/, k);
+      assert.match(
+        en,
+        /^- European Union: Milan, Italy \(AWS region eu-south-1\) — Active \(temporary\)\.$/m,
+        k,
+      );
+    }
+  });
+});
+
+describe("wave e3 cutover (a): a new academy website's seeded policies name no Doha, Qatar or UAE-only hosting", () => {
+  const SOURCES = [
+    "services/academorix/marketing/src/modules/site/functions/site-policy-seed.function.ts",
+    "services/academorix/marketing/src/database/seeders/site-policy-templates.json",
+    "services/platform/tenancy/src/modules/tenancy/functions/policy-templates.function.ts",
+  ];
+
+  it("no seeded policy sentence claims Doha, Qatar, the GCC only or the UAE only as where data is kept", () => {
+    const found = [];
+    for (const f of SOURCES)
+      for (const s of literals(readRepo(f)))
+        for (const part of String(s).split(/(?<=[.!?؟؛;])\s+|\n+/)) {
+          if (activeGulfClaims(part).length) found.push(`${f}: ${part.slice(0, 160)}`);
+          else if (HOSTING.test(part) && UAE_ONLY.test(part))
+            found.push(`${f}: ${part.slice(0, 160)}`);
+        }
+    assert.deepEqual(found, []);
+  });
+
+  it("the privacy template's 'Who else sees it' names Milan, for now, in English, Arabic and Russian", () => {
+    const src = readRepo(SOURCES[0]);
+    assert.match(src, /stores them in Italy \(Milan\) for now\./);
+    assert.match(src, /حالياً في إيطاليا \(ميلانو\)\./);
+    assert.match(src, /хранит их пока в Италии \(Милан\)\./);
+  });
+
+  it("the rule catches a UAE-only hosting sentence", () => {
+    for (const s of [
+      "Academorix stores your details in the UAE.",
+      "Your data stays in the UAE.",
+      "تُخزَّن بياناتك في الإمارات.",
+      "تخزّنها أكاديموريكس في الإمارات.",
+    ])
+      assert.ok(HOSTING.test(s) && UAE_ONLY.test(s), s);
+    assert.ok(!UAE_ONLY.test("Prices in the UAE and Saudi Arabia are in their own currency."));
+  });
+});
+
+const { withRepoHostingWords } = await import(`${C}/legal-text.constant.ts`);
+
+describe("wave e3 cutover (b): a hosting claim read from Sanity shows the repository's signed words", () => {
+  const contact = LOCAL_DOCS.page.find((d) => d.slug === "contact");
+  const facts = (doc) => doc.sections.find((s) => s._type === "companyFacts" && s.flight);
+
+  it("the snapshot's Contact map says Milan, Italy", () => {
+    assert.ok(contact, "the contact page");
+    assert.equal(facts(contact).flight.doha, "Milan, Italy");
+    assert.match(facts(contact).flight.mapHome, /Milan, Italy/);
+  });
+
+  it("a dataset document naming Doha at flight.doha and flight.mapHome shows the repository's words", () => {
+    const dataset = structuredClone(contact);
+    const f = facts(dataset);
+    f.flight.doha = "Doha, Qatar";
+    f.flight.mapHome =
+      "Map from Doha, Qatar, where academy data is stored, to our office in Dubai.";
+    f.flight.dubai = "Dubai (edited in Sanity)";
+    const shown = withRepoHostingWords(dataset, contact, "page.contact");
+    assert.equal(facts(shown).flight.doha, facts(contact).flight.doha);
+    assert.equal(facts(shown).flight.mapHome, facts(contact).flight.mapHome);
+    assert.doesNotMatch(JSON.stringify(facts(shown).flight), /Doha|Qatar/);
+    // the dataset's other words stay the dataset's
+    assert.equal(facts(shown).flight.dubai, "Dubai (edited in Sanity)");
+    // the dataset copy itself is not changed
+    assert.equal(f.flight.doha, "Doha, Qatar");
+  });
+
+  it("an Arabic dataset value at those fields, or any line naming Doha, shows the repository's", () => {
+    const repoAr = structuredClone(contact);
+    facts(repoAr).flight.doha = "ميلانو، إيطاليا";
+    const dataset = structuredClone(contact);
+    facts(dataset).flight.doha = "الدوحة، قطر";
+    facts(dataset).items[0].body = "Academy data is stored on Google Cloud in Doha, Qatar.";
+    const shown = withRepoHostingWords(dataset, repoAr, "page.contact");
+    assert.equal(facts(shown).flight.doha, "ميلانو، إيطاليا");
+    assert.equal(facts(shown).items[0].body, facts(contact).items[0].body);
+    assert.deepEqual(claimsIn("shown", shown), []);
+  });
+
+  it("every content read path puts the repository's hosting words over the dataset's", () => {
+    const src = readFileSync(join(WEB, "src/constants/marketing/content/index.ts"), "utf8");
+    // getAllEn, getPageEn, getPage (a translation) and getAll (a translation); then the site settings
+    assert.equal(src.match(/repoHosting\(/g)?.length, 4, "the four repoHosting( call sites");
+    assert.match(src, /\.map\(\(d\) =>\s*repoHosting\(d\),?\s*\)/);
+    assert.match(src, /if \(res\.doc\) return repoHosting\(guarded<T>/);
+    assert.match(src, /const signed = await repoHosting\(own, locale\);/);
+    assert.match(src, /own \? await repoHosting\(own, locale\)/);
+    assert.match(
+      src,
+      /const settings = withRepoHostingWords\(\s*withLegalEnglish\(localized, english, SITE_SETTINGS_ROOT, locale\),\s*await draft\(LOCAL_SITE_SETTINGS, locale\),\s*SITE_SETTINGS_ROOT,\s*\);/,
     );
   });
 });

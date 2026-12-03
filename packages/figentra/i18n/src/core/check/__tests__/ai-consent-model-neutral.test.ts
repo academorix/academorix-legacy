@@ -202,8 +202,8 @@ describe("the AI consent text version is bumped once (ACA-2872 r7)", () => {
     expect(consentGrantCurrent("ai", { granted: true, textVersion: PAIR_VERSION })).toBe(false);
   });
 
-  it("does not move the academy notice version again (r6 moved it to 2026-11-30.1)", () => {
-    expect(AI_NOTICE_VERSION).toBe("2026-11-30.1");
+  it("does not move the academy notice version (r6 moved it to 2026-11-30.1, ACA-3137 e3 to 2026-12-03.1)", () => {
+    expect(AI_NOTICE_VERSION).toBe("2026-12-03.1");
   });
 
   it("a yes to the old words is 'ask again'; a yes to the new words counts", () => {

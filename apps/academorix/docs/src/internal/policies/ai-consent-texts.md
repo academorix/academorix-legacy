@@ -74,7 +74,8 @@ accepted the current version, `AI_NOTICE_VERSION = "2026-11-13.1"` (was `"2026-1
 text below; `packages/academorix/domain/src/assistant.ts`). **Any change to these texts needs a
 version bump.** An academy that accepted an older version reads as off until an owner or admin
 accepts the new one; Settings → AI says the notice changed (`noticeOutdated`, decision D3).
-The current version is `2026-11-30.1` (see the A9 block "model-neutral"; the lines below are the earlier record).
+The current version is `2026-12-03.1` (see the A9 block "interim EU hosting"; `2026-11-30.1` is the A9 block
+"model-neutral"; the lines below are the earlier record).
 
 **English**
 
@@ -338,6 +339,28 @@ native reader translates a hosting text (ACA-2125, `data-hosting-claims.test.ts`
 (`mobile.safety.consentKind.ai.description` and `.descriptionSelf`, A2 and A2a below),
 `apps/academorix/docs/src/internal/policies/sub-processors.md` and the DPIA addendum. (Closed by ACA-2872 r7: see "A2 and A2a,
 model-neutral" below, `sub-processors.md` and the amendment note in the DPIA addendum.)
+
+**A1, the "To whom" line, interim EU hosting (ACA-3137, 3 Dec 2026)**
+
+Signed by the owner, 3 Dec 2026 (FIG-88): the interim EU hosting package. The package did not list the
+academy notice; the CTO ruled on 3 Dec 2026 (wave e3) that it takes the package's words now: the data
+itself is hosted on Amazon Web Services in Milan, Italy, for now, and the package's rule (name the
+current place, never "outside X") drops "outside Qatar". Each processor still names where it
+processes. Every processor and no-training statement is word for word the `2026-11-30.1` text.
+
+**Version.** `AI_NOTICE_VERSION` moves from `2026-11-30.1` to `2026-12-03.1`, one bump. Addendum
+decision D3 applies: every academy whose stored `ai.noticeAccepted` is not `2026-12-03.1` reads as AI
+off until an owner or admin accepts the new notice in Settings → AI (`noticeOutdated`). Production
+has no academies yet; staging and dev test academies accept again. `AI_CONSENT_TEXT_VERSION` is not
+changed here (its location words moved to `2026-12-03.1` with the package, row 8).
+
+- English (old, `2026-11-30.1`): To whom: your data is hosted on Google Cloud in Doha, Qatar. To answer
+  a request, the facts it needs are processed outside Qatar by Academorix's sub-processors: Anthropic
+  (the Claude API) in the United States, or Amazon Bedrock (AWS) in the EU (Sweden). It is not used to
+  train AI models.
+- English (new, `2026-12-03.1`): To whom: your data is hosted on Amazon Web Services in Milan, Italy, for now. To answer a request, the facts it needs are processed by Academorix's sub-processors: Anthropic (the Claude API) in the United States, or Amazon Bedrock (AWS) in the EU (Sweden). It is not used to train AI models.
+- Arabic (new, `2026-12-03.1`): إلى من: تُستضاف بياناتك حالياً على Amazon Web Services في ميلانو، إيطاليا. وللإجابة عن الطلب، تُعالَج الحقائق التي يحتاجها لدى معالجين فرعيين لأكاديموريكس: Anthropic (واجهة Claude البرمجية) في الولايات المتحدة، أو Amazon Bedrock (من AWS) في الاتحاد الأوروبي (السويد). ولا تُستخدم لتدريب نماذج الذكاء الاصطناعي.
+- Russian: not carried; Russian readers get the English (CTO ruling 29 Nov, ACA-2630).
 
 **A2, the guardian's description**
 
@@ -1037,8 +1060,8 @@ every yes to the old words is asked again through the existing re-ask (`consentG
 The AI text keeps "Sweden and" (the package's bracket): Amazon Bedrock in the EU (Sweden) is still a
 route, as the legal text says. The second "outside Qatar" of the AI text (the match video passage)
 becomes "in the same way", by the package's rule. The academy AI notice's "To whom" line
-(`console.assistant.notice.to`, `AI_NOTICE_VERSION`) is not in the package and keeps its words until a
-new notice version (a CTO point). Display lines that name the place without a version (the highlights
+(`console.assistant.notice.to`) is not in the package; by the CTO ruling of 3 Dec 2026 it takes the
+same words in a new notice version, `AI_NOTICE_VERSION` `2026-12-03.1` (A9, "interim EU hosting"). Display lines that name the place without a version (the highlights
 privacy note, the trial upload help, the skills how-notes, the video "processed in" notice, the
 settings region helper) take the same words.
 
@@ -1341,7 +1364,7 @@ Cursor or Codex. Data is stored in Qatar (Doha), as the first-use family consent
 
 **Versions.** The texts of D1 to D8 and D10 are new, so nobody has accepted an earlier version and nobody is asked
 again. They carry their own text version, proposed `2026-11-29.1`, recorded with every consent record and every
-staff-connection switch (ACA-2755, ACA-2716). `AI_NOTICE_VERSION` stays `2026-11-30.1` and `AI_CONSENT_TEXT_VERSION` stays `2026-12-03.1`.
+staff-connection switch (ACA-2755, ACA-2716). `AI_NOTICE_VERSION` stays `2026-12-03.1` and `AI_CONSENT_TEXT_VERSION` stays `2026-12-03.1`.
 D9 is the only text that would move a version, and only if counsel requires a re-ask (question 5 of the AI surface
 addendum): then `AI_CONSENT_TEXT_VERSION` becomes `2026-11-29.1` and every guardian's yes is asked again. Section 5 of
 the legal draft sets out who is asked again and why.

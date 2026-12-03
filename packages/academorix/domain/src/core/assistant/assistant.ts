@@ -45,7 +45,14 @@ export const ASSISTANT_MAX_PROMPT = 2000;
  * Turning AI on without accepting this version is refused; the acceptance (who, when, version)
  * is recorded in the `ai_settings.changed` audit event. Bump it when the notice text changes.
  */
-export const AI_NOTICE_VERSION = "2026-11-30.1"; // processors and places as before; no model named
+export const AI_NOTICE_VERSION = "2026-12-03.1"; // hosted on AWS in Milan, Italy, for now; no model named
+// 2026-12-03.1 (ACA-3137, the owner-signed interim EU hosting package of 3 Dec 2026; signed by the
+// owner, 3 Dec 2026, FIG-88; CTO ruling 3 Dec 2026, wave e3): the "To whom" line says the data is
+// hosted on Amazon Web Services in Milan, Italy, for now (it said Google Cloud in Doha, Qatar), and
+// drops "outside Qatar" (the package's rule: name the current place, never "outside X"); each
+// processor still names where it processes. Every processor and no-training statement is word for
+// word the 2026-11-30.1 text. An academy that accepted 2026-11-30.1 reads as off until an owner or
+// admin accepts this one (addendum decision D3). Production has no academies yet.
 // 2 Dec 2026 (owner, FIG-88): the Arabic product name changed from «ذكاء أكاديموريكس» to
 // «أكاديموريكس AI». Name only, non-material: no re-consent, the version stays 2026-11-30.1;
 // counsel confirms after launch.

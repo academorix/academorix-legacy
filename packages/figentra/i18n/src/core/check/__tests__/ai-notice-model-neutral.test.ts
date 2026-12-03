@@ -13,29 +13,61 @@ import ru from "../../../../assets/lang/ru.json";
  * ACA-2872 r6 (CTO Idris, 30 Nov 2026, option c): the academy AI notice's "To whom" line
  * (`console.assistant.notice.to`, apps/academorix/docs/src/internal/policies/ai-consent-texts.md A9) names no model and has no
  * "if Academorix switches to it" clause, so it stays true however the model tiers change. Every
- * processor, place, hosting and no-training statement is word for word what it was; only the model
- * clause went. The text is versioned legal text, so the change is exactly one AI_NOTICE_VERSION
- * bump: an academy that accepted the old version re-accepts in Settings, AI (addendum decision D3).
+ * processor, place, hosting and no-training statement was word for word what it was; only the model
+ * clause went (2026-11-23.1 to 2026-11-30.1).
+ *
+ * ACA-3137 wave e3 (the owner-signed interim EU hosting package of 3 Dec 2026, FIG-88; CTO ruling of
+ * 3 Dec 2026): the line says the data is hosted on Amazon Web Services in Milan, Italy, for now (it
+ * said Google Cloud in Doha, Qatar), and drops "outside Qatar" (the package's rule: name the current
+ * place, never "outside X"). Every processor and no-training statement is word for word the r6 text.
+ * The text is versioned legal text, so each change is exactly one AI_NOTICE_VERSION bump
+ * (2026-11-30.1 to 2026-12-03.1): an academy that accepted the old version re-accepts in Settings, AI
+ * (addendum decision D3).
  */
 
 type Lang = "en" | "ar" | "ru";
+type Carried = "en" | "ar";
 
 const KEY = "console.assistant.notice.to";
 const OLD_VERSION = "2026-11-23.1";
-const NEW_VERSION = "2026-11-30.1";
+const R6_VERSION = "2026-11-30.1";
+const NEW_VERSION = "2026-12-03.1";
 
-/** The text in code at 2026-11-23.1 (ACA-2125 wording), verbatim: the baseline the new text is held to. */
+/** The text in code at 2026-11-23.1 (ACA-2125 wording), verbatim: the baseline the later texts are held to. */
 const OLD: Record<Lang, string> = {
   en: "To whom: your data is hosted on Google Cloud in Doha, Qatar. To answer a request, the facts it needs are processed outside Qatar by Academorix's sub-processors: Anthropic (the Claude API) in the United States, or Amazon Bedrock (AWS, running the GLM-5 model) in the EU (Sweden), if Academorix switches to it. It is not used to train AI models.",
   ar: "إلى من: تُستضاف بياناتك على Google Cloud في الدوحة، قطر. وللإجابة عن الطلب، تُعالَج الحقائق التي يحتاجها خارج قطر لدى معالجين فرعيين لـ Academorix: Anthropic (واجهة Claude البرمجية) في الولايات المتحدة، أو Amazon Bedrock (من AWS، بنموذج GLM-5) في الاتحاد الأوروبي (السويد) إذا انتقلت Academorix إليه. ولا تُستخدم لتدريب نماذج الذكاء الاصطناعي.",
   ru: "Кому: ваши данные размещены в Google Cloud в Дохе, Катар. Чтобы ответить на запрос, нужные факты обрабатываются за пределами Катара субобработчиками Academorix: Anthropic (Claude API) в США или Amazon Bedrock (AWS, модель GLM-5) в ЕС (Швеция), если Academorix перейдёт на него. Данные не используются для обучения моделей ИИ.",
 };
 
-/** The two clauses that go, per language: the model, and the "if Academorix switches" condition. */
+/** The two clauses r6 removed, per language: the model, and the "if Academorix switches" condition. */
 const MODEL_CLAUSE: Record<Lang, readonly [string, string]> = {
   en: [", running the GLM-5 model", ", if Academorix switches to it"],
   ar: ["، بنموذج GLM-5", " إذا انتقلت Academorix إليه"],
   ru: [", модель GLM-5", ", если Academorix перейдёт на него"],
+};
+
+/**
+ * The interim EU hosting change (ACA-3137 e3), per carrying language: each pair is the r6 words and
+ * the words that replace them, nothing else. The new hosting words are the package's (part 4 row 8:
+ * "The data itself is hosted on Amazon Web Services in Milan, Italy, for now" / «وتُستضاف البيانات
+ * نفسها حالياً على Amazon Web Services في ميلانو، إيطاليا»).
+ */
+const HOSTING_SWAP: Record<Carried, readonly (readonly [string, string])[]> = {
+  en: [
+    [
+      "your data is hosted on Google Cloud in Doha, Qatar.",
+      "your data is hosted on Amazon Web Services in Milan, Italy, for now.",
+    ],
+    ["are processed outside Qatar by", "are processed by"],
+  ],
+  ar: [
+    [
+      "تُستضاف بياناتك على Google Cloud في الدوحة، قطر.",
+      "تُستضاف بياناتك حالياً على Amazon Web Services في ميلانو، إيطاليا.",
+    ],
+    ["يحتاجها خارج قطر لدى", "يحتاجها لدى"],
+  ],
 };
 
 const LANGS: readonly Lang[] = ["en", "ar", "ru"];
@@ -44,9 +76,9 @@ const text = (lang: Lang): string => String(CATALOGUES[lang][KEY]);
 /**
  * The catalogues that carry the notice. Russian has no native review recorded, so it carries no
  * legal or hosting text and its readers get the approved English (CTO ruling 29 Nov, i18n
- * `legalTexts`, ACA-2630): the r6 Russian words stay below as the record.
+ * `legalTexts`, ACA-2630): the r6 Russian words stay above as the record.
  */
-const CARRYING: readonly Lang[] = ["en", "ar"];
+const CARRYING: readonly Carried[] = ["en", "ar"];
 
 /**
  * The brand in Arabic text (owner, 30 Nov 2026; the ACA-2947 brand sweep, 2 Dec 2026): «أكاديموريكس»
@@ -56,35 +88,46 @@ const CARRYING: readonly Lang[] = ["en", "ar"];
 const renamed = (lang: Lang, s: string): string =>
   lang === "ar" ? s.replaceAll("لـ Academorix", "لأكاديموريكس") : s;
 
+/** The r6 text (2026-11-30.1), rebuilt from the baseline: the two model clauses removed. */
+const r6 = (lang: Lang): string => {
+  const [model, switches] = MODEL_CLAUSE[lang];
+  return renamed(lang, OLD[lang].replace(model, "").replace(switches, ""));
+};
+
 /**
- * The statements the owner and the guardians were told, per language. Each one is asserted in the
- * old baseline too, so a typo here fails before it can excuse a change in the catalogue.
+ * The statements every version keeps, per language: the processors, their places and no training.
+ * Each one is asserted in the old baseline too, so a typo here fails before it can excuse a change.
  */
-const PROTECTED: Record<Lang, readonly string[]> = {
+const KEPT: Record<Lang, readonly string[]> = {
   en: [
-    "your data is hosted on Google Cloud in Doha, Qatar.",
-    "processed outside Qatar by Academorix's sub-processors:",
+    "To whom: your data is hosted on ",
+    "by Academorix's sub-processors:",
     "Anthropic (the Claude API) in the United States,",
     "Amazon Bedrock (AWS",
     ") in the EU (Sweden)",
     "It is not used to train AI models.",
   ],
   ar: [
-    "تُستضاف بياناتك على Google Cloud في الدوحة، قطر.",
-    "تُعالَج الحقائق التي يحتاجها خارج قطر لدى معالجين فرعيين لـ Academorix:",
+    "إلى من: تُستضاف بياناتك ",
+    "لدى معالجين فرعيين لـ Academorix:",
     "Anthropic (واجهة Claude البرمجية) في الولايات المتحدة،",
     "Amazon Bedrock (من AWS",
     ") في الاتحاد الأوروبي (السويد)",
     "ولا تُستخدم لتدريب نماذج الذكاء الاصطناعي.",
   ],
   ru: [
-    "ваши данные размещены в Google Cloud в Дохе, Катар.",
-    "обрабатываются за пределами Катара субобработчиками Academorix:",
+    "субобработчиками Academorix:",
     "Anthropic (Claude API) в США",
     "Amazon Bedrock (AWS",
     ") в ЕС (Швеция)",
     "Данные не используются для обучения моделей ИИ.",
   ],
+};
+
+/** The words that went in e3: Doha and Qatar as where the data is, and "outside Qatar". */
+const GONE: Record<Carried, RegExp> = {
+  en: /Doha|Qatar|Google Cloud|outside/i,
+  ar: /الدوحة|قطر|Google Cloud|خارج/,
 };
 
 /** A model name or a clause that ties the notice to one, in the script each catalogue uses. */
@@ -107,21 +150,24 @@ const NAMES_A_MODEL: Record<Lang, readonly RegExp[]> = {
 
 const ROOT = fileURLToPath(new URL("../../../../../../../", import.meta.url));
 
-describe("the AI notice version is bumped once (ACA-2872 r6)", () => {
+describe("the AI notice version is bumped once per change (ACA-2872 r6, ACA-3137 e3)", () => {
   it("the new version is in force", () => {
     expect(AI_NOTICE_VERSION).toBe(NEW_VERSION);
     expect(AI_NOTICE_VERSION).toMatch(/^\d{4}-\d{2}-\d{2}\.\d{1,4}$/);
   });
 
-  it("moves one bump after 2026-11-23.1: a later date, the first version of that day", () => {
+  it("moves one bump after r6's 2026-11-30.1 (itself after 2026-11-23.1): a later date, the first of that day", () => {
     const [oldDate = ""] = OLD_VERSION.split(".");
+    const [r6Date = ""] = R6_VERSION.split(".");
     const [newDate = "", n] = AI_NOTICE_VERSION.split(".");
-    expect(newDate > oldDate).toBe(true);
+    expect(r6Date > oldDate).toBe(true);
+    expect(newDate > r6Date).toBe(true);
     expect(n).toBe("1");
+    expect(AI_NOTICE_VERSION).not.toBe(R6_VERSION);
     expect(AI_NOTICE_VERSION).not.toBe(OLD_VERSION);
   });
 
-  it("the source comment records the change and the one it replaces", () => {
+  it("the source comment records the change and the ones it replaces", () => {
     const src = readFileSync(
       join(ROOT, "packages/academorix/domain/src/core/assistant/assistant.ts"),
       "utf8",
@@ -129,6 +175,8 @@ describe("the AI notice version is bumped once (ACA-2872 r6)", () => {
     const line = src.split("\n").find((l) => l.startsWith("export const AI_NOTICE_VERSION"));
     expect(line).toBeDefined();
     for (const re of NAMES_A_MODEL.en) expect(line, String(re)).not.toMatch(re);
+    expect(line).not.toMatch(/Doha|Qatar/);
+    expect(src).toContain("// 2026-12-03.1 (ACA-3137");
     expect(src).toContain("// 2026-11-30.1 (ACA-2872 r6)");
     expect(src).toContain("// 2026-11-23.1 (ACA-2125");
   });
@@ -156,21 +204,33 @@ describe("the notice names no model (ACA-2872 r6)", () => {
   });
 });
 
-describe("every processor, place, hosting and no-training statement is word for word (ACA-2872 r6)", () => {
-  for (const lang of LANGS)
-    it(`${lang}: each protected statement is in the old text, and in the new one where carried`, () => {
-      for (const part of PROTECTED[lang]) expect(OLD[lang], `old ${lang}: ${part}`).toContain(part);
-      for (const part of CARRYING.includes(lang) ? PROTECTED[lang] : [])
-        expect(text(lang), `new ${lang}: ${part}`).toContain(renamed(lang, part));
+describe("the notice names where the data is hosted now (ACA-3137 e3)", () => {
+  for (const lang of CARRYING) {
+    it(`${lang}: no Doha, Qatar, Google Cloud or "outside" any more; Milan, Italy, for now`, () => {
+      expect(text(lang)).not.toMatch(GONE[lang]);
+      expect(r6(lang)).toMatch(GONE[lang]);
+      expect(text(lang)).toContain(lang === "en" ? "Milan, Italy, for now" : "حالياً");
+      expect(text(lang)).toContain(lang === "en" ? "Amazon Web Services" : "ميلانو، إيطاليا");
     });
 
-  for (const lang of CARRYING)
-    it(`${lang}: the new text is the old text with the two model clauses removed, nothing else`, () => {
-      const [model, switches] = MODEL_CLAUSE[lang];
-      const old = OLD[lang];
-      expect(old).toContain(model);
-      expect(old).toContain(switches);
-      expect(text(lang)).toBe(renamed(lang, old.replace(model, "").replace(switches, "")));
+    it(`${lang}: the new text is the r6 text with the hosting words swapped, nothing else`, () => {
+      let expected = r6(lang);
+      for (const [from, to] of HOSTING_SWAP[lang]) {
+        expect(expected, from).toContain(from);
+        expected = expected.replace(from, to);
+      }
+      expect(text(lang)).toBe(expected);
+    });
+  }
+});
+
+describe("every processor, place of processing and no-training statement is word for word (ACA-2872 r6, ACA-3137 e3)", () => {
+  for (const lang of LANGS)
+    it(`${lang}: each kept statement is in the old text, and in the new one where carried`, () => {
+      for (const part of KEPT[lang]) expect(OLD[lang], `old ${lang}: ${part}`).toContain(part);
+      if (lang === "ru") return;
+      for (const part of KEPT[lang])
+        expect(text(lang), `new ${lang}: ${part}`).toContain(renamed(lang, part));
     });
 });
 

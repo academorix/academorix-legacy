@@ -213,16 +213,11 @@ describe("no catalogue value claims academy data is hosted in the UAE (ACA-2125)
       ar: "على Amazon Web Services في ميلانو، إيطاليا",
       ru: "в Amazon Web Services в Милане, Италия",
     };
-    // The AI notice's "To whom" line is versioned notice text (`AI_NOTICE_VERSION`) the signed
-    // interim EU package did not reword: it keeps its words until a new notice version (ACA-3137, a
-    // CTO point), so it is held to no phrase here.
-    const VERSIONED_NOTICE = "console.assistant.notice.to";
+    // The AI notice's "To whom" line takes the phrase too: its words moved with a new notice version
+    // (`AI_NOTICE_VERSION` 2026-12-03.1, ACA-3137 wave e3, CTO ruling 3 Dec 2026).
     for (const key of HOSTING_KEYS.filter(
       (k) =>
-        !k.startsWith("dataRegion.") &&
-        !MEMBER_HOSTING_LABEL_KEYS.includes(k) &&
-        !/signup/.test(k) &&
-        k !== VERSIONED_NOTICE,
+        !k.startsWith("dataRegion.") && !MEMBER_HOSTING_LABEL_KEYS.includes(k) && !/signup/.test(k),
     ))
       for (const lang of KEEPS_OWN_WORDS)
         expect(CATALOGS[lang][key], `${lang} ${key}`).toContain(PHRASE[lang]);

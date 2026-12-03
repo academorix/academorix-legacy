@@ -2847,7 +2847,7 @@
   "console.assistant.footer": "AI-generated drafts. It sees only what your role can see — never safeguarding or medical records.",
   "console.assistant.notice.title": "Before you turn on Academorix AI",
   "console.assistant.notice.sent": "What is sent: only the facts a request needs, such as sessions, attendance, assessments and a child's first name, age and teams. Never medical, safeguarding or message records.",
-  "console.assistant.notice.to": "To whom: your data is hosted on Google Cloud in Doha, Qatar. To answer a request, the facts it needs are processed outside Qatar by Academorix's sub-processors: Anthropic (the Claude API) in the United States, or Amazon Bedrock (AWS) in the EU (Sweden). It is not used to train AI models.",
+  "console.assistant.notice.to": "To whom: your data is hosted on Amazon Web Services in Milan, Italy, for now. To answer a request, the facts it needs are processed by Academorix's sub-processors: Anthropic (the Claude API) in the United States, or Amazon Bedrock (AWS) in the EU (Sweden). It is not used to train AI models.",
   "console.assistant.notice.children": "Children: a child's data is used only after their guardian says yes to AI for that child.",
   "console.assistant.notice.staff": "Staff must not type health or safeguarding details into AI.",
   "console.assistant.notice.accept": "I have read this and accept it for the academy",

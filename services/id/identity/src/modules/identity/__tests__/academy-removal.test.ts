@@ -90,9 +90,13 @@ async function academy(tag: string) {
     { authData: authAs({ tenantID: null, userID: owner.userId, name: tag }) },
   );
   const root = await tenancy.rootScope({ authData: authAs({ tenantID: made.tenantId }) });
+  // Server-built and named (a fixed label): the step-up rule (step-up-rule.ts stepUpCallerKind)
+  // reads it as the server's own AuthData, so giving admin through it passes as before the
+  // always-asked privilegedRole act (ACA-3565). Unnamed, a member's id reads as delegated.
   const ownerAuth = authAs({
     tenantID: made.tenantId,
     userID: owner.userId,
+    name: "Test owner",
     grants: [grant("owner", root.path)],
   });
   return { tenantId: made.tenantId, root, owner, ownerAuth };
@@ -652,7 +656,9 @@ describe("every way access ends, ends it the same (ACA-2769)", () => {
     A = await academy("eaa");
     B = await academy("eab");
     ownerA = (await sessionIn(A.owner.email, A.tenantId)).auth;
-    orgOwner = authAs({ tenantID: null, userID: A.owner.userId });
+    // Named, as the owner above: adding an organization admin is always asked (ACA-3565), and
+    // server-built AuthData passes it; an unnamed one with a member's id reads as delegated.
+    orgOwner = authAs({ tenantID: null, userID: A.owner.userId, name: "Test organization owner" });
     const org = (await tenancy.myOrganizations({ authData: orgOwner })).organizations[0];
     if (!org) throw new Error("the academy's organization is missing");
     orgId = org.id;

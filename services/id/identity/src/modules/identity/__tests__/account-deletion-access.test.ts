@@ -77,9 +77,13 @@ async function academy(tag: string) {
     { authData: authAs({ tenantID: null, userID: owner.userId, name: tag }) },
   );
   const root = await tenancy.rootScope({ authData: authAs({ tenantID: made.tenantId }) });
+  // Server-built and named (a fixed label): the step-up rule (step-up-rule.ts stepUpCallerKind)
+  // reads it as the server's own AuthData, so giving admin through it passes as before the
+  // always-asked privilegedRole act (ACA-3565). Unnamed, a member's id reads as delegated.
   const ownerAuth = authAs({
     tenantID: made.tenantId,
     userID: owner.userId,
+    name: "Test owner",
     grants: [grant("owner", root.path)],
   });
   return { tenantId: made.tenantId, root, owner, ownerAuth };

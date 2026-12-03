@@ -12,6 +12,7 @@ import { describe, it } from "node:test";
 import { App } from "aws-cdk-lib";
 
 import { buildSelfhostApp } from "../app.ts";
+import { stackIds } from "../config.ts";
 
 const ROOT = new URL("../../", import.meta.url);
 
@@ -41,7 +42,18 @@ const SYNTHS: [string, Record<string, unknown>][] = [
 ];
 
 describe("production-selfhost: no Lambda, no custom resource, no default SG", () => {
+  // Staging self-host is docker compose (SelfhostStage is "production" only): it has no CDK stacks,
+  // so every CDK stack there is lives in these production synths.
   for (const [label, ctx] of SYNTHS) {
+    it(`${label}: the checks below cover every stack (Data, every Pubsub chunk, App, Monitor)`, () => {
+      const names = templates(ctx).map((s) => s.name);
+      for (const id of [stackIds.data, stackIds.app, stackIds.monitor])
+        assert.ok(names.includes(id), `${id} is synthesised`);
+      const pubsub = names.filter((n) => n.startsWith(stackIds.pubsub(1).replace(/-1$/, "-")));
+      assert.ok(pubsub.length >= 1, "at least one Pubsub stack is synthesised");
+      assert.equal(names.length, 3 + pubsub.length, `only the known stacks: ${names.join(", ")}`);
+    });
+
     it(`${label}: no AWS::Lambda::* and no custom resource in any stack`, () => {
       const stacks = templates(ctx);
       assert.ok(stacks.length > 0, "the app builds stacks");

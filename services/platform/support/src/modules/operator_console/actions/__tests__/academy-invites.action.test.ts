@@ -63,7 +63,7 @@ describe("emailAcademyInvite", () => {
         return { status: "sent" };
       });
     }
-    expect(subjects.ar).toBe("تمت دعوتك لإعداد أكاديميتك على Academorix");
+    expect(subjects.ar).toBe("تمت دعوتك لإعداد أكاديميتك على أكاديموريكس");
     expect(subjects.ru).toBe("Вас приглашают создать свою академию в Academorix");
     expect(subjects.fr).toBe("Vous êtes invité à configurer votre académie sur Academorix");
     expect(subjects.ja).toBe("You're invited to set up your academy on Academorix");

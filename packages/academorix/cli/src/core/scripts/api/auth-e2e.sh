@@ -61,7 +61,7 @@ if [[ "${1:-}" == "--rate" ]]; then
 
   # A trusted console origin of that environment (Better Auth checks the Origin of a sign-in).
   case "$host" in
-    api.academorix.online | staging-aws-*) origin="https://app.academorix.online" ;;
+    api.academorix.online | staging-aws-*) origin="https://console.academorix.online" ;;
     *) origin="https://staging.console.academorix.com" ;;
   esac
   hdr="$(mktemp)"

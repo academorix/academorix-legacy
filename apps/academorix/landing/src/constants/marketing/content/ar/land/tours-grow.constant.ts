@@ -1090,7 +1090,7 @@ export const STRINGS: Record<string, string> = {
   "Family prices always shown with VAT included":
     "أسعار الأسر تظهر دائماً شاملة ضريبة القيمة المضافة",
   "Collections by team, sport or season": "مجموعات بحسب الفريق أو الرياضة أو الموسم",
-  "Promo codes from your Academorix Pay promotions": "رموز ترويج من عروض Academorix Pay",
+  "Promo codes from your Academorix Pay promotions": "رموز ترويج من عروض أكاديموريكس Pay",
   "The prices of the swim cap: a guest price and a member price, VAT included, in the Swimming, Squad swim and Learn to swim collections":
     "أسعار قبعة السباحة: سعر للضيوف وسعر للأعضاء، شامل ضريبة القيمة المضافة، في مجموعات Swimming وSquad swim وLearn to swim",
   "The guest and member prices of the swim cap, VAT included, and its collections":
@@ -1158,9 +1158,9 @@ export const STRINGS: Record<string, string> = {
   "Price and first version": "السعر والنسخة الأولى",
   "An add-on, priced plainly": "إضافة بسعر واضح",
   "Shop comes after launch as an add-on in the Apps marketplace. Prices exclude VAT; VAT is added where the law requires it. Family payments run through Academorix Pay, as they do for fees.":
-    "يأتي المتجر بعد الإطلاق كإضافة في سوق Apps. الأسعار لا تشمل ضريبة القيمة المضافة؛ تُضاف الضريبة حيث يفرضها القانون. وتمر مدفوعات الأسر عبر Academorix Pay، كما في الرسوم.",
+    "يأتي المتجر بعد الإطلاق كإضافة في سوق Apps. الأسعار لا تشمل ضريبة القيمة المضافة؛ تُضاف الضريبة حيث يفرضها القانون. وتمر مدفوعات الأسر عبر أكاديموريكس Pay، كما في الرسوم.",
   "Shop is an add-on in the Apps marketplace. Prices exclude VAT; VAT is added where the law requires it. Family payments run through Academorix Pay, as they do for fees.":
-    "المتجر إضافة في سوق Apps. الأسعار لا تشمل ضريبة القيمة المضافة؛ تُضاف الضريبة حيث يفرضها القانون. وتمر مدفوعات الأسر عبر Academorix Pay، كما في الرسوم.",
+    "المتجر إضافة في سوق Apps. الأسعار لا تشمل ضريبة القيمة المضافة؛ تُضاف الضريبة حيث يفرضها القانون. وتمر مدفوعات الأسر عبر أكاديموريكس Pay، كما في الرسوم.",
   "An add-on.": "إضافة.",
   "No extra charge": "بلا تكلفة إضافية",
   "No courier in the first version": "لا توصيل بالمندوب في النسخة الأولى",

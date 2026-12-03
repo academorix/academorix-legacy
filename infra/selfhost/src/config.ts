@@ -243,12 +243,6 @@ export const LOG_GROUPS = {
   db: `/aws/rds/instance/${DB_INSTANCE_ID}/postgresql`,
 } as const;
 
-/**
- * Fixed function name of the VPC's restrict-default-security-group custom resource (a CDK
- * deploy-time Lambda), so its role can be limited to its own log group.
- */
-export const RESTRICT_DEFAULT_SG_FUNCTION = `${NAME_PREFIX}-restrict-default-sg`;
-
 /** The SNS topic every production-selfhost alarm and RDS event goes to. */
 export const ALARM_TOPIC = `${NAME_PREFIX}-alarms`;
 

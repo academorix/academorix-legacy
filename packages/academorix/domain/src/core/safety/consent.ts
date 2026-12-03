@@ -192,6 +192,9 @@ export function videoAnalysisGranted(
  * (it still had the condition) or to 2026-11-30.1 (it had no match video passage) is asked again
  * (the existing re-ask, `consentGrantCurrent`). Decisions made before versions were recorded carry
  * none.
+ * 2 Dec 2026 (owner, FIG-88): the Arabic product name changed from «ذكاء أكاديموريكس» to «أكاديموريكس AI».
+ * Name only, non-material: no re-consent, the version stays 2026-11-30.2; counsel confirms after
+ * launch.
  */
 export const AI_CONSENT_TEXT_VERSION = "2026-11-30.2";
 

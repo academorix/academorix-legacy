@@ -4,7 +4,8 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { configFor } from "#lib/env-config";
+import { ALL_SITE_APEXES, configFor } from "#lib/env-config";
+import { isSiteHost } from "#lib/site-hosts";
 import {
   isTrustedUrlFor,
   trustedOriginsFor,
@@ -60,7 +61,12 @@ describe("trusted origins per environment", () => {
   it("staging-aws, dev and a preview trust only their own hosts", () => {
     expect(
       origins("staging-aws", "https://staging-aws-academorix-xt52.encr.app", "staging"),
-    ).toEqual(["https://*.academorix.online", "https://ace.academorix.online", "academorix://"]);
+    ).toEqual([
+      "https://*.academorix.online",
+      "https://app.academorix.online",
+      "https://ace.academorix.online",
+      "academorix://",
+    ]);
     expect(origins("dev", "https://dev-academorix-xt52.encr.app", "staging")).toEqual([
       "https://academorix-console-dev.academorix.workers.dev",
       "https://academorix-operator-dev.academorix.workers.dev",
@@ -142,12 +148,49 @@ describe("only the named hosts may sign in (F45)", () => {
     expect(isSiteOrigin("https://pitch.academorix.com.", [], originsOf(prod))).toBe(true);
   });
 
-  // 25 Nov: academorix.online became the staging academy-website apex (envConfig().sites); since
-  // ACA-2171 (27 Nov) it is a former apex that redirects to `<slug>-sites-staging.academorix.com`,
-  // still a site apex, so every host under it is a site host and never trusted, in every environment. staging-aws, which
-  // served its console on the same domain, is retired (CTO, launch 25 Nov).
-  it("every academorix.online host is refused on staging-aws: 360., pitch. and the retired console alike", () => {
+  // ACA-3137 FLAG 1 (CTO 3 Dec): academorix.online is staging-aws's own platform domain again, not a
+  // site apex. Its console, sign-in and ops hosts and its academies' `<slug>.` workspace hosts may
+  // sign in there; its academy WEBSITES (`<slug>.sites.academorix.online`) stay site hosts, refused
+  // everywhere; the internal 360. / pitch. sites stay denied, and every other unnamed host under the
+  // apex is refused by the academy rule (F45). Production still trusts no .online host.
+  it("staging-aws trusts its own platform hosts on academorix.online", () => {
     for (const url of [
+      "https://console.academorix.online/", // the console (ACA-3137 FLAG 3)
+      "https://app.academorix.online/", // retired: 301 to console., still named
+      "https://auth.academorix.online/reset-password",
+      "https://ops.academorix.online/",
+      "https://falcons.academorix.online/teams",
+      "https://falcons-sandbox.academorix.online/",
+      "https://ace.academorix.online/", // the seeded demo academy, named exactly
+    ])
+      expect(trusted(aws, url), url).toBe(true);
+    // A platform host, not a site host (the API itself is never a sign-in origin, as in production).
+    for (const host of ["app", "auth", "console", "api", "ops"])
+      expect(isSiteHost(`${host}.academorix.online`, ALL_SITE_APEXES), host).toBe(false);
+    // production never trusted the .online hosts, and still does not: it denies the whole domain
+    // by name (OTHER_ENV_DENIED_HOSTS), so its site-origin guard refuses them as before.
+    for (const url of ["https://falcons.academorix.online/", "https://auth.academorix.online/"])
+      expect(trusted(prod, url), url).toBe(false);
+    for (const origin of ["https://app.academorix.online", "https://falcons.academorix.online"]) {
+      expect(isSiteOrigin(origin, prod.untrustedHosts, originsOf(prod)), origin).toBe(true);
+      expect(
+        apiOriginRule(
+          { origin, cookie: "x.session_token=1" },
+          prod.untrustedHosts,
+          originsOf(prod),
+        ),
+      ).toBe("refuse");
+    }
+  });
+
+  it("staging-aws still refuses every academy-website host and its internal and unnamed hosts", () => {
+    for (const url of [
+      // academy websites (the staging-aws site apex), in every spelling
+      "https://falcons.sites.academorix.online/",
+      "https://FALCONS.Sites.Academorix.Online/teams",
+      "https://sites.academorix.online/",
+      "https://x.falcons.sites.academorix.online/",
+      // internal sites behind Access (denied) and unnamed hosts under the apex
       "https://360.academorix.online/",
       "https://pitch.academorix.online/deck",
       "https://PITCH.academorix.online/",
@@ -155,39 +198,57 @@ describe("only the named hosts may sign in (F45)", () => {
       "https://design.academorix.online/",
       "https://brand.academorix.online/",
       "https://hub.academorix.online/",
-      "https://falcons.academorix.online/teams",
-      "https://ace.academorix.online/", // the demo host named for staging-aws: a site host now
-      "https://app.academorix.online/",
-      "https://auth.academorix.online/reset-password",
+      "https://x.falcons.academorix.online/", // two labels deep
+      "https://falcons.academorix.online:8443/", // a port
+      // another environment's academy websites
+      "https://falcons.academorix.site/",
+      "https://falcons-sites-staging.academorix.com/",
     ])
       expect(trusted(aws, url), url).toBe(false);
-    // production never trusted the .online hosts, and still does not.
-    expect(trusted(prod, "https://falcons.academorix.online/")).toBe(false);
   });
 
-  it("an Origin or redirect field on academorix.online is a site origin, with or without the deny list", () => {
+  it("an Origin or redirect field on an academorix.online website or internal host is a site origin", () => {
     const awsOrigins = originsOf(aws);
     for (const list of [aws.untrustedHosts, []]) {
-      for (const host of ["360", "pitch", "falcons", "app"]) {
-        const origin = `https://${host}.academorix.online`;
-        expect(isSiteOrigin(origin, list, awsOrigins)).toBe(true);
+      for (const origin of [
+        "https://360.academorix.online",
+        "https://pitch.academorix.online",
+        "https://falcons.sites.academorix.online",
+      ]) {
+        expect(isSiteOrigin(origin, list, awsOrigins), origin).toBe(true);
         expect(siteRefusal({ origin }, list, awsOrigins)).toBe("origin");
         expect(apiOriginRule({ origin, cookie: "x.session_token=1" }, list, awsOrigins)).toBe(
           "refuse",
         );
         expect(apiOriginRule({ origin }, list, awsOrigins)).toBe("anonymous");
       }
-      // A trusted console Origin naming an academorix.online return address: refused on the callback.
-      expect(
-        siteRefusal(
-          {
-            origin: "https://staging.console.academorix.com",
-            body: { callbackURL: "https://360.academorix.online/" },
-          },
-          list,
-          awsOrigins,
-        ),
-      ).toBe("callback");
+      // Its own platform and workspace hosts are not.
+      for (const origin of [
+        "https://app.academorix.online",
+        "https://auth.academorix.online",
+        "https://falcons.academorix.online",
+      ]) {
+        expect(isSiteOrigin(origin, list, awsOrigins), origin).toBe(false);
+        expect(
+          siteRefusal({ origin, body: { callbackURL: "/teams" } }, list, awsOrigins),
+        ).toBeNull();
+        expect(apiOriginRule({ origin, cookie: "x.session_token=1" }, list, awsOrigins)).toBe(
+          "proceed",
+        );
+      }
+      // A trusted console Origin naming a website or internal return address: refused on the callback.
+      for (const callbackURL of [
+        "https://360.academorix.online/",
+        "https://falcons.sites.academorix.online/",
+      ])
+        expect(
+          siteRefusal(
+            { origin: "https://app.academorix.online", body: { callbackURL } },
+            list,
+            awsOrigins,
+          ),
+          callbackURL,
+        ).toBe("callback");
     }
   });
 
@@ -340,8 +401,9 @@ describe("only the named hosts may sign in (F45)", () => {
         ),
       ).toBe(academy ? "proceed" : "refuse");
     }
-    // The demo host was named on staging-aws only; academorix.online is a site apex now (25 Nov),
-    // so it is refused there like every other host under it.
-    expect(trusted(aws, "https://ace.academorix.online/")).toBe(false);
+    // The demo host is named on staging-aws only (academorix.online is its platform domain again,
+    // ACA-3137 FLAG 1): trusted there, never in production.
+    expect(trusted(aws, "https://ace.academorix.online/")).toBe(true);
+    expect(trusted(prod, "https://ace.academorix.online/")).toBe(false);
   });
 });

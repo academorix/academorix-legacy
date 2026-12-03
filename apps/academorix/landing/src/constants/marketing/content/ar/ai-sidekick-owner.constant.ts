@@ -11,7 +11,7 @@ import type { OwnerCopy } from "../ai-sidekick-owner.constant";
 export const OWNER_COPY_AR: OwnerCopy = {
   running: "…",
   frame: {
-    label: "لوحة تحكم Academorix على صفحة المال، مع مساعد المالك",
+    label: "لوحة تحكم أكاديموريكس على صفحة المال، مع مساعد المالك",
     scope: "كل الفروع",
     search: "بحث",
     searchKey: "⌘K",

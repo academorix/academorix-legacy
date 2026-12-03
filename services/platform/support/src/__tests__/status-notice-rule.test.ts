@@ -155,11 +155,11 @@ describe("renderNotice: the approved texts, word for word", () => {
     expect(renderNotice(ok(incident()))).toEqual({
       subject: {
         en: "Academorix: We are investigating a problem with sign-in",
-        ar: "Academorix: نتحقق من مشكلة في تسجيل الدخول",
+        ar: "أكاديموريكس: نتحقق من مشكلة في تسجيل الدخول",
       },
       text: {
         en: `Academorix: We are investigating a problem with sign-in. Some people may be affected right now. We will post an update by ${next.en}.`,
-        ar: `Academorix: نتحقق حاليًا من مشكلة في تسجيل الدخول. قد يواجه بعض المستخدمين صعوبة في الاستخدام في الوقت الحالي. سننشر تحديثًا بحلول ${next.ar}.`,
+        ar: `أكاديموريكس: نتحقق حاليًا من مشكلة في تسجيل الدخول. قد يواجه بعض المستخدمين صعوبة في الاستخدام في الوقت الحالي. سننشر تحديثًا بحلول ${next.ar}.`,
       },
     });
     expect(next.en).toBe("00:30 UAE time (UTC+4)");
@@ -172,13 +172,13 @@ describe("renderNotice: the approved texts, word for word", () => {
       `Academorix: We have found the cause of the problem with payments, and we are working on a fix. Until the fix is in place, payments may stay unavailable. We will post an update by ${next.en}.`,
     );
     expect(r.text.ar).toBe(
-      `Academorix: حدّدنا سبب المشكلة في المدفوعات، ونعمل الآن على إصلاحها. قد يبقى الاستخدام متعذّرًا حتى يكتمل الإصلاح. سننشر تحديثًا بحلول ${next.ar}.`,
+      `أكاديموريكس: حدّدنا سبب المشكلة في المدفوعات، ونعمل الآن على إصلاحها. قد يبقى الاستخدام متعذّرًا حتى يكتمل الإصلاح. سننشر تحديثًا بحلول ${next.ar}.`,
     );
   });
 
   it("3. Monitoring", () => {
     const r = renderNotice(ok(incident({ text: "monitoring", affected: "console" })));
-    expect(r.subject.ar).toBe("Academorix: طبّقنا إصلاحًا للمشكلة في لوحة إدارة الأكاديمية");
+    expect(r.subject.ar).toBe("أكاديموريكس: طبّقنا إصلاحًا للمشكلة في لوحة إدارة الأكاديمية");
     expect(r.text.en).toBe(
       `Academorix: We have put a fix in place for the academy console, and the service is working again. We are watching closely to make sure it stays stable. We will post an update by ${next.en}.`,
     );
@@ -190,13 +190,13 @@ describe("renderNotice: the approved texts, word for word", () => {
     );
     expect(r.subject).toEqual({
       en: "Academorix: Resolved: the problem with all Academorix services",
-      ar: "Academorix: تم حل المشكلة في جميع خدمات Academorix",
+      ar: "أكاديموريكس: تم حل المشكلة في جميع خدمات أكاديموريكس",
     });
     expect(r.text.en).toBe(
       "Academorix: The problem with all Academorix services is resolved. Everything has worked normally since 23:40 UAE time (UTC+4). If something still does not work for you, please contact support through the help centre. We are sorry for the disruption.",
     );
     expect(r.text.ar).toBe(
-      "Academorix: تم حل المشكلة في جميع خدمات Academorix، وكل شيء يعمل بشكل طبيعي منذ 23:40 بتوقيت الإمارات. إذا استمر أي خلل لديك، يُرجى التواصل مع فريق الدعم عبر مركز المساعدة. نعتذر عمّا سبّبه ذلك من إزعاج.",
+      "أكاديموريكس: تم حل المشكلة في جميع خدمات أكاديموريكس، وكل شيء يعمل بشكل طبيعي منذ 23:40 بتوقيت الإمارات. إذا استمر أي خلل لديك، يُرجى التواصل مع فريق الدعم عبر مركز المساعدة. نعتذر عمّا سبّبه ذلك من إزعاج.",
     );
   });
 
@@ -214,13 +214,13 @@ describe("renderNotice: the approved texts, word for word", () => {
     const r = renderNotice(ok(req(true)));
     expect(r.subject).toEqual({
       en: "Academorix: Scheduled maintenance on Monday 7 December 2026",
-      ar: "Academorix: صيانة مجدولة يوم الاثنين 7 ديسمبر 2026",
+      ar: "أكاديموريكس: صيانة مجدولة يوم الاثنين 7 ديسمبر 2026",
     });
     expect(r.text.en).toBe(
       "Academorix: We will carry out planned maintenance on Monday 7 December 2026, from 01:00 to 03:00 UAE time. During this time, sign-in will not be available. Other parts of Academorix will keep working. We will post here when the work is complete.",
     );
     expect(r.text.ar).toBe(
-      "Academorix: سنُجري صيانة مخططًا لها يوم الاثنين 7 ديسمبر 2026، من الساعة 01:00 حتى الساعة 03:00 بتوقيت الإمارات. سيتعذّر استخدام تسجيل الدخول خلال هذه الفترة. تبقى الأجزاء الأخرى من Academorix تعمل كالمعتاد. سننشر هنا إشعارًا عند اكتمال العمل.",
+      "أكاديموريكس: سنُجري صيانة مخططًا لها يوم الاثنين 7 ديسمبر 2026، من الساعة 01:00 حتى الساعة 03:00 بتوقيت الإمارات. سيتعذّر استخدام تسجيل الدخول خلال هذه الفترة. تبقى الأجزاء الأخرى من أكاديموريكس تعمل كالمعتاد. سننشر هنا إشعارًا عند اكتمال العمل.",
     );
     const without = renderNotice(ok(req(false)));
     expect(without.text.en).not.toContain("Other parts");
@@ -239,10 +239,10 @@ describe("renderNotice: the approved texts, word for word", () => {
       }),
     );
     expect(r).toEqual({
-      subject: { en: "Academorix: Maintenance complete", ar: "Academorix: اكتملت الصيانة" },
+      subject: { en: "Academorix: Maintenance complete", ar: "أكاديموريكس: اكتملت الصيانة" },
       text: {
         en: "Academorix: The planned maintenance is complete, and you can use the Academorix app again. Thank you for your patience.",
-        ar: "Academorix: اكتملت الصيانة المجدولة، وأصبح بالإمكان استخدام تطبيق Academorix مجددًا. شكرًا لتفهّمكم.",
+        ar: "أكاديموريكس: اكتملت الصيانة المجدولة، وأصبح بالإمكان استخدام تطبيق أكاديموريكس مجددًا. شكرًا لتفهّمكم.",
       },
     });
   });

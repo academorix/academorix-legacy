@@ -373,6 +373,14 @@ After the move back:
   region, remove `INTERIM_EU` from the staging `.env`, and delete the eu-north-1 staging parameters.
 - Record the move, the teardown and the deletion check in FIG-88.
 
+
+> **No Lambda (3 Dec 2026).** The KS account blocks Lambda account-wide (ListFunctions is denied
+> even for an admin principal, in every region; the Milan Data stack rolled back on the VPC's
+> restrict-default-SG custom resource). The selfhost stacks therefore create no Lambda and no
+> custom resource: `restrictDefaultSecurityGroup` is off, and the default SG is unused (every
+> resource attaches one of our own groups). `src/__tests__/no-lambda.test.ts` keeps it that way, so
+> logRetention, autoDeleteObjects or BucketDeployment cannot bring a Lambda back.
+
 ## 2. Before the first apply (CTO)
 
 1. **Synth and review.** The account id here is a placeholder; synth only.
@@ -414,8 +422,8 @@ After the move back:
    - `bootstrap/cdk-execution-policy.json` (IAM policy `academorix-selfhost-cdk-execution`):
      allows, in me-central-1 and me-south-1 only (its EU-interim twin
      `bootstrap/cdk-execution-policy-eu-interim.json` adds eu-south-1 and eu-west-3, §1a), EC2, SNS, SQS, ECR, SSM parameters, RDS, ElastiCache, S3,
-     CloudWatch, Logs, KMS, Secrets Manager, Firehose and Lambda (the VPC default-security-group
-     custom resource); IAM only for `Academorix*` roles and instance profiles and the inline
+     CloudWatch, Logs, KMS, Secrets Manager, Firehose and Lambda (no stack creates a Lambda: the
+     account blocks Lambda, see the note below); IAM only for `Academorix*` roles and instance profiles and the inline
      policies of the `academorix-shp-*` reader users. Its denies: no users, access keys or other
      long-lived credentials, every new role carries `academorix-selfhost-boundary`, pass only our
      roles, no managed-policy changes, no CDK bootstrap role changes, no account or Organizations

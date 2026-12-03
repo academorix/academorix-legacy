@@ -1,6 +1,6 @@
 /** Dictionary part for the "oversight" area of the 2026-11 redesign. See `../index.ts`. */
 export const STRINGS: Record<string, string> = {
-  "Academorix Oversight for sports authorities": "Academorix Oversight للهيئات الرياضية",
+  "Academorix Oversight for sports authorities": "أكاديموريكس Oversight للهيئات الرياضية",
   "For sports authorities and federations: every academy's licence, standards, inspections and cases in one place, and the sector as counts. Never a child's name. In beta, by invitation.":
     "للهيئات والاتحادات الرياضية: ترخيص كل أكاديمية ومعاييرها وزيارات التفتيش وقضاياها في مكان واحد، والقطاع كله أرقاماً. لا اسم طفل أبداً. نسخة تجريبية بدعوة.",
   "Every academy, one national picture": "كل أكاديمية، وصورة وطنية واحدة",

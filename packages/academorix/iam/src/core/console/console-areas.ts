@@ -268,12 +268,22 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
     id: "safeguarding",
     what: "safeguarding cases",
     paths: ["/health/safeguarding"],
-    anyOf: ["safeguarding.cases.read", "safeguarding.cases.manage", "safety.manage"],
+    // ACA-3192 (board SafetyMapP1 "Search finds the page"): everyone who may raise a concern finds
+    // and opens the page. Off the rota it is the one restricted state with Raise a concern; the
+    // cases stay the server's (safeguarding.cases.read, the DSL rota), never a count or a row.
+    anyOf: [
+      "safeguarding.cases.read",
+      "safeguarding.cases.manage",
+      "safety.manage",
+      "safeguarding.concern.raise",
+    ],
   },
   {
     id: "credentials",
     what: "staff credentials",
     paths: ["/health/credentials"],
+    // ACA-3192 (board SafetyMapP1 "Staff credentials: see"): the server's credentialBoard asks
+    // this same rule (canOpenConsolePath), so a coach or finance never reads the list.
     anyOf: ["safety.manage", "reception.checkin"],
   },
   {

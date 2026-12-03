@@ -70,6 +70,31 @@
     },
     {
       "kind": "locale",
+      "from": "console.care.safetyMap.credentials.scoped",
+      "to": "academorix.care.safety::credentials.scoped"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.safetyMap.restricted.body",
+      "to": "academorix.care.safety::restricted.body"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.safetyMap.reveal.logged",
+      "to": "academorix.care.safety::reveal.logged"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.safetyMap.reveal.reasonShort",
+      "to": "academorix.care.safety::reveal.reasonShort"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.safetyMap.reveal.title",
+      "to": "academorix.care.safety::reveal.title"
+    },
+    {
+      "kind": "locale",
       "from": "console.care.suspended.action.backToPickup",
       "to": "academorix.care.suspended::action.backToPickup"
     },

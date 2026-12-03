@@ -105,15 +105,13 @@ test.describe("safeguarding — the DSL rota only", () => {
 
     test("front desk gets the restricted state and no case data", async ({ page }) => {
       await openConsole(page, "/health/safeguarding");
-      // The route gate's no-access page (route-gate.tsx): it says the role can't see the cases,
-      // who can, and still offers the way to raise a concern.
-      await expect(
-        page.getByRole("heading", { name: "Safeguarding cases", level: 1 }),
-      ).toBeVisible();
-      const restricted = page.getByTestId("no-access");
-      await expect(restricted).toContainText("Your role can't see safeguarding cases.");
+      // ACA-3192: the page opens to everyone who may raise a concern, as the one restricted
+      // state (safety/restricted-state.tsx): who can open the case log, and Raise a concern.
+      await expect(page.getByRole("heading", { level: 1 })).toContainText("Safeguarding");
+      const restricted = page.getByTestId("safeguarding-restricted");
+      await expect(restricted).toContainText("Restricted");
       await expect(restricted).toContainText(
-        "Safeguarding cases are read only by the safeguarding lead.",
+        "Only the Designated Safeguarding Lead and the people they add can open the case log.",
       );
       await expect(restricted.getByRole("button", { name: "Raise a concern" })).toBeVisible();
       await expect(page.getByRole("grid", { name: /Open cases/ })).toHaveCount(0);

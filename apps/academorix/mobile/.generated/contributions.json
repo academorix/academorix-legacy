@@ -6,10 +6,31 @@
   "contributions": [
     {
       "kind": "locale_namespace",
+      "key": "card.share",
+      "product": "academorix",
+      "module": "card",
+      "source": "apps/academorix/mobile/src/modules/card/card.share.locale.ts"
+    },
+    {
+      "kind": "locale_namespace",
       "key": "community.phone",
       "product": "academorix",
       "module": "community",
       "source": "apps/academorix/mobile/src/modules/community/community.phone.locale.ts"
+    },
+    {
+      "kind": "locale_namespace",
+      "key": "medical",
+      "product": "academorix",
+      "module": "medical",
+      "source": "apps/academorix/mobile/src/modules/medical/medical.locale.ts"
+    },
+    {
+      "kind": "locale_namespace",
+      "key": "medical.access",
+      "product": "academorix",
+      "module": "medical",
+      "source": "apps/academorix/mobile/src/modules/medical/medical.access.locale.ts"
     }
   ]
 }

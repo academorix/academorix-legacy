@@ -1,0 +1,30 @@
+{
+  "reason": {
+    "title": "Why open this card?",
+    "body": "This is logged with your name. The child's guardians see it in Who viewed.",
+    "label": "Reason",
+    "placeholder": "Pick a reason",
+    "pickFirst": "Pick a reason to open the card.",
+    "open": "Open the card",
+    "cancel": "Cancel"
+  },
+  "reasons": {
+    "preSessionCheck": "Pre-session check",
+    "injuryFollowUp": "Injury follow-up",
+    "clearanceReview": "Clearance review",
+    "emergency": "Emergency",
+    "familyRequest": "The family asked"
+  },
+  "logged": {
+    "openedAt": "Opened at {time}",
+    "reason": "Reason: {reason}. Shown in the family's Who viewed."
+  },
+  "team": {
+    "subtitle": "Statuses only. Details open one card at a time.",
+    "filter": "Filter by status",
+    "any": "Any status",
+    "injured": "Injured",
+    "expired": "Expired",
+    "noMatch": "No one with this status."
+  }
+}

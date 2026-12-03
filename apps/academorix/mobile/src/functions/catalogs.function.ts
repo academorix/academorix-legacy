@@ -17,7 +17,8 @@ import en from "@academorix/i18n/locales/en.json";
 // package, which imports no flat catalogue: each language below is its flat catalogue plus those words.
 import { withPublicWords } from "@academorix/i18n/definitions/public";
 
-// The phone's own module namespaces (ACA-3163 `community.phone`) join the same way, under their old keys.
+// The phone's own module namespaces (`community.phone` ACA-3163, `medical` ACA-3195, `medical.access`
+// ACA-3500, `card.share` ACA-3607) join the same way, under their old keys.
 import { withPhoneWords } from "./phone-namespaces.function";
 
 type Catalogs = typeof ACADEMORIX_CATALOGS;

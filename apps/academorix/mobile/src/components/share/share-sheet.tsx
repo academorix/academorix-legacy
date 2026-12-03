@@ -124,7 +124,8 @@ function ShareAllowed({
   );
 }
 
-function ShareNote({ text }: { text: string }) {
+/** The quiet lock line shown instead of a share button (a guardian shares, or no consent yet). */
+export function ShareNote({ text }: { text: string }) {
   return (
     <View accessible accessibilityLabel={text} className="flex-row items-center gap-1.5">
       <Icon as={Lock} size={12} color="muted" />

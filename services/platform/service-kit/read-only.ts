@@ -15,6 +15,8 @@ import { type FlagAnswer, suspendedRegisterReadsOn } from "./suspended-register-
 export {
   SUSPENDED_REGISTER_READS_FLAG,
   suspendedRegisterRange,
+  suspendedRegisterReader,
+  suspendedRegisterSessionOpen,
 } from "./suspended-register-reads-rule";
 
 /*
@@ -83,8 +85,9 @@ export {
  *     list the coach opens a register from, the team's names and the coach's teams) carry
  *     SAFETY_READ too, but answer a suspended academy only behind the platform flag
  *     `safety.suspendedRegisterReads` (off in production until the staging run), and the session
- *     list only inside the register window (`admitSuspendedRegisterRead`,
- *     suspended-register-reads-rule.ts).
+ *     list and the single session only inside the register window, and only for the register's
+ *     reader (staff reach; a family or athlete view is refused, ACA-3967)
+ *     (`admitSuspendedRegisterRead`, suspended-register-reads-rule.ts).
  *   - Public endpoints (auth: false: sign-up, webhooks) are untouched; identity (account-level:
  *     sessions, switching academies, profile) does not mount the guard.
  */

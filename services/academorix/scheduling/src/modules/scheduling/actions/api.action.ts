@@ -26,7 +26,10 @@ import { staffReadScope, type StaffReadScope } from "#lib/coach-scope";
 import {
   admitSuspendedRegisterRead,
   SUSPENDED_REGISTER_READS_FLAG,
+  suspendedError,
   suspendedRegisterRange,
+  suspendedRegisterReader,
+  suspendedRegisterSessionOpen,
 } from "#lib/read-only";
 import { allowedOn } from "#lib/relations";
 import {
@@ -927,6 +930,9 @@ const EVENT_KINDS = ["training", "match", "trial", "private_session"];
  * ACA-3482: a suspended academy's coach still takes the register, so the session and the session
  * list carry `safety-read` and answer while suspended only behind `safety.suspendedRegisterReads`
  * (lib/read-only.ts `admitSuspendedRegisterRead`); the list then keeps to the register window.
+ * ACA-3967: the exemption is the coach's register only. While suspended, a family or athlete view
+ * is refused (`academy_suspended`; a family's own child's safety reads are the safety services'),
+ * and one session answers only inside the register window.
  */
 const registerReadsFlag = () =>
   config.platformCapabilityFlag({ key: SUSPENDED_REGISTER_READS_FLAG });
@@ -963,13 +969,15 @@ export const events = api(
         );
       if (q.kind !== undefined && !EVENT_KINDS.includes(q.kind))
         throw coded.invalidArgument("scheduling_unknown_session_kind", "unknown session kind");
+      const reach = sessionReach(a);
+      const familyView = q.view === "family" || q.view === "athlete";
+      const staff = !familyView && reach.staff.length + reach.coach.length > 0;
+      // ACA-3967: suspended, only the register's reader (staff reach); a family view gets nothing.
+      if (suspended && !suspendedRegisterReader({ staff })) throw suspendedError();
       // Suspended: only the register window of what was asked (the rest of the schedule is closed).
       const range = suspended ? suspendedRegisterRange({ from, to }, Date.now()) : { from, to };
       if (!range) return { items: [] };
       const orm = await getOrm();
-      const reach = sessionReach(a);
-      const familyView = q.view === "family" || q.view === "athlete";
-      const staff = !familyView && reach.staff.length + reach.coach.length > 0;
       const read = <T>(fn: (em: Parameters<Parameters<typeof withTenant>[2]>[0]) => Promise<T>) =>
         staff ? withScope(orm, reachContext(a, reach), fn) : withTenant(orm, a, fn);
       return read(async (em) => {
@@ -1081,7 +1089,7 @@ export const event = api(
     guard(async () => {
       const a = tenantCaller();
       // ACA-3482: the register's session; suspended, only behind the flag.
-      await admitSuspendedRegisterRead(a.tenantStatus, registerReadsFlag);
+      const suspended = await admitSuspendedRegisterRead(a.tenantStatus, registerReadsFlag);
       await gate.requireModule("schedule", a.tenantID);
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
@@ -1092,6 +1100,20 @@ export const event = api(
         if (!e || !(await eventVisible(a, links, e, new Set(byTeam.keys()))))
           throw coded.notFound("scheduling_session_not_found", "session not found");
         const staff = staffOn(a, e.scopePath);
+        // ACA-3967: suspended, only the coach's register (staff on the session's team) and only a
+        // session inside the register window; a family, or any other session, stays closed.
+        if (
+          suspended &&
+          (!suspendedRegisterReader({ staff }) ||
+            !suspendedRegisterSessionOpen(
+              {
+                startsAt: new Date(e.startsAt).getTime(),
+                endsAt: new Date(e.endsAt).getTime(),
+              },
+              Date.now(),
+            ))
+        )
+          throw suspendedError();
         const [summary] = await summarize(em, a, [e], links, staff);
         const rsvps = await em.find(RsvpRow, {
           eventId: e.id as never,

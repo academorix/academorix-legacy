@@ -5,7 +5,9 @@ import {
   SUSPENDED_REGISTER_BACK_MS,
   SUSPENDED_REGISTER_READS_FLAG,
   suspendedRegisterRange,
+  suspendedRegisterReader,
   suspendedRegisterReadsOn,
+  suspendedRegisterSessionOpen,
 } from "../suspended-register-reads-rule";
 
 /*
@@ -59,5 +61,66 @@ describe("suspendedRegisterRange", () => {
 
   it("answers nothing when the range only touches an edge of the window", () => {
     expect(suspendedRegisterRange({ from: NOW + DAY, to: NOW + 3 * DAY }, NOW)).toBeNull();
+  });
+});
+
+// ACA-3967: GET /events/:id keeps to the register window, and only the coach's register reads.
+describe("suspendedRegisterSessionOpen", () => {
+  const session = (startH: number, hours = 1.5) => ({
+    startsAt: NOW + startH * 3_600_000,
+    endsAt: NOW + (startH + hours) * 3_600_000,
+  });
+
+  it("opens today's session, one later today and one tomorrow morning", () => {
+    expect(suspendedRegisterSessionOpen(session(-2), NOW)).toBe(true);
+    expect(suspendedRegisterSessionOpen(session(6), NOW)).toBe(true);
+    expect(suspendedRegisterSessionOpen(session(20), NOW)).toBe(true);
+  });
+
+  it("opens a register still due: a session that ended up to 7 days ago", () => {
+    expect(suspendedRegisterSessionOpen(session(-6 * 24), NOW)).toBe(true);
+    expect(suspendedRegisterSessionOpen(session(-7 * 24 + 1), NOW)).toBe(true);
+  });
+
+  it("keeps any other session closed: next week, next month, last month", () => {
+    expect(suspendedRegisterSessionOpen(session(2 * 24), NOW)).toBe(false);
+    expect(suspendedRegisterSessionOpen(session(30 * 24), NOW)).toBe(false);
+    expect(suspendedRegisterSessionOpen(session(-30 * 24), NOW)).toBe(false);
+  });
+
+  it("keeps closed a session that only touches an edge of the window", () => {
+    expect(
+      suspendedRegisterSessionOpen({ startsAt: NOW + DAY, endsAt: NOW + DAY + 3_600_000 }, NOW),
+    ).toBe(false);
+    expect(
+      suspendedRegisterSessionOpen(
+        { startsAt: NOW - 7 * DAY - 3_600_000, endsAt: NOW - 7 * DAY },
+        NOW,
+      ),
+    ).toBe(false);
+  });
+
+  it("fails closed on an unreadable time", () => {
+    expect(suspendedRegisterSessionOpen({ startsAt: Number.NaN, endsAt: NOW }, NOW)).toBe(false);
+    expect(suspendedRegisterSessionOpen({ startsAt: NOW, endsAt: Number.NaN }, NOW)).toBe(false);
+  });
+
+  it("agrees with the session list: a session it opens overlaps the clamped range", () => {
+    const listed = suspendedRegisterRange({ from: NOW - 28 * DAY, to: NOW + 8 * DAY }, NOW)!;
+    for (const h of [-7 * 24 + 1, -24, 0, 20]) {
+      const s = session(h);
+      const overlaps = s.startsAt < listed.to && s.endsAt > listed.from;
+      expect(suspendedRegisterSessionOpen(s, NOW)).toBe(overlaps);
+    }
+  });
+});
+
+describe("suspendedRegisterReader", () => {
+  it("lets the coach's register read through (staff reach)", () => {
+    expect(suspendedRegisterReader({ staff: true })).toBe(true);
+  });
+
+  it("refuses a family or athlete view while suspended (nothing from the schedule)", () => {
+    expect(suspendedRegisterReader({ staff: false })).toBe(false);
   });
 });

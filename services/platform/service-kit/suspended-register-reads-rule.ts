@@ -12,6 +12,11 @@
  *   - The session list (`GET /events`) answers only the register window: sessions overlapping
  *     the last 7 days (a register still due is one started in the last 7 days) up to the next
  *     day. The rest of the schedule stays closed.
+ *   - One session (`GET /events/:id`) answers only when it overlaps that same window
+ *     (`suspendedRegisterSessionOpen`, ACA-3967); any other session stays closed.
+ *   - Only the register's reader: staff reach (the coach view). A family or athlete view gets
+ *     nothing from these reads while suspended (`suspendedRegisterReader`, ACA-3967); a family's
+ *     own child's safety reads live in the safety services (SAFETY_READ there), never here.
  *
  * Auth, permissions and RLS are unchanged: the tag only lifts the suspension. Encore-free, so plain
  * Vitest holds it; read-only.ts applies it (`admitSuspendedRegisterRead`).
@@ -53,4 +58,30 @@ export function suspendedRegisterRange(
   const from = Math.max(range.from, now - SUSPENDED_REGISTER_BACK_MS);
   const to = Math.min(range.to, now + SUSPENDED_REGISTER_AHEAD_MS);
   return to > from ? { from, to } : null;
+}
+
+/**
+ * Whether one session is inside the register window around `now` (epoch milliseconds): it
+ * overlaps 7 days back to one day ahead, the same window `suspendedRegisterRange` keeps the list
+ * to (ACA-3967). A session wholly before or after the window stays closed while suspended.
+ */
+export function suspendedRegisterSessionOpen(
+  session: { startsAt: number; endsAt: number },
+  now: number,
+): boolean {
+  if (Number.isNaN(session.startsAt) || Number.isNaN(session.endsAt)) return false;
+  return (
+    session.startsAt < now + SUSPENDED_REGISTER_AHEAD_MS &&
+    session.endsAt > now - SUSPENDED_REGISTER_BACK_MS
+  );
+}
+
+/**
+ * Whether the caller may use the register's reads while the academy is suspended (ACA-3967): only
+ * the register's reader, a caller answered with staff reach (the coach view). A family or athlete
+ * view is refused (`academy_suspended`): the exemption is the coach's register, and a family's own
+ * child's safety reads are the safety services' (their family safety view), not the schedule.
+ */
+export function suspendedRegisterReader(caller: { staff: boolean }): boolean {
+  return caller.staff === true;
 }

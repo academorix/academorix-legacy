@@ -51,6 +51,14 @@ describe("the on-duty coach's medical card (ACA-3195)", () => {
     expect(screen).not.toMatch(/showStatus = p\.access\.scope/);
   });
 
+  it("the header line carries the child's age from the athlete read, never the medical read", () => {
+    expect(screen).toContain("const athlete = useAthlete(p.athleteId);");
+    expect(screen).toContain('t("mobile.medicalCard.age", { age: athlete.data.age })');
+    expect(screen).toContain(
+      "[q.data.team.name, age, q.data.event.venue, time(q.data.event.startsAt)]",
+    );
+  });
+
   it("writes only the radius roles", () => {
     for (const s of [view, screen]) expect(s).not.toMatch(/\brounded-(?:sm|md|lg|xl|2xl|3xl)\b/);
   });

@@ -1,5 +1,5 @@
 import type { MedicalProfileView } from "@academorix/api";
-import { useEvent, useMedicalProfile } from "@academorix/api/react";
+import { useAthlete, useEvent, useMedicalProfile } from "@academorix/api/react";
 import type { ClearanceKind, ClearanceOutcome, Id, InjuryEntryKind } from "@academorix/domain";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
@@ -101,6 +101,10 @@ function Profile({ p, eventId }: { p: MedicalProfileView; eventId?: Id<"event"> 
   // The on-duty coach's card (board ShotMedicalCardPhone) carries no status chips only while the
   // child is available and the clearance is valid; an expired or unknown clearance always shows.
   const showStatus = showsStatusChips(p);
+  // The child's age for the header line (board: "age 10"), from the athlete read the reader may
+  // already make; it shows only once that read answers, and never from the medical read.
+  const athlete = useAthlete(p.athleteId);
+  const age = athlete.data ? t("mobile.medicalCard.age", { age: athlete.data.age }) : undefined;
   return (
     <>
       <View className="flex-row items-center gap-3">
@@ -108,7 +112,11 @@ function Profile({ p, eventId }: { p: MedicalProfileView; eventId?: Id<"event"> 
         <View className="min-w-0 flex-1 gap-0.5">
           <Text className="font-body text-sm text-muted">{t("mobile.header.medicalCard")}</Text>
           <Heading className="text-2xl">{p.athleteName}</Heading>
-          {eventId ? <SessionLine eventId={eventId} /> : null}
+          {eventId ? (
+            <SessionLine eventId={eventId} age={age} />
+          ) : age ? (
+            <Text className="font-body text-sm text-muted">{age}</Text>
+          ) : null}
         </View>
       </View>
       {showStatus ? (
@@ -252,16 +260,20 @@ function Profile({ p, eventId }: { p: MedicalProfileView; eventId?: Id<"event"> 
 }
 
 /**
- * The duty session under the child's name (board: "U10 Boys · Pitch 1, 16:00"), from the event read
- * the coach already holds. Nothing shows while it loads or if it cannot be read.
+ * The duty session under the child's name (board: "U10 Boys · age 10 · Pitch 1, 16:00"): the team
+ * and the start from the event read the coach already holds, the child's age between them. While
+ * the event loads, or if it cannot be read, only the age shows (or nothing).
  */
-function SessionLine({ eventId }: { eventId: Id<"event"> }) {
+function SessionLine({ eventId, age }: { eventId: Id<"event">; age?: string | undefined }) {
   const q = useEvent(eventId);
-  if (!q.data) return null;
-  const { event, team } = q.data;
+  const parts = q.data
+    ? [q.data.team.name, age, q.data.event.venue, time(q.data.event.startsAt)]
+    : [age];
+  const line = parts.filter(Boolean).join(" · ");
+  if (!line) return null;
   return (
     <Text className="font-body text-sm text-muted" numberOfLines={2}>
-      {[team.name, event.venue, time(event.startsAt)].filter(Boolean).join(" · ")}
+      {line}
     </Text>
   );
 }

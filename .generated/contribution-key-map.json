@@ -725,6 +725,11 @@
     },
     {
       "kind": "locale",
+      "from": "mobile.medicalCard.age",
+      "to": "academorix.medical::age"
+    },
+    {
+      "kind": "locale",
       "from": "mobile.medicalCard.callA11y",
       "to": "academorix.medical::callA11y"
     },

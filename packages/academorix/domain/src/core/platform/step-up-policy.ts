@@ -140,6 +140,24 @@ export const DEFAULT_STEP_UP_POLICY: StepUpPolicy = {
 export const isStepUpAlwaysAction = (a: StepUpAction): a is StepUpAlwaysAction =>
   (STEP_UP_ALWAYS_ACTIONS as readonly string[]).includes(a);
 
+/**
+ * The acts only a member's own signed-in session may do, whatever `security.stepUpPolicy` says
+ * (ACA-3978, CTO ruling 3 Dec): where payouts land (Stripe onboarding and the OAuth link) and the
+ * payroll bank file. A baseline, not part of the policy flag: a delegated member (a chat's approved
+ * write, an outside app over OAuth, a job acting as the member) and an academy API key are refused
+ * them with the flag off as with it on. The services apply it (`requireStepUpFor`).
+ */
+export type StepUpSessionOnlyAction = "payoutBank" | "payrollBankFile";
+
+export const STEP_UP_SESSION_ONLY_ACTIONS = [
+  "payoutBank",
+  "payrollBankFile",
+] as const satisfies readonly StepUpSessionOnlyAction[];
+
+/** Whether only a member's own session may do `a`, whatever the policy flag (ACA-3978). */
+export const isStepUpSessionOnlyAction = (a: StepUpAction): a is StepUpSessionOnlyAction =>
+  (STEP_UP_SESSION_ONLY_ACTIONS as readonly string[]).includes(a);
+
 /** Whether `v` names an act of the policy (a request field read by identity). */
 export const isStepUpAction = (v: unknown): v is StepUpAction =>
   (STEP_UP_ACTIONS as readonly unknown[]).includes(v);

@@ -6,6 +6,7 @@ import {
   freshWindowMs,
   hasFresh,
   STEP_UP_MAX_AGE_MS,
+  stepUpBaselineAnswer,
   stepUpCallerAnswer,
   stepUpCallerKind,
   STRONG_SECOND_FACTORS,
@@ -184,5 +185,23 @@ describe("who stands behind a policy act", () => {
     expect(stepUpCallerAnswer("server", { always: true, asks: true, hadGuard: true })).toBe(
       "check",
     );
+  });
+});
+
+/* ACA-3978: payout and payroll are a member's own session's, whatever the policy flag says. */
+describe("the session-only baseline", () => {
+  it("refuses an API key and a delegated member with no session a session-only act", () => {
+    expect(stepUpBaselineAnswer("api_key", true)).toBe("refuse_api_key");
+    expect(stepUpBaselineAnswer("delegated", true)).toBe("refuse_no_session");
+  });
+
+  it("lets a member's session (and a support session) and server-built AuthData go on", () => {
+    expect(stepUpBaselineAnswer("session", true)).toBeNull();
+    expect(stepUpBaselineAnswer("server", true)).toBeNull();
+  });
+
+  it("says nothing about any other act (the policy decides those)", () => {
+    for (const kind of ["session", "api_key", "server", "delegated"] as const)
+      expect(stepUpBaselineAnswer(kind, false)).toBeNull();
   });
 });

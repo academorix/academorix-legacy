@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { commerce, tenancy } from "~encore/clients";
 
 import { auditRecorded } from "../../../../../../platform/audit/src/infra/topics";
-import { authAs, grant, idem } from "#lib/testing";
+import { authAs, grant, idem, outcomeOf } from "#lib/testing";
 import {
   connectOAuthRedirectUri,
   connectOAuthReturnLocation,
@@ -13,7 +13,7 @@ import {
 } from "../actions/api-connect.action";
 import { getOrm } from "../../../database/orm";
 import { signStripePayload } from "../services/stripe.service";
-import { makeWorld, type World } from "../../../__tests__/test-world";
+import { makeWorld, noSessionCallers, type World } from "../../../__tests__/test-world";
 import { handleStripeWebhook } from "../actions/webhook.action";
 
 /*
@@ -70,6 +70,21 @@ describe("Stripe Connect onboarding", () => {
       { authData: A.finance },
     );
     expect(again.status.accountRef).toBe(first.status.accountRef);
+  });
+
+  it("refuses a chat's write and an outside app onboarding and the OAuth link (ACA-3978)", async () => {
+    for (const [who, authData] of Object.entries(noSessionCallers(A.owner))) {
+      expect(
+        await outcomeOf(
+          commerce.startConnectOnboarding({ idempotencyKey: idem(), ...urls }, { authData }),
+        ),
+        who,
+      ).toBe("step_up_required");
+      expect(
+        await outcomeOf(commerce.startConnectOAuth({ redirectUri: urls.returnUrl }, { authData })),
+        who,
+      ).toBe("step_up_required");
+    }
   });
 
   it("refuses a non-https return URL and non-finance roles", async () => {

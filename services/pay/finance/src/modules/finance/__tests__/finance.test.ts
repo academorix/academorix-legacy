@@ -5,8 +5,12 @@ import { commerce, files, finance, tenancy } from "~encore/clients";
 import { onFileUploaded } from "../../../../../../platform/files/src/modules/files/actions/scan.action";
 import { careFiles } from "../../../../../../platform/files/src/infra/buckets";
 import type { AuthData } from "#lib/auth-data";
-import { makeWorld, type World } from "../../../../../commerce/src/__tests__/test-world";
-import { idem } from "#lib/testing";
+import {
+  makeWorld,
+  noSessionCallers,
+  type World,
+} from "../../../../../commerce/src/__tests__/test-world";
+import { idem, outcomeOf } from "#lib/testing";
 import { runExportJob } from "../../../../../../platform/files/src/__tests__/export-testing";
 import { ExpenseRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
@@ -387,6 +391,22 @@ describe("payroll", () => {
     const txns = (await ledger()).filter((t) => t.payRunId === run.id);
     expect(txns.map((t) => t.kind).sort()).toEqual(["payroll_accrued", "payroll_paid"]);
     for (const t of txns) expect(t.entries.reduce((s, e) => s + e.amountMinor, 0)).toBe(0);
+  });
+
+  it("refuses a chat's write and an outside app the payroll export (ACA-3978)", async () => {
+    const run = await finance.preparePayRun(
+      { idempotencyKey: idem(), month: "2026-05", currency: "AED" },
+      { authData: W.finance },
+    );
+    await finance.approvePayRun({ idempotencyKey: idem(), id: run.id }, { authData: W.owner });
+    for (const [who, authData] of Object.entries(noSessionCallers(W.finance)))
+      for (const format of ["bank_csv", "wps_sif"] as const)
+        expect(
+          await outcomeOf(
+            finance.exportPayRun({ idempotencyKey: idem(), id: run.id, format }, { authData }),
+          ),
+          `${who} ${format}`,
+        ).toBe("step_up_required");
   });
 
   it("the preparer can't approve their own run (four eyes)", async () => {

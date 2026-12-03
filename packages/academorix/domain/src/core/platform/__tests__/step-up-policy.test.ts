@@ -2,7 +2,8 @@
  * @file step-up-policy.test.ts
  * @description The "Confirm it's you" policy rule (ACA-3565): always-asked acts, the academy's own
  * rows, the refund threshold, fail-closed reads, the value check the settings definition uses and
- * which kind of change a confirmation belongs to (each kind its own window).
+ * which kind of change a confirmation belongs to (each kind its own window), and the acts only a
+ * member's own session may do whatever the flag says (ACA-3978).
  */
 import { describe, expect, it } from "vitest";
 
@@ -10,8 +11,10 @@ import {
   DEFAULT_STEP_UP_POLICY,
   STEP_UP_ALWAYS_ACTIONS,
   STEP_UP_EVERY_TIME_MINUTES,
+  STEP_UP_SESSION_ONLY_ACTIONS,
   isStepUpAction,
   isStepUpPolicy,
+  isStepUpSessionOnlyAction,
   parseStepUpPolicy,
   stepUpClaimDecision,
   stepUpDemand,
@@ -181,5 +184,17 @@ describe("stepUpClaimDecision: each kind of change has its own window", () => {
     expect(stepUpFactorOf("appInstall")).toBe("strong");
     expect(stepUpFactorOf("teamDelete")).toBe("standard");
     expect(stepUpFactorOf("refunds")).toBe("strong");
+  });
+});
+
+describe("session-only acts (ACA-3978)", () => {
+  it("are payout (onboarding and the OAuth link) and the payroll bank file, nothing else", () => {
+    expect([...STEP_UP_SESSION_ONLY_ACTIONS]).toEqual(["payoutBank", "payrollBankFile"]);
+    for (const action of STEP_UP_SESSION_ONLY_ACTIONS)
+      expect((STEP_UP_ALWAYS_ACTIONS as readonly string[]).includes(action)).toBe(true);
+    expect(isStepUpSessionOnlyAction("payoutBank")).toBe(true);
+    expect(isStepUpSessionOnlyAction("payrollBankFile")).toBe(true);
+    for (const other of ["closeAcademy", "ownershipTransfer", "appInstall", "refunds"] as const)
+      expect(isStepUpSessionOnlyAction(other)).toBe(false);
   });
 });

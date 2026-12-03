@@ -85,6 +85,9 @@ export function hasFresh(
  *     confirm (a chat's approved write, an outside app over OAuth, a job reading as the member).
  *     It is refused every act that asks, the always-asked ones included (payout, payroll).
  *     Unknown callers land here: fail closed.
+ *
+ * Payout and payroll (`STEP_UP_SESSION_ONLY_ACTIONS`, ACA-3978) also refuse `api_key` and
+ * `delegated` with the policy flag off: `stepUpBaselineAnswer`, read before the flag.
  */
 export type StepUpCallerKind = "session" | "api_key" | "server" | "delegated";
 
@@ -127,4 +130,22 @@ export function stepUpCallerAnswer(
     case "session":
       return act.asks ? "check" : "pass";
   }
+}
+
+/**
+ * The baseline for an act only a member's own session may do (ACA-3978, CTO ruling 3 Dec: payout
+ * onboarding, the payout OAuth link, the payroll bank file), read before the policy flag, so it
+ * holds with `security.stepUpPolicy` off as with it on: an academy API key (`refuse_api_key`) and a
+ * delegated member with no session (`refuse_no_session`) are refused. null: the act goes on to its
+ * usual checks (the enrolment rule, then the policy), as a member's session and a support session
+ * do. Server-built AuthData goes on too: it never comes from a request (synthetic-auth.ts), as for
+ * the enrolment rule. Pure.
+ */
+export function stepUpBaselineAnswer(
+  kind: StepUpCallerKind,
+  sessionOnly: boolean,
+): "refuse_api_key" | "refuse_no_session" | null {
+  if (!sessionOnly) return null;
+  if (kind === "api_key") return "refuse_api_key";
+  return kind === "delegated" ? "refuse_no_session" : null;
 }

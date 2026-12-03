@@ -103,3 +103,20 @@ export async function makeWorld(label = "w"): Promise<World> {
     athlete2Id: newPublicId("athlete"),
   };
 }
+
+/**
+ * `base` as callers with no session of their own (ACA-3978): a chat's approved write and an outside
+ * app over OAuth, shaped as identity's member AuthData for them (no session, no server label).
+ */
+export function noSessionCallers(base: AuthData): Record<string, AuthData> {
+  const member: AuthData = { ...base, method: "bearer", sessionRef: null };
+  delete member.actorLabel;
+  return {
+    "a chat's approved write": {
+      ...member,
+      readOnly: false,
+      aiChannelWrite: { channel: "whatsapp", linkId: "acl_x" },
+    },
+    "an outside app over OAuth": member,
+  };
+}

@@ -22,6 +22,9 @@
  *   included. AuthData the server built itself (a seed, a SYSTEM actor, a test world: it carries
  *   `actorLabel` and no delegation mark) passes, as for the enrolment rule, except on an act that
  *   already had a guard (`whenOff` given): it refuses what that guard refused before.
+ * - Payout and payroll (`STEP_UP_SESSION_ONLY_ACTIONS`, ACA-3978) refuse an API key and a
+ *   delegated member with no session BEFORE the flag is read: a baseline, so the flag off (today's
+ *   enrolment rule skips every caller with no session) never lets them through.
  * - The academy's rows are read only for an optional act; a read that fails asks (fail closed).
  * - Each kind of change has its own window (board: "Deleting a team in that time would still
  *   ask"): after the fresh check, identity's ledger (`claim`, identity.claimStepUpProof) must say the
@@ -32,6 +35,7 @@
  */
 import {
   isStepUpAlwaysAction,
+  isStepUpSessionOnlyAction,
   parseStepUpPolicy,
   stepUpDemand,
   stepUpPolicyEnforced,
@@ -48,10 +52,12 @@ import {
 } from "./step-up";
 import {
   freshWindowMs,
+  stepUpBaselineAnswer,
   stepUpCallerAnswer,
   stepUpCallerKind,
   type FreshCaller,
   type StepUpCaller,
+  type StepUpCallerAnswer,
 } from "./step-up-rule";
 
 /** What a service asks identity's step-up ledger: may the session's latest proof confirm `act`? */
@@ -89,6 +95,14 @@ export const STEP_UP_PERSON_ONLY = "a person signed in as themself confirms this
 export const STEP_UP_SESSION_ONLY =
   "confirm this yourself from your own signed-in session; a connected app, a chat or a job acting for you can't";
 
+/** Throws the refusal for a caller who can't confirm (an API key, a delegated member). */
+function refuseCaller(answer: StepUpCallerAnswer | null): void {
+  if (answer === "refuse_api_key")
+    throw coded.permissionDenied("step_up_required", STEP_UP_PERSON_ONLY);
+  if (answer === "refuse_no_session")
+    throw coded.permissionDenied("step_up_required", STEP_UP_SESSION_ONLY);
+}
+
 /** Whether the policy applies now (the flag's stored answer; an unreadable flag applies it). */
 export async function stepUpPolicyOn(readers: Pick<StepUpPolicyReaders, "flag">): Promise<boolean> {
   try {
@@ -105,6 +119,9 @@ export async function requireStepUpFor(
   readers: StepUpPolicyReaders,
   opts: StepUpForOptions = {},
 ): Promise<void> {
+  const kind = stepUpCallerKind(a);
+  // ACA-3978: payout and payroll are a member's own session's, whatever the flag says.
+  refuseCaller(stepUpBaselineAnswer(kind, isStepUpSessionOnlyAction(action)));
   if (!(await stepUpPolicyOn(readers))) {
     await opts.whenOff?.();
     return;
@@ -122,15 +139,12 @@ export async function requireStepUpFor(
   // Only a member's own sign-in can confirm (ACA-3962): an API key is refused the always-asked
   // acts, a delegated member with no session every act that asks, and server-built AuthData
   // passes unless the act already had a guard (step-up-rule.ts `stepUpCallerAnswer`).
-  const answer = stepUpCallerAnswer(stepUpCallerKind(a), {
+  const answer = stepUpCallerAnswer(kind, {
     always,
     asks: demand !== null,
     hadGuard: !!opts.whenOff,
   });
-  if (answer === "refuse_api_key")
-    throw coded.permissionDenied("step_up_required", STEP_UP_PERSON_ONLY);
-  if (answer === "refuse_no_session")
-    throw coded.permissionDenied("step_up_required", STEP_UP_SESSION_ONLY);
+  refuseCaller(answer);
   if (answer === "pass" || !demand) return;
   await requireFresh(a, demand.factor, {
     windowMinutes: demand.windowMinutes,

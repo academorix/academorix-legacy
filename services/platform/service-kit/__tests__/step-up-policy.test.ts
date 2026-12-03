@@ -2,12 +2,14 @@
  * @file step-up-policy.test.ts
  * @description `requireStepUpFor` (ACA-3565): the flag, today's guard while it is off, the support
  * session, API keys, server-built AuthData, a delegated member with no session (ACA-3962), the act's
- * own window, the academy's rows and identity's ledger (each kind of change its own window).
+ * own window, the academy's rows and identity's ledger (each kind of change its own window), and
+ * payout and payroll refusing delegated and no-session callers whatever the flag (ACA-3978).
  */
 import {
   DEFAULT_STEP_UP_POLICY,
   STEP_UP_ALWAYS_ACTIONS,
   STEP_UP_OPTIONAL_ACTIONS,
+  STEP_UP_SESSION_ONLY_ACTIONS,
   errorCodeOf,
   type StepUpPolicy,
 } from "@academorix/domain";
@@ -402,5 +404,144 @@ describe("requireStepUpFor: only a member's own sign-in confirms (ACA-3962)", ()
     expect(await codeOf(requireStepUpFor(marked, "payrollBankFile", rowsOn, { now }))).toBe(
       "step_up_required",
     );
+  });
+});
+
+/*
+ * ACA-3978 (CTO ruling 3 Dec): payout onboarding and the payout OAuth link (`payoutBank`) and the
+ * payroll export (`payrollBankFile`) refuse a delegated caller and any caller with no session of
+ * its own, with `security.stepUpPolicy` off as with it on. A member's own session still passes
+ * under the existing rules (the flag off: today's enrolment rule; on: the fresh proof and ledger).
+ */
+describe("requireStepUpFor: payout and payroll are a member's own session's, flag or not", () => {
+  const acts = {
+    "payout onboarding": "payoutBank",
+    "the payout OAuth link": "payoutBank",
+    "the payroll export": "payrollBankFile",
+  } as const;
+  const noSession = { sessionRef: null, secondFactorAt: null, actingFor: null } as const;
+  const refused: Record<string, Caller> = {
+    "a chat's approved write": {
+      ...noSession,
+      method: "bearer",
+      readOnly: false,
+      aiChannelWrite: { channel: "whatsapp", linkId: "acl_x" },
+    },
+    "an outside app over OAuth": { ...noSession, method: "bearer" },
+    "a job acting as the member": {
+      ...noSession,
+      method: "bearer",
+      purpose: "ai.workflow.coach_brief",
+      readOnly: true,
+    },
+    "an academy API key": { ...noSession, method: "api_key" },
+    "a delegated caller carrying a proof": {
+      ...noSession,
+      method: "bearer",
+      secondFactor: "passkey",
+      secondFactorAt: ago(10_000),
+    },
+  };
+  const unreadable: StepUpPolicyReaders = {
+    flag: async () => {
+      throw new Error("config down");
+    },
+    claim: async () => ({ ok: true }),
+  };
+  const flags: Record<string, StepUpPolicyReaders> = {
+    "flag off": off,
+    "flag on": on,
+    "flag unreadable": unreadable,
+  };
+
+  it("covers exactly the session-only acts", () => {
+    expect([...new Set(Object.values(acts))].sort()).toEqual(
+      [...STEP_UP_SESSION_ONLY_ACTIONS].sort(),
+    );
+  });
+
+  it("refuses each delegated and no-session caller each act, the flag off and on", async () => {
+    for (const [flag, readers] of Object.entries(flags))
+      for (const [actName, act] of Object.entries(acts))
+        for (const [who, caller] of Object.entries(refused))
+          expect(
+            await codeOf(requireStepUpFor(caller, act, readers, { now })),
+            `${flag}: ${who}, ${actName}`,
+          ).toBe("step_up_required");
+  });
+
+  it("says why: an API key can't, a connected app or a chat can't", async () => {
+    const messageOf = async (p: Promise<unknown>): Promise<string> => {
+      try {
+        await p;
+        return "";
+      } catch (e) {
+        return e instanceof Error ? e.message : "thrown";
+      }
+    };
+    for (const act of STEP_UP_SESSION_ONLY_ACTIONS) {
+      expect(
+        await messageOf(requireStepUpFor(refused["an academy API key"]!, act, off, { now })),
+      ).toContain(STEP_UP_PERSON_ONLY);
+      expect(
+        await messageOf(requireStepUpFor(refused["a chat's approved write"]!, act, off, { now })),
+      ).toContain(STEP_UP_SESSION_ONLY);
+      expect(
+        await messageOf(requireStepUpFor(refused["an outside app over OAuth"]!, act, off, { now })),
+      ).toContain(STEP_UP_SESSION_ONLY);
+    }
+  });
+
+  it("refuses before the flag or today's guard is read", async () => {
+    let flagRead = 0;
+    let guardRan = 0;
+    const counted: StepUpPolicyReaders = {
+      flag: async () => {
+        flagRead += 1;
+        return { on: false, source: "store" };
+      },
+    };
+    for (const act of STEP_UP_SESSION_ONLY_ACTIONS)
+      await codeOf(
+        requireStepUpFor(refused["an outside app over OAuth"]!, act, counted, {
+          now,
+          whenOff: () => {
+            guardRan += 1;
+          },
+        }),
+      );
+    expect({ flagRead, guardRan }).toEqual({ flagRead: 0, guardRan: 0 });
+  });
+
+  it("lets a member's own session through under the existing rules", async () => {
+    for (const act of STEP_UP_SESSION_ONLY_ACTIONS) {
+      // Flag off: nothing is asked here (the enrolment rule runs at the endpoint).
+      expect(await codeOf(requireStepUpFor(member(null), act, off, { now })), act).toBeNull();
+      // Flag on: a fresh strong proof the ledger binds to this act.
+      expect(await codeOf(requireStepUpFor(member(30_000), act, on, { now })), act).toBeNull();
+      expect(await codeOf(requireStepUpFor(member(null), act, on, { now })), act).toBe(
+        "step_up_required",
+      );
+    }
+    const phone: Caller = { ...member(30_000), method: "jwt", sessionRef: null };
+    expect(await codeOf(requireStepUpFor(phone, "payoutBank", on, { now }))).toBeNull();
+  });
+
+  it("keeps server-built AuthData (tests, the seed) passing, the flag off and on", async () => {
+    const job: Caller = { ...noSession, method: "session_cookie", actorLabel: "Calendar sync" };
+    for (const act of STEP_UP_SESSION_ONLY_ACTIONS) {
+      expect(await codeOf(requireStepUpFor(job, act, off, { now })), act).toBeNull();
+      expect(await codeOf(requireStepUpFor(job, act, on, { now })), act).toBeNull();
+    }
+  });
+
+  it("leaves every other act to the policy while the flag is off", async () => {
+    for (const act of STEP_UP_ALWAYS_ACTIONS.filter(
+      (x) => !(STEP_UP_SESSION_ONLY_ACTIONS as readonly string[]).includes(x),
+    ))
+      expect(
+        await codeOf(requireStepUpFor(refused["an outside app over OAuth"]!, act, off, { now })),
+        act,
+      ).toBeNull();
   });
 });

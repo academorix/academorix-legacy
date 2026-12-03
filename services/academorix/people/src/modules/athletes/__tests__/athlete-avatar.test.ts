@@ -11,7 +11,8 @@ import { buildTestWorld, draft, idem, letters, type TestWorld } from "../../../_
  * An athlete's character avatar (apps/academorix/docs/src/internal/standards/ui.md, "Avatars"): the athlete's own guardians
  * and the athlete themself may change it; another family, a coach and staff may not; another
  * academy cannot even find the athlete; only allow-listed preset ids are stored; every read
- * model that carries the athlete carries the avatar.
+ * model that carries the athlete carries the avatar; who chose it and when is recorded with each
+ * choice and cleared by a reset (ACA-3346).
  */
 
 const code = (p: Promise<unknown>) =>
@@ -54,7 +55,7 @@ describe("PATCH /people/athletes/:id/avatar", () => {
     );
     const guardianId = r.guardians[0]!.userId;
     await A.claim(guardianId);
-    return { athleteId: r.athlete.id, guardian: A.guardianAuth(guardianId) };
+    return { athleteId: r.athlete.id, guardianId, guardian: A.guardianAuth(guardianId) };
   };
   const save = (id: string, avatar: unknown, authData: unknown) =>
     people.saveAthleteAvatar(
@@ -155,6 +156,50 @@ describe("PATCH /people/athletes/:id/avatar", () => {
     await save(c.athleteId, null, c.guardian);
     expect(
       (await people.athleteProfile({ id: c.athleteId }, { authData: c.guardian })).athlete.avatar,
+    ).toBeNull();
+  });
+
+  it("records who chose the character and when, keeps it on a refusal, and a reset clears both", async () => {
+    const c = await child();
+    const row = async () =>
+      withTenant(await getOrm(), { ...A.owner, tenantID: A.tenantId } as never, (em) =>
+        em.findOne(AthleteRow, { id: c.athleteId as never }, { filters: { scope: false } }),
+      );
+    // nothing chosen yet: no chooser, no date, no character line on the record
+    const fresh = await row();
+    expect(fresh?.avatarChosenByUserId ?? null).toBeNull();
+    expect(fresh?.avatarChosenAt ?? null).toBeNull();
+    expect(
+      (await people.getAthlete({ id: c.athleteId }, { authData: A.owner })).characterChoice,
+    ).toBeNull();
+
+    const before = Date.now();
+    await save(c.athleteId, { character: "salma" }, c.guardian);
+    const after = Date.now();
+    const saved = await row();
+    expect(saved?.avatarChosenByUserId).toBe(c.guardianId);
+    const at = saved?.avatarChosenAt;
+    expect(at).toBeInstanceOf(Date);
+    expect(at!.getTime()).toBeGreaterThanOrEqual(before - 1000);
+    expect(at!.getTime()).toBeLessThanOrEqual(after + 1000);
+    // the staff record names the guardian from people's own guardian record, with the date
+    const detail = await people.getAthlete({ id: c.athleteId }, { authData: A.owner });
+    expect(detail.characterChoice).toEqual({ byName: "Mona Nasser", at: at!.toISOString() });
+
+    // a refused change (staff may not choose) leaves the chooser and the date as they were
+    expect(await code(save(c.athleteId, { character: "omar" }, A.owner))).toBe("permission_denied");
+    const kept = await row();
+    expect(kept?.avatarChosenByUserId).toBe(c.guardianId);
+    expect(kept?.avatarChosenAt?.toISOString()).toBe(at!.toISOString());
+
+    // back to the default character: both cleared together, and no character line
+    await save(c.athleteId, null, c.guardian);
+    const reset = await row();
+    expect(reset?.avatar ?? null).toBeNull();
+    expect(reset?.avatarChosenByUserId ?? null).toBeNull();
+    expect(reset?.avatarChosenAt ?? null).toBeNull();
+    expect(
+      (await people.getAthlete({ id: c.athleteId }, { authData: A.owner })).characterChoice,
     ).toBeNull();
   });
 });

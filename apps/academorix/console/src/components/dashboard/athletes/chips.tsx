@@ -11,6 +11,7 @@ import {
   CircleCheck,
   CircleExclamation,
   CircleInfo,
+  CircleMinus,
   CirclePause,
   Clock,
   TriangleExclamation,
@@ -52,6 +53,27 @@ export const ATHLETE_STATUS: Readonly<Record<AthleteStatus, Look>> = {
 
 export function AthleteStatusChip({ status }: { status: AthleteStatus }) {
   return <StatusChip {...ATHLETE_STATUS[status]} />;
+}
+
+/**
+ * The athlete's character in a list row (ACA-3346, board AthleteCharactersConsole): "Chosen" or
+ * "Not chosen yet", each an icon and a word. Only the family chooses it; staff only read this.
+ */
+export function CharacterChip({ chosen }: { chosen: boolean }) {
+  const t = useT();
+  const I = chosen ? CircleCheck : CircleMinus;
+  return (
+    <Chip color={chosen ? "success" : "default"} size="sm" variant="soft">
+      <I aria-hidden className="size-3" />
+      <Chip.Label>
+        {t(
+          chosen
+            ? "console.people.athleteCharacter.chosen"
+            : "console.people.athleteCharacter.notChosen",
+        )}
+      </Chip.Label>
+    </Chip>
+  );
 }
 
 export const ELIGIBILITY: Readonly<Record<EligibilityStatus, Look>> = {

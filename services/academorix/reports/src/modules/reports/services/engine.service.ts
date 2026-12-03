@@ -315,10 +315,20 @@ export const previousRange = (r: RangeWire): RangeWire => {
   };
 };
 
-export function scopeLabel(s: Store, f: ReportFilters, range: RangeWire): string {
+/**
+ * The words above a report run: branch · sport · team · period. With no branch filter it says
+ * "All branches"; a caller that knows the run covers less (a digest computed over a branch-only
+ * recipient's grants, ACA-3963) passes `unfiltered` to name what it does cover instead.
+ */
+export function scopeLabel(
+  s: Store,
+  f: ReportFilters,
+  range: RangeWire,
+  unfiltered = "All branches",
+): string {
   const branch = f.branchScopeId
     ? [...s.teams.values()].find((t) => t.branchScopeId === f.branchScopeId)?.branchName
-    : "All branches";
+    : unfiltered;
   return [
     branch,
     f.sportKey ? sport(f.sportKey).name : null,

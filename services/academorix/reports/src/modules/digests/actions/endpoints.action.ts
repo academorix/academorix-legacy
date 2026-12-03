@@ -55,6 +55,7 @@ import {
   loadStore,
   ownerSnapshot as snapshot,
   runReport as run,
+  scopeLabel,
   type Store,
 } from "../../reports/services/engine.service";
 import {
@@ -82,7 +83,11 @@ import type { ActionContext } from "#lib/kit/action";
 import { readStoredAuthData } from "#lib/stored-auth-data";
 import { gate } from "../../reports/functions/gate.function";
 import { callerName } from "./caller-name";
-import { digestCarriesCsv, digestCovers } from "../functions/digest-scope.function";
+import {
+  digestBranchWord,
+  digestCarriesCsv,
+  digestCovers,
+} from "../functions/digest-scope.function";
 
 /*
  * Reports & analytics. `reports.view` for every report; revenue + arrears also need
@@ -926,11 +931,17 @@ export async function buildDigest(
     now,
   );
   const person = await em.findOne(RptPersonRow, { userId: recipientUserId as never });
+  // "All branches" only when the digest's grants reach every team; a branch-only recipient's (or
+  // a narrower caller's preview) label names only the branches it covers (ACA-3963).
+  const branchWord = digestBranchWord(store.whole, store.teams.values());
   return {
     scheduleId: s.id,
     recipientUserId,
     reportTitle: rep.name,
-    scopeLabel: r.scopeLabel,
+    scopeLabel:
+      branchWord === null
+        ? r.scopeLabel
+        : scopeLabel(store, cleanFilters(store, r.filters), r.range, branchWord),
     periodLabel: `${r.range.from} – ${r.range.to}`,
     highlights: r.highlights,
     preview: {

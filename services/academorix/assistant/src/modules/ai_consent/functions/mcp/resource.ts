@@ -4,11 +4,11 @@ import { canonicalResource } from "../security/deputy-rules";
  * The MCP server as an OAuth protected resource (ACA-2725). Pure: the endpoints pass the
  * environment and the request's facts.
  *
- * Where it lives. `https://mcp.<apex>/mcp` (`mcp.academorix.com` in production) is the address
- * clients connect to; the API answers the same endpoint at `<api>/mcp` (local runs, `encore test`
- * and staging, which has no apex of its own). Both are the authorization server's resources
- * (identity/oauth/config.ts `oauthResources`), so a token is issued for exactly one of them
- * (RFC 8707) and refused at the other and everywhere else.
+ * Where it lives. The API answers it at `<api>/mcp` in every environment, and that is the
+ * authorization server's only resource (identity/oauth/config.ts `oauthResources`, ACA-3137
+ * FLAG 6), so a token is issued for exactly that address (RFC 8707) and refused everywhere else.
+ * `https://mcp.<apex>/mcp` becomes a second resource only once `mcp.academorix.com` has a DNS
+ * record and a route; `resourceForHost` already picks the one a request's host names.
  *
  * What it publishes. RFC 9728 protected-resource metadata at
  * `/.well-known/oauth-protected-resource/mcp` (and at the bare well-known path, for clients that

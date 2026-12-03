@@ -356,7 +356,9 @@ describe("streamable HTTP and the protocol versions", () => {
   });
 
   it("an unknown method is method not found", async () => {
-    expect(errorOf(await rpc("resources/list")).code).toBe(-32601);
+    // resources/list is served since 5c9e7d4da9 (MCP Apps cards; an empty list while
+    // ai.mcp.apps is off): an MCP method this server does not serve stands in for it.
+    expect(errorOf(await rpc("completion/complete")).code).toBe(-32601);
   });
 });
 
@@ -1138,7 +1140,9 @@ describe("W2 controls on the OAuth server (ACA-2726 merge: ACA-2746, ACA-2747, A
 
     it("a grant whose academy needs no write step-up still approves only in Academorix (no stream)", async () => {
       grant = live(A.guardian, AI_CONNECTOR_SCOPES);
-      const day = await bookable(A, 6);
+      // Day 6 at 17:00 on Pitch 1 is already booked by the W4 test above (474b4f1666 joined the two
+      // files): scheduling refuses the clash, so this one books a free day.
+      const day = await bookable(A, 7);
       const args = { sessionId: day, athleteId: A.u10.athletes[0] };
       const preview = await call("book_session", args);
       const row = await rowFor(tokenOf(preview));

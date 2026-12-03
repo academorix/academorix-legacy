@@ -175,7 +175,9 @@ export async function upsertAthlete(
       firstName: req.firstName,
       lastName: req.lastName,
       dateOfBirth: req.dateOfBirth,
-      photoUrl: req.photoUrl ?? null,
+      // ACA-3954 (CTO ruling 3 Dec, child data): no safety surface draws a child's photo (lists and
+      // profiles show the character or initials), so the read model keeps none.
+      photoUrl: null,
       status: req.status ?? "active",
       athleteUserId: (req.athleteUserId ?? null) as never,
       medicalAlert: false,
@@ -192,7 +194,8 @@ export async function upsertAthlete(
       firstName: req.firstName,
       lastName: req.lastName,
       dateOfBirth: req.dateOfBirth,
-      photoUrl: req.photoUrl ?? x.photoUrl ?? null,
+      // ACA-3954: a copy stored before the ruling is cleared on the next snapshot.
+      photoUrl: null,
       status: req.status ?? x.status,
       athleteUserId: req.athleteUserId === undefined ? x.athleteUserId : req.athleteUserId,
       updatedAt: now,
@@ -673,7 +676,8 @@ export const careContext = api(
             dateOfBirth: x.dateOfBirth,
             age: ageOf(x),
             scopePath: x.scopePath,
-            photoUrl: x.photoUrl ?? null,
+            // ACA-3954: other services name a child from here for their lists; never the photo.
+            photoUrl: null,
             status: x.status,
             athleteUserId: ownLogin(x),
             guardianUserIds: guardians.get(x.id) ?? [],

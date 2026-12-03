@@ -173,7 +173,9 @@ export const familySafety = api(
           children.push({
             athleteId: k.id,
             name: fullName(k),
-            photoUrl: k.photoUrl ?? null,
+            // ACA-3954 (CTO ruling 3 Dec): the family's child card shows the character or
+            // initials, never a realistic photo.
+            photoUrl: null,
             age: ageOf(k),
             autonomy: autonomyFor(k.dateOfBirth, regionPolicy(settings), now),
             tracker: await trackerView(em, k.id, fullName(k), sessions),

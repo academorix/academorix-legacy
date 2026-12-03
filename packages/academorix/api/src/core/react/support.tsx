@@ -12,6 +12,7 @@ import { newIdempotencyKey } from "../idempotency";
 import type {
   OperatorActionOrigin,
   OperatorChangeQuery,
+  OpsSessionMinutes,
   SupportApi,
   SupportTicketStatus,
 } from "../platform/support";
@@ -43,6 +44,10 @@ import { useApi } from "./api-context";
  *     `useOperatorSafeguardingLeadConfirmations`, `useConfirmOperatorSafeguardingLead` (ACA-2885
  *     s2): no registry rows yet (they came after ACA-183's support move); the action is one hook
  *     over two endpoints with a precise refresh list (`opsWriteRefreshes("addOn")`).
+ *   - `useOperatorSessions`, `useOperatorSession`, `useStartOperatorSession`,
+ *     `useResumeSupportSession`, `useExportOperatorSessions` (ACA-2638, ported by ACA-3951): no
+ *     registry rows (they came after ACA-183's support move); the preview is never kept
+ *     (`gcTime: 0`: paths can carry record ids), and a start refreshes sessions, grants and the trail.
  */
 
 /** Query keys: the generated key of each read (a prefix of any of its cached params). */
@@ -64,6 +69,10 @@ export const supportKeys = {
   operatorGrowth: endpointKeys.support.operatorGrowth(),
   operatorPayments: endpointKeys.support.operatorPayments(),
   operatorGrants: endpointKeys.support.operatorGrants(),
+  /** ACA-2638: the support sessions of the last 30 days. */
+  operatorSessions: ["support", "operator", "sessions"] as const,
+  /** ACA-2638: one session and the pages opened in it. */
+  operatorSession: (id: string) => ["support", "operator", "sessions", id] as const,
   operatorTenant: (id: string) => endpointKeys.support.operatorTenant(id),
   operatorTenantPayments: (id: string) => ["support", "operatorTenantPayments", { id }] as const,
   operatorTenantAddOns: (id: string) => ["support", "operator", "tenant-add-ons", id] as const,
@@ -514,5 +523,67 @@ export const useExitSupportSession = () => {
   return useMutation({
     mutationFn: (id: string) => api.exitSupportSession(id),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["support"] }),
+  });
+};
+
+/** The operator trail's query key root (react/ops-console.tsx): session starts and exports land there. */
+const OPS_TRAIL_KEY = ["opsTrail"] as const;
+
+/**
+ * ACA-2638: the support sessions of the last 30 days (Active / Ended / Expired), refreshed every
+ * 30 seconds like the open grants so a session ending shows without a reload.
+ */
+export const useOperatorSessions = (opts: { enabled?: boolean } = {}) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: supportKeys.operatorSessions,
+    queryFn: () => api.operatorSessions(),
+    staleTime: 0,
+    refetchInterval: 30_000,
+    enabled: opts.enabled ?? true,
+  });
+};
+
+/**
+ * ACA-2638: one session and the pages opened in it ("What the academy sees"). Paths can carry
+ * record ids, so the answer is not kept after the preview closes.
+ */
+export const useOperatorSession = (id: string | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: supportKeys.operatorSession(id ?? ""),
+    queryFn: () => api.operatorSession(id as string),
+    enabled: !!id,
+    staleTime: 0,
+    gcTime: 0,
+    refetchInterval: 30_000,
+  });
+};
+
+/** ACA-2638: start a session from Ops under an open grant (length + reason). */
+export const useStartOperatorSession = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (i: { grantId: string; minutes: OpsSessionMinutes; reason: string }) =>
+      api.startOperatorSession({ ...i, idempotencyKey: newIdempotencyKey() }),
+    onSuccess: () =>
+      refresh(qc, [supportKeys.operatorSessions, supportKeys.operatorGrants, OPS_TRAIL_KEY]),
+  });
+};
+
+/** ACA-2638: continue your own open session in the console (the token stays in that tab). */
+export const useResumeSupportSession = () => {
+  const api = useApi();
+  return useMutation({ mutationFn: (id: string) => api.resumeSupportSession(id) });
+};
+
+/** ACA-2638: the session log as CSV (the operator trail records the count). */
+export const useExportOperatorSessions = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.exportOperatorSessions(),
+    onSuccess: () => refresh(qc, [OPS_TRAIL_KEY]),
   });
 };

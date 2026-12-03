@@ -733,6 +733,80 @@ export interface OperatorGrant {
   expiresAt: Iso;
 }
 
+/** Active, Ended (someone ended it) or Expired (its time ran out) - ACA-2638. */
+export type SupportSessionState = "active" | "ended" | "expired";
+
+/** The lengths an operator picks when starting a session from Ops (minutes). Written out (Encore types rule). */
+export type OpsSessionMinutes = 30 | 60 | 240;
+export const OPS_SESSION_MINUTES = [30, 60, 240] as const satisfies readonly OpsSessionMinutes[];
+
+/**
+ * One support session in the Ops sessions list (ACA-2638, ACA-3951, board OpsSupport). Never a
+ * record the operator opened: only the count of requests served.
+ */
+export interface OperatorSession {
+  id: string;
+  grantId: string;
+  scope: SupportGrantScope;
+  tenantId: string | null;
+  tenantName: string | null;
+  operatorName: string;
+  /** The caller's own session (they may continue or end it). */
+  mine: boolean;
+  memberName: string;
+  /** The operator's reason (sessions started from Ops); null for console entries. */
+  reason: string | null;
+  startedFrom: "console" | "ops";
+  /** The grant includes medical and safeguarding pages. */
+  special: boolean;
+  startedAt: Iso;
+  expiresAt: Iso;
+  endedAt: Iso | null;
+  state: SupportSessionState;
+  /** Requests served in the session. */
+  pages: number;
+}
+
+/** The Ops sessions list: the last `days` days, newest first. */
+export interface OperatorSessions {
+  sessions: readonly OperatorSession[];
+  days: number;
+  /** `support.opsSessions` is on and the caller holds `support`: Start a session and Export. */
+  canStart: boolean;
+}
+
+/** One page opened in a session; medical and safeguarding routes show their service only. */
+export interface OperatorSessionPage {
+  at: Iso;
+  method: string;
+  route: string;
+  service: string;
+  outcome: string | null;
+  redacted: boolean;
+}
+
+/** "What the academy sees": one session and the pages opened in it (newest first). */
+export interface OperatorSessionDetail {
+  session: OperatorSession;
+  pages: readonly OperatorSessionPage[];
+}
+
+/** A session started from Ops: no token (the console continues it). */
+export interface StartedOperatorSession {
+  sessionId: string;
+  grantId: string;
+  tenantId: string | null;
+  memberName: string;
+  expiresAt: Iso;
+}
+
+/** The session log as CSV; the operator trail records the count. */
+export interface OperatorSessionLogExport {
+  csv: string;
+  count: number;
+  fileName: string;
+}
+
 export interface EnteredSupportSession {
   sessionId: string;
   /** A bearer credential for the impersonated member: memory / sessionStorage only, never logged. */
@@ -1577,6 +1651,28 @@ export interface SupportApi {
   supportSession(): Promise<SupportSession>;
   operatorTenants(): Promise<readonly OperatorTenant[]>;
   operatorGrants(): Promise<readonly OperatorGrant[]>;
+  /** ACA-2638: the support sessions of the last 30 days (every operator reads). */
+  operatorSessions(): Promise<OperatorSessions>;
+  /** ACA-2638: one session and the pages opened in it (special-category routes redacted). */
+  operatorSession(id: string): Promise<OperatorSessionDetail>;
+  /**
+   * ACA-2638: start a session under an open grant for 30, 60 or 240 minutes (never past the grant),
+   * with a reason the academy's owner reads. Roster `support` and a fresh second factor; refused
+   * with `support_ops_sessions_off` while `support.opsSessions` is off (off in production).
+   */
+  startOperatorSession(input: {
+    idempotencyKey: string;
+    grantId: string;
+    minutes: OpsSessionMinutes;
+    reason: string;
+  }): Promise<StartedOperatorSession>;
+  /**
+   * ACA-2638: continue the caller's own open session in the console (a fresh member token).
+   * Roster `support` and a fresh second factor; behind `support.opsSessions`.
+   */
+  resumeSupportSession(id: string): Promise<EnteredSupportSession>;
+  /** ACA-2638: the session log as CSV. Roster `support`, a fresh second factor; recorded with its count. */
+  exportOperatorSessions(): Promise<OperatorSessionLogExport>;
   operatorSubscriptions(): Promise<{
     subscriptions: readonly OperatorSubscription[];
     summary: OperatorRevenueSummary;

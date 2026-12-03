@@ -232,6 +232,26 @@
           }
         },
         {
+          "id": "academorix.support.operator",
+          "files": {
+            "ar": "apps/academorix/console/assets/lang/ar/support.operator.json",
+            "bn": "apps/academorix/console/assets/lang/bn/support.operator.json",
+            "de": "apps/academorix/console/assets/lang/de/support.operator.json",
+            "en": "apps/academorix/console/assets/lang/en/support.operator.json",
+            "es": "apps/academorix/console/assets/lang/es/support.operator.json",
+            "fa": "apps/academorix/console/assets/lang/fa/support.operator.json",
+            "fil": "apps/academorix/console/assets/lang/fil/support.operator.json",
+            "fr": "apps/academorix/console/assets/lang/fr/support.operator.json",
+            "hi": "apps/academorix/console/assets/lang/hi/support.operator.json",
+            "ml": "apps/academorix/console/assets/lang/ml/support.operator.json",
+            "pt-BR": "apps/academorix/console/assets/lang/pt-BR/support.operator.json",
+            "ru": "apps/academorix/console/assets/lang/ru/support.operator.json",
+            "tr": "apps/academorix/console/assets/lang/tr/support.operator.json",
+            "ur": "apps/academorix/console/assets/lang/ur/support.operator.json",
+            "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/support.operator.json"
+          }
+        },
+        {
           "id": "academorix.video",
           "files": {
             "ar": "apps/academorix/console/assets/lang/ar/video.json",
@@ -402,6 +422,26 @@
           "files": {
             "ar": "packages/academorix/domain/assets/lang/ar/residency.json",
             "en": "packages/academorix/domain/assets/lang/en/residency.json"
+          }
+        },
+        {
+          "id": "academorix.sessions",
+          "files": {
+            "ar": "apps/academorix/ops/assets/lang/ar/sessions.json",
+            "bn": "apps/academorix/ops/assets/lang/bn/sessions.json",
+            "de": "apps/academorix/ops/assets/lang/de/sessions.json",
+            "en": "apps/academorix/ops/assets/lang/en/sessions.json",
+            "es": "apps/academorix/ops/assets/lang/es/sessions.json",
+            "fa": "apps/academorix/ops/assets/lang/fa/sessions.json",
+            "fil": "apps/academorix/ops/assets/lang/fil/sessions.json",
+            "fr": "apps/academorix/ops/assets/lang/fr/sessions.json",
+            "hi": "apps/academorix/ops/assets/lang/hi/sessions.json",
+            "ml": "apps/academorix/ops/assets/lang/ml/sessions.json",
+            "pt-BR": "apps/academorix/ops/assets/lang/pt-BR/sessions.json",
+            "ru": "apps/academorix/ops/assets/lang/ru/sessions.json",
+            "tr": "apps/academorix/ops/assets/lang/tr/sessions.json",
+            "ur": "apps/academorix/ops/assets/lang/ur/sessions.json",
+            "zh-Hans": "apps/academorix/ops/assets/lang/zh-Hans/sessions.json"
           }
         },
         {
@@ -731,6 +771,26 @@
             "tr": "apps/academorix/console/assets/lang/tr/settings.groups.json",
             "ur": "apps/academorix/console/assets/lang/ur/settings.groups.json",
             "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/settings.groups.json"
+          }
+        },
+        {
+          "id": "academorix.support.operator",
+          "files": {
+            "ar": "apps/academorix/console/assets/lang/ar/support.operator.json",
+            "bn": "apps/academorix/console/assets/lang/bn/support.operator.json",
+            "de": "apps/academorix/console/assets/lang/de/support.operator.json",
+            "en": "apps/academorix/console/assets/lang/en/support.operator.json",
+            "es": "apps/academorix/console/assets/lang/es/support.operator.json",
+            "fa": "apps/academorix/console/assets/lang/fa/support.operator.json",
+            "fil": "apps/academorix/console/assets/lang/fil/support.operator.json",
+            "fr": "apps/academorix/console/assets/lang/fr/support.operator.json",
+            "hi": "apps/academorix/console/assets/lang/hi/support.operator.json",
+            "ml": "apps/academorix/console/assets/lang/ml/support.operator.json",
+            "pt-BR": "apps/academorix/console/assets/lang/pt-BR/support.operator.json",
+            "ru": "apps/academorix/console/assets/lang/ru/support.operator.json",
+            "tr": "apps/academorix/console/assets/lang/tr/support.operator.json",
+            "ur": "apps/academorix/console/assets/lang/ur/support.operator.json",
+            "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/support.operator.json"
           }
         },
         {

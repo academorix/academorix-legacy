@@ -4,13 +4,14 @@ import {
   useEnterSupportGrant,
   useOperatorGrants,
   useOperatorTenants,
+  useResumeSupportSession,
   useSupportSession,
 } from "@academorix/api/react";
 import { useTrack } from "@academorix/analytics/react";
 import { CircleInfo, ShieldExclamation, ShieldKeyhole } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 
 import { SupportConfirmDialog } from "@/components/help/confirm-dialog";
 import { notify } from "@/components/platform/notify";
@@ -87,7 +88,50 @@ function OperatorConsole() {
       />
       <GrantsPanel />
       <TenantsPanel />
+      <ContinueDialog />
     </div>
+  );
+}
+
+/** A session id as Ops links it (`/operator?session=ims_…`); anything else is ignored. */
+function sessionToContinue(value: string | null): string | null {
+  return value && /^ims_[A-Za-z0-9_-]+$/.test(value) ? value : null;
+}
+
+/**
+ * Continue a session started in Ops (ACA-2638, ported by ACA-3951): Ops links here with the
+ * session's id, never a token. On confirm the server checks it is the operator's own open session,
+ * asks a fresh second factor and answers the member's token for this tab only
+ * (`beginSupportSession`). Behind the platform flag `support.opsSessions` (off in production): the
+ * server refuses it otherwise, and the dialog shows that refusal.
+ */
+function ContinueDialog() {
+  const { t } = useI18n();
+  const [params, setParams] = useSearchParams();
+  const id = sessionToContinue(params.get("session"));
+  const resume = useResumeSupportSession();
+  const dismiss = () =>
+    setParams(
+      (p) => {
+        p.delete("session");
+        return p;
+      },
+      { replace: true },
+    );
+  return (
+    <SupportConfirmDialog
+      body={id ? t("support.operator.continueSession.body") : null}
+      confirmLabel={t("support.operator.continueSession.confirm")}
+      isOpen={id !== null}
+      title={t("support.operator.continueSession.title")}
+      tone="accent"
+      onConfirm={async () => {
+        if (!id) return;
+        const entered = await resume.mutateAsync(id);
+        beginSupportSession(entered.token);
+      }}
+      onOpenChange={(o) => !o && dismiss()}
+    />
   );
 }
 

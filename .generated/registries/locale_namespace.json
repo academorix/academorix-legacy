@@ -275,6 +275,23 @@
       }
     },
     {
+      "key": "sessions",
+      "kind": "locale_namespace",
+      "product": "academorix",
+      "unit": "apps/academorix/ops",
+      "ownerModule": "sessions",
+      "source": "apps/academorix/ops/src/modules/sessions/sessions.locale.ts",
+      "declaration": {
+        "id": "sessions",
+        "surfaces": [
+          "ops"
+        ],
+        "visibility": "module",
+        "legal": [],
+        "movedFrom": "ops.sessions"
+      }
+    },
+    {
       "key": "settings.groups",
       "kind": "locale_namespace",
       "product": "academorix",
@@ -290,6 +307,24 @@
         "visibility": "module",
         "legal": [],
         "movedFrom": "settingGroup"
+      }
+    },
+    {
+      "key": "support.operator",
+      "kind": "locale_namespace",
+      "product": "academorix",
+      "unit": "apps/academorix/console",
+      "ownerModule": "support",
+      "source": "apps/academorix/console/src/modules/support/support.operator.locale.ts",
+      "declaration": {
+        "id": "support.operator",
+        "surfaces": [
+          "console",
+          "desktop"
+        ],
+        "visibility": "module",
+        "legal": [],
+        "movedFrom": "support.operator.continueSession"
       }
     },
     {

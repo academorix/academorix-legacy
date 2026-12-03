@@ -10,6 +10,13 @@
       "product": "academorix",
       "module": "flags",
       "source": "apps/academorix/ops/src/modules/flags/flags.locale.ts"
+    },
+    {
+      "kind": "locale_namespace",
+      "key": "sessions",
+      "product": "academorix",
+      "module": "sessions",
+      "source": "apps/academorix/ops/src/modules/sessions/sessions.locale.ts"
     }
   ]
 }

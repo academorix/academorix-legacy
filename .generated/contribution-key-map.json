@@ -710,6 +710,241 @@
     },
     {
       "kind": "locale",
+      "from": "ops.sessions.col.ends",
+      "to": "academorix.sessions::col.ends"
+    },
+    {
+      "kind": "locale",
+      "from": "ops.sessions.col.operator",
+      "to": "academorix.sessions::col.operator"
+    },
+    {
+      "kind": "locale",
+      "from": "ops.sessions.col.started",
+      "to": "academorix.sessions::col.started"
+    },
+    {
+      "kind": "locale",
+      "from": "ops.sessions.col.status",
+      "to": "academorix.sessions::col.status"
+    },
+    {
+      "kind": "locale",
+      "from": "ops.sessions.continue",
+      "to": "academorix.sessions::continue"
+    },
+    {
+      "kind": "locale",
+      "from": "ops.sessions.cutByGrant",
+      "to": "academorix.sessions::cutByGrant"
+    },
+    {
+      "kind": "locale",
+      "from": "ops.sessions.duration",
+      "to": "academorix.sessions::duration"
+    },
+    {
+      "kind": "locale",
+      "from": "ops.sessions.empty",
+      "to": "academorix.sessions::empty"
+    },
+    {
+      "kind": "locale",
+      "from": "ops.sessions.endNow",
+      "to": "academorix.sessions::endNow"
+    },
+    {
+      "kind": "locale",
+      "from": "ops.sessions.ended",
+      "to": "academorix.sessions::ended"
+    },
+    {
+      "kind": "locale",
+      "from": "ops.sessions.export",
+      "to": "academorix.sessions::export"
+    },
+    {
+      "kind": "locale",
+      "from": "ops.sessions.exported",
+      "to": "academorix.sessions::exported"
+    },
+    {
+      "kind": "locale",
+      "from": "ops.sessions.grant",
+      "to": "academorix.sessions::grant"
+    },
+    {
+      "kind": "locale",
+      "from": "ops.sessions.grantNone",
+      "to": "academorix.sessions::grantNone"
+    },
+    {
+      "kind": "locale",
+      "from": "ops.sessions.grantedBy",
+      "to": "academorix.sessions::grantedBy"
+    },
+    {
+      "kind": "locale",
+      "from": "ops.sessions.grants",
+      "to": "academorix.sessions::grants"
+    },
+    {
+      "kind": "locale",
+      "from": "ops.sessions.hiddenPages",
+      "to": "academorix.sessions::hiddenPages"
+    },
+    {
+      "kind": "locale",
+      "from": "ops.sessions.hour1",
+      "to": "academorix.sessions::hour1"
+    },
+    {
+      "kind": "locale",
+      "from": "ops.sessions.hours4",
+      "to": "academorix.sessions::hours4"
+    },
+    {
+      "kind": "locale",
+      "from": "ops.sessions.lead",
+      "to": "academorix.sessions::lead"
+    },
+    {
+      "kind": "locale",
+      "from": "ops.sessions.min30",
+      "to": "academorix.sessions::min30"
+    },
+    {
+      "kind": "locale",
+      "from": "ops.sessions.noPages",
+      "to": "academorix.sessions::noPages"
+    },
+    {
+      "kind": "locale",
+      "from": "ops.sessions.openAcademy",
+      "to": "academorix.sessions::openAcademy"
+    },
+    {
+      "kind": "locale",
+      "from": "ops.sessions.openNow",
+      "to": "academorix.sessions::openNow"
+    },
+    {
+      "kind": "locale",
+      "from": "ops.sessions.pages",
+      "to": "academorix.sessions::pages"
+    },
+    {
+      "kind": "locale",
+      "from": "ops.sessions.pagesCount",
+      "to": "academorix.sessions::pagesCount"
+    },
+    {
+      "kind": "locale",
+      "from": "ops.sessions.preview",
+      "to": "academorix.sessions::preview"
+    },
+    {
+      "kind": "locale",
+      "from": "ops.sessions.previewOf",
+      "to": "academorix.sessions::previewOf"
+    },
+    {
+      "kind": "locale",
+      "from": "ops.sessions.previewOpen",
+      "to": "academorix.sessions::previewOpen"
+    },
+    {
+      "kind": "locale",
+      "from": "ops.sessions.previewTitle",
+      "to": "academorix.sessions::previewTitle"
+    },
+    {
+      "kind": "locale",
+      "from": "ops.sessions.reasonShown",
+      "to": "academorix.sessions::reasonShown"
+    },
+    {
+      "kind": "locale",
+      "from": "ops.sessions.redacted",
+      "to": "academorix.sessions::redacted"
+    },
+    {
+      "kind": "locale",
+      "from": "ops.sessions.search",
+      "to": "academorix.sessions::search"
+    },
+    {
+      "kind": "locale",
+      "from": "ops.sessions.specialPages",
+      "to": "academorix.sessions::specialPages"
+    },
+    {
+      "kind": "locale",
+      "from": "ops.sessions.start",
+      "to": "academorix.sessions::start"
+    },
+    {
+      "kind": "locale",
+      "from": "ops.sessions.startFor240",
+      "to": "academorix.sessions::startFor240"
+    },
+    {
+      "kind": "locale",
+      "from": "ops.sessions.startFor30",
+      "to": "academorix.sessions::startFor30"
+    },
+    {
+      "kind": "locale",
+      "from": "ops.sessions.startFor60",
+      "to": "academorix.sessions::startFor60"
+    },
+    {
+      "kind": "locale",
+      "from": "ops.sessions.started",
+      "to": "academorix.sessions::started"
+    },
+    {
+      "kind": "locale",
+      "from": "ops.sessions.state.active",
+      "to": "academorix.sessions::state.active"
+    },
+    {
+      "kind": "locale",
+      "from": "ops.sessions.state.ended",
+      "to": "academorix.sessions::state.ended"
+    },
+    {
+      "kind": "locale",
+      "from": "ops.sessions.state.expired",
+      "to": "academorix.sessions::state.expired"
+    },
+    {
+      "kind": "locale",
+      "from": "ops.sessions.strip",
+      "to": "academorix.sessions::strip"
+    },
+    {
+      "kind": "locale",
+      "from": "ops.sessions.stripBody",
+      "to": "academorix.sessions::stripBody"
+    },
+    {
+      "kind": "locale",
+      "from": "ops.sessions.stripEnded",
+      "to": "academorix.sessions::stripEnded"
+    },
+    {
+      "kind": "locale",
+      "from": "ops.sessions.title",
+      "to": "academorix.sessions::title"
+    },
+    {
+      "kind": "locale",
+      "from": "ops.sessions.you",
+      "to": "academorix.sessions::you"
+    },
+    {
+      "kind": "locale",
       "from": "settingGroup.incidents",
       "to": "academorix.settings.groups::incidents"
     },
@@ -727,6 +962,21 @@
       "kind": "locale",
       "from": "settingGroup.showcase",
       "to": "academorix.settings.groups::showcase"
+    },
+    {
+      "kind": "locale",
+      "from": "support.operator.continueSession.body",
+      "to": "academorix.support.operator::body"
+    },
+    {
+      "kind": "locale",
+      "from": "support.operator.continueSession.confirm",
+      "to": "academorix.support.operator::confirm"
+    },
+    {
+      "kind": "locale",
+      "from": "support.operator.continueSession.title",
+      "to": "academorix.support.operator::title"
     },
     {
       "kind": "locale",

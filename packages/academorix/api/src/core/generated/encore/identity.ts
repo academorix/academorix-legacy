@@ -1276,7 +1276,8 @@ export namespace identity {
         }
 
         /**
-         * `DELETE /authority/members/:userId` — remove an official (admins); their sessions there end.
+         * `DELETE /authority/members/:userId` — remove an official (admins); their sessions there end and
+         * every pending invitation they sent or that is addressed to them is cancelled (ACA-4044).
          */
         public async removeAuthorityMember(userId: string): Promise<{
     removed: boolean

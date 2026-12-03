@@ -290,6 +290,42 @@
       }
     },
     {
+      "key": "help.shell",
+      "kind": "locale_namespace",
+      "product": "academorix",
+      "unit": "apps/academorix/console",
+      "ownerModule": "help",
+      "source": "apps/academorix/console/src/modules/help/help.shell.locale.ts",
+      "declaration": {
+        "id": "help.shell",
+        "surfaces": [
+          "console",
+          "desktop"
+        ],
+        "visibility": "module",
+        "legal": [],
+        "movedFrom": "console.helpShell"
+      }
+    },
+    {
+      "key": "lists.rows",
+      "kind": "locale_namespace",
+      "product": "academorix",
+      "unit": "apps/academorix/console",
+      "ownerModule": "lists",
+      "source": "apps/academorix/console/src/modules/lists/lists.rows.locale.ts",
+      "declaration": {
+        "id": "lists.rows",
+        "surfaces": [
+          "console",
+          "desktop"
+        ],
+        "visibility": "module",
+        "legal": [],
+        "movedFrom": "console.lists.rows"
+      }
+    },
+    {
       "key": "mediaday",
       "kind": "locale_namespace",
       "product": "academorix",

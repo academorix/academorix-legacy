@@ -12,9 +12,9 @@
   "services": 47,
   "servicesWithClasses": 10,
   "entities": 458,
-  "fields": 5465,
+  "fields": 5466,
   "classed": 1338,
-  "missing": 0,
+  "missing": 1,
   "unknown": 0,
   "byClass": {
    "public": 15,
@@ -1143,7 +1143,9 @@
       "updatedAt": "internal",
       "version": "internal"
      },
-     "missing": [],
+     "missing": [
+      "startsOn"
+     ],
      "unknown": []
     }
    },

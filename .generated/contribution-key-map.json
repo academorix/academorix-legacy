@@ -890,6 +890,356 @@
     },
     {
       "kind": "locale",
+      "from": "console.helpShell.assistant.hint",
+      "to": "academorix.help.shell::assistant.hint"
+    },
+    {
+      "kind": "locale",
+      "from": "console.helpShell.assistant.prompt",
+      "to": "academorix.help.shell::assistant.prompt"
+    },
+    {
+      "kind": "locale",
+      "from": "console.helpShell.assistant.title",
+      "to": "academorix.help.shell::assistant.title"
+    },
+    {
+      "kind": "locale",
+      "from": "console.helpShell.foot.label",
+      "to": "academorix.help.shell::foot.label"
+    },
+    {
+      "kind": "locale",
+      "from": "console.helpShell.foot.shortcuts",
+      "to": "academorix.help.shell::foot.shortcuts"
+    },
+    {
+      "kind": "locale",
+      "from": "console.helpShell.foot.whatsNew",
+      "to": "academorix.help.shell::foot.whatsNew"
+    },
+    {
+      "kind": "locale",
+      "from": "console.helpShell.foot.whatsNewCount",
+      "to": "academorix.help.shell::foot.whatsNewCount"
+    },
+    {
+      "kind": "locale",
+      "from": "console.helpShell.search.label",
+      "to": "academorix.help.shell::search.label"
+    },
+    {
+      "kind": "locale",
+      "from": "console.helpShell.search.placeholder",
+      "to": "academorix.help.shell::search.placeholder"
+    },
+    {
+      "kind": "locale",
+      "from": "console.helpShell.shortcuts.browserKeys",
+      "to": "academorix.help.shell::shortcuts.browserKeys"
+    },
+    {
+      "kind": "locale",
+      "from": "console.helpShell.shortcuts.group.anywhere",
+      "to": "academorix.help.shell::shortcuts.group.anywhere"
+    },
+    {
+      "kind": "locale",
+      "from": "console.helpShell.shortcuts.group.drawers",
+      "to": "academorix.help.shell::shortcuts.group.drawers"
+    },
+    {
+      "kind": "locale",
+      "from": "console.helpShell.shortcuts.group.goTo",
+      "to": "academorix.help.shell::shortcuts.group.goTo"
+    },
+    {
+      "kind": "locale",
+      "from": "console.helpShell.shortcuts.group.lists",
+      "to": "academorix.help.shell::shortcuts.group.lists"
+    },
+    {
+      "kind": "locale",
+      "from": "console.helpShell.whatsNew.allChanges",
+      "to": "academorix.help.shell::whatsNew.allChanges"
+    },
+    {
+      "kind": "locale",
+      "from": "console.helpShell.whatsNew.dated",
+      "to": "academorix.help.shell::whatsNew.dated"
+    },
+    {
+      "kind": "locale",
+      "from": "console.helpShell.whatsNew.newChip",
+      "to": "academorix.help.shell::whatsNew.newChip"
+    },
+    {
+      "kind": "locale",
+      "from": "console.helpShell.whatsNew.showMe",
+      "to": "academorix.help.shell::whatsNew.showMe"
+    },
+    {
+      "kind": "locale",
+      "from": "console.helpShell.whatsNew.tryIt",
+      "to": "academorix.help.shell::whatsNew.tryIt"
+    },
+    {
+      "kind": "locale",
+      "from": "console.lists.rows.archived",
+      "to": "academorix.lists.rows::archived"
+    },
+    {
+      "kind": "locale",
+      "from": "console.lists.rows.more",
+      "to": "academorix.lists.rows::more"
+    },
+    {
+      "kind": "locale",
+      "from": "console.lists.rows.moved",
+      "to": "academorix.lists.rows::moved"
+    },
+    {
+      "kind": "locale",
+      "from": "console.lists.rows.movedBack",
+      "to": "academorix.lists.rows::movedBack"
+    },
+    {
+      "kind": "locale",
+      "from": "console.lists.rows.noChoices",
+      "to": "academorix.lists.rows::noChoices"
+    },
+    {
+      "kind": "locale",
+      "from": "console.lists.rows.print",
+      "to": "academorix.lists.rows::print"
+    },
+    {
+      "kind": "locale",
+      "from": "console.lists.rows.scaleStep",
+      "to": "academorix.lists.rows::scaleStep"
+    },
+    {
+      "kind": "locale",
+      "from": "console.lists.rows.undo",
+      "to": "academorix.lists.rows::undo"
+    },
+    {
+      "kind": "locale",
+      "from": "console.lists.rows.undoField",
+      "to": "academorix.lists.rows::undoField"
+    },
+    {
+      "kind": "locale",
+      "from": "console.lists.rows.undoMove",
+      "to": "academorix.lists.rows::undoMove"
+    },
+    {
+      "kind": "locale",
+      "from": "console.mediaday.portraits.cancel.action",
+      "to": "academorix.mediaday::portraits.cancel.action"
+    },
+    {
+      "kind": "locale",
+      "from": "console.mediaday.portraits.cancel.body",
+      "to": "academorix.mediaday::portraits.cancel.body"
+    },
+    {
+      "kind": "locale",
+      "from": "console.mediaday.portraits.cancel.confirm",
+      "to": "academorix.mediaday::portraits.cancel.confirm"
+    },
+    {
+      "kind": "locale",
+      "from": "console.mediaday.portraits.cancel.done",
+      "to": "academorix.mediaday::portraits.cancel.done"
+    },
+    {
+      "kind": "locale",
+      "from": "console.mediaday.portraits.cancel.named",
+      "to": "academorix.mediaday::portraits.cancel.named"
+    },
+    {
+      "kind": "locale",
+      "from": "console.mediaday.portraits.cancel.title",
+      "to": "academorix.mediaday::portraits.cancel.title"
+    },
+    {
+      "kind": "locale",
+      "from": "console.mediaday.portraits.col.actions",
+      "to": "academorix.mediaday::portraits.col.actions"
+    },
+    {
+      "kind": "locale",
+      "from": "console.mediaday.portraits.col.athlete",
+      "to": "academorix.mediaday::portraits.col.athlete"
+    },
+    {
+      "kind": "locale",
+      "from": "console.mediaday.portraits.col.kit",
+      "to": "academorix.mediaday::portraits.col.kit"
+    },
+    {
+      "kind": "locale",
+      "from": "console.mediaday.portraits.col.requested",
+      "to": "academorix.mediaday::portraits.col.requested"
+    },
+    {
+      "kind": "locale",
+      "from": "console.mediaday.portraits.col.status",
+      "to": "academorix.mediaday::portraits.col.status"
+    },
+    {
+      "kind": "locale",
+      "from": "console.mediaday.portraits.empty.body",
+      "to": "academorix.mediaday::portraits.empty.body"
+    },
+    {
+      "kind": "locale",
+      "from": "console.mediaday.portraits.empty.title",
+      "to": "academorix.mediaday::portraits.empty.title"
+    },
+    {
+      "kind": "locale",
+      "from": "console.mediaday.portraits.failure.credits",
+      "to": "academorix.mediaday::portraits.failure.credits"
+    },
+    {
+      "kind": "locale",
+      "from": "console.mediaday.portraits.failure.files",
+      "to": "academorix.mediaday::portraits.failure.files"
+    },
+    {
+      "kind": "locale",
+      "from": "console.mediaday.portraits.failure.provider",
+      "to": "academorix.mediaday::portraits.failure.provider"
+    },
+    {
+      "kind": "locale",
+      "from": "console.mediaday.portraits.intro",
+      "to": "academorix.mediaday::portraits.intro"
+    },
+    {
+      "kind": "locale",
+      "from": "console.mediaday.portraits.more",
+      "to": "academorix.mediaday::portraits.more"
+    },
+    {
+      "kind": "locale",
+      "from": "console.mediaday.portraits.notice.body",
+      "to": "academorix.mediaday::portraits.notice.body"
+    },
+    {
+      "kind": "locale",
+      "from": "console.mediaday.portraits.notice.title",
+      "to": "academorix.mediaday::portraits.notice.title"
+    },
+    {
+      "kind": "locale",
+      "from": "console.mediaday.portraits.request",
+      "to": "academorix.mediaday::portraits.request"
+    },
+    {
+      "kind": "locale",
+      "from": "console.mediaday.portraits.sheet.checking",
+      "to": "academorix.mediaday::portraits.sheet.checking"
+    },
+    {
+      "kind": "locale",
+      "from": "console.mediaday.portraits.sheet.done",
+      "to": "academorix.mediaday::portraits.sheet.done"
+    },
+    {
+      "kind": "locale",
+      "from": "console.mediaday.portraits.sheet.kitHint",
+      "to": "academorix.mediaday::portraits.sheet.kitHint"
+    },
+    {
+      "kind": "locale",
+      "from": "console.mediaday.portraits.sheet.note",
+      "to": "academorix.mediaday::portraits.sheet.note"
+    },
+    {
+      "kind": "locale",
+      "from": "console.mediaday.portraits.sheet.reference",
+      "to": "academorix.mediaday::portraits.sheet.reference"
+    },
+    {
+      "kind": "locale",
+      "from": "console.mediaday.portraits.sheet.referenceHint",
+      "to": "academorix.mediaday::portraits.sheet.referenceHint"
+    },
+    {
+      "kind": "locale",
+      "from": "console.mediaday.portraits.sheet.submit",
+      "to": "academorix.mediaday::portraits.sheet.submit"
+    },
+    {
+      "kind": "locale",
+      "from": "console.mediaday.portraits.status.cancelled",
+      "to": "academorix.mediaday::portraits.status.cancelled"
+    },
+    {
+      "kind": "locale",
+      "from": "console.mediaday.portraits.status.failed",
+      "to": "academorix.mediaday::portraits.status.failed"
+    },
+    {
+      "kind": "locale",
+      "from": "console.mediaday.portraits.status.queued",
+      "to": "academorix.mediaday::portraits.status.queued"
+    },
+    {
+      "kind": "locale",
+      "from": "console.mediaday.portraits.status.running",
+      "to": "academorix.mediaday::portraits.status.running"
+    },
+    {
+      "kind": "locale",
+      "from": "console.mediaday.portraits.status.succeeded",
+      "to": "academorix.mediaday::portraits.status.succeeded"
+    },
+    {
+      "kind": "locale",
+      "from": "console.mediaday.portraits.title",
+      "to": "academorix.mediaday::portraits.title"
+    },
+    {
+      "kind": "locale",
+      "from": "console.mediaday.portraits.unknownAthlete",
+      "to": "academorix.mediaday::portraits.unknownAthlete"
+    },
+    {
+      "kind": "locale",
+      "from": "mediaday.readiness.left_out",
+      "to": "academorix.mediaday.readiness::left_out"
+    },
+    {
+      "kind": "locale",
+      "from": "mediaday.readiness.no_reference_photo",
+      "to": "academorix.mediaday.readiness::no_reference_photo"
+    },
+    {
+      "kind": "locale",
+      "from": "mediaday.readiness.photo_consent_refused",
+      "to": "academorix.mediaday.readiness::photo_consent_refused"
+    },
+    {
+      "kind": "locale",
+      "from": "mediaday.readiness.ready",
+      "to": "academorix.mediaday.readiness::ready"
+    },
+    {
+      "kind": "locale",
+      "from": "mediaday.readiness.too_young",
+      "to": "academorix.mediaday.readiness::too_young"
+    },
+    {
+      "kind": "locale",
+      "from": "mediaday.readiness.waiting_for_family",
+      "to": "academorix.mediaday.readiness::waiting_for_family"
+    },
+    {
+      "kind": "locale",
       "from": "mobile.medicalCard.age",
       "to": "academorix.medical::age"
     },

@@ -52,6 +52,11 @@ import {
 import { getOrm } from "../../../database/orm";
 import { isReusable, reuseFingerprint, reuseSince, sha256Of } from "../functions/reuse.function";
 import {
+  ownedFilesFilter,
+  OwnedFilesTimeError,
+  type OwnedFilesFilter,
+} from "../functions/owned-files-filter.function";
+import {
   dequeueScan,
   enqueueScan,
   assertCareUploadsOpen,
@@ -906,6 +911,11 @@ function mayRead(a: AuthData, f: FileEntity): boolean {
     // A Showcase output (spec 059) is signed only through Showcase, after it checks again that
     // every picture is still listed and every athlete shown still consents; never by this route.
     f.purpose === SHOWCASE_OUTPUT_PURPOSE ||
+    // A player card photo or its cut-out (ACA-3979), once development attached it to the athlete,
+    // is signed only through development (`ownedFileUrl`), which serves it to the athlete
+    // themself, their guardians and assigned coaches while photo consent stands; never by this
+    // route, not even for its uploader (an owner / admin who set it, a coach who left the team).
+    (f.purpose === "card_photo" && f.ownerId !== null) ||
     // A skills challenge clip is sealed the same way (only the worker reads it).
     f.purpose === SKILL_CLIP_PURPOSE ||
     // A match's tracking file (ADR 0080): only the Doha CPU job reads it, through its own link.
@@ -1052,6 +1062,10 @@ const ONE_OWNER_PURPOSES: ReadonlySet<string> = new Set([
   // A spoken note belongs to the one match it was kept with (ACA-1430): attached to another match
   // it would stop signing for the first.
   MATCH_NOTE_PURPOSE,
+  // A player card photo or cut-out belongs to the one athlete it was set for (ACA-3979): moved to
+  // another athlete it would be signed again for that card's readers, so a coach who left the
+  // first child's team could show that child's photo on a card they still coach.
+  "card_photo",
 ]);
 
 /**
@@ -1243,7 +1257,11 @@ export const grantReaders = api(
  * Remove the files a record owned (an Activity comment deleted, a document dropped from a
  * business entity): the objects leave the bucket and the rows go, so no reader can download them
  * afterwards. Bounded to one purpose so an owner can only remove its own kind of file; `fileIds`
- * narrows it to some of them (absent = all).
+ * narrows it to some of them (absent = all). `keepFileIds` leaves the named ones out and
+ * `createdBefore` (ISO 8601) takes only files uploaded no later than that moment, so an owed purge
+ * can remove everything a record had at a withdrawal except what was set after it (a player card
+ * photo, ACA-3979). Both are AND-only filters (`ownedFilesFilter`): absent, null or empty, the
+ * query is exactly the one every other caller had before them.
  *
  * No storage call runs inside an open transaction (F34, ACA-1700): (1) a short transaction reads
  * the rows and marks them `removing`, so from then on no URL is signed for them, they can't be
@@ -1267,19 +1285,28 @@ export const removeOwnedFiles = api(
     ownerId: string;
     purpose: string;
     fileIds?: string[];
+    keepFileIds?: string[];
+    createdBefore?: string;
   }): Promise<{ removed: number }> =>
     guard(async () => {
       const a = tenantCaller();
       if (req.fileIds?.length === 0) return { removed: 0 };
-      for (const id of req.fileIds ?? []) fromPublicId("file", id);
+      for (const id of [...(req.fileIds ?? []), ...(req.keepFileIds ?? [])])
+        fromPublicId("file", id);
+      // Without `keepFileIds` / `createdBefore` this is the filter every caller always had; the
+      // two only AND onto it (ACA-3979 p6: existing callers unchanged, null counts as absent).
+      let where: OwnedFilesFilter;
+      try {
+        where = ownedFilesFilter(req);
+      } catch (e) {
+        if (e instanceof OwnedFilesTimeError)
+          throw coded.invalidArgument("files_invalid_argument", "createdBefore must be a time");
+        throw e;
+      }
       const orm = await getOrm();
       // (1) Read and mark, in one short transaction.
       const rows = await withTenant(orm, a, async (em) => {
-        const found = await em.find(FileRow, {
-          ownerId: req.ownerId,
-          purpose: req.purpose,
-          ...(req.fileIds ? { id: { $in: req.fileIds as never[] } } : {}),
-        });
+        const found = await em.find(FileRow, where as never);
         if (found.length)
           await em.nativeUpdate(
             FileRow,

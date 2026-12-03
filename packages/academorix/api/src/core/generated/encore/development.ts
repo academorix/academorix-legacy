@@ -389,9 +389,13 @@ export namespace development {
         }
 
         /**
-         * Make (or remake) the athlete's stylised avatar. The athlete's coaches or guardians, only while
-         * photo consent is granted — the same rule as the card photo — and, for a child, once the family
-         * has given the first-use consent (`development_family_consent_required` until then).
+         * Make (or remake) the athlete's stylised avatar. The athlete's guardians or assigned coaches, or
+         * (write-only, ACA-3979) the academy's owner or admin, only while photo consent is granted — the
+         * same rule as setting the card photo — and, for a child, once the family has given the first-use
+         * consent (`development_family_consent_required` until then). The result is stylised only
+         * (`checkAvatarResult`), so the owner / admin who made it still never sees a realistic likeness.
+         * The photo must be the caller's own `card_photo` upload, not attached to another athlete; it is
+         * deleted right after the provider call (`dropSourcePhoto`).
          */
         public async createCardAvatar(athleteId: string, params: CreateCardAvatarRequest): Promise<CardAvatarWire> {
             // Convert our params into the objects we need for the request
@@ -1161,7 +1165,9 @@ export namespace development {
 
         /**
          * The picked photo and, when the device could lift the subject, its cut-out; `null` for both
-         * removes the photo. The athlete's coaches or guardians, only while photo consent is granted.
+         * removes the photo. The athlete's guardians or assigned coaches, or (write-only, ACA-3979) the
+         * academy's owner or admin, only while photo consent is granted. The reply is the caller's own
+         * card extras, so an owner or admin gets no photo ref back.
          */
         public async setCardPhoto(athleteId: string, params: SetCardPhotoRequest): Promise<PlayerCardExtrasWire> {
             // Convert our params into the objects we need for the request
@@ -1423,7 +1429,8 @@ export namespace development {
     export interface CreateCardAvatarRequest {
         idempotencyKey: string
         /**
-         * The consented photo, uploaded by the caller to platform/files (`card_photo`).
+         * The consented photo, uploaded by the caller to platform/files (`card_photo`). Deleted right
+         * after the provider call (unless it is the athlete's current card photo).
          */
         photoFileId: string
     }

@@ -18,7 +18,10 @@ const IMAGES = ["image/jpeg", "image/png", "image/webp"];
  * drop. Shown with a form only when the server says so (`can.makeAvatar`: the athlete's coaches or
  * guardians, with photo consent); without photo consent it says why instead. The server checks
  * consent again and refuses a photoreal result; withdrawing consent deletes the avatar. There is no
- * remove-on-request route yet (owed to the service), so there is no remove button.
+ * remove-on-request route yet (owed to the service), so there is no remove button. The server
+ * deletes the picked photo once the provider has had it, worked or not (ACA-3979), so after a
+ * failed make the picked photo is cleared too: another try starts from a fresh upload instead of
+ * sending a photo that is gone.
  */
 export function CardAvatarControl({
   x,
@@ -48,7 +51,10 @@ export function CardAvatarControl({
           setPhoto(null);
           notify.success(t("console.playerCard.avatar.made", { name }));
         },
-        onError: (e) => notify.apiError(e),
+        onError: (e) => {
+          setPhoto(null);
+          notify.apiError(e);
+        },
       },
     );
   };

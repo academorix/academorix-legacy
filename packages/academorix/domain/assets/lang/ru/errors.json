@@ -4,6 +4,5 @@
   "safety_pickup_code_not_allowed": "Для этого человека нельзя выдать код для передачи ребёнка. Обратитесь в академию.",
   "safety_pickup_code_unavailable": "Сейчас нельзя выдать коды для передачи ребёнка. Попробуйте через минуту.",
   "safety_consent_age_unreadable": "Сейчас не удалось проверить, кто принимает решение об этом согласии. Попробуйте чуть позже.",
-  "wearables_consent_age_unreadable": "Сейчас не удалось проверить, кто принимает решение об этом согласии. Попробуйте чуть позже.",
-  "ai_athlete_data_needs_bedrock": "AI isn't available right now for this request: it uses athlete information, which Academorix AI sends only to Amazon Bedrock."
+  "wearables_consent_age_unreadable": "Сейчас не удалось проверить, кто принимает решение об этом согласии. Попробуйте чуть позже."
 }

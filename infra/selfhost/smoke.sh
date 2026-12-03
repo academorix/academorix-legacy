@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Smoke for the self-hosted staging stack (ACA-3137): GET / HEAD only, no credentials, no writes.
+# Smoke for the self-hosted stack (ACA-3137): GET / HEAD only, no credentials, no writes. Staging runs it on the
+# host; the one-click production release (.github/workflows/selfhost-release.yml, RUNBOOK-PROD.md §4b) runs it
+# against the production-selfhost API origin after the restart and again after a rollback.
 #
 #   infra/selfhost/smoke.sh [base url]          # default http://127.0.0.1:8080
 #

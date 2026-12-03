@@ -492,7 +492,9 @@ After the move back:
      three buckets, the one log group, the repository, the keys). `*` stays only where AWS has no
      resource-level permission (`ecr:GetAuthorizationToken`; the SSM Agent's `ssmmessages:*` and
      `ec2messages:*` actions, listed one by one) and in key policies, where `Resource: "*"` means
-     the key itself. The host reads SSM only under `/academorix/selfhost/<stage>/` (the named
+     the key itself. The one-click release role (§4b) adds `ecr:GetAuthorizationToken` and
+     `ssm:GetCommandInvocation` on `*` (no resource-level permission) and the snapshot name
+     pattern `snapshot:pre-*`; every other release grant names its exact ARN. The host reads SSM only under `/academorix/selfhost/<stage>/` (the named
      parameters and the `secrets` path) and decrypts the SecureStrings with `kms:Decrypt` on the
      data key only via `ssm.<region>.amazonaws.com`; Secrets Manager and ECR only decrypt, and
      S3 encrypts and decrypts only for the three buckets. The messaging key is used only via
@@ -762,6 +764,151 @@ Run in this order. Every step on the host goes through **SSM Run Command**, neve
 7. **Smoke:** STARTUP-SMOKE against the production-selfhost hostname. Check that the Better Stack
    monitor is green and, once the backend has a Sentry SDK and `sentry-dsn` is set (§3), that no new
    Sentry issues appear.
+
+## 4b. One-click release (`selfhost-release.yml`)
+
+Owner yes (FIG-88, via the CTO, 3 Dec): "FIG-88 owner yes, one-click production release, 3 Dec".
+From the second release on, §4 runs as ONE GitHub Actions run. The first deploy (§4 with step 4a,
+the care-files flag) stays a person's: the workflow refuses while `image-tag` holds no release sha.
+
+**How to dispatch.** Actions → `selfhost-release` → Run workflow, from `main`. The run's first
+step refuses a dispatch on any other ref, the `production` Environment admits `main` only, and the
+release role trusts only this workflow file run from `refs/heads/main`:
+
+- `sha`: the full 40-character commit, on `development` (the run refuses any other);
+- `region`: the App stack's region (`me-south-1` for production while me-central-1 is impaired, §1);
+  `eu-south-1` / `eu-west-3` only with `interim_eu` ticked, the same rule as CDK `-c interimEu=true`
+  (§1a); the run then warns loudly that personal data is stored outside the GCC;
+- `rollback_to`: leave it empty. A release must contain the running release: the run refuses a
+  `sha` that does not have the running `image-tag` sha in its history (older, or on another line).
+  To go back to an older sha **on purpose**, type that same sha again in `rollback_to`; the approval
+  issue then says "ROLLBACK to an older sha" and the run warns. Anything else in it is refused.
+
+The GitHub CLI form takes the same inputs (`-f sha=<sha> -f region=<region>`, plus
+`-f interim_eu=true` for an EU region and `-f rollback_to=<sha>` to go back on purpose), with
+`--ref main`.
+
+**Never a re-run.** A re-run keeps the earlier jobs' results, the owner's approval among them. So the
+first step of the guard, of both approval jobs and of the release job refuses any attempt but the
+first (`github.run_attempt` must be 1). A re-release, also after a failed or refused run, is a
+**new dispatch** with its own `/approve`.
+
+**What the owner approves.** The run opens the approval issue "Approve production: selfhost-release
+<sha> selfhost → production-selfhost <region>" (`approve-production.yml`); only the owner's `/approve`
+lets it go on. It also needs the box's verdict `box-gate/green` on that exact sha, and it runs in
+the GitHub Environment `production`. Nothing happens on AWS before both. The box gate runs as a
+production gate: it refuses while the repository variable `BOX_GATE_POSTERS` (the relay's login) is
+empty, so nobody else's status can open production.
+
+**What one run does.** Two jobs, so the build never runs where an AWS credential can be had:
+
+- the job `build` (GitHub-hosted, `contents: read` only, **no** `id-token: write`, no Environment)
+  builds `academorix-backend:<sha>` and `academorix-migrate:<sha>` with `build-image.sh` (variant d,
+  §4 step 1) and `academorix-scheduler:<sha>` from `scheduler/`, saves the three into one archive and
+  hands it on as a run artifact (kept one day) with its SHA-256;
+- the job `release` (GitHub-hosted, the deploy runner line, Environment `production`, `id-token:
+  write` + `contents: read`) runs no install and no build: it checks the archive against that
+  SHA-256, loads it, and only then
+
+1. checks out the sha (for the history checks only), takes `smoke.sh` from the workflow's own commit
+   on `main` (never the sha's copy: the job holds `id-token: write` and, during the push, a registry
+   login), and loads the three images from the build job;
+2. assumes `AcademorixSelfhostRelease-production` through GitHub OIDC (no stored key);
+3. reads `image-tag` (the rollback target) and refuses if it is empty or already the sha, and if the
+   sha does not contain it (`git merge-base --is-ancestor <running> <sha>`), unless `rollback_to`
+   is the sha;
+4. pushes `<sha>`, `scheduler-<sha>`, `migrate-<sha>` and logs out of the registry at the end of
+   that step. Tags are immutable: a tag already there must hold this very image (its digest, or its
+   config digest, is the loaded image's id); if it holds ANOTHER image (an earlier run of the same
+   sha pushed its own build) the run refuses before anything changes. Then a person checks that
+   `image-tag` does not name that sha, deletes the three tags of that sha in ECR (the release role
+   cannot delete) and dispatches again;
+5. snapshots RDS as `pre-<sha12>-<run id>-<attempt>` and waits until it is available (§4 step 3);
+6. runs the host document `academorix-shp-release` with `Step=migrate` (§4 step 4: the one-shot
+   migration container; the passwords stay on the host, nothing is printed). A failure stops the
+   run here: no tag moved, the old image keeps running, the snapshot is the way back (§5, a person);
+7. sets `image-tag` to the sha, then runs the document with `Step=restart`: `systemctl restart
+   academorix`, then it waits until `academorix-app` runs `<repo>:<sha>` and answers `/health`;
+8. runs `smoke.sh` (SELFHOST-SMOKE, GET only; the workflow's own commit's copy under `env -i`,
+   with only `PATH` and an empty `HOME`: no AWS key, no OIDC token request, no docker config) against
+   `SELFHOST_API_URL`, up to six tries ten seconds apart (the tunnel reconnects after a restart).
+
+**Rollback (automatic).** When step 7 or 8 fails, or the run is cancelled or
+hits its time limit once the tag put started (the put may reach AWS even when its step fails or is
+cancelled mid-call, so a started put counts; a cancel before it, also one between the migration
+and the put, moves nothing and rolls nothing back), the run first assumes the release role again (a
+fresh session that drops the old credentials: the release session lasts two hours and has expired
+by the job's 150-minute limit), then puts the previous `image-tag` back, restarts, waits until
+healthy on it, smokes again, and fails; the rollback has its own 75-minute limit, inside that fresh
+session. The run summary shows the sha, the region, the tags, the snapshot id, the smoke result and
+whether it rolled back (and the rollback's smoke). A failed rollback says `ROLLBACK FAILED` or
+`ROLLBACK SMOKE FAILED`: page the on-call and follow §5. A data rollback (restore `pre-…`) is
+always a person's (§5).
+
+**After a cancelled or timed-out release.** Once a run is cancelled (a time limit cancels it too),
+GitHub gives the cleanup steps only about 5 minutes, then stops them. The rollback gets as far as
+the fresh session, the previous `image-tag` and the restart command sent to the host (seconds); the
+host finishes the restart on its own, but the run neither watches it nor smokes it, and the summary
+may be missing. So check the host's health by hand: the Run Command history of
+`academorix-shp-release` (the last `restart` invocation ends `Success`), `image-tag` names the
+previous sha, and `smoke.sh` passes against `SELFHOST_API_URL`. If not, page the on-call and follow
+§5. **Never cancel twice**: a second cancel stops the rollback itself.
+
+**The release role** (`src/release-ci.ts`, in the App stack; `iam.test.ts` pins every line). It
+carries `academorix-selfhost-boundary`. Its trust is the account's GitHub OIDC provider
+(`token.actions.githubusercontent.com`, imported by ARN, never created here: infra/platform's
+`AcademorixInfraCi` creates it or reuses the one that exists) with **exactly**
+`aud = sts.amazonaws.com` and the repository's immutable subject (StringEquals, no wildcard; CTO
+checked live 3 Dec: `use_immutable_subject` true, `include_claim_keys` [repo, context,
+job_workflow_ref]; owner id 298895523, repository id 1394036842):
+
+```
+repo:academorix@298895523/academorix-legacy@1394036842:environment:production:job_workflow_ref:academorix/academorix-legacy/.github/workflows/selfhost-release.yml@refs/heads/main
+```
+
+So only `selfhost-release.yml`, run from `main`, in the Environment `production`, can assume it. It
+may:
+
+- push to `academorix/backend-selfhost` only (`ecr:GetAuthorizationToken` on `*`, which AWS
+  requires);
+- describe and snapshot `academorix-shp-db` into `snapshot:pre-*` only (no delete, no restore);
+- `ssm:SendCommand` only of the document `academorix-shp-release` on the one host, and
+  `ssm:GetCommandInvocation` (no resource-level permission in AWS: `*`);
+- `ssm:GetParameter` / `ssm:PutParameter` on `/academorix/selfhost/production/image-tag` only.
+
+No `iam:*`, no `sts:AssumeRole`, no secret read: an explicit deny holds that whatever else is ever
+attached. The document takes only `Step` (`migrate` | `restart`) and `Tag` (40 hex characters).
+The boundary caps it as well (r4, 3 Dec): `WhatTheReleaseRoleCalls` allows `ssm:SendCommand` only on
+`arn:aws:ec2:<region>:<account>:instance/*` and `arn:aws:ssm:<region>:<account>:document/academorix-shp-*`
+of the allowed regions (never `*`), and `WhatTheReleaseRoleReads` allows `ssm:GetCommandInvocation`
+(no resource-level permission in AWS: `*`, region-locked).
+
+**One-time steps (a person, once; names only, never a value here):**
+
+1. Apply the bootstrap again (`bootstrap/bootstrap.sh <region>`, §2 step 2, with the owner's
+   FIG-88 entry), so the boundary and the execution policy carry the release statements
+   (`WhatTheReleaseRoleCalls`: `ssm:SendCommand` on the instances and our `academorix-shp-*`
+   documents; `WhatTheReleaseRoleReads`: `ssm:GetCommandInvocation`; `OurReleaseDocument`: the
+   document's create / update / delete). A boundary applied before r4 allowed `ssm:SendCommand` on
+   `*`; applying it again narrows that.
+2. Make sure the account has the GitHub OIDC provider: `aws iam list-open-id-connect-providers`
+   lists `…:oidc-provider/token.actions.githubusercontent.com` (infra/platform's bootstrap makes it).
+3. Apply the App stack (`AcademorixSelfhostApp-production`, the §1 command): it now holds the
+   release role and the document.
+4. In GitHub → Settings → Environments → `production` → Variables, set by NAME from the App stack
+   outputs: `SELFHOST_RELEASE_ROLE_ARN` (output `ReleaseRoleArn`), `SELFHOST_INSTANCE_ID` (output
+   `HostInstanceId`), and `SELFHOST_API_URL` (the production-selfhost API origin, `https://…`).
+   The repository variable `BOX_GATE_POSTERS` (the relay's login) must be set too: every production
+   box gate refuses while it is empty.
+5. The repository's OIDC subject customisation stays as it is
+   (`apps/academorix/docs/src/internal/runbooks/infra-platform.md` §3: immutable ids,
+   `include_claim_keys` [repo, context, job_workflow_ref]). If it is ever changed, or the workflow
+   file is renamed, the subject changes and the role refuses every release (fail closed) until the
+   CTO changes `RELEASE.subject` in `src/config.ts` and its pins.
+6. First release: check that the push passes with the role's grants alone (the repository is
+   encrypted with the data key, and ECR uses its own grant for it). If CloudTrail shows a KMS
+   `AccessDenied` for the release role, the lane adds that one action with `kms:ViaService`
+   `ecr.<region>.amazonaws.com`; it is never widened beyond that.
 
 ## 5. Roll back
 

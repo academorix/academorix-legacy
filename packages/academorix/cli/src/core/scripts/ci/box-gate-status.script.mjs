@@ -15,10 +15,16 @@
  *
  *   GITHUB_TOKEN=... GITHUB_REPOSITORY=owner/repo node box-gate-status.script.mjs <40-hex sha>
  *
- * Optional: BOX_GATE_POSTERS (the repository variable): logins allowed to post the status, comma or space
- * separated. Set, the newest `box-gate/green` must come from one of them; unset, any poster counts (a notice
- * says so). No workflow in this repository may hold `statuses: write`
+ * BOX_GATE_POSTERS (the repository variable): logins allowed to post the status, comma or space separated. Set,
+ * the newest `box-gate/green` must come from one of them. BOX_GATE_TARGET (box-gate.yml's required input `target`)
+ * says where the caller ships: `production` refuses while BOX_GATE_POSTERS is empty (fail closed: without it anyone
+ * who can post a commit status could open production; k1-release r4, 3 Dec); `staging` or `dev` let any poster count
+ * (a notice says so, the behaviour before r4); any other or no target refuses with an empty list (the guard cannot
+ * tell, so it treats the run as production). No workflow in this repository may hold `statuses: write`
  * (packages/academorix/cli/__tests__/ci/github-deploy-only.test.mjs), so a run cannot post its own pass.
+ *
+ * A refusal is fixed by a NEW run once the box has posted its verdict (a production release refuses a re-run, so
+ * an earlier approval is never reused).
  */
 import process from "node:process";
 import { pathToFileURL } from "node:url";
@@ -59,6 +65,33 @@ export function boxGateVerdict(statuses, { context = BOX_GATE_CONTEXT, posters =
   };
 }
 
+/** The targets that may run with an empty BOX_GATE_POSTERS (any poster counts there, with a notice). */
+export const OPEN_POSTER_TARGETS = Object.freeze(["staging", "dev"]);
+
+/**
+ * May the guard go on with this poster list for this target? Production, and any target it cannot tell, needs a
+ * non-empty BOX_GATE_POSTERS (fail closed); staging and dev keep the pre-r4 rule (any poster, with a notice).
+ * @param {string[]} posters
+ * @param {string | undefined} target
+ * @returns {{ ok: boolean, reason: string }}
+ */
+export function postersRule(posters, target) {
+  if (posters.length > 0) return { ok: true, reason: `posters: ${posters.join(", ")}` };
+  const t = String(target ?? "");
+  if (OPEN_POSTER_TARGETS.includes(t))
+    return {
+      ok: true,
+      reason: `BOX_GATE_POSTERS is not set, so a ${BOX_GATE_CONTEXT} from any poster counts for ${t} (runbooks/ci.md §0)`,
+    };
+  return {
+    ok: false,
+    reason:
+      t === "production"
+        ? `BOX_GATE_POSTERS is not set: production needs the list of logins allowed to post ${BOX_GATE_CONTEXT} (the relay's login; runbooks/ci.md §0)`
+        : `the target '${t || "unset"}' is not production, staging or dev, and BOX_GATE_POSTERS is not set: the guard cannot tell, so it refuses as for production`,
+  };
+}
+
 /** BOX_GATE_POSTERS → a list of logins (commas or spaces). @param {string | undefined} value */
 export const parsePosters = (value) =>
   String(value ?? "")
@@ -79,10 +112,12 @@ async function main() {
     return 1;
   }
   const posters = parsePosters(process.env.BOX_GATE_POSTERS);
-  if (posters.length === 0)
-    console.log(
-      `::notice::box gate: BOX_GATE_POSTERS is not set, so a ${BOX_GATE_CONTEXT} from any poster counts (runbooks/ci.md §0)`,
-    );
+  const rule = postersRule(posters, process.env.BOX_GATE_TARGET);
+  if (!rule.ok) {
+    console.log(`::error::box gate refused ${sha}: ${rule.reason}`);
+    return 1;
+  }
+  if (posters.length === 0) console.log(`::notice::box gate: ${rule.reason}`);
   const res = await fetch(
     `${api}/repos/${GITHUB_REPOSITORY}/commits/${sha}/statuses?per_page=100`,
     {
@@ -101,7 +136,7 @@ async function main() {
   if (!verdict.ok) {
     console.log(
       `::error::box gate refused ${sha}: ${verdict.reason}. Nothing deploys without the box's verdict on this exact commit. ` +
-        "Once the box posts it, re-run this run's failed jobs (gh run rerun <run id> --failed).",
+        "Once the box posts it, start a new run (a production release refuses a re-run, so it never reuses an earlier approval).",
     );
     return 1;
   }

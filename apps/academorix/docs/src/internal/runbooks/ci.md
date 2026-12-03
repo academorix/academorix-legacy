@@ -46,10 +46,12 @@ workflow and pins all of this; `pr-trigger-branches.test.mjs` pins the triggers.
 with the SHA it ships (a rollback's `sha`, else `github.sha`). That job (about 10 seconds, no secret, the run's
 `GITHUB_TOKEN` with `statuses: read`) runs `packages/academorix/cli/src/core/scripts/ci/box-gate-status.script.mjs`:
 the newest commit status **`box-gate/green`** on that SHA must be `success`, else the deploy does not start and the
-run says why. It re-tests nothing. Once the status is there, re-run the run's failed jobs
-(`gh run rerun <run id> --failed`): only the guard and the deploy it held run again. No workflow holds
-`statuses: write`, so no run can post its own pass. The repository variable `BOX_GATE_POSTERS` (optional; Lukas
-sets it to the relay's login) limits who may post it.
+run says why. It re-tests nothing. Once the status is there, start a new run of the deploy, never a re-run: a
+re-run keeps the earlier jobs' results, an approval among them (`selfhost-release.yml` refuses any re-run). No
+workflow holds `statuses: write`, so no run can post its own pass. The repository variable `BOX_GATE_POSTERS`
+(Lukas sets it to the relay's login) limits who may post it. Each caller passes `target` (`production`, `staging`
+or `dev`): for production, and for any target the guard cannot tell, an empty `BOX_GATE_POSTERS` refuses (fail
+closed, k1-release r4, 3 Dec); staging and dev still let any poster count, with a notice.
 
 **Who posts `box-gate/green` (the relay pattern, no new credential).** Box 1's own GitHub login cannot post a commit
 status (404 on the repository, Lukas 1 Dec), so the box never calls GitHub:
@@ -69,7 +71,7 @@ status (404 on the repository, Lukas 1 Dec), so the box never calls GitHub:
    relay). A box account with status-write access instead is the owner's choice and is not needed.
 
 A push to `main` usually reaches GitHub before the box has judged the merge commit, so the first deploy run stops at
-the box gate; it is re-run once the status is posted. A rollback target needs `box-gate/green` too: for a commit from
+the box gate; a staging run is re-run once the status is posted (production: a new run, never a re-run). A rollback target needs `box-gate/green` too: for a commit from
 before t5, the box writes the verdict after checking its box-green record, and the relay posts it.
 
 | Workflow | When it runs (after t5) | Where its tests run | Why it is on GitHub |

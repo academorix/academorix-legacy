@@ -35,6 +35,24 @@
       }
     },
     {
+      "Sid": "OurReleaseDocument",
+      "Effect": "Allow",
+      "Action": [
+        "ssm:CreateDocument",
+        "ssm:DeleteDocument",
+        "ssm:DescribeDocument",
+        "ssm:GetDocument",
+        "ssm:UpdateDocument",
+        "ssm:UpdateDocumentDefaultVersion"
+      ],
+      "Resource": "arn:aws:ssm:*:ACCOUNT_ID:document/academorix-shp-*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": ["me-central-1", "me-south-1", "eu-south-1", "eu-west-3"]
+        }
+      }
+    },
+    {
       "Sid": "OurRolesProfilesAndReaderUserPolicies",
       "Effect": "Allow",
       "Action": [

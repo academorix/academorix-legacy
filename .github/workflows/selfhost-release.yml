@@ -1,0 +1,579 @@
+# selfhost-release — one-click production release of the Plan B self-hosted backend (ACA-3137; owner yes on FIG-88,
+# 3 Dec: "FIG-88 owner yes, one-click production release, 3 Dec"). Runbook: infra/selfhost/RUNBOOK-PROD.md §4b.
+#
+# By hand only (workflow_dispatch from main; nothing on a push, a pull request or a schedule):
+#   guard              → refuses a re-run (first step: github.run_attempt must be 1), then a dispatch on any ref but
+#                        refs/heads/main, then the inputs: a full 40-hex `sha` on development, a `region`
+#                        (me-central-1 | me-south-1; the interim EU regions eu-south-1 | eu-west-3 only with
+#                        interim_eu=true, the CDK -c interimEu rule, with a loud warning naming the residency gap),
+#                        `rollback_to` empty or exactly the same sha
+#   approve-production → the owner's /approve on the approval issue (approve-production.yml, first-attempt-only)
+#   box-gate           → the box's verdict `box-gate/green` on that exact sha (box-gate.yml, target production:
+#                        refused while BOX_GATE_POSTERS is empty)
+#   build              → GitHub-hosted, permissions contents: read ONLY: no id-token, no Environment, no AWS
+#                        credential can exist in it. Builds academorix-backend:<sha> and academorix-migrate:<sha>
+#                        (build-image.sh, variant d) and academorix-scheduler:<sha> (infra/selfhost/scheduler),
+#                        saves the three into one archive, uploads it as a run artifact (one day) and hands its
+#                        SHA-256 to the release job as a job output. Every install and build of the release runs
+#                        here.
+#   release            → needs build (and guard, the approval, the box gate). GitHub Environment `production`
+#                        (main only), permissions id-token: write + contents: read. It runs NO install and NO
+#                        build: checkout of the sha (smoke.sh), the archive downloaded and checked against the
+#                        build job's SHA-256, `docker load`, then GitHub OIDC → the release role
+#                        AcademorixSelfhostRelease-production (infra/selfhost/src/release-ci.ts; trust: the
+#                        repository's exact immutable subject
+#                        repo:academorix@298895523/academorix-legacy@1394036842:environment:production:job_workflow_ref:academorix/academorix-legacy/.github/workflows/selfhost-release.yml@refs/heads/main,
+#                        audience sts.amazonaws.com). id-token: write holds for the whole job, so every step of
+#                        it could ask for a token: the steps before the credentials are the pinned first-party
+#                        actions (checkout, download-artifact) and short bash on the runner's own tools.
+#                        Then: read the running image-tag (the rollback target) → push <sha>, scheduler-<sha>,
+#                        migrate-<sha> → RDS snapshot pre-<sha12>-<run id>-<attempt>, wait available → host
+#                        document `migrate` (one-shot migration container) → image-tag = sha → host document
+#                        `restart` (systemctl restart academorix, wait until /health answers on <repo>:<sha>) →
+#                        SELFHOST-SMOKE (infra/selfhost/smoke.sh: GET only, no credential) against the
+#                        production API host. If anything fails, or the run is cancelled or times out, once
+#                        the image-tag put has started (the settag step ran at all: it may have reached AWS
+#                        even when the step itself failed or was cancelled): AUTOMATIC ROLLBACK on a fresh
+#                        role session of its own (the release session may have expired by then; image-tag =
+#                        the previous tag, restart, wait healthy, smoke again, within 75 minutes) and the
+#                        job fails. A migration failure changes no tag: the old image keeps running and the
+#                        snapshot is the way back (RUNBOOK-PROD.md §5, by a person).
+#
+# NO RE-RUN, NEVER BACKWARDS BY ACCIDENT (k1-release r4, 3 Dec): a re-run keeps the earlier jobs' results, the
+# owner's approval among them, so the first step of guard, of both approval jobs and of release refuses any
+# github.run_attempt but 1: a re-release is a NEW dispatch with its own /approve. The release refuses a sha that does
+# not contain the running image-tag's sha (git merge-base --is-ancestor <running> <sha>: older, or on a side line);
+# going back on purpose takes the input rollback_to set to the same sha again (the approval issue says ROLLBACK).
+#
+# AFTER A CANCELLED OR TIMED-OUT RELEASE: GitHub gives the cleanup steps only about 5 minutes once a run is
+# cancelled (a job's timeout-minutes cancels it too), then stops them. The rollback then gets as far as the fresh
+# session, image-tag = the previous tag and the restart command SENT to the host (seconds); the host finishes the
+# restart on its own, but the run neither watches it nor smokes it, and the summary may be missing. So: check the
+# host's health by hand (RUNBOOK-PROD.md §4b), and NEVER CANCEL TWICE (a second cancel stops the rollback itself).
+#
+# Artifacts: upload-artifact v7.0.2 and download-artifact v4.3.0 are different generations of the pair; both sit on
+# the one artifact backend of v4 and later, so they work together. The download pin is kept (CTO checked the
+# public v4.3.0 tag, 3 Dec). The artifact name carries the run id and attempt (a re-run is refused anyway); the
+# release job takes the name from the build job's output.
+#
+# smoke.sh is the workflow's own copy (github.workflow_sha, on main), never the released sha's: the job holds
+# id-token: write and, for the push, a registry login, and code of the sha under release must never run next to
+# them. It runs under env -i (PATH and an empty HOME only: no AWS key, no OIDC token-request variable, no docker
+# config).
+# The registry login ends with the push step. A tag already in ECR (immutable) must hold the very image loaded
+# here (its digest or its config digest = the local image id); any other image refuses the release.
+#
+# Names only, values set by a person (RUNBOOK-PROD.md §4b): variables of the GitHub Environment `production`:
+#   SELFHOST_RELEASE_ROLE_ARN  the App stack output ReleaseRoleArn
+#   SELFHOST_INSTANCE_ID       the App stack output HostInstanceId
+#   SELFHOST_API_URL           the production-selfhost API origin the smoke probes (https://…)
+# No secret is read or printed: the job holds a short-lived OIDC session only; the host's own role reads the
+# database passwords inside the document, and the document echoes no value.
+# packages/academorix/cli/__tests__/ci/selfhost-release.test.mjs pins this file; github-deploy-only.test.mjs,
+# deploy-runner.test.mjs and prod-jobs-hosted.test.mjs hold it to the deploy rules.
+name: selfhost-release
+
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: The full 40-character commit SHA to release (must be on development; the box gate must be green on it)
+        type: string
+        required: true
+      region:
+        description: The production-selfhost region (the App stack's region). eu-south-1 / eu-west-3 are interim EU regions, outside the GCC, and need interim_eu
+        type: choice
+        options: [me-central-1, me-south-1, eu-south-1, eu-west-3]
+        default: me-south-1
+      interim_eu:
+        description: Admit an interim EU region (eu-south-1 Milan, eu-west-3 Paris; outside the GCC, owner ruling FIG-88 3 Dec). Refused with a GCC region
+        type: boolean
+        default: false
+      rollback_to:
+        description: Only to go BACK on purpose, to a sha older than the running one; type the same sha again (empty = a forward release, which must contain the running sha)
+        type: string
+        default: ""
+
+# Two releases never overlap: one runs, at most one waits (cancel-in-progress false never cancels a running release).
+concurrency:
+  group: selfhost-release-production
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  guard:
+    name: release guard (sha on development, region rule)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      # First step: a re-run never reuses the owner's approval (a re-run keeps the earlier jobs' results). A
+      # re-release is a new dispatch, with its own /approve.
+      - name: First attempt only (a re-run never reuses an approval)
+        id: attempt
+        env:
+          ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          [ "${ATTEMPT:-}" = 1 ] \
+            || { echo "::error::this is attempt ${ATTEMPT:-unknown} of the run: a re-run never reuses the owner's approval; dispatch a new selfhost-release run"; exit 1; }
+      # Then: production releases run from main only. The release role trusts exactly
+      # selfhost-release.yml@refs/heads/main, so another ref could never assume it; this says so up front.
+      - name: Production releases run from main only
+        id: ref
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          [ "${REF:-}" = refs/heads/main ] \
+            || { echo "::error::selfhost-release runs from main only (the release role trusts selfhost-release.yml@refs/heads/main); this dispatch is on ${REF:-an unknown ref}"; exit 1; }
+          echo "Dispatched from main."
+      - name: Release inputs guard (sha, region, interim EU)
+        id: inputs
+        env:
+          SHA: ${{ inputs.sha }}
+          REGION: ${{ inputs.region }}
+          INTERIM_EU: ${{ inputs.interim_eu }}
+          ROLLBACK_TO: ${{ inputs.rollback_to }}
+        run: |
+          set -euo pipefail
+          [[ "${SHA:-}" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::sha must be the full 40-character commit SHA (lower-case hex)"; exit 1; }
+          if [ -n "${ROLLBACK_TO:-}" ]; then
+            [ "$ROLLBACK_TO" = "$SHA" ] || { echo "::error::rollback_to must be empty, or exactly the sha again (to release an older sha on purpose)"; exit 1; }
+            echo "::warning::ROLLBACK RELEASE: ${SHA:0:12} may be older than the running release (rollback_to given)."
+          fi
+          case "${REGION:-}:${INTERIM_EU:-false}" in
+            me-central-1:false | me-south-1:false)
+              echo "Release ${SHA:0:12} to production-selfhost in $REGION (GCC)." ;;
+            me-central-1:true | me-south-1:true)
+              echo "::error::interim_eu is only for an interim EU region (eu-south-1, eu-west-3); $REGION is a GCC region, drop the flag"
+              exit 1 ;;
+            eu-south-1:true | eu-west-3:true)
+              echo "::warning::INTERIM EU REGION $REGION (owner ruling via the CTO, FIG-88, 3 Dec): personal data is stored OUTSIDE THE GCC, a gap in the residency rule. No real academy data (no Oryx import) goes in until the owner signs the interim wording (RUNBOOK-PROD.md section 1a)." ;;
+            eu-south-1:* | eu-west-3:*)
+              echo "::error::region $REGION is refused without interim_eu=true. Residency rule: production-selfhost holds personal data and runs in the GCC only (me-central-1 or me-south-1); $REGION is an interim EU region, outside the GCC"
+              exit 1 ;;
+            *)
+              echo "::error::region ${REGION:-unset} is refused. Production-selfhost runs in the GCC only (me-central-1 or me-south-1), or an interim EU region (eu-south-1, eu-west-3) with interim_eu=true"
+              exit 1 ;;
+          esac
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # every branch: the sha must be on development
+          persist-credentials: false
+      - name: The sha is on development
+        env:
+          SHA: ${{ inputs.sha }}
+        run: |
+          set -euo pipefail
+          git cat-file -e "$SHA^{commit}" 2>/dev/null || { echo "::error::$SHA is not a commit of this repository"; exit 1; }
+          git merge-base --is-ancestor "$SHA" refs/remotes/origin/development \
+            || { echo "::error::$SHA is not on development (refs/heads/development); only a landed commit is released"; exit 1; }
+          echo "$SHA is on development."
+
+  # The owner's explicit yes (apps/academorix/docs/src/internal/runbooks/ci.md "Production approval"): an issue, /approve by
+  # a listed admin; /deny or no answer fails, so the release never starts.
+  approve-production:
+    name: approve production
+    needs: [guard]
+    uses: ./.github/workflows/approve-production.yml
+    permissions:
+      contents: read
+      issues: write
+    with:
+      what: selfhost → production-selfhost ${{ inputs.region }}${{ inputs.rollback_to != '' && ' (ROLLBACK to an older sha)' || '' }}
+      sha: ${{ inputs.sha }}
+      first-attempt-only: true
+
+  # t5: the box's verdict on the exact commit this run releases; the release needs it.
+  box-gate:
+    name: box gate
+    uses: ./.github/workflows/box-gate.yml
+    permissions:
+      contents: read
+      statuses: read
+    with:
+      sha: ${{ inputs.sha }}
+      target: production
+
+  # Every install and build of the release, in a job that holds NO id-token and no Environment: no AWS credential
+  # can exist here. The release job gets the three images as one archive and checks it against this job's SHA-256.
+  build:
+    name: build the three images at the sha (no id-token, no AWS)
+    needs: [guard, box-gate]
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    outputs:
+      digest: ${{ steps.save.outputs.digest }}
+      artifact: ${{ steps.save.outputs.artifact }}
+    env:
+      SHA: ${{ inputs.sha }}
+      INTERIM_EU: ${{ inputs.interim_eu }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.sha }}
+          fetch-depth: 0 # build-image.sh archives the sha from this clone; the ancestor check reads development
+          persist-credentials: false
+      - name: The checkout is the sha, and the sha is on development
+        run: |
+          set -euo pipefail
+          [ "$(git rev-parse HEAD)" = "$SHA" ] || { echo "::error::the checkout is not $SHA"; exit 1; }
+          git merge-base --is-ancestor "$SHA" refs/remotes/origin/development \
+            || { echo "::error::$SHA is not on development"; exit 1; }
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      # No dependency or CLI cache: a production image is built from a clean install.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Encore CLI at the lockfile's version (no cache)
+        run: |
+          set -euo pipefail
+          v=$(grep -m1 -oE "^  encore\.dev@[0-9]+\.[0-9]+\.[0-9]+" pnpm-lock.yaml | cut -d@ -f2)
+          [ -n "$v" ] || { echo "::error::no encore.dev version in pnpm-lock.yaml"; exit 1; }
+          export ENCORE_INSTALL="$RUNNER_TEMP/encore"
+          curl -fsSL --retry 5 --retry-all-errors --max-time 120 https://encore.dev/install.sh | bash -s -- "$v"
+          echo "ENCORE_INSTALL=$ENCORE_INSTALL" >> "$GITHUB_ENV"
+          echo "$ENCORE_INSTALL/bin" >> "$GITHUB_PATH"
+      # build-image.sh (variant d of RUNBOOK-PROD.md §4 step 1) makes academorix-backend:<sha> and
+      # academorix-migrate:<sha>, and refuses a region outside its rule.
+      - name: Build the images at the sha
+        env:
+          SELFHOST_REGION: ${{ inputs.region }}
+          SELFHOST_WORK: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          INTERIM=""; [ "$INTERIM_EU" = true ] && INTERIM=1
+          INTERIM_EU="$INTERIM" infra/selfhost/build-image.sh "$SHA"
+      - name: Build the scheduler image at the sha
+        run: docker build -q -t "academorix-scheduler:$SHA" infra/selfhost/scheduler >/dev/null
+      - name: Save the three images into one archive (SHA-256 to the release job)
+        id: save
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/selfhost-images"
+          docker save "academorix-backend:$SHA" "academorix-scheduler:$SHA" "academorix-migrate:$SHA" \
+            | gzip -1 > "$RUNNER_TEMP/selfhost-images/images.tar.gz"
+          DIGEST=$(sha256sum "$RUNNER_TEMP/selfhost-images/images.tar.gz" | cut -d" " -f1)
+          [[ "$DIGEST" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::no SHA-256 of the image archive"; exit 1; }
+          echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
+          # One name per run and attempt: a re-run never clashes with an earlier attempt's artifact.
+          echo "artifact=selfhost-images-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
+          echo "Image archive sha256 $DIGEST"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.save.outputs.artifact }}
+          path: ${{ runner.temp }}/selfhost-images/images.tar.gz
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0 # already gzipped
+
+  release:
+    name: release ${{ inputs.sha }} to production-selfhost ${{ inputs.region }}
+    needs: [guard, approve-production, box-gate, build]
+    runs-on: ${{ needs.box-gate.outputs.deploy-runner }} # t5c: the deploy runner line in box-gate.yml
+    timeout-minutes: 150
+    environment: production
+    permissions:
+      id-token: write # GitHub OIDC → AcademorixSelfhostRelease-production; nothing in this job installs or builds
+      contents: read
+    env:
+      SHA: ${{ inputs.sha }}
+      REGION: ${{ inputs.region }}
+      INTERIM_EU: ${{ inputs.interim_eu }}
+      ROLE_ARN: ${{ vars.SELFHOST_RELEASE_ROLE_ARN }}
+      INSTANCE_ID: ${{ vars.SELFHOST_INSTANCE_ID }}
+      API_URL: ${{ vars.SELFHOST_API_URL }}
+      ECR_REPOSITORY: academorix/backend-selfhost
+      RELEASE_DOCUMENT: academorix-shp-release
+      DB_INSTANCE_ID: academorix-shp-db
+      IMAGE_TAG_PARAMETER: /academorix/selfhost/production/image-tag
+      ROLLBACK_TO: ${{ inputs.rollback_to }}
+    steps:
+      # First step: a re-run of this job alone would reuse the approval of the first attempt.
+      - name: First attempt only (a re-run never reuses an approval)
+        id: attempt
+        env:
+          ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          [ "${ATTEMPT:-}" = 1 ] \
+            || { echo "::error::this is attempt ${ATTEMPT:-unknown} of the run: a re-run never reuses the owner's approval; dispatch a new selfhost-release run"; exit 1; }
+      - name: Main only, and the Environment's variables (names only)
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          [ "${REF:-}" = refs/heads/main ] || { echo "::error::selfhost-release runs from main only"; exit 1; }
+          [[ "${ROLE_ARN:-}" =~ ^arn:aws:iam::[0-9]{12}:role/AcademorixSelfhostRelease-production$ ]] \
+            || { echo "::error::the production Environment variable SELFHOST_RELEASE_ROLE_ARN is not the release role's ARN (App stack output ReleaseRoleArn; RUNBOOK-PROD.md section 4b)"; exit 1; }
+          [[ "${INSTANCE_ID:-}" =~ ^i-[0-9a-f]{8,17}$ ]] \
+            || { echo "::error::the production Environment variable SELFHOST_INSTANCE_ID is not an instance id (App stack output HostInstanceId)"; exit 1; }
+          [[ "${API_URL:-}" =~ ^https://[a-z0-9.-]+$ ]] \
+            || { echo "::error::the production Environment variable SELFHOST_API_URL is not an https origin"; exit 1; }
+          if [ "$INTERIM_EU" = true ]; then
+            echo "::warning::INTERIM EU REGION $REGION: personal data is stored OUTSIDE THE GCC (FIG-88, 3 Dec; RUNBOOK-PROD.md section 1a)."
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.sha }}
+          fetch-depth: 0 # smoke.sh at the sha; the ancestor check reads development
+          persist-credentials: false
+      - name: The checkout is the sha, and the sha is on development
+        run: |
+          set -euo pipefail
+          [ "$(git rev-parse HEAD)" = "$SHA" ] || { echo "::error::the checkout is not $SHA"; exit 1; }
+          git merge-base --is-ancestor "$SHA" refs/remotes/origin/development \
+            || { echo "::error::$SHA is not on development"; exit 1; }
+      # smoke.sh from the workflow's own commit on main, never the released sha's (see the header).
+      - name: smoke.sh from main (the workflow's own commit), not from the sha
+        env:
+          WORKFLOW_SHA: ${{ github.workflow_sha }}
+        run: |
+          set -euo pipefail
+          [[ "${WORKFLOW_SHA:-}" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::no workflow sha"; exit 1; }
+          git merge-base --is-ancestor "$WORKFLOW_SHA" refs/remotes/origin/main \
+            || { echo "::error::the workflow's commit ${WORKFLOW_SHA:0:12} is not on main"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/smoke" "$RUNNER_TEMP/smoke-home"
+          git show "$WORKFLOW_SHA:infra/selfhost/smoke.sh" > "$RUNNER_TEMP/smoke/smoke.sh"
+          echo "smoke.sh from main ${WORKFLOW_SHA:0:12}."
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: ${{ needs.build.outputs.artifact }} # the build job's own run-and-attempt name
+          path: ${{ runner.temp }}/selfhost-images
+      - name: Load the build job's images (checked against its SHA-256)
+        env:
+          DIGEST: ${{ needs.build.outputs.digest }}
+        run: |
+          set -euo pipefail
+          ARCHIVE="$RUNNER_TEMP/selfhost-images/images.tar.gz"
+          [[ "${DIGEST:-}" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::the build job handed over no SHA-256"; exit 1; }
+          echo "$DIGEST  $ARCHIVE" | sha256sum -c --quiet - \
+            || { echo "::error::the image archive is not the one the build job made"; exit 1; }
+          gunzip -c "$ARCHIVE" | docker load >/dev/null
+          for i in "academorix-backend:$SHA" "academorix-scheduler:$SHA" "academorix-migrate:$SHA"; do
+            docker image inspect "$i" >/dev/null || { echo "::error::$i is not in the archive"; exit 1; }
+          done
+          echo "Loaded the three images of ${SHA:0:12}."
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ vars.SELFHOST_RELEASE_ROLE_ARN }}
+          aws-region: ${{ inputs.region }}
+          role-session-name: selfhost-release-${{ github.run_id }}
+          role-duration-seconds: 7200
+      - name: Release helper (SSM Run Command of the host's release document, waited to the end)
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/release-ssm.sh" <<'HELPER'
+          # run_step <migrate|restart> <sha>: runs the host's release document and waits; prints the host's status
+          # lines (the document echoes no value). Returns 0 only on Success.
+          run_step() {
+            local step="$1" tag="$2" id="" status=Pending unread=0
+            id=$(aws ssm send-command --instance-ids "$INSTANCE_ID" --document-name "$RELEASE_DOCUMENT" \
+              --parameters "Step=$step,Tag=$tag" --timeout-seconds 600 \
+              --comment "selfhost-release $GITHUB_RUN_ID $step ${tag:0:12}" --query Command.CommandId --output text) || id=""
+            [ -n "$id" ] && [ "$id" != None ] || { echo "host $step on ${tag:0:12}: send-command refused"; return 1; }
+            for _ in $(seq 1 240); do # 240 x 15 s = 60 min (the document's own limit)
+              sleep 15
+              if ! status=$(aws ssm get-command-invocation --command-id "$id" --instance-id "$INSTANCE_ID" \
+                --query Status --output text 2>/dev/null); then
+                # Just after send-command the invocation may not exist yet; 20 misses in a row (5 min) end the wait.
+                unread=$((unread + 1)); status=Unreadable
+                [ "$unread" -lt 20 ] && continue
+                break
+              fi
+              unread=0
+              case "$status" in Pending | InProgress | Delayed) ;; *) break ;; esac
+            done
+            aws ssm get-command-invocation --command-id "$id" --instance-id "$INSTANCE_ID" \
+              --query StandardOutputContent --output text 2>/dev/null | tail -n 60 || true
+            aws ssm get-command-invocation --command-id "$id" --instance-id "$INSTANCE_ID" \
+              --query StandardErrorContent --output text 2>/dev/null | tail -n 40 || true
+            echo "host $step on ${tag:0:12}: $status"
+            [ "$status" = Success ]
+          }
+          # smoke <origin>: SELFHOST-SMOKE (GET only), main's copy, under env -i: PATH and an empty HOME only, so no
+          # AWS credential, no OIDC token-request variable and no docker config reaches it; the tunnel may need a
+          # few seconds after a restart, so up to 6 tries 10 s apart.
+          smoke() {
+            for i in 1 2 3 4 5 6; do
+              if env -i PATH="$PATH" HOME="$RUNNER_TEMP/smoke-home" \
+                bash "$RUNNER_TEMP/smoke/smoke.sh" "$1"; then return 0; fi
+              [ "$i" = 6 ] || sleep 10
+            done
+            return 1
+          }
+          HELPER
+      - name: Read the running image tag (the rollback target)
+        id: previous
+        run: |
+          set -euo pipefail
+          PREV=$(aws ssm get-parameter --name "$IMAGE_TAG_PARAMETER" --query Parameter.Value --output text 2>/dev/null) || PREV=""
+          if ! [[ "$PREV" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::$IMAGE_TAG_PARAMETER holds no release sha: the first deploy is done by a person (RUNBOOK-PROD.md section 4, with step 4a)"
+            exit 1
+          fi
+          if [ "$PREV" = "$SHA" ]; then echo "::error::$SHA is already the running tag; nothing to release"; exit 1; fi
+          # Never backwards by accident: the sha must contain the running one, unless rollback_to says so.
+          if [ -n "${ROLLBACK_TO:-}" ]; then
+            [ "$ROLLBACK_TO" = "$SHA" ] || { echo "::error::rollback_to must be exactly the sha"; exit 1; }
+            echo "::warning::ROLLBACK RELEASE (rollback_to): ${SHA:0:12} replaces the running ${PREV:0:12} on purpose"
+          elif ! git cat-file -e "$PREV^{commit}" 2>/dev/null; then
+            echo "::error::the running ${PREV:0:12} is not a commit of this repository, so ${SHA:0:12} cannot be shown to be newer; to release it anyway, dispatch again with rollback_to=$SHA"
+            exit 1
+          elif ! git merge-base --is-ancestor "$PREV" "$SHA"; then
+            echo "::error::${SHA:0:12} does not contain the running ${PREV:0:12} (it is older, or on another line): a release never goes back by accident; to go back on purpose, dispatch again with rollback_to=$SHA"
+            exit 1
+          fi
+          echo "tag=$PREV" >> "$GITHUB_OUTPUT"
+          echo "Running now: ${PREV:0:12}; it is the rollback target."
+      - name: Push the three images (immutable tags)
+        id: push
+        run: |
+          set -euo pipefail
+          ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
+          REPO="$ACCOUNT.dkr.ecr.$REGION.amazonaws.com/$ECR_REPOSITORY"
+          # The registry login lives for this step only (nothing after the push needs it).
+          trap 'docker logout "${REPO%%/*}" >/dev/null 2>&1 || true' EXIT
+          aws ecr get-login-password | docker login --username AWS --password-stdin "${REPO%%/*}" >/dev/null
+          for pair in "academorix-backend:$SHA $SHA" "academorix-scheduler:$SHA scheduler-$SHA" "academorix-migrate:$SHA migrate-$SHA"; do
+            read -r IMAGE t <<<"$pair"
+            docker tag "$IMAGE" "$REPO:$t"
+            # Immutable tags: a tag already there (an earlier run of this sha) must hold THIS image; never skip blind.
+            if REMOTE=$(aws ecr describe-images --repository-name "$ECR_REPOSITORY" --image-ids "imageTag=$t" \
+              --query 'imageDetails[0].imageDigest' --output text 2>/dev/null); then
+              LOCAL=$(docker image inspect --format '{{.Id}}' "$IMAGE")
+              CONFIG=$(aws ecr batch-get-image --repository-name "$ECR_REPOSITORY" --image-ids "imageTag=$t" \
+                --accepted-media-types application/vnd.docker.distribution.manifest.v2+json application/vnd.oci.image.manifest.v1+json \
+                --query 'images[0].imageManifest' --output text 2>/dev/null | tr -d ' \n' \
+                | grep -oE '"config":\{[^}]*\}' | grep -oE 'sha256:[0-9a-f]{64}' | head -n 1) || CONFIG=""
+              if [[ "$LOCAL" =~ ^sha256:[0-9a-f]{64}$ ]] && { [ "$LOCAL" = "$REMOTE" ] || [ "$LOCAL" = "$CONFIG" ]; }; then
+                echo "$t: already in the repository, the same image"
+              else
+                echo "::error::$t is already in the repository with ANOTHER image (${REMOTE:-unknown digest}) than the one built for this run (${LOCAL:-unknown}); tags are immutable, so the host would run that other build. Refused: RUNBOOK-PROD.md section 4b"
+                exit 1
+              fi
+            else
+              docker push -q "$REPO:$t" >/dev/null
+              echo "$t: pushed"
+            fi
+          done
+          echo "tags=$SHA scheduler-$SHA migrate-$SHA" >> "$GITHUB_OUTPUT"
+      - name: RDS snapshot before the release (every release, no exceptions)
+        id: snapshot
+        run: |
+          set -euo pipefail
+          STATUS=$(aws rds describe-db-instances --db-instance-identifier "$DB_INSTANCE_ID" \
+            --query 'DBInstances[0].DBInstanceStatus' --output text)
+          [ "$STATUS" = available ] || { echo "::error::$DB_INSTANCE_ID is '$STATUS', not available: no snapshot, no release"; exit 1; }
+          SNAP="pre-${SHA:0:12}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          aws rds create-db-snapshot --db-instance-identifier "$DB_INSTANCE_ID" --db-snapshot-identifier "$SNAP" >/dev/null
+          echo "id=$SNAP" >> "$GITHUB_OUTPUT"
+          aws rds wait db-snapshot-available --db-snapshot-identifier "$SNAP"
+          echo "Snapshot $SNAP is available."
+      - name: Migrate (one-shot migration container on the host)
+        id: migrate
+        env:
+          SNAPSHOT: ${{ steps.snapshot.outputs.id }}
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/release-ssm.sh"
+          run_step migrate "$SHA" || { echo "::error::migration failed: no tag changed, the old image keeps running; snapshot $SNAPSHOT is the way back (RUNBOOK-PROD.md section 5)"; exit 1; }
+      - name: Point the host at the new tag
+        id: settag
+        run: aws ssm put-parameter --name "$IMAGE_TAG_PARAMETER" --type String --overwrite --value "$SHA" >/dev/null
+      - name: Restart and wait until healthy on the new tag
+        id: restart
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/release-ssm.sh"
+          run_step restart "$SHA"
+      - name: SELFHOST-SMOKE against the production API host (GET only)
+        id: smoke
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/release-ssm.sh"
+          smoke "$API_URL"
+      # AUTOMATIC ROLLBACK: whenever the image-tag put may have happened and anything failed (the put itself, the
+      # restart, the health wait or the smoke), or the run was cancelled or hit timeout-minutes (GitHub cancels the
+      # job then). "May have happened" is exactly "the settag step started": its outcome is success, failure or
+      # cancelled (a put cancelled or failed mid-call may still have reached AWS); skipped means it never ran, and
+      # then nothing moved (a cancel between migrate and settag included), so nothing is rolled back. Putting the
+      # previous tag back when the put had not landed only restarts the release that already runs.
+      # The job fails either way; these two steps only put the previous release back.
+      # First a FRESH role session, on the same condition: the release session (7200 s, the role's maxSessionHours)
+      # starts minutes into the job, so at the 150-minute job limit, or after any failure late in a long run, it has
+      # expired and the rollback's put-parameter would fail with ExpiredToken. A new full-length session covers this
+      # step's and the rollback's own timeout-minutes (5 + 75 min < 120 min). unset-current-credentials: the new
+      # session never starts from the old one (its with-keys are pinned exactly by the test: no role chaining).
+      # After a cancel or a timeout GitHub stops these steps after about 5 minutes (see the header): the restart is
+      # sent but not watched; check the host by hand and never cancel twice.
+      - name: Fresh role session for the rollback
+        id: rollback-credentials
+        if: (failure() || cancelled()) && (steps.settag.outcome == 'success' || steps.settag.outcome == 'failure' || steps.settag.outcome == 'cancelled')
+        timeout-minutes: 5
+        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ vars.SELFHOST_RELEASE_ROLE_ARN }}
+          aws-region: ${{ inputs.region }}
+          role-session-name: selfhost-rollback-${{ github.run_id }}
+          role-duration-seconds: 7200
+          unset-current-credentials: true
+      # Its own limit: the host restart waits up to 60 min (run_step), the smoke a few minutes more.
+      - name: Roll back to the previous tag
+        id: rollback
+        if: (failure() || cancelled()) && (steps.settag.outcome == 'success' || steps.settag.outcome == 'failure' || steps.settag.outcome == 'cancelled')
+        timeout-minutes: 75
+        env:
+          PREV: ${{ steps.previous.outputs.tag }}
+        run: |
+          set -uo pipefail
+          source "$RUNNER_TEMP/release-ssm.sh"
+          echo "done=yes" >> "$GITHUB_OUTPUT"
+          echo "::error::the release of ${SHA:0:12} failed or was cancelled once the tag put had started: rolling back to ${PREV:0:12}"
+          aws ssm put-parameter --name "$IMAGE_TAG_PARAMETER" --type String --overwrite --value "$PREV" >/dev/null \
+            || { echo "smoke=not run (image-tag not restored)" >> "$GITHUB_OUTPUT"; echo "::error::ROLLBACK FAILED: image-tag not restored"; exit 1; }
+          run_step restart "$PREV" \
+            || { echo "smoke=not run (restart failed)" >> "$GITHUB_OUTPUT"; echo "::error::ROLLBACK FAILED: the host is not healthy on ${PREV:0:12}"; exit 1; }
+          if smoke "$API_URL"; then
+            echo "smoke=pass" >> "$GITHUB_OUTPUT"
+            echo "::warning::rolled back to ${PREV:0:12}; the smoke passes on it"
+          else
+            echo "smoke=fail" >> "$GITHUB_OUTPUT"
+            echo "::error::ROLLBACK SMOKE FAILED on ${PREV:0:12}: page the on-call (RUNBOOK-PROD.md section 5)"
+            exit 1
+          fi
+      - name: Release summary
+        if: always()
+        env:
+          PREV: ${{ steps.previous.outputs.tag }}
+          TAGS: ${{ steps.push.outputs.tags }}
+          SNAPSHOT: ${{ steps.snapshot.outputs.id }}
+          MIGRATE: ${{ steps.migrate.outcome }}
+          RESTART: ${{ steps.restart.outcome }}
+          SMOKE: ${{ steps.smoke.outcome }}
+          ROLLED_BACK: ${{ steps.rollback.outputs.done || 'no' }}
+          ROLLBACK_SMOKE: ${{ steps.rollback.outputs.smoke }}
+        run: |
+          {
+            echo "## production-selfhost release"
+            echo
+            echo "| | |"
+            echo "|---|---|"
+            echo "| sha | \`$SHA\` |"
+            echo "| region | $REGION$([ "$INTERIM_EU" = true ] && echo ' (INTERIM EU, outside the GCC)') |"
+            echo "| previous tag | \`${PREV:-unknown}\` |"
+            echo "| tags | ${TAGS:-not pushed} |"
+            echo "| snapshot | ${SNAPSHOT:-none} |"
+            echo "| migrate | ${MIGRATE:-skipped} |"
+            echo "| restart | ${RESTART:-skipped} |"
+            echo "| smoke | ${SMOKE:-skipped} |"
+            echo "| rollback | ${ROLLED_BACK}${ROLLBACK_SMOKE:+ (smoke $ROLLBACK_SMOKE)} |"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Log out of the registry
+        if: always()
+        run: docker logout >/dev/null 2>&1 || true

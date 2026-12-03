@@ -299,6 +299,50 @@ export const edgeReaderUserName = (bucket: string) => `${NAME_PREFIX}-${bucket}-
 /** The ECR repository the production image is pushed to (immutable tags). */
 export const ECR_REPOSITORY = "academorix/backend-selfhost";
 
+/** The host name of GitHub's OIDC issuer: the provider URL and the prefix of its condition keys. */
+export const GITHUB_OIDC_HOST = "token.actions.githubusercontent.com";
+
+/**
+ * The ARN of the account's GitHub OIDC provider. An account holds one provider per URL, so the ARN
+ * is fixed by the account. infra/platform's `AcademorixInfraCi` stack creates it, or reuses the
+ * one that exists (`infra/platform/scripts/bootstrap.sh`); selfhost never creates a second one, it
+ * imports this ARN (or `-c githubOidcProviderArn=`, checked to be this account's provider).
+ * @param account - the KS account id.
+ */
+export const githubOidcProviderArnFor = (account: string) =>
+  `arn:aws:iam::${account}:oidc-provider/${GITHUB_OIDC_HOST}`;
+
+/**
+ * The one-click production release (`.github/workflows/selfhost-release.yml`, ACA-3137; owner yes
+ * FIG-88, 3 Dec; RUNBOOK-PROD.md §4b). Every name the workflow, the release role and the host's
+ * release document share is here once.
+ */
+export const RELEASE = {
+  /**
+   * The IAM role the release job assumes through GitHub OIDC. Its name starts with `Academorix`,
+   * so the bootstrap's role rules admit it; it carries {@link SELFHOST_BOUNDARY}.
+   */
+  roleName: "AcademorixSelfhostRelease-production",
+  /** The only audience the role accepts (aws-actions/configure-aws-credentials asks for this one). */
+  audience: "sts.amazonaws.com",
+  /**
+   * The only OIDC subject the role trusts, matched EXACTLY (StringEquals, no wildcard). The
+   * repository uses GitHub's immutable, customised subject (CTO checked live, 3 Dec:
+   * use_immutable_subject true, include_claim_keys [repo, context, job_workflow_ref]; repository
+   * academorix/academorix-legacy, owner id 298895523, repository id 1394036842). So the subject
+   * names the owner and repository by id, the Environment `production` (owner approval) and the
+   * one workflow file run from `main`: no other workflow, ref or Environment can assume the role.
+   */
+  subject:
+    "repo:academorix@298895523/academorix-legacy@1394036842:environment:production:job_workflow_ref:academorix/academorix-legacy/.github/workflows/selfhost-release.yml@refs/heads/main",
+  /** The SSM Command document the host runs for a release step (`migrate` | `restart`). */
+  document: `${NAME_PREFIX}-release`,
+  /** Every pre-release RDS snapshot starts with this (`pre-<sha12>-<run id>-<attempt>`). */
+  snapshotPrefix: "pre-",
+  /** Longest session of the release role: build is outside it, a snapshot and a migration are inside. */
+  maxSessionHours: 2,
+} as const;
+
 /** One AZ suffix of a selfhost region. */
 export type AzSuffix = "a" | "b" | "c";
 
@@ -449,6 +493,11 @@ export interface SelfhostConfig {
   betterStackLogsTokenSecret: string;
   /** DatabaseConnections alarm threshold (t4g.large allows about 900). */
   rdsConnectionsAlarm: number;
+  /**
+   * The account's GitHub OIDC provider the release role trusts (`-c githubOidcProviderArn=`,
+   * default {@link githubOidcProviderArnFor} of the account). Imported, never created here.
+   */
+  githubOidcProviderArn: string;
 }
 
 const str = (ctx: (k: string) => unknown, k: string): string | undefined => {
@@ -498,7 +547,12 @@ export function configFromContext(ctx: (k: string) => unknown): SelfhostConfig {
     betterStackLogsTokenSecret:
       str(ctx, "betterStackLogsTokenSecret") ?? ownerSecretNames.betterStackLogsToken,
     rdsConnectionsAlarm: num(ctx, "rdsConnectionsAlarm", 700),
+    githubOidcProviderArn: str(ctx, "githubOidcProviderArn") ?? githubOidcProviderArnFor(account),
   };
+  if (c.githubOidcProviderArn !== githubOidcProviderArnFor(account))
+    throw new Error(
+      `githubOidcProviderArn must be this account's GitHub OIDC provider, ${githubOidcProviderArnFor(account)}`,
+    );
   if (c.backupDays < 7 || c.backupDays > 35) throw new Error("backupDays must be 7–35");
   if (c.pubsubStackBudget < 50 || c.pubsubStackBudget > 480)
     throw new Error("pubsubStackBudget must be 50–480 (CloudFormation allows 500 resources)");

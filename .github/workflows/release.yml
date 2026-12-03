@@ -82,6 +82,7 @@ jobs:
       statuses: read
     with:
       sha: ${{ github.sha }}
+      target: production
 
   mobile-build:
     needs: [box-gate, approve-production]

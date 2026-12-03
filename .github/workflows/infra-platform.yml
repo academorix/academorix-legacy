@@ -200,6 +200,7 @@ jobs:
       statuses: read
     with:
       sha: ${{ github.sha }}
+      target: production # the run goes on to deploy-production after staging
 
   deploy-staging:
     name: deploy staging

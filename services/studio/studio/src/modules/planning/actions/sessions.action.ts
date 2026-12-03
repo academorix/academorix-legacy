@@ -25,6 +25,7 @@ import {
   PlanRow,
 } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
+import { storedStatusNote } from "../../boards/functions/availability.function";
 import { archiveFormation } from "./formations.action";
 import { linkEvent } from "./plans.action";
 import {
@@ -66,7 +67,13 @@ const itemRef = (x: {
 
 /** Archive a board, drill, plan or lineup. A second call is not_found. */
 export const archiveStudioItem = api(
-  { expose: true, auth: true, method: "PUT", path: "/studio/items/:kind/:id/archive" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/studio/items/:kind/:id/archive",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     kind: string;
@@ -208,7 +215,7 @@ async function sessionStudioView(
 
 /** What a session has attached from Studio, and what could be. */
 export const sessionStudio = api(
-  { expose: true, auth: true, method: "GET", path: "/studio/sessions/:eventId" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/studio/sessions/:eventId" },
   async (q: { eventId: string }): Promise<SessionStudioWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -219,7 +226,7 @@ export const sessionStudio = api(
 
 /** Attach (or with `eventId: null` detach) a plan / lineup; sets the session's link in scheduling. */
 export const attachToSession = api(
-  { expose: true, auth: true, method: "POST", path: "/studio/attach" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/studio/attach" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     kind: string;
@@ -315,7 +322,7 @@ function nameFrom(team: TeamInfo | undefined, athleteId: string) {
 
 /** Shared boards and lineups the athlete (or the guardian's children) is on. */
 export const myRoles = api(
-  { expose: true, auth: true, method: "GET", path: "/studio/my-roles" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/studio/my-roles" },
   async (): Promise<{ roles: MyRoleCardWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -376,7 +383,7 @@ export const myRoles = api(
 
 /** One shared board / lineup, with the athlete's slice. */
 export const myRole = api(
-  { expose: true, auth: true, method: "GET", path: "/studio/my-roles/:id" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/studio/my-roles/:id" },
   async (q: { id: string; athleteId?: string }): Promise<MyRoleViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -456,6 +463,7 @@ export const myRole = api(
 
 // --- medical status read model ------------------------------------------------------------------
 
+/** Studio's medical words. ACA-3992: an injured athlete's note is never stored (no injury label). */
 export const _medical = new Subscription(medicalStatusChanged, "studio-medical-status", {
   handler: async (m) => {
     const orm = await getOrm();
@@ -466,7 +474,7 @@ export const _medical = new Subscription(medicalStatusChanged, "studio-medical-s
         if (r.updatedAt > at) return;
         Object.assign(r, {
           status: m.status,
-          statusNote: m.statusNote,
+          statusNote: storedStatusNote(m.status, m.statusNote),
           clearance: m.clearance,
           updatedAt: at,
         });
@@ -475,7 +483,7 @@ export const _medical = new Subscription(medicalStatusChanged, "studio-medical-s
           athleteId: m.athleteId as never,
           tenantId: m.tenantId as never,
           status: m.status,
-          statusNote: m.statusNote,
+          statusNote: storedStatusNote(m.status, m.statusNote),
           clearance: m.clearance,
           updatedAt: at,
         });

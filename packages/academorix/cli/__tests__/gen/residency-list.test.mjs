@@ -5,6 +5,7 @@ import { test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import {
+  interimDocument,
   LIST_PATH,
   render,
   residencyDocument,
@@ -55,4 +56,63 @@ test("rows come in the page's order: in use, behind consent, available but off",
     groups,
     [...groups].sort((a, b) => a - b),
   );
+});
+
+test("interim (ACA-3137): the Milan cell's list names its true place and the owner's display; the committed default list has none", async () => {
+  const base = residencyDocument(registry.residencyList());
+  assert.equal("hostedIn" in base, false);
+  assert.equal("regions" in base, false);
+  const doc = await interimDocument("eu-milan");
+  assert.deepEqual(doc.hostedIn, {
+    key: "eu-milan",
+    interim: true,
+    label: "EU (Italy)",
+    cloud: "aws",
+    cloudRegion: "eu-south-1",
+    country: "IT",
+    place: "Milan, Italy",
+    serves: "uae",
+  });
+  assert.deepEqual(
+    doc.regions.map((r) => [r.key, r.status, r.temporary, r.cloudRegion]),
+    [
+      ["eu-milan", "active", true, "eu-south-1"],
+      ["uae", "paused", false, null],
+      ["bhr", "paused", false, null],
+      ["ksa", "paused", false, null],
+    ],
+  );
+  assert.deepEqual(doc.regions[0].label, {
+    en: "European Union (Milan, Italy)",
+    ar: "الاتحاد الأوروبي (ميلانو، إيطاليا)",
+  });
+  assert.deepEqual(doc.regions[0].statusText, { en: "Active (temporary)", ar: "نشِط (مؤقتاً)" });
+  for (const r of doc.regions.slice(1)) {
+    assert.equal(r.statusText.en, "Paused due to current circumstances");
+    assert.match(r.statusText.ar, /[\u0600-\u06FF]/);
+  }
+  assert.deepEqual(doc.leaves, base.leaves);
+  assert.deepEqual(doc.stays, base.stays);
+  assert.equal(doc.total, base.total);
+  await assert.rejects(interimDocument("eu"), /no interim entry/);
+  await assert.rejects(interimDocument("eu-interim"), /no interim entry/);
+});
+
+test("interim (ACA-3982 wave r6): eu-paris is unsigned, so no list is ever written for it", async () => {
+  await assert.rejects(interimDocument("eu-paris"), /no interim entry/);
+  const milan = await interimDocument("eu-milan");
+  assert.equal(
+    milan.regions.some((r) => r.key === "eu-paris"),
+    false,
+  );
+});
+
+test("staging place (ACA-3137 wave h4): EU (Sweden), staging is in no residency.json, default or interim", async () => {
+  const committed = readFileSync(join(root, LIST_PATH), "utf8");
+  assert.doesNotMatch(committed, /eu-sweden-staging|eu_sweden|Sweden|staging-selfhost/);
+  await assert.rejects(interimDocument("eu-sweden-staging"), /no interim entry/);
+  for (const key of ["eu-milan"]) {
+    const doc = JSON.stringify(await interimDocument(key));
+    assert.doesNotMatch(doc, /eu-sweden-staging|eu_sweden|Sweden/, key);
+  }
 });

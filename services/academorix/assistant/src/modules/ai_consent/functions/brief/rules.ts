@@ -624,15 +624,15 @@ export const BRIEF_WORDS: Readonly<Record<BriefLocale, BriefWords>> = {
       "This link can't be used here. Switch to the academy that sent the brief, or turn the brief off in Academorix AI settings.",
   },
   ar: {
-    inboxTitle: "الموجز الصباحي (Academorix AI)",
+    inboxTitle: "الموجز الصباحي (أكاديموريكس AI)",
     pushTitle: "موجزك الصباحي جاهز",
-    pushBody: "افتح Academorix لقراءته.",
-    emailTitle: "موجزك الصباحي من Academorix",
+    pushBody: "افتح أكاديموريكس لقراءته.",
+    emailTitle: "موجزك الصباحي من أكاديموريكس",
     stopLine: (url) => `لإيقاف هذه الموجزات: ${url}`,
     stopped: "تم إيقاف موجزك الصباحي. لن يصلك مرة أخرى ما لم تُعِد تشغيله.",
     already: "موجزك الصباحي متوقف بالفعل.",
     closed:
-      "لا يمكن استخدام هذا الرابط هنا. انتقل إلى الأكاديمية التي أرسلت الموجز، أو أوقف الموجز من إعدادات Academorix AI.",
+      "لا يمكن استخدام هذا الرابط هنا. انتقل إلى الأكاديمية التي أرسلت الموجز، أو أوقف الموجز من إعدادات أكاديموريكس AI.",
   },
   ru: {
     inboxTitle: "Утренняя сводка (Academorix AI)",

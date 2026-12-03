@@ -9,7 +9,7 @@ import { afterEach, describe, it } from "node:test";
 
 const { askHelp, helpEnabled, helpStatus, readSiteKey, HELP_OPEN_EVENT } =
   await import("../../src/components/land/help-chat/ask.ts");
-const { HELP_TURNSTILE_ACTION, TURNSTILE_SCRIPT_URL } =
+const { HELP_TURNSTILE_ACTION, TURNSTILE_SCRIPT_URL, turnstileToken, contactSiteKey } =
   await import("../../src/components/land/help-chat/turnstile.ts");
 
 const realFetch = globalThis.fetch;
@@ -176,5 +176,105 @@ describe("HELP_OPEN_EVENT", () => {
       "utf8",
     );
     assert.ok(button.includes(`HELP_OPEN_EVENT = "${HELP_OPEN_EVENT}"`));
+  });
+});
+
+/*
+ * ACA-2793 (CTO ruling 2 Dec): the Turnstile script is the one third-party script on the site. It is
+ * strictly necessary (abuse protection on a form), so it is outside the analytics consent gate; the
+ * conditions are that it is only ever Cloudflare's, only fetched when a question is asked with a site
+ * key the backend handed over, and never at page load. A fake `window` / `document` records what the
+ * loader does; nothing leaves the process. Order matters: the loader caches a successful load.
+ */
+describe("Turnstile loader", () => {
+  const realWindow = globalThis.window;
+  const realDocument = globalThis.document;
+  let appended;
+  let rendered;
+  let removed;
+  /** How the next appended script answers: "load" (window.turnstile appears) or "error". */
+  let outcome;
+
+  function install() {
+    appended = [];
+    rendered = [];
+    removed = [];
+    outcome = "load";
+    const api = {
+      render(box, options) {
+        rendered.push({ box, options });
+        setTimeout(() => options.callback("tok-1"), 0);
+        return `w${rendered.length}`;
+      },
+      remove(id) {
+        removed.push(id);
+      },
+    };
+    globalThis.window = { setTimeout, clearTimeout, turnstile: undefined };
+    globalThis.document = {
+      createElement: (tag) => {
+        const listeners = {};
+        return { tag, listeners, addEventListener: (e, f) => (listeners[e] = f), remove() {} };
+      },
+      head: {
+        append(script) {
+          appended.push(script);
+          queueMicrotask(() => {
+            if (outcome === "load") globalThis.window.turnstile = api;
+            script.listeners[outcome]();
+          });
+        },
+      },
+    };
+  }
+  afterEach(() => {
+    globalThis.window = realWindow;
+    globalThis.document = realDocument;
+  });
+
+  it("the script URL is Cloudflare's challenge host only, over https", () => {
+    const u = new URL(TURNSTILE_SCRIPT_URL);
+    assert.equal(u.protocol, "https:");
+    assert.equal(u.hostname, "challenges.cloudflare.com");
+  });
+
+  it("importing it and asking for no key loads no script (page load, no site key)", async () => {
+    install();
+    reply(200, { enabled: true });
+    assert.equal(await contactSiteKey(), null, "no key from the backend means no key");
+    reply(500, {});
+    assert.equal(await contactSiteKey(), null);
+    reply(200, { turnstileSiteKey: "x" });
+    assert.equal(await contactSiteKey(), null, "a malformed key is no key");
+    assert.equal(readSiteKey(undefined), null);
+    assert.equal(appended.length, 0, "nothing was appended to the page");
+  });
+
+  it("fails closed when Cloudflare's script is blocked: no token, nothing left behind", async () => {
+    install();
+    outcome = "error";
+    const box = {};
+    assert.equal(await turnstileToken({ siteKey: "0x4AAAAAAA1234", box, locale: "en" }), null);
+    assert.equal(appended.length, 1);
+    assert.equal(rendered.length, 0, "no widget without the script");
+  });
+
+  it("with a site key the first question fetches Cloudflare's script once and gets a token", async () => {
+    install();
+    assert.equal(appended.length, 0, "not before the first question");
+    const box = {};
+    const token = await turnstileToken({ siteKey: "0x4AAAAAAA1234", box, locale: "ar" });
+    assert.equal(token, "tok-1");
+    assert.equal(appended.length, 1);
+    assert.equal(appended[0].tag, "script");
+    assert.equal(appended[0].src, TURNSTILE_SCRIPT_URL);
+    assert.equal(rendered[0].options.action, HELP_TURNSTILE_ACTION);
+    assert.equal(rendered[0].options.language, "ar");
+    assert.equal(rendered[0].options.sitekey, "0x4AAAAAAA1234");
+    assert.deepEqual(removed, ["w1"], "the widget is removed once it answered");
+    // The second question reuses the loaded script: no second script, a fresh widget.
+    assert.equal(await turnstileToken({ siteKey: "0x4AAAAAAA1234", box, locale: "en" }), "tok-1");
+    assert.equal(appended.length, 1);
+    assert.equal(rendered.length, 2);
   });
 });

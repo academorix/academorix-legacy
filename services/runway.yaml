@@ -167,3 +167,310 @@ notes:
   - "secrets.runtime is left out on purpose: every one of the 86 names was checked against a grep of secret(\" in services/ and all are Encore secret()s, so secrets.derived covers them. sinks.encore is left out: the sync script reads the same names from the code."
   - "Shadow mode (17 Nov): what Encore tests read outside services/ and the packages, found by grep (the test-data globs the note above says a switch must add or keep on its own filter): apps/academorix/landing/src/functions/i18n/locale.function.ts (services/sites/website/src/modules/site_control/__tests__/locales.test.ts), apps/academorix/landing/src/constants/marketing/content/** and apps/academorix/docs/src/content/docs/** (services/academorix/assistant/src/__tests__/public-help-corpus.test.ts, services/scripts/help-articles.ts), apps/academorix/console/src/** and apps/academorix/mobile/** (services/platform/iam/src/__tests__/catalog-coverage.test.ts), apps/academorix/docs/src/internal/domain-connect/** (services/platform/tenancy/src/modules/domain/__tests__/domain-connect.test.ts), apps/e2e/src/__tests__/preview/support/signing.ts (services/platform/service-kit/__tests__/provider-mode.test.ts), and packages/academorix/cli/src/core/scripts/ci/encore-affected.script.mjs (the test selection). They are test inputs, not build inputs; since the switch preparation of 17 Nov paths.extra carries backend.yml's whole push filter (apps/**, apps/academorix/docs/src/internal/**, tests/**, tools/**, tools/ci/** ...), so they are covered and the plan starts the backend where backend.yml does. The shadow report lists the backend as plan-narrower, expected (`files of web: the workflow filter is wider than the unit`), for every change under apps/, docs/, tests/, tools/ and tools/ci/. Lint helpers outside the folder (packages/academorix/cli/src/core/scripts/event-catalogue/event-versions.script.mjs, guard-queries.mjs, packages/academorix/cli/src/core/scripts/check/check-ai-deps.script.mjs) and the settings generator's packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs are not build inputs either."
   - "Trigger set (17 Nov, switch preparation): paths.extra reproduces backend.yml's on.push.paths (services/**, packages/**, apps/**, apps/academorix/docs/src/internal/**, tools/**, tests/**, tools/ci/**, package.json, pnpm-lock.yaml, pnpm-workspace.yaml, .npmrc, the workflow, .github/actions/**, and last !**/*.md) so the planned backend set equals what the real workflow starts on today and the switch of backend.yml is behaviour-neutral. The set is the real workflow's filter on purpose; narrowing it to what the backend is built from (legacy.triggers) is a separate, later decision. The check's T1 warning (derived set wider than legacy.triggers) is expected for this reason. Two root lint configs (.oxfmtrc.jsonc, .oxlintrc.jsonc) are added beyond the filter because services/package.json scripts read them (rule T2); a change to only those files would start the planned backend but not the legacy workflow."
+
+# What watches this unit (ADR 0084 section 12, ACA-3026). Literals only; secret NAMES only, never a value. `pnpm academorix gen monitoring`
+# turns every unit's block into .generated/monitoring/; `academorix check runway` fails on an unwatched endpoint or cron (O1, O2).
+monitoring:
+  # The API is the product: down is SEV1 (incident standard section 2). The URLs and checks are infra/platform/config/betterstack.json's (ACA-8),
+  # which stays until the plan has been applied once and reconcile shows no drift (ADR 0084 section 12.6).
+  severity: SEV2
+  health:
+    - key: api
+      name: Academorix API
+      # The edge's maintenance cron (ACA-2928) checks the same /health and switches maintenance:auto on after 3 failed checks.
+      maintenance: auto
+      severity: SEV1
+      urls:
+        staging: https://staging.api.academorix.com/health
+        production: https://api.academorix.com/health
+    - key: api-deep
+      name: Academorix API deep health
+      check: keyword
+      keyword: '"ok":true'
+      severity: SEV1
+      urls:
+        # free plan limit 10; staging twins return if the plan is upgraded
+        production: https://api.academorix.com/health/deep
+    - key: sign-in
+      name: Academorix sign-in
+      check: keyword
+      keyword: '"ok":true'
+      severity: SEV1
+      urls:
+        # free plan limit 10; staging twins return if the plan is upgraded
+        production: https://api.academorix.com/auth/ok
+    - key: pubsub
+      name: Academorix Pub/Sub delivery
+      check: keyword
+      keyword: '"ok":true'
+      severity: SEV2
+      urls:
+        # free plan limit 10; staging twins return if the plan is upgraded
+        production: https://api.academorix.com/health/pubsub
+  # One heartbeat per critical cron (ACA-2933). Each URL is the Encore secret named here, set by a human in production only (unset = no ping),
+  # reaching Infisical only through the owner's sync. Every other cron is listed below with heartbeat: none and its reason.
+  heartbeats:
+    - cron: config-betterstack-heartbeat
+      name: Academorix scheduled jobs
+      secret: BetterStackHeartbeatScheduler
+      period: 3600
+      grace: 600
+      severity: SEV2
+      environments: [production]
+    - cron: notifications-betterstack-heartbeat
+      name: Academorix notifications sender
+      secret: BetterStackHeartbeatNotifications
+      period: 300
+      grace: 300
+      severity: SEV2
+      environments: [production]
+    - cron: safety-emergency-betterstack-heartbeat
+      name: Academorix emergency alerts sender
+      secret: BetterStackHeartbeatEmergency
+      period: 300
+      grace: 120
+      severity: SEV2
+      environments: [production]
+    - cron: safety-late-pickups
+      name: Academorix late pickup check
+      secret: BetterStackHeartbeatLatePickups
+      period: 300
+      grace: 300
+      severity: SEV2
+      environments: [production]
+    - cron: commerce-outbox-relay
+      name: Academorix payments outbox relay
+      secret: BetterStackHeartbeatCommerceRelay
+      period: 60
+      grace: 300
+      severity: SEV2
+      environments: [production]
+    - cron: commerce-reconcile
+      name: Academorix Stripe reconciliation
+      secret: BetterStackHeartbeatReconcile
+      period: 86400
+      grace: 3600
+      severity: SEV3
+      environments: [production]
+    - cron: identity-erase-deleted-accounts
+      name: Academorix account erasure
+      secret: BetterStackHeartbeatAccountErase
+      period: 3600
+      grace: 900
+      severity: SEV2
+      environments: [production]
+    - cron: medical-alert-flag-republish
+      name: Academorix medical alert flags
+      secret: BetterStackHeartbeatMedicalFlags
+      period: 3600
+      grace: 900
+      severity: SEV2
+      environments: [production]
+    - cron: messaging-retention
+      name: Academorix message retention
+      secret: BetterStackHeartbeatMessagingRetention
+      period: 86400
+      grace: 3600
+      severity: SEV3
+      environments: [production]
+    - cron: config-pubsub-canary
+      name: Academorix Pub/Sub delivery canary
+      secret: BetterStackHeartbeatPubsubCanary
+      period: 300
+      grace: 600
+      severity: SEV2
+      environments: [production]
+    - heartbeat: none
+      reason: >-
+        Covered by the notifications-betterstack-heartbeat heartbeat: it pings only while nothing due to send is older
+        than 10 minutes, so a stalled delivery, digest, workflow or background-job run stops its pings
+        (services/platform/notifications/src/infra/secrets.ts).
+      crons:
+        - notifications-background-jobs
+        - notifications-deliveries
+        - notifications-digests
+        - notifications-workflows
+    - heartbeat: none
+      reason: >-
+        Covered by the config-pubsub-canary heartbeat: the canary pings only while the Designated Safeguarding Lead
+        rota has no routing delay, retrying message or dead letter past its limit (ACA-2933 promotion 7).
+      crons:
+        - safety-dsl-rota-check
+        - safety-dsl-rota-delivery-check
+    - heartbeat: none
+      reason: >-
+        Covered by the safety-emergency-betterstack-heartbeat heartbeat, which watches the emergency alert sender this
+        sweep feeds.
+      crons:
+        - safety-emergency-sweep
+    - heartbeat: none
+      reason: >-
+        Outbox relays outside payments: a stalled relay holds its events and never loses them; the scheduler heartbeat
+        proves the cron scheduler runs, the Pub/Sub canary proves delivery, and a failed run logs an error. The free
+        Better Stack plan has no room for one heartbeat per relay (ADR 0084 section 12.5).
+      crons:
+        - attendance-outbox-relay
+        - development-outbox-relay
+        - iam-grant-outbox-relay
+        - people-registration-kit-relay
+    - heartbeat: none
+      reason: >-
+        Retention, expiry and clean-up sweeps: idempotent, a missed run is caught up by the next one, and no family or
+        academy waits on a single run. The scheduler heartbeat proves the cron scheduler runs; a failed run logs an
+        error.
+      crons:
+        - ai-usage-retention
+        - ai-video-reservation-expiry
+        - assistant-approval-set-sweep
+        - assistant-brief-run-retention
+        - assistant-channel-link-expiry
+        - assistant-connector-expiry
+        - assistant-draft-retention
+        - assistant-match-report-retention
+        - assistant-outside-approval-sweep
+        - assistant-prompt-retention
+        - assistant-story-draft-retention
+        - assistant-thread-retention
+        - assistant-workflow-run-retention
+        - audit-retention-sweep
+        - commerce-credit-expiry
+        - commerce-guest-contacts-purge
+        - commerce-job-inputs-sweep
+        - commerce-retention-sweep
+        - commerce-unit-expiry
+        - community-purge
+        - documents-expiry-reminders
+        - facilities-hire-contact-retention
+        - facilities-recorder-retention
+        - facilities-stream-retention
+        - files-export-purge
+        - files-notice-hold-sweep
+        - files-object-cleanup
+        - files-scan-sweep
+        - finance-job-inputs-sweep
+        - finance-retention-sweep
+        - frontdesk-visitor-retention
+        - iam-dsl-nomination-expiry-sweep
+        - iam-invite-reminder-sweep
+        - iam-job-inputs-sweep
+        - identity-account-merge-sweep
+        - identity-oauth-purge
+        - identity-purge-data-exports
+        - identity-purge-sign-in-residue
+        - identity-security-events-purge
+        - identity-sso-domain-sweep
+        - marketing-job-inputs-sweep
+        - marketing-site-downloads-sweep
+        - marketing-site-forms-sweep
+        - marketing-site-images-sweep
+        - marketing-widget-connect-sweep
+        - marketing-widget-keys-sweep
+        - ocr-sweep
+        - oversight-answer-media-purge
+        - oversight-device-key-purge
+        - payroll-retention-sweep
+        - people-enrollment-sweep
+        - people-facts-sweep
+        - people-job-inputs-sweep
+        - people-return-hold-address-key-purge
+        - people-website-leads-purge
+        - person-registry-link-expiry
+        - reports-job-inputs-sweep
+        - safety-credential-expiry
+        - safety-retention-sweep
+        - showcase-retention
+        - skills-clip-retention
+        - studio-event-map-retention
+        - support-api-request-log-retention
+        - support-app-request-retention
+        - support-grant-expiry
+        - tenancy-custom-domain-sweep
+        - tenancy-dunning-sweep
+        - tenancy-erasure-certificate-sweep
+        - tenancy-erasure-sweep
+        - tenancy-erasure-tombstone-sweep
+        - tenancy-founding-notice-sweep
+        - tenancy-job-inputs-sweep
+        - tenancy-realm-host-sweep
+        - tenancy-staff-photo-purge
+        - tenancy-staff-transfer-sweep
+        - tenancy-trial-sweep
+        - verification-evidence-retention
+        - video-allowance-reservation-expiry
+        - video-allowance-usage-retention
+        - video-highlights-retention
+        - video-raw-retention
+        - video-season-reel-retention
+        - video-trial-retention
+        - webhooks-purge-deliveries
+        - website-content-counts-retention
+        - workforce-handover-retention
+        - workforce-status-sweep
+    - heartbeat: none
+      reason: >-
+        Not on the critical-cron list of ACA-2933: a missed run delays work (a digest, a sync, a reminder, a report)
+        but endangers no child, payment or erasure. The scheduler heartbeat proves the cron scheduler runs; a failed
+        run logs an error.
+      crons:
+        - assistant-coach-brief
+        - assistant-family-weekly
+        - assistant-morning-brief
+        - calendar-sync-renew-channels
+        - commerce-dunning
+        - commerce-funding-holds
+        - commerce-fx-backfill
+        - commerce-settings-move
+        - commerce-unresolved-reservations
+        - commerce-zatca-submit
+        - community-consent-reconcile
+        - community-image-scan
+        - development-goals-daily
+        - facilities-session-videos
+        - facilities-stream-gate
+        - files-staff-photo-hash-backfill
+        - finance-deliver
+        - identity-breach-recheck
+        - identity-member-recovery
+        - identity-pending-reconcile
+        - identity-verify-code-length
+        - marketing-boost-sync
+        - marketing-crm-leads-sync
+        - marketing-dispatch
+        - marketing-site-post-check
+        - marketing-site-schedules
+        - marketing-website-leads-retry
+        - mediaday-meter-jobs
+        - mediaday-run-jobs
+        - medical-clearance-lifecycle
+        - messaging-inbound-replay
+        - notifications-whatsapp-templates
+        - ops-bootstrap
+        - oversight-figures
+        - payroll-deliver
+        - people-athlete-handover
+        - people-consent-legacy-export
+        - reports-digests
+        - reports-weekly-digests
+        - safety-no-lead-reminder
+        - scheduling-coach-reminders
+        - scheduling-smart-rsvp-reminders
+        - scheduling-waitlist-offers
+        - showcase-handoffs
+        - showcase-run-jobs
+        - showcase-takedown
+        - support-app-request-mail
+        - support-health-sample
+        - tenancy-custom-domain-health
+        - tenancy-demo-seed-recover
+        - tenancy-org-owner-backfill
+        - tenancy-org-rollups
+        - tenancy-requirements-adopt
+        - tenancy-staff-photo-leaver-check
+        - tenancy-type-modules-move
+        - tenancy-workflows
+        - video-batch-poll
+        - video-tracking-tick
+        - wearables-webhook-reconcile
+        - website-publish-due-pages
+  optOut:
+    sentry: The backend has no Sentry SDK; its errors reach Encore's traces and logs, and the log alerts in infra/platform/config/betterstack.json page from there.

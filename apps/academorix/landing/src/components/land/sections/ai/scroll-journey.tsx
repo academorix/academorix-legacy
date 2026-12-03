@@ -18,7 +18,11 @@
  * position is measured from the pin's own sticky offset. Reduced motion, short screens and high zoom
  * (where the pinned screen cannot hold a step's words) get a plain article instead (`ai.css`); the
  * scroll code stands down there. So does a page without script (`scripting: none`): every word,
- * every id on the same element, nothing moves.
+ * every id on the same element, nothing moves. The pin is also a promise the script keeps: the
+ * section is a plain article (every block in order, no stage, no rail, no reserved scroll) until
+ * this component has mounted and marks its root `data-driver`, so a page whose script has not run
+ * (a blocked or failed bundle, a capture before hydration) never shows one opening line over
+ * thousands of pixels of empty Night (ACA-2816).
  *
  * The stage's canvas follows the landing's one in-view rule (`useDemoInView`, ACA-2385): it is made
  * the first time the stage is in view (25 % of it or 200 px; on an idle moment, at most
@@ -36,16 +40,20 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, RouterProvider } from "react-aria-components";
 
 import type { AiSceneKey } from "@/src/constants/marketing/content/schema/land/ai.constant";
+import type { ShipStatus } from "@/src/constants/marketing/content/schema/land.constant";
 
+import { Status } from "../../kit/base";
 import { ExamplePicture } from "../../kit/example-picture";
 import { useExampleWords } from "../../kit/example-press";
 import { useDemoInView, useTabHidden } from "../../kit/in-view";
+import { useMounted } from "../../util/use-mounted";
 import { Field, readPalette, type Formation } from "./field";
 import { formationsFor, type PhotoGrid } from "./formations";
 import { START } from "./motion";
 import { Scenes } from "./scenes";
 import { shapeFormation, swarm } from "./shapes";
 import { textIndexes } from "./text-index";
+import { splitMark } from "@/src/functions/marketing/mark-split.function";
 
 export interface JourneyStepData {
   label: string;
@@ -63,6 +71,8 @@ export interface JourneyChapterData {
   title: string;
   titleMark?: string;
   lede: string;
+  /** The chapter's chip when it is not on sale yet (Coming, Beta), in the page's words. */
+  status?: { kind: Exclude<ShipStatus, "shipped">; label: string };
   steps: JourneyStepData[];
 }
 
@@ -85,8 +95,12 @@ const LEGACY: Record<string, string> = {
   "ai-principles": "safety",
 };
 
-/** Scroll per unit of weight, in small-viewport heights (kept in step with ai.css `--sj-unit`). */
-const UNIT_SVH = 62;
+/**
+ * Scroll per unit of weight, in small-viewport heights (the root's `--sj-unit`, read by ai.css).
+ * Sized to the story: 30 keyframes at this unit are about 13 screens, not the 19 the first build
+ * reserved (ACA-2816); each step still holds for about 20 % of a screen before it moves.
+ */
+const UNIT_SVH = 44;
 /** Bars on the stage: fewer on small screens. */
 const COUNT = { small: 220, large: 340 };
 
@@ -101,13 +115,13 @@ type Key =
   | { kind: "step"; c: number; s: number; text: number; scene: AiSceneKey; weight: number };
 
 function Marked({ title, mark }: { title: string; mark?: string }) {
-  const i = mark ? title.indexOf(mark) : -1;
-  if (!mark || i < 0) return title;
+  const m = splitMark(title, mark);
+  if (!m) return title;
   return (
     <>
-      {title.slice(0, i)}
-      <span className="ld-hl">{mark}</span>
-      {title.slice(i + mark.length)}
+      {m.before}
+      <span className="ld-hl">{m.mark}</span>
+      {m.after}
     </>
   );
 }
@@ -160,6 +174,8 @@ export function ScrollJourney({
   specsLabel: string;
 }) {
   const track = useRef<HTMLDivElement>(null);
+  /** False on the server and while hydrating: the section is the plain article until the script runs. */
+  const driven = useMounted();
   const stage = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const rail = useRef<HTMLElement>(null);
@@ -282,7 +298,7 @@ export function ScrollJourney({
   // The scroll drives everything: where we are between two keyframes, which words are shown.
   useEffect(() => {
     const el = track.current;
-    if (!el) return;
+    if (!el || !driven) return;
     let raf = 0;
     let lastActive = -1;
     const pin = el.querySelector<HTMLElement>(".sj-pin");
@@ -326,7 +342,7 @@ export function ScrollJourney({
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
     };
-  }, [keys, starts, total, formations]);
+  }, [keys, starts, total, formations, driven]);
 
   // The match photo: asked for once the reader reaches the agents, sampled when it loads.
   const activeKey = keys[active]!;
@@ -336,8 +352,10 @@ export function ScrollJourney({
   };
   if (!photoOn && (reached("agents") || reached("vision"))) setPhotoOn(true);
 
-  // Older links (`/ai#principles`) land on their chapter.
+  // Older links (`/ai#principles`) land on their chapter. Only once the pin is in place (`driven`):
+  // before that the section is the plain article, and the layout changes under the address.
   useEffect(() => {
+    if (!driven) return;
     const land = () => {
       let hash = "";
       try {
@@ -355,7 +373,7 @@ export function ScrollJourney({
     land();
     window.addEventListener("hashchange", land);
     return () => window.removeEventListener("hashchange", land);
-  }, []);
+  }, [driven]);
 
   const textAt = useMemo(() => textIndexes(chapters.map((ch) => ch.steps.length)), [chapters]);
   const scene: AiSceneKey | null = activeKey.kind === "step" ? activeKey.scene : null;
@@ -382,6 +400,7 @@ export function ScrollJourney({
       className="sj"
       data-chapter={chapterAnchor}
       data-chapters={chapters.map((ch) => ch.anchor).join(" ")}
+      data-driver={driven ? "" : undefined}
       style={{ "--sj-w": total, "--sj-unit": `${UNIT_SVH}svh` } as React.CSSProperties}
     >
       {/* Each chapter's address sits where the chapter starts in the scroll. */}
@@ -416,6 +435,11 @@ export function ScrollJourney({
                   <span dir="ltr">{ch.number}</span>
                   <span aria-hidden="true" className="aj-meta-sep" />
                   {ch.time}
+                  {ch.status ? (
+                    <Status className="ms-2" kind={ch.status.kind}>
+                      {ch.status.label}
+                    </Status>
+                  ) : null}
                 </p>
                 <h3 className="ld-h2 sj-chapter-title" id={`${ch.anchor}-title`} tabIndex={-1}>
                   <Marked mark={ch.titleMark} title={ch.title} />

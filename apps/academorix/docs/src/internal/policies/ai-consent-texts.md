@@ -34,7 +34,7 @@ applied below. They are still drafts for Qossai's native read.
 
 | Concept | English | Arabic | Russian |
 | --- | --- | --- | --- |
-| The AI | Academorix AI | ذكاء Academorix الاصطناعي | ИИ Academorix |
+| The AI | Academorix AI | أكاديموريكس AI | ИИ Academorix |
 | Guardian | guardian | وليّ الأمر | опекун |
 | Consent Centre | Consent Centre | مركز الموافقات | Центр согласий |
 | Video analysis | video analysis | تحليل الفيديو | видеоанализ |
@@ -90,7 +90,7 @@ The current version is `2026-11-30.1` (see the A9 block "model-neutral"; the lin
 
 **Arabic (DRAFT for native read; live)**
 
-- العنوان: قبل تشغيل ذكاء Academorix الاصطناعي
+- العنوان: قبل تشغيل أكاديموريكس AI
 - ما يُرسَل: الحقائق التي يحتاجها الطلب فقط، مثل الحصص والحضور والتقييمات والاسم الأول للطفل وعمره
   وفرقه. لا تُرسَل أبداً السجلات الطبية أو سجلات الحماية أو الرسائل.
 - إلى من: تعالجها Anthropic (واجهة Claude البرمجية) في الولايات المتحدة بصفتها معالجاً فرعياً لـ
@@ -98,7 +98,7 @@ The current version is `2026-11-30.1` (see the A9 block "model-neutral"; the lin
 - الأطفال: لا تُستخدم بيانات الطفل إلا بعد موافقة وليّ أمره على استخدام الذكاء الاصطناعي لهذا الطفل.
 - يجب ألا يكتب الموظفون أي تفاصيل صحية أو تتعلق بحماية الأطفال في الذكاء الاصطناعي.
 - مربع الاختيار: قرأتُ هذا وأوافق عليه نيابةً عن الأكاديمية
-- الزر: تشغيل ذكاء Academorix الاصطناعي · إلغاء
+- الزر: تشغيل أكاديموريكس AI · إلغاء
 
 **Russian (DRAFT for native read; live)**
 
@@ -146,9 +146,9 @@ read before it ships.**
 
 **Arabic (DRAFT for native read; fix/ai-launch)**
 
-- التسمية: ذكاء Academorix الاصطناعي
+- التسمية: أكاديموريكس AI
 - الوصف: قد يُرسَل الاسم الأول لطفلك وعمره وفرقه ودوره في الفريق ورقم قميصه وحضوره وحالته في سجل
-  الحضور ونتائج تقييماته، وأرصدة حصصك وبنود فواتيرك، إلى ذكاء Academorix الاصطناعي (واجهة Claude
+  الحضور ونتائج تقييماته، وأرصدة حصصك وبنود فواتيرك، إلى أكاديموريكس AI (واجهة Claude
   البرمجية من Anthropic، في الولايات المتحدة). يصوغ موجزات واقتراحات للمدرّبين، وإجابات تقرؤها مباشرة
   في التطبيق. لا تُرسَل أبداً السجلات الطبية أو سجلات الحماية أو الرسائل، ولا تُستخدم أبداً لتدريب
   الذكاء الاصطناعي.
@@ -173,7 +173,7 @@ consent (Settings → Privacy → "Academorix AI and my data"), in the first per
   and answers you read directly in the app. Never medical, safeguarding or message records, and never
   used to train AI.
 - Arabic (DRAFT for native read): قد يُرسَل اسمك الأول وعمرك وفرقك ودورك في الفريق ورقم قميصك وحضورك
-  وحالتك في سجل الحضور ونتائج تقييماتك، وأرصدة حصصك وبنود فواتيرك، إلى ذكاء Academorix الاصطناعي
+  وحالتك في سجل الحضور ونتائج تقييماتك، وأرصدة حصصك وبنود فواتيرك، إلى أكاديموريكس AI
   (واجهة Claude البرمجية من Anthropic، في الولايات المتحدة). يصوغ موجزات واقتراحات لمدرّبيك، وإجابات
   تقرؤها مباشرة في التطبيق. لا تُرسَل أبداً السجلات الطبية أو سجلات الحماية أو الرسائل، ولا تُستخدم
   أبداً لتدريب الذكاء الاصطناعي.
@@ -184,7 +184,7 @@ consent (Settings → Privacy → "Academorix AI and my data"), in the first per
   медицинские записи, записи о защите детей или сообщения, и никогда для обучения ИИ.
 - Intro, English: Decide whether Academorix AI may use your data. Every change is recorded with who
   and when.
-- Intro, Arabic (DRAFT for native read): قرّر ما إذا كان يجوز لذكاء Academorix الاصطناعي استخدام
+- Intro, Arabic (DRAFT for native read): قرّر ما إذا كان يجوز لأكاديموريكس AI استخدام
   بياناتك. يُسجَّل كل تغيير مع اسم من أجراه ووقته.
 - Intro, Russian (DRAFT for native read): Решите, может ли ИИ Academorix использовать ваши данные.
   Каждое изменение записывается с указанием, кто и когда его внёс.
@@ -207,7 +207,7 @@ Keys `console.assistant.error.noConsent`, `mobile.ai.error.noConsent`.
 
 - English: Academorix AI isn't allowed for this athlete. A guardian (or the athlete, from 18) can
   allow it in the Consent Centre.
-- Arabic (DRAFT for native read; live): ذكاء Academorix الاصطناعي غير مسموح به لهذا الرياضي. يمكن
+- Arabic (DRAFT for native read; live): أكاديموريكس AI غير مسموح به لهذا الرياضي. يمكن
   لوليّ الأمر (أو للرياضي نفسه من سن ١٨) السماح به في مركز الموافقات.
 - Russian (DRAFT for native read; live): ИИ Academorix не разрешён для этого спортсмена. Опекун (или
   сам спортсмен с 18 лет) может разрешить его в Центре согласий.
@@ -217,7 +217,7 @@ Keys `console.assistant.error.noConsent`, `mobile.ai.error.noConsent`.
 Server string `MINOR_AI_OFF` in `services/insights/assistant/minors.ts` (English only today).
 
 - English (live): Academorix AI is not available for athletes under 18
-- Arabic (DRAFT for native read; new): ذكاء Academorix الاصطناعي غير متاح للرياضيين دون سن ١٨
+- Arabic (DRAFT for native read; new): أكاديموريكس AI غير متاح للرياضيين دون سن ١٨
 - Russian (DRAFT for native read; new): ИИ Academorix недоступен спортсменам младше 18 лет
 
 ### A6. Health, injury or safeguarding questions
@@ -228,7 +228,7 @@ for native read" in the code. The name follows open decision 1 (default applied)
 
 - English: Academorix AI can't help with health, injury or safeguarding questions. Please contact the
   academy directly.
-- Arabic (DRAFT for native read; live): لا يستطيع ذكاء Academorix الاصطناعي المساعدة في الأسئلة
+- Arabic (DRAFT for native read; live): لا يستطيع أكاديموريكس AI المساعدة في الأسئلة
   المتعلقة بالصحة أو الإصابات أو حماية الأطفال. يُرجى التواصل مع الأكاديمية مباشرة.
 - Russian (DRAFT for native read; live): ИИ Academorix не может помочь с вопросами о здоровье, травмах
   или защите детей. Пожалуйста, обратитесь в академию напрямую.
@@ -240,8 +240,8 @@ open decision 1 (default applied); the live catalog still says "Academorix AI".
 
 - English: Academorix AI never looks at safeguarding or medical records. · Academorix AI never sees
   safeguarding or medical information, so it has nothing to offer on this screen.
-- Arabic (DRAFT for native read): لا يطّلع ذكاء Academorix الاصطناعي أبدًا على سجلات الحماية أو
-  السجلات الطبية. · لا يطّلع ذكاء Academorix الاصطناعي أبدًا على معلومات الحماية أو المعلومات الطبية،
+- Arabic (DRAFT for native read): لا يطّلع أكاديموريكس AI أبدًا على سجلات الحماية أو
+  السجلات الطبية. · لا يطّلع أكاديموريكس AI أبدًا على معلومات الحماية أو المعلومات الطبية،
   لذلك ليس لديه ما يقدّمه في هذه الشاشة.
 - Russian (DRAFT for native read): ИИ Academorix никогда не смотрит записи о защите детей и
   медицинские данные. · ИИ Academorix никогда не видит сведения о защите детей и медицинские данные,
@@ -260,6 +260,10 @@ open decision 1 (default applied); the live catalog still says "Academorix AI".
    only) in the coach brief. The AI services do not read wearable data today. If they start to, the
    consent description (A2) and the notice (A1) must name it, and `AI_NOTICE_VERSION` must change.
 3. **Adult athletes** have their own first-person text on fix/ai-launch (A2a).
+4. **Arabic name, 2 Dec 2026 (owner, FIG-88).** The Arabic product name changed from «ذكاء أكاديموريكس»
+   to «أكاديموريكس AI» in the notice (A1) and the consent texts (A2, A2a). Name only, non-material:
+   no re-consent, `AI_NOTICE_VERSION` (2026-11-30.1) and `AI_CONSENT_TEXT_VERSION` (2026-11-30.2) are
+   unchanged; counsel confirms after launch.
 
 ### A9. Corrected wording for where processing happens (in code 2026-11-13)
 
@@ -344,7 +348,7 @@ model-neutral" below, `sub-processors.md` and the amendment note in the DPIA add
   and suggestions for coaches, and answers you read directly in the app. Never medical, safeguarding
   or message records, and never used to train AI.
 - Arabic (DRAFT for native read): قد يُرسَل الاسم الأول لطفلك وعمره وفرقه ودوره في الفريق ورقم قميصه
-  وحضوره وحالته في سجل الحضور ونتائج تقييماته، وأرصدة حصصك وبنود فواتيرك، إلى ذكاء Academorix
+  وحضوره وحالته في سجل الحضور ونتائج تقييماته، وأرصدة حصصك وبنود فواتيرك، إلى أكاديموريكس AI
   الاصطناعي خارج الإمارات: واجهة Claude البرمجية من Anthropic في الولايات المتحدة، أو Amazon Bedrock في
   الاتحاد الأوروبي (السويد) إذا انتقلت Academorix إليه. وتبقى البيانات نفسها مخزّنة في الإمارات. يصوغ
   موجزات واقتراحات للمدرّبين، وإجابات تقرؤها مباشرة في التطبيق. لا تُرسَل أبداً السجلات الطبية أو سجلات
@@ -365,7 +369,7 @@ model-neutral" below, `sub-processors.md` and the amendment note in the DPIA add
   suggestions for your coaches, and answers you read directly in the app. Never medical, safeguarding
   or message records, and never used to train AI.
 - Arabic (DRAFT for native read): قد يُرسَل اسمك الأول وعمرك وفرقك ودورك في الفريق ورقم قميصك وحضورك
-  وحالتك في سجل الحضور ونتائج تقييماتك، وأرصدة حصصك وبنود فواتيرك، إلى ذكاء Academorix الاصطناعي خارج
+  وحالتك في سجل الحضور ونتائج تقييماتك، وأرصدة حصصك وبنود فواتيرك، إلى أكاديموريكس AI خارج
   الإمارات: واجهة Claude البرمجية من Anthropic في الولايات المتحدة، أو Amazon Bedrock في الاتحاد
   الأوروبي (السويد) إذا انتقلت Academorix إليه. وتبقى بياناتك نفسها مخزّنة في الإمارات. يصوغ موجزات
   واقتراحات لمدرّبيك، وإجابات تقرؤها مباشرة في التطبيق. لا تُرسَل أبداً السجلات الطبية أو سجلات الحماية
@@ -449,7 +453,7 @@ description, nor the r6 notice line, and its readers get the approved English.
     suggestions for your coaches, and answers you read directly in the app. Never medical,
     safeguarding or message records, and never used to train AI.
   - Arabic (new, DRAFT for native read): قد يُرسَل اسمك الأول وعمرك وفرقك ودورك في الفريق ورقم قميصك
-    وحضورك وحالتك في سجل الحضور ونتائج تقييماتك، وأرصدة حصصك وبنود فواتيرك، إلى ذكاء Academorix
+    وحضورك وحالتك في سجل الحضور ونتائج تقييماتك، وأرصدة حصصك وبنود فواتيرك، إلى أكاديموريكس AI
     الاصطناعي خارج قطر: واجهة Claude البرمجية من Anthropic في الولايات المتحدة، أو Amazon Bedrock في
     الاتحاد الأوروبي (السويد). وتُستضاف بياناتك نفسها على Google Cloud في الدوحة، قطر. يصوغ موجزات
     واقتراحات لمدرّبيك، وإجابات تقرؤها مباشرة في التطبيق. لا تُرسَل أبداً السجلات الطبية أو سجلات
@@ -563,7 +567,7 @@ academy data in AI on 28 Nov.
   numbers are included only when a coach has confirmed who is who and you have also said yes to Video
   analysis; otherwise your child is only "a player of ours". Only the coaches of your child's team can
   ask.
-- Arabic (in code, for native read): وإذا فعّلت أكاديميتك ذلك، يمكن لذكاء Academorix الاصطناعي أيضاً
+- Arabic (in code, for native read): وإذا فعّلت أكاديميتك ذلك، يمكن لأكاديموريكس AI أيضاً
   الإجابة عن أسئلة مدرّبي طفلك حول مباراة جرى تحليلها من الفيديو، وكتابة ملخّص قصير لها. ولذلك تُرسَل
   إليه أوقات أحداث المباراة وأرقام مقيسة، مثل المسافة والانطلاقات السريعة، خارج قطر بالطريقة نفسها،
   ولا يُرسَل أبداً الفيديو أو صورة أو وجه. ولا يُضاف الاسم الأول لطفلك ورقم قميصه وأرقامه في المباراة
@@ -585,7 +589,7 @@ academy data in AI on 28 Nov.
   the video, a picture or a face. Your first name, shirt number and match numbers are included only
   when a coach has confirmed who is who and you have also said yes to Video analysis; otherwise you are
   only "a player of ours". Only the coaches of your team can ask.
-- Arabic (in code, for native read): وإذا فعّلت أكاديميتك ذلك، يمكن لذكاء Academorix الاصطناعي أيضاً
+- Arabic (in code, for native read): وإذا فعّلت أكاديميتك ذلك، يمكن لأكاديموريكس AI أيضاً
   الإجابة عن أسئلة مدرّبيك حول مباراة جرى تحليلها من الفيديو، وكتابة ملخّص قصير لها. ولذلك تُرسَل إليه
   أوقات أحداث المباراة وأرقام مقيسة، مثل المسافة والانطلاقات السريعة، خارج قطر بالطريقة نفسها، ولا
   يُرسَل أبداً الفيديو أو صورة أو وجه. ولا يُضاف اسمك الأول ورقم قميصك وأرقامك في المباراة إلا إذا أكّد
@@ -720,7 +724,7 @@ _DRAFT — for owner and counsel (27 Nov 2026, ADR 0073): the region sentence na
 - **أين ولأي مدة.** يُخزَّن الفيديو ويُحلَّل على Google Cloud في الدوحة، قطر،
   فقط. ويُحذف الفيديو الخام بعد ٣٠ يوماً. وتُحفظ المقاطع
   والأرقام ما دامت الأكاديمية تحتفظ بسجلات الأداء.
-- **ملخصات الذكاء الاصطناعي.** إذا سمحت أيضاً باستخدام ذكاء Academorix الاصطناعي، يمكنه كتابة ملخص
+- **ملخصات الذكاء الاصطناعي.** إذا سمحت أيضاً باستخدام أكاديموريكس AI، يمكنه كتابة ملخص
   قصير من الأرقام. ولا يتلقى الفيديو أبداً.
 - **Footbar.** إذا كنت تشارك أيضاً بيانات Footbar مع الأكاديمية، يمكن دمجها مع أرقام الفيديو.
 - **القرار لك.** عدم اتخاذ قرار يعني الرفض. يمكنك تغيير إجابتك في أي وقت من مركز الموافقات. إذا رفضت،
@@ -1012,7 +1016,7 @@ ru catalogues (the twelve newer catalogues fall back to English, ACA-2125).
 
 The older texts above (the UAE and Ireland wording) are kept as the record of what was shown before.
 
-### First-use family consent, version `1.0.2+2026-11-29.1` (CTO rulings of 27, 28 and 29 Nov 2026)
+### First-use family consent, version `1.0.3+2026-11-29.1` (CTO rulings of 27, 28 and 29 Nov 2026)
 
 The storage and processing points of the first-use family consent, as the CTO ruled on 27 Nov 2026
 (Idris) and corrected on 28 Nov 2026 (ACA-2543: Amazon Bedrock runs in Sweden, as DPA v1.0 Annex C
@@ -1041,6 +1045,8 @@ Changelog:
 - 29 Nov 2026: the consent version moves to `1.0.1+2026-11-29.1` (`FAMILY_CONSENT_VERSION`), so a guardian who agreed to a machine draft is asked again on their next open; the ledger records no language, so every guardian is asked again.
 - 29 Nov 2026: ru/fr/es/pt-BR/hi/ur/bn/ml/zh-Hans show the English text for these points too: a language with no native review recorded shows legal and consent text in English (fail closed); machine drafts removed. ar keeps its own words, recorded as reviewed (owner-approved legal bundle v1.0.x) (CTO ruling, FIG-88)
 - 29 Nov 2026: the legal bundle moves to v1.0.2 (`LEGAL_VERSION`, terms v1.0.2), and `FAMILY_CONSENT_VERSION` is `${LEGAL_VERSION}+2026-11-29.1`, so the version reads `1.0.2+2026-11-29.1`; the words of both points below are unchanged.
+- 2 Dec 2026: the legal bundle moves to v1.0.3 (`LEGAL_VERSION`; the AI route in the privacy notice and the DPA, a material version, ACA-3058), so the version reads `1.0.3+2026-11-29.1` and every guardian is asked again on their next open, through the existing consent step; the words of both points below are unchanged (they name both AI places, Sweden and the United States, and no default).
+- 3 Dec 2026: the legal bundle moves to v1.0.4 (`LEGAL_VERSION`; the brand written in Arabic script in the Arabic privacy notice and DPA, a non-material correction of v1.0.3, ACA-3058). v1.0.4 is non-material, so it asks nobody again: the consent version follows the newest material legal version only (`FAMILY_CONSENT_VERSION` is built from `materialVersionOf(LEGAL_VERSION)`, CTO ruling of 3 Dec 2026, ACA-3953) and stays `1.0.3+2026-11-29.1`; a guardian's yes to it still counts. The words of both points below are unchanged.
 
 Storage point (`familyConsent.point.storage.body`):
 

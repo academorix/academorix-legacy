@@ -23,9 +23,9 @@ import "../../../../../packages/academorix/cli/src/core/scripts/structure/ts-res
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const C = "../../src/constants/marketing/content";
-const { LOCAL_DOCS, LOCAL_SITE_SETTINGS } = await import(`${C}/local.ts`);
-const { draftDoc, translate } = await import(`${C}/translate.ts`);
-const { toDictionary } = await import(`${C}/dictionaries.ts`);
+const { LOCAL_DOCS, LOCAL_SITE_SETTINGS } = await import(`${C}/local.constant.ts`);
+const { draftDoc, translate } = await import(`${C}/translate.constant.ts`);
+const { toDictionary } = await import(`${C}/dictionaries.constant.ts`);
 const { arabicDoc } = await import(`${C}/ar/index.ts`);
 const { RU } = await import(`${C}/ru/index.ts`);
 const { LEGAL_TRANSLATION_NOTICE, noticeKind, noticeLabel, noticeText } =
@@ -89,17 +89,23 @@ test("Arabic is final for every legal document: no notice", () => {
   for (const slug of SLUGS) assert.equal(arabicDoc(en(slug)).value.translationPending, false, slug);
 });
 
-test("both page routes and both notice components use noticeKind / noticeText", () => {
+test("the page route and the notice component use noticeKind / noticeText", () => {
   const src = (f) => readFileSync(join(WEB, f), "utf8");
-  for (const f of ["src/components/land/page-route.tsx", "components/land/routes/page-route.tsx"]) {
+  for (const f of ["src/components/land/page-route.tsx"]) {
     assert.match(src(f), /<TranslationNotice kind=\{noticeKind\(doc\)\} locale=\{locale\} \/>/, f);
     assert.doesNotMatch(src(f), /"legalDraft" : "pending"/, f);
   }
-  for (const f of [
-    "components/site/translation-notice.tsx",
-    "src/components/land/util/translation-notice.tsx",
-  ])
-    assert.match(src(f), /noticeText\(kind, notices, await noticeStrings\(locale\)\)/, f);
+  // The component picks the strings (ACA-2837): the two legal notices of a locale with no native review
+  // recorded read in the approved English (no dictionary), every other notice reads the locale's
+  // strings from the asset (`await noticeStrings(locale)`); `noticeText` gets whichever it picked.
+  for (const f of ["src/components/land/util/translation-notice.tsx"]) {
+    assert.match(src(f), /noticeText\(kind, notices, strings\)/, f);
+    assert.match(
+      src(f),
+      /const strings = legal && legalWordsOf\(locale\) === "approved" \? \{\} : await noticeStrings\(locale\);/,
+      f,
+    );
+  }
   // The strings come from the Arabic / Russian asset (`loadDictionary`), never from the TypeScript
   // dictionaries imported into route code: that pushed the Worker over 64 MiB (ACA-2031).
   const index = src("src/constants/marketing/content/index.ts");

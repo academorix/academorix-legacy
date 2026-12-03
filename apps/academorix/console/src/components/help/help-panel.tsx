@@ -31,7 +31,7 @@ import { OPEN_HELP_EVENT } from "@/components/platform/events";
 import { hasPageHelp, usePageHelp } from "@/components/platform/page-info";
 import { useStories } from "@/components/platform/story-host";
 import { useOpenPageHelp } from "@/components/dashboard/help/page-help";
-import { useI18n } from "@/components/i18n/i18n";
+import { useI18n, useTn } from "@/components/i18n/i18n";
 
 import { ContactSupportForm } from "./contact-form";
 import { MyRequests, RequestThread } from "./my-requests";
@@ -384,6 +384,7 @@ function HelpHome({
   onClose: () => void;
 }) {
   const { t, locale } = useI18n();
+  const tn = useTn();
   const { pathname } = useLocation();
   const help = useHelpForRoute(pathname, locale, { enabled });
   const data = help.data;
@@ -517,7 +518,7 @@ function HelpHome({
         className="type-caption border-t border-separator pt-3 text-muted"
         data-testid="help-support-privacy"
       >
-        {t("support.chat.privacy.zohoDesk")}
+        {tn("support.chat.privacy.zohoDesk")}
       </p>
     </div>
   );

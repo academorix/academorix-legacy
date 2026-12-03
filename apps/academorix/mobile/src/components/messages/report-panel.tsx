@@ -7,7 +7,7 @@
 import { Button } from "heroui-native";
 import { Text, View } from "react-native";
 
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { useIsOnline } from "@/src/functions/connectivity.function";
 import { useI18n } from "@/src/components/i18n/i18n";
 import { FormField } from "@/src/components/ui/form-field";
@@ -64,7 +64,8 @@ export function ReportPanel({
         >
           <Button.Label>{tr("mobile.messages.cancel")}</Button.Label>
         </Button>
-        <Button
+        <BusyButton
+          busy={pending}
           variant="danger"
           className="flex-1"
           testID="messagesThread.report.send"
@@ -73,9 +74,8 @@ export function ReportPanel({
           isDisabled={pending}
           onPress={onSubmit}
         >
-          {pending ? <ButtonSpinner /> : null}
           <Button.Label className="font-body-semibold">{tr("mobile.messages.report")}</Button.Label>
-        </Button>
+        </BusyButton>
       </View>
     </View>
   );

@@ -1,4 +1,6 @@
 import { Service } from "encore.dev/service";
+
+import { assertSelfhostBoot } from "#lib/selfhost-boot";
 import { registerEdgeProof } from "#lib/rate-limit";
 import { readAppSecret } from "#lib/secrets";
 
@@ -7,6 +9,8 @@ registerEdgeProof(() => readAppSecret(edgeWorkerSharedSecret));
 import { readOnlyAuthExposed, readOnlyAuthInternal } from "#lib/read-only";
 import { principalGuard } from "#lib/principal-guard";
 import { edgeWorkerSharedSecret } from "./src/infra/secrets";
+
+assertSelfhostBoot("config");
 
 /**
  * config — remote configuration (spec 042). Owns release policy, platform status and feature-flag

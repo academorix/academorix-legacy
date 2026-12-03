@@ -102,7 +102,7 @@ export function accountMergeApproverNotice(locale: string | null): {
 } {
   return locale === "ar"
     ? {
-        subject: "مطلوب مشغّل ثانٍ لدمج حسابين في Academorix Ops",
+        subject: "مطلوب مشغّل ثانٍ لدمج حسابين في أكاديموريكس Ops",
         body: "طلب أحد المشغّلين دمج حسابين لشخص واحد. يحتاج الطلب إلى موافقة مشغّل ثانٍ خلال 7 أيام، وبعد الموافقة يُبلَّغ الحسابان ويتم الدمج بعد 72 ساعة ما لم يُوقَف. تحقّق من السبب ومن أن الحسابين لنفس الشخص قبل الموافقة في Ops.",
       }
     : {
@@ -123,7 +123,13 @@ export interface AskAccountMergeOpsRequest extends Idem {
 
 /** `POST /support/operator/account-merges` — ask (see the header). */
 export const askOperatorAccountMerge = api(
-  { expose: true, auth: true, method: "POST", path: "/support/operator/account-merges" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/support/operator/account-merges",
+  },
   async (req: AskAccountMergeOpsRequest): Promise<OperatorAccountMergeView> =>
     guard(async () => {
       const a = await operatorWith(CAPABILITY, { stepUp: true });
@@ -180,7 +186,13 @@ export const askOperatorAccountMerge = api(
 
 /** `GET /support/operator/account-merges` — unfinished and recent requests, newest first. */
 export const operatorAccountMerges = api(
-  { expose: true, auth: true, method: "GET", path: "/support/operator/account-merges" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/support/operator/account-merges",
+  },
   async (): Promise<{ requests: OperatorAccountMergeView[] }> =>
     guard(async () => {
       const a = await operatorWith(CAPABILITY);
@@ -203,6 +215,7 @@ const TRAIL = {
 export const decideOperatorAccountMerge = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/support/operator/account-merges/:id/decision",

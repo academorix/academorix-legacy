@@ -114,7 +114,7 @@ export async function structureView(
 }
 
 export const websiteStructure = api(
-  { expose: true, auth: true, method: "GET", path: "/website/operator/structure" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/website/operator/structure" },
   async (): Promise<WebsiteStructure> =>
     contentGuard(async () => {
       const o = await operatorToRead();
@@ -123,7 +123,13 @@ export const websiteStructure = api(
 );
 
 export const websiteStructureCheck = api(
-  { expose: true, auth: true, method: "GET", path: "/website/operator/structure/check" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/website/operator/structure/check",
+  },
   async (): Promise<StructureLinkCheck> =>
     contentGuard(async () => {
       await operatorToRead();
@@ -136,7 +142,7 @@ export const websiteStructureCheck = api(
 const OPS = new Set(["set_topics", "set_header_cta", "move", "start_bar", "copy_bar"]);
 
 export const saveWebsiteStructure = api(
-  { expose: true, auth: true, method: "PUT", path: "/website/operator/structure" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/website/operator/structure" },
   async (req: Idem & { edits: StructureEdit[] }): Promise<WebsiteStructureSaved> =>
     contentGuard(async () => {
       const o = await operatorToWrite();
@@ -194,7 +200,13 @@ export const saveWebsiteStructure = api(
 );
 
 export const publishWebsiteStructure = api(
-  { expose: true, auth: true, method: "POST", path: "/website/operator/structure/publish" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/website/operator/structure/publish",
+  },
   async (req: Idem & { reason?: string }): Promise<WebsiteStructurePublished> =>
     contentGuard(async () => {
       const o = await operatorToWrite({ stepUp: true });
@@ -267,7 +279,13 @@ export const publishWebsiteStructure = api(
 );
 
 export const discardWebsiteStructure = api(
-  { expose: true, auth: true, method: "POST", path: "/website/operator/structure/discard" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/website/operator/structure/discard",
+  },
   async (req: Idem): Promise<WebsiteStructureSaved> =>
     contentGuard(async () => {
       const o = await operatorToWrite();

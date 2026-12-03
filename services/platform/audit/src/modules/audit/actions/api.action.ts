@@ -5,7 +5,8 @@ import {
   decodeCursor,
   encodeCursor,
   isAuditAction,
-  redactEvent,
+  labelClass,
+  specialLabelTargets,
   type AuditEvent,
   type RetentionClass,
   type RevealGrant,
@@ -33,9 +34,8 @@ import {
   caseVisibleSql,
   notCaseKey,
   notReporterSql,
-  redactSafeguardingView,
-  withholdReporter,
 } from "../functions/safeguarding.function";
+import { eventView, listView } from "../functions/event-view.function";
 import type {
   AuditChainStatusWire,
   AuditEventViewWire,
@@ -44,6 +44,7 @@ import type {
   AuditSummaryWire,
   RecordHistoryWire,
 } from "../functions/wire.function";
+import { actorNames } from "./caller-name";
 
 function revealGrant(a: AuthData): RevealGrant {
   return { pii: can(a, "audit.reveal_pii", null), special: can(a, "audit.reveal_special", null) };
@@ -55,9 +56,15 @@ function revealGrant(a: AuthData): RevealGrant {
  */
 const canReadCases = (a: AuthData): boolean => can(a, "safeguarding.cases.read", null);
 
-function view(e: AuditEvent, grant: RevealGrant): AuditEventViewWire {
-  return withholdReporter(redactSafeguardingView(redactEvent(e, grant) as AuditEventViewWire));
-}
+/** One event as it leaves the server: redacted, and without the chain hashes (ACA-4009). */
+const view = (e: AuditEvent, grant: RevealGrant): AuditEventViewWire => eventView(e, grant);
+
+/**
+ * ACA-4003: the target types whose label is special category (a medical record's; an old injury's
+ * label is its diagnosis). The text search never looks at their label: lists are masked for every
+ * reader (ACA-3192), so a match would tell the searcher what the masked label says.
+ */
+const SPECIAL_LABEL_TYPES: readonly string[] = specialLabelTargets();
 
 interface AuditLogRequest {
   actorUserId?: Query<"actorUserId">;
@@ -77,7 +84,7 @@ interface AuditLogRequest {
 
 /** The tenant's audit log, newest first, limited to the caller's granted scopes and redacted for them. */
 export const auditLog = api(
-  { expose: true, auth: true, method: "GET", path: "/audit/log" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/audit/log" },
   async (req: AuditLogRequest): Promise<AuditLogPageWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -133,11 +140,12 @@ export const auditLog = api(
           and.push({ [raw((al) => notReporterSql(al), [])]: [] });
         if (req.q?.trim()) {
           const like = `%${req.q.trim().replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+          const marks = SPECIAL_LABEL_TYPES.map(() => "?").join(", ");
           and.push({
             [raw(
               (al) =>
-                `(${al}.event->'actor'->>'name' ILIKE ? OR ${al}.event->'target'->>'label' ILIKE ? OR ${al}.action ILIKE ?)`,
-              [like, like, like],
+                `(${al}.event->'actor'->>'name' ILIKE ? OR (${al}.event->'target'->>'label' ILIKE ? AND ${al}.target_type NOT IN (${marks})) OR ${al}.action ILIKE ?)`,
+              [like, like, ...SPECIAL_LABEL_TYPES, like],
             )]: [],
           });
         }
@@ -164,7 +172,7 @@ export const auditLog = api(
           [tenantUuid, ...pred.params],
         );
         return {
-          items: page.map((r) => view(r.event as AuditEvent, grant)),
+          items: page.map((r) => listView(r.event as AuditEvent)),
           nextCursor: rows.length > limit ? encodeCursor(page.at(-1)!.seq) : null,
           chain: await chainStatus(em),
           canReveal: grant,
@@ -182,7 +190,13 @@ interface HistoryRequest {
 
 /** Every event on one record; an athlete's also includes records that belong to them. */
 export const recordHistory = api(
-  { expose: true, auth: true, method: "GET", path: "/audit/history/:targetType/:targetId" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/audit/history/:targetType/:targetId",
+  },
   async (req: HistoryRequest): Promise<RecordHistoryWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -231,7 +245,7 @@ export const recordHistory = api(
           // (an athlete's history reaches the case through `athleteId`, a case's through its id).
           items: rows
             .filter((r) => caseEventShown(r.event as AuditEvent, !hideCases))
-            .map((r) => view(r.event as AuditEvent, grant)),
+            .map((r) => listView(r.event as AuditEvent)),
           canReveal: grant,
           chain: await chainStatus(em),
         };
@@ -247,7 +261,7 @@ interface RevealRequest {
 
 /** One event with the values the caller may reveal. The reveal is itself audited (`record.viewed`). */
 export const revealAuditEvent = api(
-  { expose: true, auth: true, method: "POST", path: "/audit/reveal" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/audit/reveal" },
   async (req: RevealRequest): Promise<AuditEventViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -277,14 +291,22 @@ export const revealAuditEvent = api(
             dedupeKey: `reveal:${req.idempotencyKey}`,
             tenantId: a.tenantID,
             scopePath: e.scopePath,
-            actor: actorOf(a),
+            actor: actorOf(a, await actorNames(a)),
             action: "record.viewed",
             target: {
               // A case event shows the case's id and reference only: an old case read carries the
               // child's id and first name.
               ...(isSafeguardingEvent(e)
                 ? caseTarget(e.target)
-                : { type: e.target.type, id: e.target.id, label: e.target.label }),
+                : {
+                    type: e.target.type,
+                    id: e.target.id,
+                    // ACA-4003: never copy a medical label (an old one may be a diagnosis).
+                    label:
+                      labelClass(e.target.type) === "special"
+                        ? AUDIT_TARGET_LABELS[e.target.type]
+                        : e.target.label,
+                  }),
               // A reveal of a case event never carries the child, even for an old event that does.
               athleteId: isSafeguardingEvent(e) ? null : (e.target.athleteId ?? null),
               eventId: null,
@@ -312,7 +334,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * granted scopes (the log is cursor-paginated, so loaded rows can't give these figures).
  */
 export const auditSummary = api(
-  { expose: true, auth: true, method: "GET", path: "/audit/summary" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/audit/summary" },
   async (): Promise<AuditSummaryWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -353,7 +375,7 @@ export const auditSummary = api(
 
 /** Re-verify the whole chain now. */
 export const verifyAuditChain = api(
-  { expose: true, auth: true, method: "POST", path: "/audit/verify" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/audit/verify" },
   async (): Promise<AuditChainStatusWire> =>
     guard(async () => {
       const a = tenantCaller();

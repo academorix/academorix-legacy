@@ -73,25 +73,32 @@ describe("the processor catalogue", () => {
     expect(processorGroup(a)).toBe("available_off");
   });
 
-  it("Amazon Bedrock: the default AI provider, eu-north-1, off until the academy turns AI on", () => {
+  it("Amazon Bedrock: the fallback AI provider and the only route for athlete data, eu-north-1, off until the academy turns AI on", () => {
     const b = processorEntry("bedrock");
     expect(b?.where).toBe("eu");
     expect(b?.location).toBe("eu-north-1");
     expect(b?.status).toBe("off");
     expect(b?.turnedOnBy).toBe("academy");
-    expect(b?.purpose).toMatch(/the default provider/);
-    expect(b?.note).toMatch(/default AI provider since 26 Nov 2026/);
+    // ACA-3058 (2 Dec 2026): the Claude API is the default, Amazon Bedrock its fallback, and athlete
+    // data stays on Amazon Bedrock whatever the academy chose while the gate is off (ACA-2554).
+    expect(b?.purpose).toMatch(/the fallback provider/);
+    expect(b?.purpose).toMatch(/the only route for athlete data, whatever the academy chose/);
+    expect(b?.note).toMatch(/default AI provider from 26 Nov 2026 to the AWS cutover/);
     expect(b?.note).toMatch(/tried once on Anthropic/);
-    expect(b?.note).toMatch(/a call with athlete data never is \(ACA-2892\)/);
-    expect(`${b?.name} ${b?.purpose} ${b?.note}`).not.toMatch(/GLM|second AI model|switches to it/);
-    // Anthropic names the three cases it is used in, the automatic fallback among them, which
-    // never carries athlete data (ACA-2892).
-    const a = processorEntry("anthropic");
-    expect(a?.purpose).toMatch(
-      /when the academy chooses it instead of the default, for web searches, or, for requests without athlete data, when Amazon Bedrock is unavailable/,
+    expect(b?.note).toMatch(
+      /A call with athlete data never leaves Amazon Bedrock while the gate is off/,
     );
+    expect(`${b?.name} ${b?.purpose} ${b?.note}`).not.toMatch(/GLM|second AI model|switches to it/);
+    // Anthropic is the default provider; its fallback never carries athlete data, and athlete data
+    // never comes here while the gate is off, whatever the academy chose (ACA-2892, ACA-2554).
+    const a = processorEntry("anthropic");
+    expect(a?.purpose).toMatch(/^Academorix AI: the default provider/);
+    expect(a?.purpose).toMatch(
+      /never comes here while the operator gate is off, whatever the academy chose/,
+    );
+    expect(a?.note).toMatch(/The default provider from 2 Dec 2026 \(ACA-2554\)/);
     expect(a?.note).toMatch(
-      /automatic fallback when Amazon Bedrock is unavailable, for requests without athlete data only/,
+      /`ai\.provider\.anthropicAthleteData` is off, a request with athlete data never comes here/,
     );
   });
 

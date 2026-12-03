@@ -37,7 +37,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 
 import { EnumCombobox } from "@/components/dashboard/pickers";
 import { ExternalLink } from "@/components/platform/external-link";
-import { useI18n } from "@/components/i18n/i18n";
+import { useI18n, useTn } from "@/components/i18n/i18n";
 import { landingUrl } from "@/functions/landing.function";
 import { isNetworkFailure } from "@/functions/network-error.function";
 import { fireSignupConversion, signupAttribution } from "@/functions/signup-ads.function";
@@ -71,6 +71,7 @@ export function useDebounced<T>(value: T, ms: number): T {
 
 export function AcademyStep({ onCreated }: { onCreated: (name: string) => void }) {
   const { t, locale } = useI18n();
+  const tn = useTn();
   const create = useCreateAcademy();
   // Invite-only: the operator-issued code is part of the form.
   const needsInvite = useSignupAvailability().data?.open === false;
@@ -296,6 +297,7 @@ export function AcademyStep({ onCreated }: { onCreated: (name: string) => void }
         {regionPicker && regions ? (
           // One live region per cell, so the choice is fixed to it; the others are shown disabled.
           <RegionChoice
+            cellInterim={regions.cellInterim}
             cellRegion={regions.cellRegion}
             value={regions.cellRegion}
             onChange={() => undefined}
@@ -314,7 +316,7 @@ export function AcademyStep({ onCreated }: { onCreated: (name: string) => void }
         <p className="type-caption text-center text-muted">{t("console.signup.planFreeNote")}</p>
         {/* Founding the academy accepts the DPA for it; the server records the version, time and founder. */}
         <p className="type-caption text-center text-muted">
-          {t("console.signup.academy.dpa", { version: DPA_VERSION })}{" "}
+          {tn("console.signup.academy.dpa", { version: DPA_VERSION })}{" "}
           <ExternalLink
             className="underline underline-offset-2"
             href={landingUrl(`${locale === "ar" ? "/ar" : ""}/legal/dpa`)}

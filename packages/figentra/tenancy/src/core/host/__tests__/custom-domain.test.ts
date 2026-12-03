@@ -1,3 +1,4 @@
+import { PLATFORM_SUFFIXES as SOURCE } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
 import { customDomainFromHost, isCustomHost, PLATFORM_SUFFIXES } from "../custom-domain";
@@ -31,5 +32,27 @@ describe("custom domains", () => {
 
   it("keeps the platform list short and exact", () => {
     expect([...PLATFORM_SUFFIXES]).toContain("academorix.com");
+    // ACA-3137 FLAG 9: the one list, from @academorix/domain.
+    expect(PLATFORM_SUFFIXES).toBe(SOURCE);
+  });
+
+  it("a platform host under any suffix is never an academy's custom domain (ACA-3137 FLAG 9)", () => {
+    for (const suffix of PLATFORM_SUFFIXES)
+      for (const host of [suffix, `falcons.${suffix}`, `a.b.${suffix}`]) {
+        expect(isCustomHost(host), host).toBe(false);
+        expect(customDomainFromHost(host, ""), host).toBeNull();
+      }
+    // The academy websites' domains are ours: .site (production) and .online (staging-aws).
+    for (const host of [
+      "falcons.academorix.site",
+      "academorix.site",
+      "falcons.sites.academorix.online",
+      "console.academorix.online",
+      "FALCONS.Academorix.Site.",
+    ])
+      expect(isCustomHost(host), host).toBe(false);
+    // Look-alikes are other people's domains.
+    for (const host of ["evilacademorix.site", "academorix.site.evil.test", "portal.elitefc.ae"])
+      expect(isCustomHost(host), host).toBe(true);
   });
 });

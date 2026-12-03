@@ -30,7 +30,7 @@ import type { AssistantChannel } from "./security/channel-rules";
  *   - Children: a child's data reaches a channel only with the academy's AI switch on and the
  *     child's guardian AI consent; every other child is only counted.
  *   - Channel transcripts are kept 90 days at most, whatever the platform's working-copy window
- *     says (it may be set up to 365 days for in-app threads).
+ *     says (that window is itself capped at 90 days, `RETENTION_WINDOWS`; ACA-2752 gap G4).
  *   - The kill switches (ACA-2746, `policy/limits-rule.ts`): the platform's `ai.engine`, the
  *     academy's AI switch and the channel's switch answer with the same fixed words as on every
  *     other AI surface (`AI_KILL_MESSAGE`); the link is the grant (unlink is its revoke).
@@ -362,12 +362,12 @@ export const CONTROL_REPLY: Readonly<
 > = {
   stop: {
     en: "Done: the Academorix Assistant won't message you here any more. You can switch it back on in the app, under Settings → AI.",
-    ar: "تم: لن يراسلك مساعد أكاديموركس هنا بعد الآن. يمكنك تشغيله مرة أخرى من التطبيق في الإعدادات ← الذكاء الاصطناعي.",
+    ar: "تم: لن يراسلك مساعد أكاديموريكس هنا بعد الآن. يمكنك تشغيله مرة أخرى من التطبيق في الإعدادات ← الذكاء الاصطناعي.",
     ru: "Готово: ассистент Academorix больше не будет писать вам здесь. Включить его снова можно в приложении: Настройки → ИИ.",
   },
   unlink: {
     en: "Done: this chat is no longer linked to an Academorix account. To use the Assistant here again, link it from the app.",
-    ar: "تم: لم تعد هذه المحادثة مرتبطة بحساب أكاديموركس. لاستخدام المساعد هنا مرة أخرى، اربطها من التطبيق.",
+    ar: "تم: لم تعد هذه المحادثة مرتبطة بحساب أكاديموريكس. لاستخدام المساعد هنا مرة أخرى، اربطها من التطبيق.",
     ru: "Готово: этот чат больше не связан с аккаунтом Academorix. Чтобы снова пользоваться ассистентом здесь, свяжите его в приложении.",
   },
 };

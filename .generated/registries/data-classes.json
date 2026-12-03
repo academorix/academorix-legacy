@@ -951,6 +951,49 @@
         "updatedAt": "internal"
       }
     },
+    "showcase/mediaday.AiPortraitAskRow": {
+      "service": "showcase/mediaday",
+      "entity": "AiPortraitAskRow",
+      "table": "ai_portrait_asks",
+      "product": "showcase",
+      "unit": "services/showcase/mediaday",
+      "module": "mediaday",
+      "highest": "personal",
+      "fields": {
+        "askedAt": "internal",
+        "askedBy": "internal",
+        "athleteId": "personal",
+        "id": "internal",
+        "setId": "internal",
+        "tenantId": "internal"
+      }
+    },
+    "showcase/mediaday.LookVersionRow": {
+      "service": "showcase/mediaday",
+      "entity": "LookVersionRow",
+      "table": "look_versions",
+      "product": "showcase",
+      "unit": "services/showcase/mediaday",
+      "module": "mediaday",
+      "highest": "internal",
+      "fields": {
+        "createdAt": "internal",
+        "createdBy": "internal",
+        "crestCheck": "internal",
+        "crestFileId": "internal",
+        "id": "internal",
+        "minAge": "internal",
+        "pose": "internal",
+        "shirtCheck": "internal",
+        "shirtFileId": "internal",
+        "status": "internal",
+        "studioLook": "internal",
+        "tenantId": "internal",
+        "tracksuitCheck": "internal",
+        "tracksuitFileId": "internal",
+        "version": "internal"
+      }
+    },
     "showcase/mediaday.PortraitEventRow": {
       "service": "showcase/mediaday",
       "entity": "PortraitEventRow",
@@ -994,8 +1037,89 @@
         "requestedBy": "internal",
         "resultFileId": "personal",
         "retryAfter": "internal",
+        "setId": "internal",
         "startedAt": "internal",
         "status": "internal",
+        "tenantId": "internal",
+        "updatedAt": "internal",
+        "version": "internal"
+      }
+    },
+    "showcase/mediaday.ProcessingAcceptanceRow": {
+      "service": "showcase/mediaday",
+      "entity": "ProcessingAcceptanceRow",
+      "table": "processing_acceptances",
+      "product": "showcase",
+      "unit": "services/showcase/mediaday",
+      "module": "mediaday",
+      "highest": "internal",
+      "fields": {
+        "acceptedAt": "internal",
+        "acceptedBy": "internal",
+        "id": "internal",
+        "region": "internal",
+        "tenantId": "internal",
+        "textVersion": "internal"
+      }
+    },
+    "showcase/mediaday.ReferencePhotoRow": {
+      "service": "showcase/mediaday",
+      "entity": "ReferencePhotoRow",
+      "table": "reference_photos",
+      "product": "showcase",
+      "unit": "services/showcase/mediaday",
+      "module": "mediaday",
+      "highest": "personal",
+      "fields": {
+        "addedAt": "internal",
+        "addedBy": "internal",
+        "athleteId": "personal",
+        "fileId": "personal",
+        "id": "internal",
+        "removedAt": "internal",
+        "source": "internal",
+        "tenantId": "internal"
+      }
+    },
+    "showcase/mediaday.SetMemberRow": {
+      "service": "showcase/mediaday",
+      "entity": "SetMemberRow",
+      "table": "set_members",
+      "product": "showcase",
+      "unit": "services/showcase/mediaday",
+      "module": "mediaday",
+      "highest": "personal",
+      "fields": {
+        "athleteId": "personal",
+        "createdAt": "internal",
+        "id": "internal",
+        "included": "internal",
+        "jobId": "internal",
+        "leftOutReason": "internal",
+        "setId": "internal",
+        "tenantId": "internal",
+        "tries": "internal"
+      }
+    },
+    "showcase/mediaday.TeamSetRow": {
+      "service": "showcase/mediaday",
+      "entity": "TeamSetRow",
+      "table": "team_sets",
+      "product": "showcase",
+      "unit": "services/showcase/mediaday",
+      "module": "mediaday",
+      "highest": "internal",
+      "fields": {
+        "createdAt": "internal",
+        "finishedAt": "internal",
+        "id": "internal",
+        "lookVersionId": "internal",
+        "pose": "internal",
+        "sentAt": "internal",
+        "startedAt": "internal",
+        "startedBy": "internal",
+        "status": "internal",
+        "teamId": "internal",
         "tenantId": "internal",
         "updatedAt": "internal",
         "version": "internal"
@@ -2420,7 +2544,7 @@
       "unit": "services/academorix/people",
       "product": "academorix",
       "entities": 25,
-      "fields": 354
+      "fields": 363
     },
     {
       "service": "academorix/reports",
@@ -2461,15 +2585,15 @@
       "service": "care/safety",
       "unit": "services/care/safety",
       "product": "care",
-      "entities": 21,
-      "fields": 238
+      "entities": 23,
+      "fields": 251
     },
     {
       "service": "community/community",
       "unit": "services/community/community",
       "product": "community",
       "entities": 14,
-      "fields": 187
+      "fields": 190
     },
     {
       "service": "competitions/competition",
@@ -2567,7 +2691,7 @@
       "unit": "services/platform/iam",
       "product": "platform",
       "entities": 3,
-      "fields": 30
+      "fields": 32
     },
     {
       "service": "platform/notifications",

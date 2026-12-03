@@ -4,7 +4,7 @@ import { getAuthData } from "~encore/auth";
 
 import { httpStatusOf, routeTemplate, type ApiKeyRequest } from "./api-key-log";
 import { coded } from "./errors";
-import { FINANCIAL_REFUSAL, guardDecision } from "./support-access";
+import { FINANCIAL_REFUSAL, FIRST_PARTY_ONLY_REFUSAL, guardDecision } from "./support-access";
 
 /*
  * The Impersonation Middleware (spec 046). Every tenant-data service mounts it in its
@@ -84,6 +84,35 @@ async function end(rec: ImpersonationRecorder, requestId: string, outcome: strin
   }
 }
 
+/**
+ * ACA-3114: a support session reaching a first-party-only endpoint (`FIRST_PARTY_ONLY_TAG`, the
+ * press on an outside assistant's approval) is refused with `permission_denied` FIRST, whatever
+ * the Support Service does. The refusal is still recorded when the recorder answers (route and
+ * `refused:first_party_only`), but a recording that fails is logged and never changes the
+ * answer: nothing is served, so nothing is served unrecorded (4.5), and the self-approval rule
+ * never hides behind a recording error.
+ *
+ * @param rec - The service's Support Service recorder.
+ * @param route - The refused call's route.
+ * @returns Never: always throws the `permission_denied` refusal.
+ */
+export async function refuseFirstPartyOnly(
+  rec: ImpersonationRecorder,
+  route: ImpersonatedRoute,
+): Promise<never> {
+  try {
+    const { requestId } = await rec.begin(route);
+    await rec.end({ requestId, outcome: "refused:first_party_only" });
+  } catch (e) {
+    error("support access: first-party-only refusal not recorded (refused anyway)", {
+      service: route.service,
+      endpoint: route.endpoint,
+      error: e instanceof Error ? e.message : String(e),
+    });
+  }
+  throw coded.permissionDenied("support_session_first_party_only", FIRST_PARTY_ONLY_REFUSAL);
+}
+
 export function impersonationGuard(rec: ImpersonationRecorder) {
   return middleware({ target: { expose: true, auth: true } }, async (req, next) => {
     const meta = req.requestMeta;
@@ -121,6 +150,8 @@ export function impersonationGuard(rec: ImpersonationRecorder) {
       method: meta.method,
       path: meta.path,
     };
+    // ACA-3114: the self-approval rule first, never behind the recording below.
+    if (decision.kind === "first_party_only") return refuseFirstPartyOnly(rec, route);
     const requestId = await begin(rec, route);
     if (decision.kind === "financial") {
       await end(rec, requestId, "refused:financial");

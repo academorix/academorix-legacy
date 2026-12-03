@@ -42,6 +42,7 @@ import {
   holdsDslRole,
   isActiveStaff,
   isDslHolderGrant,
+  isRotaLeadGrant,
   isOpen,
   isRoundTrip,
   isUpstream,
@@ -369,15 +370,23 @@ describe("active staff and leads", () => {
   });
 
   it("ACA-2910: isDslHolderGrant reads the role, the node, the conditions and the dates", () => {
-    expect(isDslHolderGrant(role("dsl"), ROOT_PATH, NOW)).toBe(true);
-    expect(isDslHolderGrant(role("admin"), ROOT_PATH, NOW)).toBe(false);
-    expect(isDslHolderGrant(role("dsl", { conditions: ["own-records"] }), ROOT_PATH, NOW)).toBe(
-      false,
-    );
-    expect(isDslHolderGrant(role("dsl", { scopePath: `${ROOT_PATH}.a` }), ROOT_PATH, NOW)).toBe(
-      false,
-    );
-    expect(isDslHolderGrant(role("dsl", { revokedAt: EARLIER }), ROOT_PATH, NOW)).toBe(false);
+    // The drawer and the accept path ask on the academy root (ACA-3088: pass the root).
+    const root = { scopePath: ROOT_PATH };
+    expect(isDslHolderGrant(role("dsl"), root, NOW)).toBe(true);
+    expect(isDslHolderGrant(role("admin"), root, NOW)).toBe(false);
+    expect(isDslHolderGrant(role("dsl", { conditions: ["own-records"] }), root, NOW)).toBe(false);
+    expect(isDslHolderGrant(role("dsl", { scopePath: `${ROOT_PATH}.a` }), root, NOW)).toBe(false);
+    expect(isDslHolderGrant(role("dsl", { revokedAt: EARLIER }), root, NOW)).toBe(false);
+  });
+
+  it("ACA-3088: a branch dsl grant leads its own branch's nodes, never the root's", () => {
+    const branch = role("dsl", { scopePath: `${ROOT_PATH}.a` });
+    expect(isDslHolderGrant(branch, { scopePath: `${ROOT_PATH}.a.u12` }, NOW)).toBe(true);
+    expect(isDslHolderGrant(branch, { scopePath: `${ROOT_PATH}.b` }, NOW)).toBe(false);
+    expect(isRotaLeadGrant(branch, NOW)).toBe(true);
+    expect(isRotaLeadGrant(role("dsl", { conditions: ["own-records"] }), NOW)).toBe(false);
+    expect(isRotaLeadGrant(role("dsl", { revokedAt: EARLIER }), NOW)).toBe(false);
+    expect(holdsDslRole([branch], ROOT_PATH, NOW)).toBe(false);
   });
 });
 

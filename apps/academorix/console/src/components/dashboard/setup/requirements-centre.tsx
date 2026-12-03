@@ -14,10 +14,13 @@
  * (`?item=safeguarding-lead`, board section C) to ask a staff member, offered only on the server's
  * `canNominate` (`GET /iam/safeguarding-lead`); ACA-2886: a finished row names the lead and deputy
  * and offers Change (the same drawer); while a request waits, the row says who was asked
- * and until when, and the drawer shows it with Cancel.
+ * and until when, and the drawer shows it with Cancel. ACA-3101: with branch leads only the row is
+ * a to-do (not required to go live) linking to the DSL rota.
  */
 import type { GoLiveRequirements } from "@academorix/api";
 import { useGoLiveRequirements, useSafeguardingLead } from "@academorix/api/react";
+import { pendingReviewLine } from "@academorix/i18n";
+import { useMarkFallback } from "@academorix/i18n/react";
 import type { RequirementKey } from "@academorix/domain";
 import {
   ArrowRight,
@@ -35,14 +38,14 @@ import {
 } from "@gravity-ui/icons";
 import { Button, ProgressBar } from "@heroui/react";
 import { clsx } from "clsx";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router";
 
 import { StatusChip, type StatusTone } from "@/components/platform/status";
-import { useI18n } from "@/components/i18n/i18n";
+import { useI18n, useTn } from "@/components/i18n/i18n";
 import { scrollBehavior } from "@/functions/reduced-motion.function";
 
-import { formatDate } from "../format";
+import { formatDate, formatDateIn } from "../format";
 import { useUrlView, ViewSegment } from "../layout";
 import { SettingsCard } from "../settings/kit";
 import { ErrorNote, FormSkeleton } from "../ui";
@@ -93,6 +96,7 @@ export function RequirementsCentre() {
 
 function CentreBody({ page, onReload }: { page: GoLiveRequirements; onReload: () => void }) {
   const { t } = useI18n();
+  const mark = useMarkFallback();
   const nameOf = useRequirementName();
   // Who may ask for a safeguarding lead, and the open request: the server's answer. A reader who
   // may not see it (or while it loads) gets no action on that row, never a guess.
@@ -200,6 +204,16 @@ function CentreBody({ page, onReload }: { page: GoLiveRequirements; onReload: ()
           if (its.length === 0) return null;
           const c = groupCount(rows, g);
           const GroupIcon = GROUP_ICON[g];
+          // ACA-2987: the acceptance group (agreements accepted for the academy) shows the approved
+          // English until its translation is signed off, and says so. Only that group is legal
+          // text: another group's English in a partial catalogue is an ordinary gap.
+          const pending =
+            g === "acceptance"
+              ? pendingReviewLine(t, [
+                  "console.setup.requirements.centre.group.acceptance",
+                  "console.setup.requirements.centre.groupWho.acceptance",
+                ])
+              : null;
           return (
             <section key={g} aria-labelledby={`requirements-group-${g}`}>
               <SettingsCard
@@ -208,15 +222,26 @@ function CentreBody({ page, onReload }: { page: GoLiveRequirements; onReload: ()
                   done: c.done,
                   total: c.total,
                 })}
-                title={t.dynamic(`console.setup.requirements.centre.group.${g}`, g)}
+                title={mark(
+                  `console.setup.requirements.centre.group.${g}`,
+                  t.dynamic(`console.setup.requirements.centre.group.${g}`, g),
+                )}
               >
                 <p
                   className="type-caption flex items-center gap-2 border-b border-separator px-4 py-2 text-muted"
                   id={`requirements-group-${g}`}
                 >
                   <GroupIcon aria-hidden className="size-3.5 shrink-0" />
-                  {t.dynamic(`console.setup.requirements.centre.groupWho.${g}`, "")}
+                  {mark(
+                    `console.setup.requirements.centre.groupWho.${g}`,
+                    t.dynamic(`console.setup.requirements.centre.groupWho.${g}`, ""),
+                  )}
                 </p>
+                {pending ? (
+                  <p className="type-caption border-b border-separator px-4 py-2 text-muted">
+                    {pending}
+                  </p>
+                ) : null}
                 <ul className="divide-y divide-separator">
                   {its.map((r) => (
                     <CentreRowView
@@ -257,15 +282,21 @@ function CentreRowView({
   onAccept: () => void;
 }) {
   const { t } = useI18n();
+  const tn = useTn();
+  const mark = useMarkFallback();
   const navigate = useNavigate();
   const nameOf = useRequirementName();
   const style = STATE_STYLE[row.state];
   const name = nameOf(row.key);
-  const line = rowLine(row, t);
+  const line = rowLine(row, t, tn);
+  // ACA-3101: an academy-wide lead to-do unlocks nothing new (going live already is), so no line.
   const unlocks =
-    row.state !== "done"
+    row.state !== "done" && !row.academyWideTodo
       ? t.dynamic(`console.setup.requirements.centre.unlocks.${row.key}`, "")
       : "";
+  // ACA-3101: the academy-wide lead to-do links to the DSL rota, named as that card is. The to-do's
+  // own sentence waits for ACA-3070's module locale namespace (CTO ruling 2 Dec: no flat keys).
+  const rotaLabel = row.academyWideTodo ? t("console.care.safety.settings.rotaTitle") : null;
   const variant = isPrimary ? "primary" : "secondary";
 
   return (
@@ -275,6 +306,7 @@ function CentreRowView({
         "focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus",
         isLinked && "ring-2 ring-inset ring-focus",
       )}
+      data-academy-wide-todo={row.academyWideTodo ? "" : undefined}
       data-linked={isLinked ? "" : undefined}
       data-requirement={row.key}
       data-state={row.state}
@@ -284,7 +316,9 @@ function CentreRowView({
       <style.icon aria-hidden className="mt-0.5 size-[18px] shrink-0 text-muted" />
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="type-small font-semibold">{name}</span>
+          <span className="type-small font-semibold">
+            {mark(`console.setup.requirements.centre.key.${row.key}`, name)}
+          </span>
           {row.gates && row.state !== "done" ? (
             <span className="type-caption rounded-full border border-separator px-2 py-0.5 text-muted">
               {t("console.setup.requirements.centre.requiredToGoLive")}
@@ -333,7 +367,7 @@ function CentreRowView({
             <span className="font-semibold">
               {t("console.setup.requirements.centre.unlocksLabel")}
             </span>{" "}
-            {unlocks}
+            {mark(`console.setup.requirements.centre.unlocks.${row.key}`, unlocks)}
           </p>
         ) : null}
       </div>
@@ -356,7 +390,7 @@ function CentreRowView({
             variant={variant}
             onPress={onAccept}
           >
-            {t(
+            {tn(
               row.action.renewal
                 ? "console.setup.requirements.centre.reviewChanges"
                 : "console.setup.requirements.centre.reviewAccept",
@@ -396,14 +430,17 @@ function CentreRowView({
           </Button>
         ) : row.action?.kind === "link" ? (
           <Button
-            aria-label={t.dynamic(`console.setup.requirements.centre.linkOf.${row.key}`, name)}
+            aria-label={
+              rotaLabel ?? t.dynamic(`console.setup.requirements.centre.linkOf.${row.key}`, name)
+            }
+            data-testid={`link-${row.key}`}
             size="sm"
             variant={variant}
             onPress={() => {
               if (row.action?.kind === "link") void navigate(row.action.to);
             }}
           >
-            {t.dynamic(`console.setup.requirements.centre.link.${row.key}`, name)}
+            {rotaLabel ?? t.dynamic(`console.setup.requirements.centre.link.${row.key}`, name)}
             <ArrowRight aria-hidden className="size-3.5 rtl:rotate-180" />
           </Button>
         ) : null}
@@ -414,15 +451,22 @@ function CentreRowView({
 
 type Translate = ReturnType<typeof useI18n>["t"];
 
-/** The line under a row's name: who accepted which version and when, or the facts behind an item. */
-function rowLine(row: CentreRow, t: Translate): string {
+/**
+ * The line under a row's name: who accepted which version and when, or the facts behind an item.
+ * The acceptance line is a legal text: it draws through `tn`, marked when shown in English (ACA-3020).
+ */
+function rowLine(row: CentreRow, t: Translate, tn: ReturnType<typeof useTn>): ReactNode {
   const a = row.agreement;
   if (a) {
     if (a.acceptance)
-      return t("console.setup.requirements.centre.acceptedBy", {
+      return tn("console.setup.requirements.centre.acceptedBy", {
         name: a.acceptance.signerName,
         version: a.acceptance.version,
-        date: formatDate(a.acceptance.acceptedAt),
+        // In the approved English, an English date: one in Urdu would reorder the line (ACA-3020).
+        date: formatDateIn(
+          a.acceptance.acceptedAt,
+          t.langOf("console.setup.requirements.centre.acceptedBy"),
+        ),
       });
     if (!a.available) return t("console.setup.requirements.centre.unavailable");
     if (a.renewal)

@@ -129,7 +129,7 @@ describe("home phone fold (ACA-2364)", () => {
     const dir = resolve(WEB, "src/components/land/sections/home");
     const files = readdirSync(dir).filter((n) => n.endsWith(".tsx") && n !== "phone-fold.tsx");
     const folding = files.filter((n) =>
-      /<PhoneFold\b/.test(read(`components/land/sections/home/${n}`)),
+      /<PhoneFold\b/.test(read(`src/components/land/sections/home/${n}`)),
     );
     assert.ok(folding.includes("bands.tsx"), "bands.tsx no longer folds: update this guard");
     assert.ok(folding.includes("websites.tsx"), "websites.tsx no longer folds: update this guard");
@@ -137,7 +137,7 @@ describe("home phone fold (ACA-2364)", () => {
       assert.ok(folding.includes(n), `${n} no longer folds: take it out of TITLE_FIRST`);
     }
     for (const n of folding) {
-      const src = read(`components/land/sections/home/${n}`);
+      const src = read(`src/components/land/sections/home/${n}`);
       const folds = [...src.matchAll(/<PhoneFold\b/g)].length;
       const first = [...src.matchAll(/home-pfirst/g)].length;
       if (!TITLE_FIRST[n]) {
@@ -180,7 +180,7 @@ describe("home phone fold (ACA-2364)", () => {
       /fold:\s*\{\s*more:\s*"More",\s*less:\s*"Show less"\s*\}/,
     );
     for (const loc of ["ar", "ru"]) {
-      const m = read(`lib/marketing/content/${loc}/land/shell.ts`).match(
+      const m = read(`src/constants/marketing/content/${loc}/land/shell.constant.ts`).match(
         /"Show less":\s*"([^"]+)"/,
       );
       assert.ok(m, `${loc}: "Show less" has no translation`);

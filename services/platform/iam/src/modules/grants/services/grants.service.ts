@@ -10,6 +10,7 @@ import { withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
 import type { GrantData } from "#lib/auth-data";
+import { limitGrantData, limitedAt } from "#lib/staff-limits";
 import { grantsCache } from "../../../infra/cache";
 import {
   customRoleIdOf,
@@ -285,6 +286,11 @@ export async function resolveGrants(userId: string, tenantId: string): Promise<R
       }
     }
     const now = new Date();
+    // ACA-1372: staff under 18 and volunteers never hold medical, safeguarding or payroll
+    // permissions, whatever role they were given. Applied after the cache (the cached grants stay
+    // as given), on every request, so an 18th birthday lifts it without a write.
+    if (limitedAt({ volunteer: v?.volunteer ?? false, adultOn: v?.adultOn ?? null }, now))
+      grants = limitGrantData(grants);
     const grantedPaths = [
       ...new Set(grants.filter((g) => grantStatus(g, now) === "active").map((g) => g.scopePath)),
     ];

@@ -1,0 +1,11 @@
+# The one-shot migration image for one commit (ACA-3137): built by build-image.sh, run by the compose
+# `migrate` service before the app. Holds the commit's migration files and plan, never a secret.
+FROM postgres:18.1-alpine
+COPY migrate.sh /usr/local/bin/migrate.sh
+COPY migrations.tsv /migrations/migrations.tsv
+# The exact environment name (production-selfhost / staging-selfhost) the backend image of the same build
+# carries as env_name; migrate.sh sets ACADEMORIX_SELFHOST=1 with it (ACA-3982 wave r4).
+COPY env-name /migrations/env-name
+COPY services /migrations/services
+USER postgres
+ENTRYPOINT ["/bin/sh", "/usr/local/bin/migrate.sh"]

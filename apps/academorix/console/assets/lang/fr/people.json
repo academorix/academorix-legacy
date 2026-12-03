@@ -1,0 +1,36 @@
+{
+  "guardianReturn": {
+    "category": {
+      "removed": "Retrait de l'académie",
+      "left": "Départ de l'académie",
+      "deprovisioned": "Accès retiré par l'organisation",
+      "account_deleted": "Compte supprimé"
+    },
+    "tier": {
+      "safeguardingLead": "Ce retour nécessite votre responsable de la protection de l’enfance",
+      "noSafeguardingLead": "Désignez d’abord un responsable de la protection de l’enfance dans Paramètres → Protection de l’enfance",
+      "noSafeguardingLead.action": "Ouvrir les paramètres de protection de l’enfance"
+    }
+  },
+  "athleteCharacter": {
+    "column": "Personnage",
+    "chosen": "Choisi",
+    "notChosen": "Pas encore choisi",
+    "chosenBy": "Personnage choisi par {name}, {date}",
+    "chosenByFamily": "Personnage choisi par la famille",
+    "chosenByFamilyOn": "Personnage choisi par la famille, {date}",
+    "noneYet": "Pas encore de personnage. Son personnage par défaut s’affiche.",
+    "title": "Personnage",
+    "staffNote": "Seuls les responsables légaux de l’enfant et le sportif lui-même choisissent le personnage, dans l’app famille. La fiche l’affiche sans permettre de le modifier. Pour demander à une famille de choisir, écrivez aux responsables légaux.",
+    "who": "Qui",
+    "change": "Changer le personnage",
+    "whoGuardians": "Responsables légaux de l’enfant",
+    "whoAthlete": "Le sportif",
+    "whoCoaches": "Entraîneurs",
+    "whoStaff": "Équipe de la console",
+    "whoOwners": "Propriétaire et administrateurs",
+    "canChange": "Peut changer",
+    "cannotChange": "Ne peut pas changer",
+    "askHint": "L’équipe peut demander. Elle ne peut pas choisir à la place de la famille."
+  }
+}

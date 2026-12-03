@@ -15,8 +15,11 @@
  *   2. the served text holds no former company form or licence detail (`COMPANY_FORMS`, the
  *      company-name rule), no "European Union" / "Ireland" and no Arabic or Russian equivalent; the
  *      EU appears only where the approved text places a sub-processor there (PostHog, Sentry, Amazon
- *      Bedrock), never next to Encore or the academy's own data;
- *   3. terms, privacy and DPA read line for line as `apps/academorix/docs/src/internal/policies/legal/v1.0.2/<slug>.<en|ar>.md`, the
+ *      Bedrock), never next to Encore or the academy's own data. The one AI sentence of the website
+ *      (`AI_PROCESSING.en.where`, ACA-2817), which v1.0.3 quotes word for word (ACA-3058), names
+ *      "the European Union" as where AI requests are processed, not where data is hosted: it is the
+ *      only "European Union" a page may hold;
+ *   3. terms, privacy and DPA read line for line as `apps/academorix/docs/src/internal/policies/legal/v1.0.4/<slug>.<en|ar>.md`, the
  *      current version (Russian and the twelve other languages: the English `.md`), whose
  *      SHA256SUMS and generated modules are current (`packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs --check`); the
  *      drafts (cookies, delete-account, child safety) and the /legal index are exactly the repo
@@ -70,10 +73,13 @@ globalThis.fetch = async () => {
 
 const C = "../../src/constants/marketing/content";
 const { getAll, getPage } = await import(`${C}/index.ts`);
-const { LOCAL_DOCS } = await import(`${C}/local.ts`);
-const { isPinned, LEGAL_INDEX_SLUG } = await import(`${C}/legal-pin.ts`);
-const { dictionaryFor, translate } = await import(`${C}/translate.ts`);
-const { toDictionary } = await import(`${C}/dictionaries.ts`);
+const { LOCAL_DOCS } = await import(`${C}/local.constant.ts`);
+const { isPinned, LEGAL_INDEX_SLUG } = await import(`${C}/legal-pin.constant.ts`);
+const { dictionaryFor, translate } = await import(`${C}/translate.constant.ts`);
+const { AI_PROCESSING } = await import(`${C}/ai-processing.constant.ts`);
+/** The one AI sentence (ACA-2817) as the legal text quotes it, without its full stop (ACA-3058). */
+const AI_WHERE = AI_PROCESSING.en.where.replace(/\.$/, "");
+const { toDictionary } = await import(`${C}/dictionaries.constant.ts`);
 const { LOCALES } = await import("../../src/functions/i18n/locale.function.ts");
 const { render, OUT_EN, OUT_AR, SLUGS, CURRENT } =
   await import("../../../../../packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs");
@@ -149,7 +155,11 @@ function assertClean(doc, where) {
   for (const [path, s] of Object.entries(texts(doc))) {
     const at = `${where} ${path}: "${s.slice(0, 120)}"`;
     assert.doesNotMatch(s, COMPANY_FORMS, `a former company form or licence detail at ${at}`);
-    assert.doesNotMatch(s, FORMER_HOST, `the former hosting region at ${at}`);
+    assert.doesNotMatch(
+      s.replaceAll(AI_WHERE, ""),
+      FORMER_HOST,
+      `the former hosting region at ${at}`,
+    );
     if (EU.test(s)) {
       assert.match(s, EU_SUBPROCESSOR, `the EU, not as a sub-processor's location, at ${at}`);
       assert.doesNotMatch(s, ACADEMY_HOST, `the EU next to the academy's data host at ${at}`);
@@ -208,7 +218,8 @@ test("the stub answers stale legal text, so a leak would show", () => {
 /**
  * Every sentence of v1.0 (English and Arabic) that v1.0.1 no longer holds: the ones that named the
  * company by its unregistered name. Once v1.0.1, or a later version, is current, no page in any
- * language serves one (v1.0.2 changed the Terms' trial clause only, so it holds none either).
+ * language serves one (v1.0.2 changed the Terms' trial clause only, v1.0.3 the AI route and v1.0.4
+ * the brand's script in the Arabic privacy notice and DPA, so they hold none either).
  */
 function strings(out) {
   const all = new Set();
@@ -228,7 +239,7 @@ const NOW = strings(render("1.0.1"));
 const V10_ONLY = [...strings(render("1.0"))].filter((s) => !NOW.has(s));
 
 test("no page serves the v1.0 text once v1.0.1 or a later version is current (ACA-2547)", () => {
-  assert.equal(CURRENT, "1.0.2");
+  assert.equal(CURRENT, "1.0.4");
   // v1.0 named the company in the summaries, short versions, about, VAT and contact clauses.
   assert.ok(V10_ONLY.length >= 10, `${V10_ONLY.length} v1.0 sentences`);
   for (const s of V10_ONLY) assert.ok(s.includes(FORMER), `v1.0 differs only by the name: ${s}`);
@@ -247,7 +258,18 @@ test("no page serves the v1.0 text once v1.0.1 or a later version is current (AC
   }
 });
 
-test("the v1.0.2 sources match SHA256SUMS and the generated modules are current", () => {
+test("the one AI sentence (ACA-2817) is the only European Union a page may hold", () => {
+  assert.ok(AI_WHERE.includes("the European Union"));
+  assert.doesNotMatch(`x ${AI_WHERE}: y`.replaceAll(AI_WHERE, ""), FORMER_HOST);
+  // Anything else still fails: hosting in the European Union, or the sentence reworded.
+  for (const bad of [
+    "Academy data is hosted in the European Union.",
+    "Academorix AI requests are processed in the European Union.",
+  ])
+    assert.match(bad.replaceAll(AI_WHERE, ""), FORMER_HOST, bad);
+});
+
+test("the v1.0.4 sources match SHA256SUMS and the generated modules are current", () => {
   const out = render();
   for (const f of [OUT_EN, OUT_AR])
     assert.equal(

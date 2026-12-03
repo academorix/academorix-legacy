@@ -5,61 +5,61 @@
  "version": "0.1.0",
  "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
  "summary": {
-  "catalogue": 3094,
-  "tools": 415,
-  "generated": 410,
+  "catalogue": 3160,
+  "tools": 426,
+  "generated": 421,
   "hand": 5,
   "byKind": {
-   "action": 257,
-   "query": 158
+   "action": 267,
+   "query": 159
   },
   "byRisk": {
-   "L0": 103,
-   "L1": 103,
-   "L2": 209
+   "L0": 104,
+   "L1": 105,
+   "L2": 217
   },
   "inputBySource": {
    "hand": 5,
-   "wire": 410
+   "wire": 421
   },
   "descriptionBySource": {
    "declaration": 65,
-   "derived": 99,
+   "derived": 97,
    "hand": 5,
-   "handler": 246
+   "handler": 259
   },
   "outputBySource": {
-   "derived": 410
+   "derived": 421
   },
   "outputDropped": {
    "bank": 1,
    "contact": 108,
-   "free_text": 388,
+   "free_text": 396,
    "health": 9,
-   "media": 70,
-   "person_name": 932,
+   "media": 72,
+   "person_name": 940,
    "personal": 56,
    "safety_line": 46,
    "secret": 11,
    "unkeyed_cell": 6,
    "unknown": 55
   },
-  "notToolKind": 56,
+  "notToolKind": 59,
   "refused": {
    "ai_control": 1,
    "argument_line": 27,
    "channel_text": 4,
    "consent": 2,
    "delete": 11,
-   "document": 6,
-   "export": 3,
-   "message_send": 10,
-   "not_member_endpoint": 1363,
-   "risk_never": 540,
-   "risk_unread": 520,
+   "document": 8,
+   "export": 4,
+   "message_send": 2,
+   "not_member_endpoint": 1413,
+   "risk_never": 544,
+   "risk_unread": 530,
    "secret": 5,
-   "sensitive": 39,
-   "service_never": 66,
+   "sensitive": 27,
+   "service_never": 71,
    "special_category": 1,
    "tenant_argument": 13,
    "write_unread": 17
@@ -3180,6 +3180,53 @@
     "fields": [
      "held",
      "reported"
+    ],
+    "outputSource": "derived"
+   },
+   "toolKind": "approved_act"
+  },
+  {
+   "key": "community.requestClipUpload",
+   "kind": "action",
+   "source": "generated",
+   "module": "community",
+   "class": "requestClipUpload",
+   "permission": "community.view",
+   "permissions": [
+    "community.view"
+   ],
+   "risk": "L0",
+   "riskSource": "permission",
+   "actors": [
+    "user"
+   ],
+   "description": "Where the device uploads a clip (direct to the video provider). Refused while no provider is configured and for anyone who can't post.",
+   "descriptionSource": "handler",
+   "input": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "inputSource": "wire",
+   "effects": [],
+   "idempotency": "required",
+   "endpoint": {
+    "method": "POST",
+    "path": "/community/clips"
+   },
+   "tool": {
+    "name": "community_request_clip_upload",
+    "default": false,
+    "hints": {
+     "readOnlyHint": false,
+     "destructiveHint": false,
+     "idempotentHint": true,
+     "openWorldHint": false
+    },
+    "fields": [
+     "assetRef",
+     "expiresAt",
+     "maxSeconds"
     ],
     "outputSource": "derived"
    },
@@ -7731,7 +7778,7 @@
    "actors": [
     "user"
    ],
-   "description": "Make (or remake) the athlete's stylised avatar. The athlete's coaches or guardians, only while photo consent is granted — the same rule as the card photo — and, for a child, once the family has given the first-use consent (`development_family_consent_required` until then).",
+   "description": "Make (or remake) the athlete's stylised avatar.",
    "descriptionSource": "handler",
    "input": {
     "type": "object",
@@ -9737,7 +9784,7 @@
    "actors": [
     "user"
    ],
-   "description": "The picked photo and, when the device could lift the subject, its cut-out; `null` for both removes the photo. The athlete's coaches or guardians, only while photo consent is granted.",
+   "description": "The picked photo and, when the device could lift the subject, its cut-out; `null` for both removes the photo. The athlete's guardians or assigned coaches, or (write-only, ACA-3979) the academy's owner or admin, only while photo consent is granted.",
    "descriptionSource": "handler",
    "input": {
     "type": "object",
@@ -15094,6 +15141,66 @@
    "toolKind": "approved_act"
   },
   {
+   "key": "files.fileStatus",
+   "kind": "query",
+   "source": "generated",
+   "module": "files",
+   "class": "fileStatus",
+   "permission": "console.workspace",
+   "permissions": [
+    "console.workspace"
+   ],
+   "risk": "L1",
+   "riskSource": "permission",
+   "actors": [
+    "user"
+   ],
+   "description": "(backlog M10): where a file stands (pending, scanning, clean, infected, unscannable) for whoever may read it, without signing a download. The console polls this while a file is checked, so a file still scanning is an answer, not an error.",
+   "descriptionSource": "handler",
+   "input": {
+    "type": "object",
+    "properties": {
+     "fileId": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "fileId"
+    ],
+    "additionalProperties": false
+   },
+   "inputSource": "wire",
+   "effects": [],
+   "idempotency": "none",
+   "endpoint": {
+    "method": "GET",
+    "path": "/files/:fileId/status"
+   },
+   "tool": {
+    "name": "files_file_status",
+    "default": false,
+    "hints": {
+     "readOnlyHint": true,
+     "destructiveHint": false,
+     "idempotentHint": true,
+     "openWorldHint": false
+    },
+    "fields": [
+     "durationSeconds",
+     "id",
+     "mime",
+     "purpose",
+     "sha256",
+     "sizeBytes",
+     "status",
+     "storage",
+     "uploadedAt"
+    ],
+    "outputSource": "derived"
+   },
+   "toolKind": "read"
+  },
+  {
    "key": "finance.recurringExpenses",
    "kind": "query",
    "source": "generated",
@@ -15229,6 +15336,161 @@
    "toolKind": "approved_act"
   },
   {
+   "key": "finance.saveCategory",
+   "kind": "action",
+   "source": "generated",
+   "module": "finance",
+   "class": "saveCategory",
+   "permission": "expenses.manage",
+   "permissions": [
+    "expenses.manage"
+   ],
+   "risk": "L2",
+   "riskSource": "permission",
+   "actors": [
+    "user"
+   ],
+   "description": "Create / update (the code becomes the ledger account expense:<code>).",
+   "descriptionSource": "handler",
+   "input": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "code": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "vatReclaimable": {
+      "type": "boolean"
+     },
+     "archived": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "code",
+     "name",
+     "vatReclaimable"
+    ],
+    "additionalProperties": false
+   },
+   "inputSource": "wire",
+   "effects": [
+    "financial"
+   ],
+   "idempotency": "required",
+   "endpoint": {
+    "method": "POST",
+    "path": "/finance/categories"
+   },
+   "tool": {
+    "name": "finance_save_category",
+    "default": false,
+    "hints": {
+     "readOnlyHint": false,
+     "destructiveHint": false,
+     "idempotentHint": true,
+     "openWorldHint": false
+    },
+    "fields": [
+     "archived",
+     "code",
+     "id",
+     "name",
+     "vatReclaimable"
+    ],
+    "outputSource": "derived"
+   },
+   "toolKind": "approved_act"
+  },
+  {
+   "key": "finance.saveStaffAchievement",
+   "kind": "action",
+   "source": "generated",
+   "module": "finance",
+   "class": "saveStaffAchievement",
+   "permission": "structure.edit",
+   "permissions": [
+    "structure.edit"
+   ],
+   "risk": "L2",
+   "riskSource": "permission",
+   "actors": [
+    "user"
+   ],
+   "description": "Record an achievement or milestone.",
+   "descriptionSource": "handler",
+   "input": {
+    "type": "object",
+    "properties": {
+     "staffId": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "achievedOn": {
+      "type": "string"
+     },
+     "details": {
+      "type": "string"
+     },
+     "teamId": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "required": [
+     "staffId",
+     "kind",
+     "title",
+     "achievedOn",
+     "details",
+     "teamId"
+    ],
+    "additionalProperties": false
+   },
+   "inputSource": "wire",
+   "effects": [
+    "financial"
+   ],
+   "idempotency": "required",
+   "endpoint": {
+    "method": "POST",
+    "path": "/finance/staff/:staffId/achievements"
+   },
+   "tool": {
+    "name": "finance_save_staff_achievement",
+    "default": false,
+    "hints": {
+     "readOnlyHint": false,
+     "destructiveHint": false,
+     "idempotentHint": true,
+     "openWorldHint": false
+    },
+    "fields": [
+     "achievedOn",
+     "id",
+     "kind",
+     "teamId"
+    ],
+    "outputSource": "derived"
+   },
+   "toolKind": "approved_act"
+  },
+  {
    "key": "finance.setMileagePolicy",
    "kind": "action",
    "source": "generated",
@@ -15292,6 +15554,205 @@
      "open",
      "rateMaxMinor",
      "ratePerKmMinor"
+    ],
+    "outputSource": "derived"
+   },
+   "toolKind": "approved_act"
+  },
+  {
+   "key": "finance.submitExpense",
+   "kind": "action",
+   "source": "generated",
+   "module": "finance",
+   "class": "submitExpense",
+   "permission": "expenses.submit",
+   "permissions": [
+    "expenses.submit",
+    "expenses.view"
+   ],
+   "risk": "L2",
+   "riskSource": "permission",
+   "actors": [
+    "user"
+   ],
+   "description": "Submit a bill or a reimbursement claim (VAT split + reclaim decided now).",
+   "descriptionSource": "handler",
+   "input": {
+    "type": "object",
+    "properties": {
+     "branchScopeId": {
+      "type": "string"
+     },
+     "categoryId": {
+      "type": "string"
+     },
+     "payee": {
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "kind": {
+          "type": "string",
+          "enum": [
+           "vendor"
+          ]
+         },
+         "vendorId": {
+          "type": "string"
+         },
+         "userId": {
+          "type": [
+           "string",
+           "null"
+          ]
+         }
+        },
+        "required": [
+         "kind",
+         "vendorId"
+        ]
+       },
+       {
+        "type": "object",
+        "properties": {
+         "kind": {
+          "type": "string",
+          "enum": [
+           "staff"
+          ]
+         },
+         "staffId": {
+          "type": "string"
+         },
+         "userId": {
+          "type": [
+           "string",
+           "null"
+          ]
+         }
+        },
+        "required": [
+         "kind",
+         "staffId"
+        ]
+       }
+      ]
+     },
+     "description": {
+      "type": "string"
+     },
+     "incurredOn": {
+      "type": "string"
+     },
+     "totalMinor": {
+      "type": "number"
+     },
+     "vatRateBps": {
+      "type": "number"
+     },
+     "receipt": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "fileId": {
+        "type": "string"
+       },
+       "name": {
+        "type": "string"
+       },
+       "contentType": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "sizeBytes": {
+        "type": [
+         "number",
+         "null"
+        ]
+       }
+      },
+      "required": [
+       "fileId",
+       "name",
+       "contentType",
+       "sizeBytes"
+      ]
+     },
+     "currency": {
+      "type": "string"
+     },
+     "taxInvoice": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "branchScopeId",
+     "categoryId",
+     "payee",
+     "description",
+     "incurredOn",
+     "totalMinor",
+     "vatRateBps",
+     "receipt"
+    ],
+    "additionalProperties": false
+   },
+   "inputSource": "wire",
+   "effects": [
+    "financial"
+   ],
+   "idempotency": "required",
+   "endpoint": {
+    "method": "POST",
+    "path": "/finance/expenses"
+   },
+   "tool": {
+    "name": "finance_submit_expense",
+    "default": false,
+    "hints": {
+     "readOnlyHint": false,
+     "destructiveHint": false,
+     "idempotentHint": true,
+     "openWorldHint": false
+    },
+    "fields": [
+     "branch.id",
+     "branch.name",
+     "can.blocker",
+     "can.decide",
+     "can.pay",
+     "category.code",
+     "category.id",
+     "category.name",
+     "decidedAt",
+     "id",
+     "incurredOn",
+     "mine",
+     "net.amountMinor",
+     "net.currency",
+     "number",
+     "overThreshold",
+     "paidAt",
+     "payee.kind",
+     "payee.staffId",
+     "payee.vendorId",
+     "receipt.contentType",
+     "receipt.fileId",
+     "receipt.sizeBytes",
+     "recurringId",
+     "status",
+     "submittedAt",
+     "submittedById",
+     "total.amountMinor",
+     "total.currency",
+     "vat.amountMinor",
+     "vat.currency",
+     "vatRateBps",
+     "vatReclaimable"
     ],
     "outputSource": "derived"
    },
@@ -17582,6 +18043,67 @@
    "toolKind": "approved_act"
   },
   {
+   "key": "people.archiveAthletes",
+   "kind": "action",
+   "source": "generated",
+   "module": "people",
+   "class": "archiveAthletes",
+   "permission": "athletes.status",
+   "permissions": [
+    "athletes.status"
+   ],
+   "risk": "L2",
+   "riskSource": "permission",
+   "actors": [
+    "user"
+   ],
+   "description": "`archiveRecords` for athletes: the console's only \"delete\". A reason is required; each id succeeds or fails on its own; an already-archived athlete succeeds (no-op).",
+   "descriptionSource": "handler",
+   "input": {
+    "type": "object",
+    "properties": {
+     "ids": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "reason": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "ids"
+    ],
+    "additionalProperties": false
+   },
+   "inputSource": "wire",
+   "effects": [
+    "irreversible"
+   ],
+   "idempotency": "required",
+   "endpoint": {
+    "method": "POST",
+    "path": "/people/archive/athletes"
+   },
+   "tool": {
+    "name": "people_archive_athletes",
+    "default": false,
+    "hints": {
+     "readOnlyHint": false,
+     "destructiveHint": true,
+     "idempotentHint": true,
+     "openWorldHint": false
+    },
+    "fields": [
+     "archived[]",
+     "failed[].id"
+    ],
+    "outputSource": "derived"
+   },
+   "toolKind": "approved_act"
+  },
+  {
    "key": "people.bookTrial",
    "kind": "action",
    "source": "generated",
@@ -17737,6 +18259,66 @@
      "id",
      "kind",
      "resendCount",
+     "status"
+    ],
+    "outputSource": "derived"
+   },
+   "toolKind": "approved_act"
+  },
+  {
+   "key": "people.confirmGuardianReturn",
+   "kind": "action",
+   "source": "generated",
+   "module": "people",
+   "class": "confirmGuardianReturn",
+   "permission": "guardians.manage",
+   "permissions": [
+    "guardians.manage"
+   ],
+   "risk": "L2",
+   "riskSource": "permission",
+   "actors": [
+    "user"
+   ],
+   "description": "Staff confirm the return of a guardian whose access to the academy ended, after seeing the earlier end's date and category.",
+   "descriptionSource": "handler",
+   "input": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "additionalProperties": false
+   },
+   "inputSource": "wire",
+   "effects": [
+    "external_communication"
+   ],
+   "idempotency": "required",
+   "endpoint": {
+    "method": "PUT",
+    "path": "/people/invites/:id/readmission/confirm"
+   },
+   "tool": {
+    "name": "people_confirm_guardian_return",
+    "default": false,
+    "hints": {
+     "readOnlyHint": false,
+     "destructiveHint": false,
+     "idempotentHint": true,
+     "openWorldHint": true
+    },
+    "fields": [
+     "confirmTier",
+     "confirmedAt",
+     "earlierEnd.category",
+     "earlierEnd.on",
+     "guardianUserId",
+     "inviteId",
      "status"
     ],
     "outputSource": "derived"
@@ -21262,8 +21844,9 @@
    "source": "generated",
    "module": "reports",
    "class": "previewReportDigest",
-   "permission": "reports.view",
+   "permission": "reports.finance",
    "permissions": [
+    "reports.finance",
     "reports.view"
    ],
    "risk": "L1",
@@ -21398,8 +21981,8 @@
    "actors": [
     "user"
    ],
-   "description": "Proposes reports run report for the signed-in member; it runs only after the person approves it (POST /reports/run).",
-   "descriptionSource": "derived",
+   "description": "Run a report on screen (`reports.view`). ACA-3966: rows that name people (arrears payers, coaches, attendance by athlete or coach) come at most 200 a page (`cursor` picks the page), each such page is counted per member (`REPORT_VIEW_PAGE_LIMIT`, then `rate_limited`), and every run that returns pers…",
+   "descriptionSource": "handler",
    "input": {
     "type": "object",
     "properties": {
@@ -21442,6 +22025,9 @@
       ]
      },
      "groupBy": {
+      "type": "string"
+     },
+     "cursor": {
       "type": "string"
      }
     },
@@ -21570,6 +22156,11 @@
      "highlights[].tone",
      "highlights[].value",
      "key",
+     "page.nextCursor",
+     "page.offset",
+     "page.previousCursor",
+     "page.size",
+     "page.total",
      "range.from",
      "range.to",
      "scopeLabel",
@@ -21961,6 +22552,64 @@
    "toolKind": "approved_act"
   },
   {
+   "key": "scheduling.assignSessionCoach",
+   "kind": "action",
+   "source": "generated",
+   "module": "scheduling",
+   "class": "assignSessionCoach",
+   "permission": "events.manage",
+   "permissions": [
+    "events.manage"
+   ],
+   "risk": "L2",
+   "riskSource": "permission",
+   "actors": [
+    "user"
+   ],
+   "description": "Put a coach on a session, also one that has already started: the cover coach who runs it is then the on-duty coach for its children (medical card and emergency plan, inside the window, every read audited as before).",
+   "descriptionSource": "handler",
+   "input": {
+    "type": "object",
+    "properties": {
+     "eventId": {
+      "type": "string"
+     },
+     "staffId": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "eventId",
+     "staffId"
+    ],
+    "additionalProperties": false
+   },
+   "inputSource": "wire",
+   "effects": [],
+   "idempotency": "required",
+   "endpoint": {
+    "method": "POST",
+    "path": "/schedule/sessions/:eventId/coaches"
+   },
+   "tool": {
+    "name": "scheduling_assign_session_coach",
+    "default": false,
+    "hints": {
+     "readOnlyHint": false,
+     "destructiveHint": false,
+     "idempotentHint": true,
+     "openWorldHint": false
+    },
+    "fields": [
+     "added",
+     "coachStaffIds[]",
+     "eventId"
+    ],
+    "outputSource": "derived"
+   },
+   "toolKind": "approved_act"
+  },
+  {
    "key": "scheduling.bookSession",
    "kind": "action",
    "source": "generated",
@@ -22220,6 +22869,58 @@
      "waitingForPayment.attended",
      "waitingForPayment.currency",
      "waitingForPayment.invoiceId"
+    ],
+    "outputSource": "derived"
+   },
+   "toolKind": "approved_act"
+  },
+  {
+   "key": "scheduling.chaseRsvps",
+   "kind": "action",
+   "source": "generated",
+   "module": "scheduling",
+   "class": "chaseRsvps",
+   "permission": "rsvp.chase",
+   "permissions": [
+    "rsvp.chase"
+   ],
+   "risk": "L2",
+   "riskSource": "permission",
+   "actors": [
+    "user"
+   ],
+   "description": "Remind families with a pending invitation (once per 24h). `rsvp.chase` on the team.",
+   "descriptionSource": "handler",
+   "input": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "additionalProperties": false
+   },
+   "inputSource": "wire",
+   "effects": [],
+   "idempotency": "required",
+   "endpoint": {
+    "method": "POST",
+    "path": "/events/:id/chase"
+   },
+   "tool": {
+    "name": "scheduling_chase_rsvps",
+    "default": false,
+    "hints": {
+     "readOnlyHint": false,
+     "destructiveHint": false,
+     "idempotentHint": true,
+     "openWorldHint": false
+    },
+    "fields": [
+     "chased"
     ],
     "outputSource": "derived"
    },
@@ -22538,8 +23239,8 @@
    "actors": [
     "user"
    ],
-   "description": "Reads scheduling free busy for the signed-in member (GET /schedule/free-busy).",
-   "descriptionSource": "derived",
+   "description": "A coach's busy blocks (synced calendars — times only, never titles — plus their scheduled sessions) and the free windows between them. Console staff only.",
+   "descriptionSource": "handler",
    "input": {
     "type": "object",
     "properties": {
@@ -23185,7 +23886,7 @@
    "actors": [
     "user"
    ],
-   "description": "Remind families with a pending invitation (once per 24h). `rsvp.chase` on the team.",
+   "description": "Resources (spaces + coach lanes) under the caller's grants.",
    "descriptionSource": "handler",
    "input": {
     "type": "object",
@@ -23228,6 +23929,76 @@
     "outputSource": "derived"
    },
    "toolKind": "read"
+  },
+  {
+   "key": "scheduling.respondRsvp",
+   "kind": "action",
+   "source": "generated",
+   "module": "scheduling",
+   "class": "respondRsvp",
+   "permission": "rsvp.respond",
+   "permissions": [
+    "rsvp.respond"
+   ],
+   "risk": "L1",
+   "riskSource": "permission",
+   "actors": [
+    "user"
+   ],
+   "description": "Answer an invitation: guardians for their children (`rsvp.respond`, own-children), athletes for themselves (self). PENDING → CONFIRMED / DECLINED; CONFIRMED → CANCELLED (reason) or DECLINED; DECLINED / CANCELLED → CONFIRMED. A stale `expectedVersion` is `aborted`.",
+   "descriptionSource": "handler",
+   "input": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "athleteId": {
+      "type": "string"
+     },
+     "status": {
+      "type": "string"
+     },
+     "note": {
+      "type": "string"
+     },
+     "expectedVersion": {
+      "type": "number"
+     }
+    },
+    "required": [
+     "id",
+     "athleteId",
+     "status"
+    ],
+    "additionalProperties": false
+   },
+   "inputSource": "wire",
+   "effects": [],
+   "idempotency": "required",
+   "endpoint": {
+    "method": "POST",
+    "path": "/events/:id/rsvp"
+   },
+   "tool": {
+    "name": "scheduling_respond_rsvp",
+    "default": false,
+    "hints": {
+     "readOnlyHint": false,
+     "destructiveHint": false,
+     "idempotentHint": true,
+     "openWorldHint": false
+    },
+    "fields": [
+     "athleteId",
+     "eventId",
+     "respondedAt",
+     "status",
+     "version"
+    ],
+    "outputSource": "derived"
+   },
+   "toolKind": "approved_act"
   },
   {
    "key": "scheduling.savePrivateAvailability",
@@ -23411,6 +24182,128 @@
      "hourlyRate.amountMinor",
      "hourlyRate.currency",
      "sports[]",
+     "staffId"
+    ],
+    "outputSource": "derived"
+   },
+   "toolKind": "approved_act"
+  },
+  {
+   "key": "scheduling.saveResource",
+   "kind": "action",
+   "source": "generated",
+   "module": "scheduling",
+   "class": "saveResource",
+   "permission": "events.manage",
+   "permissions": [
+    "events.manage",
+    "facilities.manage"
+   ],
+   "risk": "L2",
+   "riskSource": "permission",
+   "actors": [
+    "user"
+   ],
+   "description": "Create or update a resource on a branch. `facilities.manage` or `events.manage` there.",
+   "descriptionSource": "handler",
+   "input": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "version": {
+      "type": "number"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "branchScopeId": {
+      "type": "string"
+     },
+     "parentId": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "capacity": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "shared": {
+      "type": "boolean"
+     },
+     "staffId": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "sportKeys": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "location": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "lat": {
+        "type": "number"
+       },
+       "lng": {
+        "type": "number"
+       }
+      },
+      "required": [
+       "lat",
+       "lng"
+      ]
+     }
+    },
+    "required": [
+     "kind",
+     "name",
+     "branchScopeId"
+    ],
+    "additionalProperties": false
+   },
+   "inputSource": "wire",
+   "effects": [],
+   "idempotency": "required",
+   "endpoint": {
+    "method": "POST",
+    "path": "/schedule/resources"
+   },
+   "tool": {
+    "name": "scheduling_save_resource",
+    "default": false,
+    "hints": {
+     "readOnlyHint": false,
+     "destructiveHint": false,
+     "idempotentHint": true,
+     "openWorldHint": false
+    },
+    "fields": [
+     "branchScopeId",
+     "capacity",
+     "id",
+     "kind",
+     "location.lat",
+     "location.lng",
+     "order",
+     "parentId",
+     "shared",
+     "sportKeys[]",
      "staffId"
     ],
     "outputSource": "derived"
@@ -23695,7 +24588,7 @@
    "actors": [
     "user"
    ],
-   "description": "The academy's zone, season window and breaks.",
+   "description": "Set the zone, season window and term breaks / holidays. `events.manage` academy-wide.",
    "descriptionSource": "handler",
    "input": {
     "type": "object",
@@ -31507,7 +32400,8 @@
      "teamSide",
      "tries",
      "uploadedAt",
-     "videoState"
+     "videoState",
+     "waitingForCapacity"
     ],
     "outputSource": "derived"
    },
@@ -31590,7 +32484,8 @@
      "teamSide",
      "tries",
      "uploadedAt",
-     "videoState"
+     "videoState",
+     "waitingForCapacity"
     ],
     "outputSource": "derived"
    },
@@ -31671,7 +32566,8 @@
      "teamSide",
      "tries",
      "uploadedAt",
-     "videoState"
+     "videoState",
+     "waitingForCapacity"
     ],
     "outputSource": "derived"
    },
@@ -31962,7 +32858,8 @@
      "teamSide",
      "tries",
      "uploadedAt",
-     "videoState"
+     "videoState",
+     "waitingForCapacity"
     ],
     "outputSource": "derived"
    },
@@ -32343,7 +33240,8 @@
      "teamSide",
      "tries",
      "uploadedAt",
-     "videoState"
+     "videoState",
+     "waitingForCapacity"
     ],
     "outputSource": "derived"
    },

@@ -1,3 +1,5 @@
+import { encodeDocumentOpenNote } from "@academorix/domain";
+
 import { ApiError } from "../errors";
 import {
   isFileRef,
@@ -600,6 +602,20 @@ export const OPS_ROUTES: HttpRoutes = {
         c.enc.documents.rejectDocument(i.documentId, {
           idempotencyKey: i.idempotencyKey,
           reason: i.reason,
+        }),
+      ),
+  },
+  // ACA-3225: the reason first; the family's access log and the audit chain, then the link.
+  // The reason is a closed-list word in the query; the "Other" note goes in the
+  // X-Document-Open-Note header, percent-encoded, never in the URL (URLs reach logs).
+  openDocument: {
+    service: "documents",
+    endpoint: "GET /documents/:documentId/open",
+    impl: (c) => (documentId, q) =>
+      wire(
+        c.enc.documents.openDocument(documentId, {
+          reason: q.reason,
+          ...(q.note ? { note: encodeDocumentOpenNote(q.note) } : {}),
         }),
       ),
   },

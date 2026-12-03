@@ -21,6 +21,7 @@
  */
 
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../../../functions/marketing/site.function";
+import { comingChipOf } from "../../../../../functions/marketing/addon-coming.function";
 import type {
   AnyDoc,
   PageDoc,
@@ -32,7 +33,7 @@ import type {
   ProductShot,
 } from "../../schema";
 import { REGISTRY_SPORT_COUNT } from "../../sport-counts.constant";
-import { TRIAL_DAYS_TOKEN, planValue } from "../../../prices/plan-tokens";
+import { TRIAL_DAYS_TOKEN, planValue } from "../../../prices/plan-tokens.constant";
 
 /* ------------------------------------------------------------------------------- /product */
 
@@ -151,10 +152,11 @@ const AREAS: {
         body: "Sell team kit and equipment from your academy site and the app. Orders are paid with the rest of the family's account, and the front desk gets a pick-up list.",
         href: "/product/shop",
         icon: "bag",
+        ...comingChipOf("shop"),
       },
       {
         title: "Pricing by capacity",
-        body: "plans by capacity, no VAT charged, and a card fee that falls as you grow.",
+        body: "plans by capacity, excluding VAT, and a card fee that falls as you grow.",
         href: "/pricing",
         icon: "tag",
       },
@@ -265,6 +267,7 @@ const AREAS: {
         body: "Match video review and highlight reels.",
         href: "/product/coaching",
         icon: "video",
+        ...comingChipOf("video_analysis"),
       },
       {
         title: "Footbar wearables",
@@ -534,7 +537,7 @@ const PRODUCT: PageDoc = {
         {
           _key: "plans",
           value: planValue("plans.count"),
-          label: "plans by capacity, no VAT charged",
+          label: "plans by capacity, excluding VAT",
         },
         { _key: "trial", value: TRIAL_DAYS_TOKEN, label: "day free trial, no card needed" },
         {
@@ -776,6 +779,7 @@ const PRODUCT: PageDoc = {
           body: cap("money", "Shop").body,
           href: hrefOf("money", "Shop"),
           icon: "bag",
+          ...comingChipOf("shop"),
           visual: {
             kind: "shop",
             shot: shot(

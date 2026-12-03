@@ -33,6 +33,7 @@ export namespace reports {
             this.financeStats = this.financeStats.bind(this)
             this.ownerSnapshot = this.ownerSnapshot.bind(this)
             this.previewReportDigest = this.previewReportDigest.bind(this)
+            this.recordReportPrint = this.recordReportPrint.bind(this)
             this.removeSavedReport = this.removeSavedReport.bind(this)
             this.reportCatalog = this.reportCatalog.bind(this)
             this.reportRecipients = this.reportRecipients.bind(this)
@@ -139,11 +140,18 @@ export namespace reports {
          * Row 20.14: the export is a background job — the request answers the job at once; the worker
          * below builds the file as the same member, stores it (platform/files, theirs alone, one day)
          * and finishes the job with it. The notification centre shows it running, then the download.
+         * ACA-3228 (flag `reports.exportGuard`): rows that name people need `reason` (kept on the audit
+         * record) and a fresh passkey or app code; past 10,000 rows the export refuses.
          */
         public async exportReport(params: {
     key: string
     filters: ReportFiltersWire
     groupBy?: string
+    /**
+     * An export request: the run, and why the member needs the file when its rows name people.
+     */
+    reason?: ReportExportReasonWire
+
     idempotencyKey: string
 }): Promise<core.QueuedJob> {
             // Convert our params into the objects we need for the request
@@ -156,6 +164,7 @@ export namespace reports {
                 filters: params.filters,
                 groupBy: params.groupBy,
                 key:     params.key,
+                reason:  params.reason,
             }
 
             // Now make the actual call to the API
@@ -166,6 +175,8 @@ export namespace reports {
         /**
          * The review as CSV, or the review itself for the console's PDF print. `reports.export`;
          * audited as `report.exported` (athlete id, range, format, audience, row count — no content).
+         * ACA-3228 (flag `reports.exportGuard`): both formats need a reason and a fresh passkey or app
+         * code (`guardNamedOutput`); the reason rides on the audit record.
          */
         public async exportTermReview(athleteId: string, params: TermReviewExportRequest): Promise<TermReviewExportWire> {
             // Convert our params into the objects we need for the request
@@ -179,6 +190,7 @@ export namespace reports {
                 format:   params.format,
                 from:     params.from,
                 period:   params.period,
+                reason:   params.reason,
                 to:       params.to,
             }
 
@@ -219,6 +231,43 @@ export namespace reports {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/reports/schedules/${encodeURIComponent(scheduleId)}/digest`, undefined, {query})
             return await resp.json() as ReportDigestWire
+        }
+
+        /**
+         * Print / save as PDF of a report (ACA-3228): the browser prints the page, so the console records
+         * the print here first and opens the print window only on success. `reports.export`, like the CSV;
+         * the same guard (flag `reports.exportGuard`): past 10,000 rows it refuses, and a page whose rows
+         * name people needs a reason and a passkey or app code proved in the last 10 minutes. Audited as
+         * `report.exported` with format `print`, the rows and the reason (owners and admins read it in the
+         * export history). The rows are the server's own run of the same report and filters.
+         */
+        public async recordReportPrint(params: {
+    key: string
+    filters: ReportFiltersWire
+    groupBy?: string
+    /**
+     * An export request: the run, and why the member needs the file when its rows name people.
+     */
+    reason?: ReportExportReasonWire
+
+    idempotencyKey: string
+}): Promise<ReportPrintWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                filters: params.filters,
+                groupBy: params.groupBy,
+                key:     params.key,
+                reason:  params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/reports/print`, JSON.stringify(body), {headers})
+            return await resp.json() as ReportPrintWire
         }
 
         /**
@@ -267,7 +316,15 @@ export namespace reports {
 }
         }
 
-        public async runReport(params: RunReportRequest): Promise<ReportRunWire> {
+        /**
+         * Run a report on screen (`reports.view`). ACA-3966: rows that name people (arrears payers, coaches,
+         * attendance by athlete or coach) come at most 200 a page (`cursor` picks the page), each such page
+         * is counted per member (`REPORT_VIEW_PAGE_LIMIT`, then `rate_limited`), and every run that returns
+         * person rows (a page, or attendance's drop-out risk list) is audited as `report.viewed` with the
+         * row counts only. The paging and its count follow `reports.exportGuard` (on unless a stored OFF);
+         * the audit is always written.
+         */
+        public async runReport(params: ViewReportRequest): Promise<ReportRunWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/reports/run`, JSON.stringify(params))
             return await resp.json() as ReportRunWire
@@ -296,6 +353,7 @@ export namespace reports {
 
         /**
          * Recipients must be able to open the report (and export, for a CSV) — checked in iam now.
+         * ACA-3228: a report that names people takes no CSV (flag `reports.exportGuard`).
          */
         public async saveReportSchedule(params: SaveScheduleRequest): Promise<ReportScheduleViewWire> {
             // Convert our params into the objects we need for the request
@@ -384,12 +442,6 @@ export namespace reports {
         teamId?: string
     }
 
-    export interface RunReportRequest {
-        key: string
-        filters: ReportFiltersWire
-        groupBy?: string
-    }
-
     export interface SaveReportRequest {
         idempotencyKey: string
         id?: string
@@ -430,6 +482,11 @@ export namespace reports {
          */
         format: string
 
+        /**
+         * Why the member needs it (ACA-3228): the review names its athlete.
+         */
+        reason?: ReportExportReasonWire
+
         idempotencyKey: string
     }
 
@@ -461,6 +518,20 @@ export namespace reports {
     export interface ViewQuery {
         branchScopeId?: string
         teamId?: string
+    }
+
+    /**
+     * An on-screen run: the report, and which page of the rows that name people (ACA-3966). Written
+     * out (an Encore request type), the run's own fields as `RunReportRequest` has them.
+     */
+    export interface ViewReportRequest {
+        key: string
+        filters: ReportFiltersWire
+        groupBy?: string
+        /**
+         * The last run's `page.nextCursor` or `page.previousCursor`; none for the first page.
+         */
+        cursor?: string
     }
 
     export interface AnalyticsOverviewWire {
@@ -944,6 +1015,18 @@ export namespace reports {
         delivery: string
     }
 
+    /**
+     * Why a member needs an export that names people (ACA-3228). Written out, never computed over the
+     * domain's list (an Encore request type); `ReportExportReason` in `@academorix/domain` is the same.
+     */
+    export interface ReportExportReasonWire {
+        kind: "family_letters" | "coach_planning" | "guardian_request" | "other"
+        /**
+         * The member's own words: needed for "other".
+         */
+        note?: string
+    }
+
     export interface ReportExportWire {
         filename: string
         csv: string
@@ -957,6 +1040,42 @@ export namespace reports {
         branchScopeId?: string | null
         sportKey?: string | null
         teamId?: string | null
+    }
+
+    /**
+     * One page of a run whose rows name people (ACA-3966). `cursor` values are opaque: send
+     * `nextCursor` (or `previousCursor`) back as the run's `cursor` for the next (or previous) page.
+     */
+    export interface ReportPageWire {
+        /**
+         * The first row of this page, counted from 0.
+         */
+        offset: number
+
+        /**
+         * The most rows a page holds.
+         */
+        size: number
+
+        /**
+         * The rows of the whole run.
+         */
+        total: number
+
+        nextCursor: string | null
+        previousCursor: string | null
+    }
+
+    /**
+     * A recorded print (ACA-3228): the server checked the reason and the passkey for a page that names
+     * people and wrote the `report.exported` record (format `print`); the console then opens the print
+     * window, where Save as PDF lives.
+     */
+    export interface ReportPrintWire {
+        /**
+         * The rows of the printed run.
+         */
+        rows: number
     }
 
     export interface ReportRecipientWire {
@@ -976,6 +1095,11 @@ export namespace reports {
         highlights: HighlightWire[]
         table: ReportTableWire
         data: ReportDataWire
+        /**
+         * ACA-3966: set when the rows name people and come a page at a time (at most 200): `table.rows`
+         * and the matching person lists in `data` hold this page only. Absent: the whole run.
+         */
+        page?: ReportPageWire
     }
 
     export interface ReportScheduleViewWire {

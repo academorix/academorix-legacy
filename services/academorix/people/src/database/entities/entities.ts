@@ -41,6 +41,10 @@ export const AthleteRow = defineEntity({
     photoUrl: p.text().nullable(),
     /** The chosen character avatar: preset ids only (`parseAvatarConfig`); null = default. */
     avatar: p.json<Record<string, unknown>>().nullable(),
+    /** Who saved the current choice (a guardian or the athlete themself); null with no choice (ACA-3346). */
+    avatarChosenByUserId: publicIdRef("user").nullable(),
+    /** When the current choice was saved; set and cleared with `avatarChosenByUserId`. */
+    avatarChosenAt: p.datetime().columnType("timestamptz").nullable(),
     status: p.text(),
     personId: publicIdRef("person").nullable(),
     medicalNotes: p.text().nullable(),
@@ -118,9 +122,10 @@ export const GuardianLinkRow = defineEntity({
     canPickUp: p.boolean(),
     communication: p.json<Communication>(),
     /**
-     * pending_claim | pending_confirmation | active | suspended | former — only `active` grants
-     * family access (spec 052; see core.ts `newLinkStatus`). `former`: the athlete turned 18 and
-     * took over (ACA-2775, handover.ts).
+     * pending_claim | pending_confirmation | active | suspended | former | ended — only `active`
+     * grants family access (spec 052; see core.ts `newLinkStatus`). `former`: the athlete turned 18
+     * and took over (ACA-2775, handover.ts). `ended`: the person's access to the academy ended
+     * (ACA-2769 b1, member-access-end.ts); kept for the record, grants nothing.
      */
     status: p.text(),
     /**
@@ -130,6 +135,15 @@ export const GuardianLinkRow = defineEntity({
     shared: p.array().columnType("text[]").defaultRaw("'{}'"),
     createdAt: p.datetime().columnType("timestamptz"),
     updatedAt: p.datetime().columnType("timestamptz"),
+    /**
+     * ACA-2769 b1 (migration 32): when an `ended` link ended, who ended it (the actor of the
+     * removal) and the cause category (removed | left | deprovisioned | account_deleted,
+     * migration 33). Kept after a later
+     * re-link as the record of the last end; null for a link that never ended.
+     */
+    endedAt: p.datetime().columnType("timestamptz").nullable(),
+    endedBy: publicIdRef("user").nullable(),
+    endCause: p.text().nullable(),
   },
 });
 
@@ -154,8 +168,10 @@ export const FamilyInviteRow = defineEntity({
     tokenHash: p.text(),
     expiresAt: p.datetime().columnType("timestamptz"),
     /**
-     * held | awaiting_approval | sent | accepted | revoked | expired. `awaiting_approval`: a minor's
-     * own-login invite staff sent, waiting for a guardian's yes (ACA-2775, own-login-invites.ts).
+     * held | awaiting_approval | awaiting_readmission | sent | accepted | revoked | expired.
+     * `awaiting_approval`: a minor's own-login invite staff sent, waiting for a guardian's yes
+     * (ACA-2775, own-login-invites.ts). `awaiting_readmission`: a guardian invite for a person whose
+     * access to the academy ended, waiting for staff to confirm their return (ACA-2769 b1).
      */
     status: p.text(),
     resendCount: p.integer(),
@@ -175,6 +191,15 @@ export const FamilyInviteRow = defineEntity({
      * when none was given while `people.guardianAttestation` was off.
      */
     guardianAttestation: p.json<GuardianAttestationEvidence>().nullable(),
+    /**
+     * ACA-2769 b1 (migration 32): an invite made while the person's return was held carries the
+     * earlier end's time and category (shown to staff as a date and a category only), and who on the
+     * staff confirmed the return and when. Null on every other invite.
+     */
+    readmissionEndedAt: p.datetime().columnType("timestamptz").nullable(),
+    readmissionCause: p.text().nullable(),
+    readmissionConfirmedBy: publicIdRef("user").nullable(),
+    readmissionConfirmedAt: p.datetime().columnType("timestamptz").nullable(),
   },
 });
 

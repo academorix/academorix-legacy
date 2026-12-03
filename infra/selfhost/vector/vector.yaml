@@ -1,0 +1,53 @@
+# Academorix file contract:
+# Purpose: the staging-selfhost log shipper (ACA-3137, CTO 2 Dec "without it we're blind"): Vector reads the
+#   container logs of the services labelled academorix.logs=ship (app, scheduler, cloudflared) and sends each
+#   line to the Better Stack logs source over HTTPS. Production-selfhost does not use this file: it ships the
+#   same three containers' log group through CloudWatch -> Firehose (RUNBOOK-PROD.md §7).
+# Boundary: the source token is read from a tmpfs file (SECRET[betterstack.token], directory backend), never
+#   from an environment variable, a command line or this repository; the ingest URL holds no token. Each event
+#   carries the line exactly as the container wrote it plus the service name, stream and time: no container
+#   labels, ids, image, host name or environment, no request body (the app never logs one).
+# Runtime: timberio/vector (docker compose service `logs`, profile "logs", started by up.sh while the token is set)
+# Governing contract: infra/selfhost/RUNBOOK.md "Logs to Better Stack"
+data_dir: /var/lib/vector
+
+secret:
+  betterstack:
+    # One file per secret: /run/vector-secrets/token, written by up.sh (mode 0400, tmpfs).
+    type: directory
+    path: /run/vector-secrets
+
+sources:
+  containers:
+    type: docker_logs
+    # Only the opted-in services: postgres, redis, minio, nsq and the one-shot jobs are never shipped.
+    include_labels:
+      - academorix.logs=ship
+
+transforms:
+  scrub:
+    type: remap
+    inputs: [containers]
+    source: |
+      service = string(.label."com.docker.compose.service") ?? "unknown"
+      . = {
+        "dt": .timestamp,
+        "message": .message,
+        "stream": .stream,
+        "service": service,
+        "env": "staging-selfhost"
+      }
+
+sinks:
+  betterstack:
+    type: http
+    inputs: [scrub]
+    # The ingest URL (no token in it): SSM String /academorix/selfhost/staging/betterstack/logs-endpoint, by NAME.
+    uri: "${BETTERSTACK_LOGS_ENDPOINT}"
+    method: post
+    compression: gzip
+    encoding:
+      codec: json
+    auth:
+      strategy: bearer
+      token: "SECRET[betterstack.token]"

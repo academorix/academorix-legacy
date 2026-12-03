@@ -12,7 +12,7 @@
  * child. Section anchors are the product bar's topics for the page (canvas-v21-4/kit/pages.json).
  * The billing currency comes from the price book; Oversight itself has no price yet ("Coming").
  */
-import { planValue } from "../../../prices/plan-tokens";
+import { planValue } from "../../../prices/plan-tokens.constant";
 
 import type { AnyDoc, PageDoc, ProductShot } from "../../schema";
 
@@ -469,7 +469,7 @@ const OVERSIGHT_PAGE: PageDoc = {
           { term: "Academies", value: "Reporting is free, on Academorix or through the portal" },
           {
             term: "Billing",
-            value: `One invoice from us, in ${planValue("plans.currency")}. No VAT charged`,
+            value: `One invoice from us, in ${planValue("plans.currency")}. Prices exclude VAT`,
           },
         ],
       },
@@ -529,7 +529,9 @@ const OVERSIGHT_PAGE: PageDoc = {
           { id: "federation", label: "A federation" },
         ],
         message: "Message",
-        optional: "optional",
+        // in brackets, as every other form on the site says it; the bare word read as an identifier
+        // and was never translated (ACA-2822)
+        optional: "(optional)",
         messagePlaceholder:
           "Three offices and a swimming federation. We want licences and inspections in one place.",
         consent: "Academorix may contact me about this request. No newsletters unless I ask.",

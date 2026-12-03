@@ -60,6 +60,7 @@ import {
 } from "@/components/code-field/command-menu";
 import { LanguageMenu, ThemeSegment } from "@/components/preferences/preferences";
 import { PageActionsSlot } from "@/components/page-actions/page-actions";
+import { InterimBanner } from "@/components/interim-banner/interim-banner";
 import { STATUS_URL } from "@academorix/domain";
 import { RailCount, useRailCountWords, useRailCounts } from "@/components/code-field/rail-counts";
 import { Wordmark } from "@academorix/web-ui";
@@ -687,6 +688,7 @@ export function AppShell({
         }
       >
         <div className="mx-auto w-full max-w-7xl px-4 py-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-6 lg:px-8">
+          <InterimBanner />
           {children}
         </div>
       </AppLayout>

@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Eyebrow, Title } from "@/src/components/land/kit/base";
 import { Cta } from "@/src/components/land/kit/cta";
 import { BrandIllustration } from "@/src/components/site/spot-illustration";
-import { dropHeldToken, heldFragmentToken } from "@/src/functions/fragment-token";
+import { dropHeldToken, heldFragmentToken } from "@/src/functions/fragment-token.function";
 import type { Locale } from "@/src/functions/i18n/locale.function";
 import {
   payState,

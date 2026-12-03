@@ -148,18 +148,44 @@ export function handoffState(b: {
   return b.notifiedAt && b.handoffCompletedAt === null ? "in_progress" : "done";
 }
 
-/** Safety screens a suspended academy keeps reachable (the server still decides each call). */
-const SAFETY_PATHS = [
-  "/health/emergency",
-  "/health/pickup",
-  "/health/safeguarding",
-  "/health/incidents",
-  "/health/medical",
+/**
+ * Safety screens a suspended academy keeps reachable (the server still decides each call): the pages
+ * whose acts and reads the server keeps open while suspended (SAFETY_ALWAYS / SAFETY_READ,
+ * services/platform/service-kit/read-only.ts). A path opens itself and everything under it, unless
+ * `exact`. ACA-3186: registers, the check-in board, the desk's arrivals and pickup, and the visitor
+ * log were missing, so a coach could not save a register the server accepts.
+ */
+const SAFETY_PATHS: readonly { path: string; exact?: boolean }[] = [
+  { path: "/health/emergency" },
+  { path: "/health/safeguarding" },
+  { path: "/health/incidents" },
+  { path: "/health/medical" },
   // The server keeps these two reads open while suspended (owner, 2026-11-14): consents, access logs.
-  "/health/consents",
-  "/health/access-log",
+  { path: "/health/consents" },
+  { path: "/health/access-log" },
+  // Marking, saving and correcting a register; check-in by the coach, desk or gate.
+  { path: "/attendance/registers" },
+  { path: "/attendance/check-in" },
+  // The desk's board: arrivals and pickup. Its approvals, the till and day passes stay paused.
+  { path: "/front-desk", exact: true },
+  // The visitor log: who is on site, signing a visitor in and out, escorts (not a day pass sale).
+  { path: "/front-desk/visitors", exact: true },
+  { path: "/front-desk/visitors/new", exact: true },
 ];
 
+/**
+ * Safety settings (pickup rules, ratios, the DSL rota) stay closed while suspended: the server
+ * refuses set-up and administration; the rules already set keep working at the gate and the desk.
+ */
+const SAFETY_SETTINGS_PATHS = ["/health/pickup"];
+
 export function isSafetyPath(pathname: string): boolean {
-  return SAFETY_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  return SAFETY_PATHS.some(
+    ({ path, exact }) => pathname === path || (!exact && pathname.startsWith(`${path}/`)),
+  );
+}
+
+/** A safety settings page: closed while suspended, with its own state (board SafetyAlwaysSuspended F). */
+export function isSafetySettingsPath(pathname: string): boolean {
+  return SAFETY_SETTINGS_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }

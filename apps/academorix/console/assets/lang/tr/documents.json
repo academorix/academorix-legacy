@@ -1,0 +1,24 @@
+{
+  "open": {
+    "title": "{name} için {document} aç",
+    "subtitle": "Nedenini söyledikten sonra dosya görünür",
+    "why": "Bunu neden açıyorsunuz?",
+    "reason": {
+      "checkingUpload": "Yüklemeyi kontrol etme",
+      "familyAsked": "Aile bunu sordu",
+      "other": "Başka bir neden"
+    },
+    "hint": "Zorunlu. Adınız ve saatle birlikte {name} için erişim kaydına yazılır.",
+    "noteLabel": "Nedeni birkaç kelimeyle yazın",
+    "noteRequired": "Neden açtığınızı birkaç kelimeyle yazın",
+    "reasonRequired": "Neden açtığınızı seçin",
+    "confirm": "Dosyayı aç",
+    "cancel": "İptal"
+  },
+  "viewer": {
+    "title": "{document} · {name}",
+    "loggedTitle": "Bu görüntüleme kaydedilir",
+    "logged": "Ailenin okuyabildiği {name} erişim kaydında \"{reason}\" nedeninizle yer alır. Dosya yalnızca burada açılır; kopyalanacak bağlantı yoktur.",
+    "loggedAudit": "Akademinin denetim kaydında yer alır. Dosya yalnızca burada açılır; kopyalanacak bağlantı yoktur."
+  }
+}

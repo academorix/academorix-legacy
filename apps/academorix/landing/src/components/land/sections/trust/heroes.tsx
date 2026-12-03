@@ -6,7 +6,12 @@
  * (`residencyHero`, board LandDataResidency). Light, no slanted lime panel. Server components.
  */
 import { Check, CircleCheck } from "@gravity-ui/icons";
-import { dataRegion, defaultDataRegion } from "@/src/functions/marketing/residency.function";
+import {
+  dataRegion,
+  defaultDataRegion,
+  hostedDataRegion,
+} from "@/src/functions/marketing/residency.function";
+import { getResidencyView } from "@/src/functions/marketing/residency-status.function";
 import { cn } from "@heroui/styles";
 import type { CSSProperties } from "react";
 
@@ -30,6 +35,7 @@ import { ResidencyHeroMap } from "./hero-map";
 import { HOME_MS, LATE_MS, PLACE_MS, arcArrive, delay } from "./map-motion";
 import { ProviderName } from "./provider-name";
 import { TrustSceneFigure } from "./scene-motion";
+import { splitMark } from "@/src/functions/marketing/mark-split.function";
 
 /** A document action's variant as a button: the page's lime one, an outline, or a quiet one. */
 const variantOf = (c: CtaRef, i: number) =>
@@ -57,16 +63,16 @@ function Label({ eyebrow, audience }: { eyebrow?: string; audience?: string }) {
 
 /** A display title whose marked words take the mark colour (the boards' `em`). */
 function EmTitle({ id, title, mark }: { id: string; title: string; mark?: string }) {
-  const at = mark ? title.indexOf(mark) : -1;
+  const m = splitMark(title, mark);
   return (
     <h1 className="ld-display tr-h1" id={`${id}-heading`}>
-      {at < 0 || !mark ? (
+      {!m ? (
         title
       ) : (
         <>
-          {title.slice(0, at)}
-          <em>{mark}</em>
-          {title.slice(at + mark.length)}
+          {m.before}
+          <em>{m.mark}</em>
+          {m.after}
         </>
       )}
     </h1>
@@ -344,12 +350,22 @@ export function ResidencyHero({ section, site }: SectionProps<ResidencyHeroSecti
  * of cards and the hub between them. From 900 px of scene the three columns are joined by lines
  * (`scene-motion.tsx`); below that the cards stand in one column in reading order beside a spine.
  * The cards are buttons: hover, focus or a press lifts one and lights its line. Every word stays
- * visible at rest. The hub's flag is where the data is hosted today (`hosting.country`).
+ * visible at rest. The hub's flag is where the data is hosted today (`hosting.country`), read at
+ * request time (ACA-3137 wave h3, `getResidencyView`): the running interim place (IT, FR) while the API
+ * names one, the registry's place while it answers with the cell's own region, and no flag at all when
+ * the API can't be reached (a check mark stands in; never a Gulf flag as where data is).
  */
-export function TrustHero({ section }: SectionProps<TrustHeroSection>) {
+export async function TrustHero({ section }: SectionProps<TrustHeroSection>) {
   const id = section.anchor ?? section._key;
-  const region = defaultDataRegion();
-  const hosting = region.hosting?.country.toUpperCase();
+  const view = await getResidencyView();
+  const home = defaultDataRegion();
+  const region =
+    view.kind === "interim"
+      ? (hostedDataRegion(home.id, view.active.key) ?? home)
+      : view.kind === "registry"
+        ? home
+        : null;
+  const hosting = region?.hosting?.country.toUpperCase();
   const homeFlag = isFlagCode(hosting) ? hosting : null;
   const [button, link] = section.ctas ?? [];
   const scene = section.scene;

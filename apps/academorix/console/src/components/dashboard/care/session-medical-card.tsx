@@ -1,7 +1,7 @@
 import { useMedicalCard } from "@academorix/api/react";
-import type { Id } from "@academorix/domain";
+import type { Id, MedicalReadReason } from "@academorix/domain";
 import { Eye, Lock, TriangleExclamation } from "@gravity-ui/icons";
-import { Chip } from "@heroui/react";
+import { Button, Chip, Description, Label, Radio, RadioGroup } from "@heroui/react";
 import { useEffect, useState } from "react";
 
 import { Notice } from "@/components/platform";
@@ -10,6 +10,11 @@ import { useT } from "@/components/i18n/i18n";
 import { formatShortDate, formatTime, formatWeekday } from "../format";
 import { DrawerSection, OverlaySheet, ResourceDrawer } from "../drawer";
 import { ErrorNote, RowsSkeleton } from "../ui";
+import {
+  READ_REASON_OPTIONS,
+  READ_REASON_WORD,
+  needsReadReason,
+} from "./medical-read-reason-model";
 
 /*
  * A child's medical card for the coach on duty (ACA-2207, inside ACA-2202's on-duty rule), opened
@@ -19,7 +24,9 @@ import { ErrorNote, RowsSkeleton } from "../ui";
  * Medical sharing consent) or a locked answer with the next window. Every open is logged and the
  * guardians see it; the card is never cached (`gcTime: 0`) and is asked again every minute. At the
  * server's closing time the sheet hides the card at once and asks again (a hidden tab may not
- * have refetched yet).
+ * have refetched yet). ACA-3500 / ACA-3960: when the server asks medical staff why they open
+ * someone else's child's card (`medical_read_reason_required`), the sheet asks for one of the
+ * listed reasons first and reads again with it; nothing was read or logged before that.
  */
 
 export interface MedicalCardTarget {
@@ -60,9 +67,11 @@ export function SessionMedicalCardSheet({
 
 function SessionMedicalCard({ target }: { target: MedicalCardTarget }) {
   const t = useT();
+  const [reasonCode, setReasonCode] = useState<MedicalReadReason>();
   const q = useMedicalCard(target.athleteId as Id<"athlete">, {
     eventId: target.eventId as Id<"event">,
     reason: t("console.care.sessionCard.reason"),
+    ...(reasonCode ? { reasonCode } : {}),
   });
   const d = q.data;
   const first = (d?.athleteName ?? target.name).split(" ")[0] ?? target.name;
@@ -103,7 +112,9 @@ function SessionMedicalCard({ target }: { target: MedicalCardTarget }) {
       subtitle={d?.access.allowed && !closed ? d.access.reason : undefined}
       title={d?.athleteName ?? target.name}
     >
-      {q.isError ? (
+      {q.isError && needsReadReason(q.error) ? (
+        <ReadReasonStep onOpen={setReasonCode} />
+      ) : q.isError ? (
         <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
       ) : !d ? (
         <RowsSkeleton label={t("console.care.sessionCard.loading")} rows={4} />
@@ -132,6 +143,9 @@ function SessionMedicalCard({ target }: { target: MedicalCardTarget }) {
               {d.access.basis === "on_duty" && d.access.window
                 ? ` ${t("console.care.sessionCard.closesAt", { time: formatTime(d.access.window.closesAt) })}`
                 : ""}
+              {d.readReason
+                ? ` ${t("console.medicalReason.logged.reason", { reason: t(READ_REASON_WORD[d.readReason]) })}`
+                : ""}
             </Notice>
           ) : null}
 
@@ -150,6 +164,48 @@ function SessionMedicalCard({ target }: { target: MedicalCardTarget }) {
         </div>
       )}
     </ResourceDrawer>
+  );
+}
+
+/**
+ * "Why open this card?": shown only after the server refused a medical staff read for a missing
+ * reason. The reader picks one of the server's reasons (never free text); the sheet then reads
+ * again with it. Closing the sheet leaves without opening anything.
+ */
+function ReadReasonStep({ onOpen }: { onOpen: (reason: MedicalReadReason) => void }) {
+  const t = useT();
+  const [picked, setPicked] = useState<MedicalReadReason | null>(null);
+  return (
+    <div className="space-y-4" data-testid="medical-reason-step">
+      <div className="space-y-1">
+        <h3 className="type-body m-0 font-semibold">{t("console.medicalReason.reason.title")}</h3>
+        <p className="type-small m-0 text-muted">{t("console.medicalReason.reason.body")}</p>
+      </div>
+      <RadioGroup
+        aria-label={t("console.medicalReason.reason.label")}
+        value={picked ?? ""}
+        onChange={(v) => setPicked(READ_REASON_OPTIONS.find((r) => r === v) ?? null)}
+      >
+        {READ_REASON_OPTIONS.map((r) => (
+          <Radio key={r} value={r}>
+            <Radio.Content className="min-h-11 sm:min-h-8">
+              <Radio.Control>
+                <Radio.Indicator />
+              </Radio.Control>
+              <Label>{t(READ_REASON_WORD[r])}</Label>
+            </Radio.Content>
+          </Radio>
+        ))}
+      </RadioGroup>
+      {picked ? null : <Description>{t("console.medicalReason.reason.pickFirst")}</Description>}
+      <Button
+        data-testid="medical-reason-open"
+        isDisabled={!picked}
+        onPress={() => picked && onOpen(picked)}
+      >
+        {t("console.medicalReason.reason.open")}
+      </Button>
+    </div>
   );
 }
 

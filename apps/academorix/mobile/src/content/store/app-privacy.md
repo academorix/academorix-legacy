@@ -36,7 +36,7 @@ the settings catalogue and `legal-gates.ts`. Do not edit by hand: when a fact ch
 | Module `medicalRecords` in production | on |
 | Module `payments` in production | on |
 | Amazon Bedrock in production | on |
-| AI platform default provider | bedrock |
+| AI platform default provider | anthropic |
 | Bedrock Region | eu-north-1 (Sweden) |
 | Claude API inference geography | us (United States) |
 | Saved AI conversations (`ai.threads`) | on |
@@ -104,11 +104,19 @@ life.
 App Review guideline 5.1.2(i) asks an app to say where personal data goes to a third-party AI and to
 get permission first. Facts from the build (production defaults, see the table above):
 
-- **Providers.** Amazon Bedrock is the platform default (`ai.provider.default`), in Region
-  `eu-north-1`, **Sweden**. An academy may choose the Claude API (Anthropic) instead, with inference
-  in the **United States** (`ai.anthropic.inferenceGeo` `us`). Both act for us as processors, so
-  neither is "tracking" and no data type is added: the data is the same rows, used for App
-  Functionality.
+- **Providers.** **HELD until the AWS cutover** (ACA-3058; CTO ruling 3, 2 Dec 2026): enter this
+  answer in App Store Connect only after the operator clears the 26 Nov `ai.provider.default` =
+  "bedrock" production override at the cutover, so the store facts match production; until then the
+  answer entered before stays. Academorix AI requests are processed in the United States or the European Union, and are not used to train models. Academorix AI uses two providers. The
+  platform default (`ai.provider.default`) is the Claude API (Anthropic), with inference in the
+  **United States** (`ai.anthropic.inferenceGeo` `us`). Amazon Bedrock, in Region `eu-north-1`,
+  **Sweden**, is the fallback. An academy may choose either provider for requests without athlete
+  data, and such a request that fails on one provider may be tried once on the other. A request that
+  carries athlete data always runs on Amazon Bedrock in Sweden, whatever the academy chose (the
+  operator gate `ai.provider.anthropicAthleteData` is off in production); it is never sent to the
+  Claude API, and if Amazon Bedrock cannot take it, it is refused and nothing is sent. Both act for us
+  as processors, so neither is "tracking" and no data type is added: the data is the same rows, used
+  for App Functionality.
 - **What is sent.** The question a person types, and the records the answer needs (first names,
   ages, teams, attendance, results, balances) from our server, not from the phone. Dictation turns
   speech into text on the device (`requiresOnDeviceRecognition`); no audio goes to a model.
@@ -131,11 +139,10 @@ get permission first. Facts from the build (production defaults, see the table a
    guardian before their first AI question (`apps/academorix/mobile/src/components/ai/`). Whether 5.1.2(i) needs one
    beyond the academy notice, the guardian's per-child consent and AI permissions is counsel question
    S3; if it does, it is a UI build item that needs a board first (`apps/academorix/docs/src/internal/standards/ui.md`).
-2. **Legal text vs build.** Legal v2.2 (`apps/academorix/landing/src/constants/marketing/content/docs/legal-v22.generated.ts`)
-   names **Ireland** for Amazon Bedrock. The build runs Bedrock in `eu-north-1` (Sweden), the
-   family consent screen says Sweden, and no Bedrock offer exists in `eu-west-1` (Ireland) in
-   `bedrock-offers.ts`. Owner and counsel: correct the legal text to Sweden, or move the Region
-   (an offer and a flag change) before the store answers cite either.
+2. **Legal text vs build: resolved (ACA-3058, 2 Dec 2026).** Legal v2.2.1
+   (`apps/academorix/landing/src/constants/marketing/content/docs/legal-v22.generated.ts`) names
+   Sweden (`eu-north-1`) for Amazon Bedrock, as the build, the family consent screen and the
+   in-force legal v1.0.3 do.
 
 ## Age rating (App Store Connect → Age Ratings)
 

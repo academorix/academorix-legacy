@@ -9,6 +9,7 @@ import {
   type NotificationIntent,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId } from "@academorix/db";
+import { holdsSafeguardingLead, holdsSafeguardingLeadSomewhere } from "@academorix/iam";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
 import { readAppSecret } from "#lib/secrets";
@@ -17,6 +18,11 @@ import { createHmac } from "node:crypto";
 import { files, iam, notifications, people, scheduling } from "~encore/clients";
 import { coded } from "#lib/errors";
 import { ownLoginOf } from "#lib/own-login";
+import {
+  ADULT_DECIDES_CONSENT,
+  CONSENT_AGE_UNREADABLE,
+  consentDeciderAge,
+} from "../../../../../../platform/service-kit/adult-consent";
 import { consentDataMinimumGate } from "../../safety/services/consent-minimum-flag";
 import { athleteOwnLoginGate } from "../../safety/services/own-login-flag";
 
@@ -40,6 +46,7 @@ import {
 import type { Settings } from "../../safety_admin/listeners/settings-read.listener";
 import { safetyAlert, type SafetyAlertV1 } from "../../../infra/topics";
 import { pickupCodePepper as pepper } from "../../../infra/secrets";
+import { callerName } from "../../safety/functions/caller-name";
 
 /*
  * Shared helpers for safety's handlers: the read model, relationship checks, sessions (from
@@ -177,12 +184,14 @@ export async function requireGuardian(em: Em, a: Caller, athleteId: string): Pro
 }
 
 /**
- * Who may read and decide one athlete's consents: a guardian reads always and decides while the
- * athlete is a child; an adult athlete (18+) reads and decides every kind for themself
- * (SELF_DECIDED_CONSENT_KINDS, R6). Anyone else gets not_found (another family's child is
- * indistinguishable from none). R6 (ACA-2584, CTO ruling FIG-88, 28 Nov): from 18 a guardian's NEW
- * decision on any kind is refused (`safety_adult_decides_consent`; "ai" keeps its older code);
- * their answer from the athlete's childhood stands until the athlete answers. With
+ * Who may read and decide one athlete's consents: a guardian reads always and decides only while
+ * the athlete is a child by a readable birth date; an adult athlete (18+) reads and decides every
+ * kind for themself (SELF_DECIDED_CONSENT_KINDS, R6). Anyone else gets not_found (another family's
+ * child is indistinguishable from none). R6 (ACA-2584, CTO ruling FIG-88, 28 Nov; main hotfix 1
+ * Dec): from 18 a guardian's NEW decision on any kind is refused (`safety_adult_decides_consent`;
+ * "ai" keeps its older code), and so is one for an athlete with no readable birth date (fails
+ * closed, `consentDeciderAge`; its own code, `safety_consent_age_unreadable`); their answer from the athlete's childhood stands until the
+ * athlete answers. With
  * `identity.athleteOwnLogin` on (ACA-2775, the 18th-birthday handover) the stricter rule applies on
  * top: from 18 a guardian (a former guardian after the handover) neither reads nor decides
  * (`safety_adult_decides_consents`); off, or a flag store that can't be read, R6 alone applies.
@@ -190,13 +199,25 @@ export async function requireGuardian(em: Em, a: Caller, athleteId: string): Pro
 export const ADULT_DECIDES_AI =
   "From 18 an athlete decides Academorix AI for themself, in their own Consent Centre";
 
-/** R6: the refusal of a guardian's (or a guardian's paper form's) new decision for an adult. */
-export const ADULT_DECIDES_CONSENT =
-  "From 18 an athlete decides their own consents, in their own Consent Centre. Their earlier answers stand until they do.";
+/**
+ * R6: the refusal of a guardian's (or a guardian's paper form's) new decision for an adult: the
+ * English catalogue's words for `safety_adult_decides_consent` (development's wording, CTO 2 Dec);
+ * one copy, in services/platform/service-kit/adult-consent.ts. An athlete of unknown age gets
+ * `safety_consent_age_unreadable` (CONSENT_AGE_UNREADABLE) instead.
+ */
+export { ADULT_DECIDES_CONSENT };
 
-/** R6: refuse a new decision a guardian (or their paper form) would make for this athlete from 18. */
+/**
+ * R6: refuse a new decision a guardian (or their paper form) would make for this athlete from 18,
+ * or while their birth date is missing or unreadable (fails closed, `consentDeciderAge`, the same
+ * rule main's hotfix uses). Each reason keeps its own code (CTO 2 Dec): an unknown age is
+ * `safety_consent_age_unreadable`, 18 or over `safety_adult_decides_consent`.
+ */
 export function refuseGuardianDecisionForAdult(x: Pick<Athlete, "dateOfBirth">): void {
-  if (!guardianDecides(ageOf(x)))
+  const age = consentDeciderAge(x.dateOfBirth);
+  if (age === "unknown")
+    throw coded.failedPrecondition("safety_consent_age_unreadable", CONSENT_AGE_UNREADABLE);
+  if (age === "adult")
     throw coded.failedPrecondition("safety_adult_decides_consent", ADULT_DECIDES_CONSENT);
 }
 
@@ -280,9 +301,13 @@ export async function requireConsentDecider(
     // decides. The stricter rule, so it is checked before R6.
     if (adult && (await athleteOwnLoginGate.flag()))
       throw coded.failedPrecondition("safety_adult_decides_consents", ADULT_DECIDES_CONSENTS);
-    // R6: from 18 the athlete decides every other kind too; the guardian still reads.
-    if (kind !== null && adult)
-      throw coded.failedPrecondition("safety_adult_decides_consent", ADULT_DECIDES_CONSENT);
+    // R6: from 18 the athlete decides every other kind too (an unknown or unreadable birth date
+    // fails closed; ACA-3017, flag on: people's birth date counts too); the guardian still reads.
+    if (kind !== null) {
+      refuseGuardianDecisionForAdult(athlete);
+      if (adult)
+        throw coded.failedPrecondition("safety_adult_decides_consent", ADULT_DECIDES_CONSENT);
+    }
     return { athlete, asSelf: false };
   }
   return requireSelfDecider(em, a, athleteId, kind);
@@ -417,9 +442,9 @@ export async function rememberCaller(em: Em, a: Caller, kind: "staff" | "guardia
     `INSERT INTO directory (tenant_id, user_id, name, kind, office, updated_at)
      VALUES (?, ?, ?, ?, false, now())
      ON CONFLICT (tenant_id, user_id) DO UPDATE SET name = EXCLUDED.name, updated_at = now()`,
-    [fromPublicId("tenant", a.tenantID), fromPublicId("user", a.userID), a.displayName, kind],
+    [fromPublicId("tenant", a.tenantID), fromPublicId("user", a.userID), await callerName(a), kind],
   );
-  await renameGuardianPickupRows(em, a.userID, a.displayName);
+  await renameGuardianPickupRows(em, a.userID, await callerName(a));
 }
 
 /**
@@ -449,8 +474,30 @@ export async function dslRota(em: Em): Promise<{ userId: string; name: string }[
  */
 export const COMMUNITY_RAISER = "Academy community";
 
+/**
+ * Whether the caller leads some node of the academy (rota membership, ACA-3088): the shared lead rule
+ * over their session grants, each at its own node. Which cases they read is decided per case, at the
+ * case's node, by `leadsCaseAt`; this answers only "is a lead somewhere".
+ */
 export function holdsDsl(a: AuthData): boolean {
-  return can(a, "safeguarding.cases.read", null);
+  return holdsSafeguardingLeadSomewhere(a.grants, new Date(), { id: a.userID });
+}
+
+/**
+ * Whether the caller is a safeguarding lead for the case at `scopePath` (ACA-3088, grants ∩ scope):
+ * a root lead for every case, a branch lead for the cases inside their branch, a conditioned grant
+ * only while iam's evaluator says its conditions hold for this case. The shared rule, never a copy.
+ *
+ * @param scopePath - the case's node (`caseNode`: its child's node, or the academy root).
+ * @param caseId - the case's public id (what conditions are tested against; ids only).
+ */
+export function leadsCaseAt(a: AuthData, scopePath: string, caseId: string): boolean {
+  return holdsSafeguardingLead(
+    a.grants,
+    { scopePath, object: { type: "case", id: caseId, ownerIds: [] } },
+    new Date(),
+    { id: a.userID },
+  );
 }
 
 export async function enrolInRota(em: Em, a: Caller): Promise<void> {
@@ -459,7 +506,7 @@ export async function enrolInRota(em: Em, a: Caller): Promise<void> {
   await em.execute(
     `INSERT INTO dsl_rota (tenant_id, user_id, name, updated_at) VALUES (?, ?, ?, now())
      ON CONFLICT (tenant_id, user_id) DO UPDATE SET name = EXCLUDED.name, updated_at = now()`,
-    [fromPublicId("tenant", a.tenantID), fromPublicId("user", a.userID), a.displayName],
+    [fromPublicId("tenant", a.tenantID), fromPublicId("user", a.userID), await callerName(a)],
   );
 }
 
@@ -745,6 +792,65 @@ const TARGET_BY_RESOURCE: Record<AccessResource, string> = {
 };
 
 /**
+ * Writes one access-log line unless the same viewer already has one for this child and resource in
+ * the last 10 minutes (a screen refresh is not a new access). With `sameReasonOnly`, only a line with
+ * the same reason counts as that line (the medical openings, `recordMedicalAccess`).
+ *
+ * @returns whether a line was written.
+ */
+async function writeAccessLine(
+  em: Em,
+  actor: { userId: string; name: string; role: string },
+  tenantId: string,
+  athlete: Pick<Athlete, "id">,
+  resource: AccessResource,
+  reason: string,
+  eventId: string | null,
+  sameReasonOnly: boolean,
+): Promise<boolean> {
+  const recent = await em.findOne(AccessRow, {
+    actorUserId: actor.userId as never,
+    athleteId: athlete.id as never,
+    resource,
+    ...(sameReasonOnly ? { reason } : {}),
+    at: { $gt: new Date(Date.now() - 10 * MIN) },
+  });
+  if (recent) return false;
+  em.create(AccessRow, {
+    id: newPublicId("accessLogEntry") as never,
+    tenantId: tenantId as never,
+    athleteId: athlete.id as never,
+    actorUserId: actor.userId as never,
+    actorName: actor.name,
+    actorRole: actor.role,
+    resource,
+    action: "view",
+    at: new Date(),
+    reason,
+    eventId: (eventId ?? null) as never,
+  });
+  return true;
+}
+
+/**
+ * The family's "Who viewed" line for a medical read (ACA-3500). Medical decides when a line is due:
+ * once per opening (`recordMedicalRead`: one viewer, one record, one basis and picked reason), and
+ * it has already sealed `record.viewed` on the chain. So this drops only a repeat of the SAME line
+ * (a redelivered message, the same reason again within 10 minutes); another reason is another
+ * opening, and the family sees it even when the first line is minutes old.
+ */
+export async function recordMedicalAccess(
+  em: Em,
+  actor: { userId: string; name: string; role: string },
+  tenantId: string,
+  athlete: Pick<Athlete, "id">,
+  reason: string,
+  eventId: string | null,
+): Promise<void> {
+  await writeAccessLine(em, actor, tenantId, athlete, "medical_card", reason, eventId, true);
+}
+
+/**
  * A staff read of a child's sensitive record: one access-log line per viewer / resource per
  * 10 minutes (screen refreshes aren't new accesses) and `record.viewed` on the audit chain.
  */
@@ -760,26 +866,8 @@ export async function recordAccess(
   /** For a safeguarding case read: the case, which the audit event names instead of the child. */
   caseRef?: { id: string; reference: string },
 ): Promise<void> {
-  const recent = await em.findOne(AccessRow, {
-    actorUserId: actor.userId as never,
-    athleteId: athlete.id as never,
-    resource,
-    at: { $gt: new Date(Date.now() - 10 * MIN) },
-  });
-  if (recent) return;
-  em.create(AccessRow, {
-    id: newPublicId("accessLogEntry") as never,
-    tenantId: tenantId as never,
-    athleteId: athlete.id as never,
-    actorUserId: actor.userId as never,
-    actorName: actor.name,
-    actorRole: actor.role,
-    resource,
-    action: "view",
-    at: new Date(),
-    reason,
-    eventId: (eventId ?? null) as never,
-  });
+  if (!(await writeAccessLine(em, actor, tenantId, athlete, resource, reason, eventId, false)))
+    return;
   if (!audit) return;
   if (resource === "safeguarding_case") {
     // A read of a safeguarding case names the CASE on the chain, never the child (ACA-2200): no

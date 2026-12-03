@@ -34,7 +34,13 @@ const DAY = 86_400_000;
 const HISTORY_DAYS = (FORECAST_WINDOW + 4) * 7;
 
 export const sessionFillForecast = api(
-  { expose: true, auth: true, method: "GET", path: "/scheduling/admin/fill-forecast" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/scheduling/admin/fill-forecast",
+  },
   async (req: { days?: Query<"days"> }): Promise<{ sessions: SessionFillWire[] }> =>
     guard(async () => {
       const a = tenantCaller();

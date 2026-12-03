@@ -1,18 +1,30 @@
 # DPIA addendum: the Academorix AI surface (ACA-2752)
 
-**Draft for counsel review. Not legal advice. Not signed. Not sent or published.**
+**Draft for counsel review. Not legal advice. Signed by the owner, 2 Dec 2026 (FIG-88). Counsel confirms after launch. Not sent or published.**
 
 | | |
 | --- | --- |
-| Who reviews | 1. Layla (privacy) checks the facts and the control status (section 4). 2. Outside counsel reviews the law (section 17). 3. The DPO (FIG-84), once named, signs section 18. 4. The owner signs last. |
-| What we need back | Section 17 answered, question by question. A result for section 18: approved, approved with changes (listed), or not approved (with the reason). Any change counsel requires, such as a different channel provider, a consent re-ask or a shorter retention, written as a follow-up for the owner. |
-| By when | TO SET |
-| Gate | This is one of the privacy gates for switching the AI surface on in production (with ACA-2753 and ACA-2754). Nothing here switches anything on. |
+| Who reviews | 1. Layla (privacy) checks the facts and the control status (section 4). 2. The owner signs section 18 before launch (owner decision, 2 Dec 2026). 3. Outside counsel reviews the law after launch (section 17, phase 2); counsel's review is not a gate before launch. 4. The DPO (FIG-84), once named, adds a row to section 18. |
+| What we need back | From the owner: a result for section 18 (approved, approved with changes, or not approved). After launch, from counsel: section 17 answered, question by question, and any change counsel requires (a different channel provider, a consent re-ask, a shorter retention) written as a follow-up for the owner. |
+| By when | Owner: before the production go/no-go of Mon 14 Dec 2026. Counsel: phase 2, after launch. |
+| Gate | The owner's signature is the privacy gate for turning the surface flags of rows R1 to R9 on for production (with ACA-2753 and ACA-2754). Nothing here switches anything on: each flag stays as its code default says (section 2) until an operator changes it after the signature. |
 
 Drafted 29 Nov 2026 in the role of Layla (Privacy, an AI role of the Figentra team) for the AI day-1 build
 (parent ACA-2713). Facts come from the code on branch `feat/ai-day1-w0-threat-model-2026-11-29` (train tip
 `ca2f8670be`, with the ACA-2754 threat model on top) and from the Linear records named in each line. Where a fact
 is unknown, the text says **TO CONFIRM**. Where the law decides, the text says **for counsel**.
+
+**Completed 2 Dec 2026 (ACA-2752, for the owner's signature).** Every row now also states the processing and its
+purpose, the data categories (children's data and special-category data flagged), the lawful basis in the terms
+this addendum and the 25 Nov addendum already use, the recipients and processors with their region, the retention
+as built, the controls in code with file and line, the flag default per environment, the audit, and the gaps. Two
+rows are added: R10 (the in-app Assistant) and R11 (the other AI channels in the code). Every file and line was read
+on `development` at `8f4ed9f84c` (2 Dec 2026). Where a control is missing the row says **gap**, and section 16a lists
+the gaps for Triage. No control is described that the code at that commit does not hold.
+
+Where this addendum states where AI requests are processed, it uses the one sentence settled for every surface
+(29 Nov 2026, CTO, from recorded owner decisions): "Academorix AI requests are processed in the United States or the
+European Union, and are not used to train models." The provider rows say which provider runs where.
 
 ## 1. What this addendum covers, and what it builds on
 
@@ -29,6 +41,8 @@ It adds the rows for the AI surface that the day-1 build adds around the in-app 
 | R7 | Email | ACA-2738 |
 | R8 | The morning brief | ACA-2736 |
 | R9 | Channel transcripts, links and retention (90 days) | ACA-2717, ACA-2718, ACA-2755 |
+| R10 | The in-app Assistant (console and phone app), added 2 Dec | the AI day-1 build; ACA-2744, ACA-2747 |
+| R11 | Other AI channels in the code: the public help chat, the Help Centre Assistant, the widget channel name, added 2 Dec | ACA-2732; the widget builds in its own lane |
 
 It builds on, and does not replace:
 
@@ -57,13 +71,26 @@ names the Bedrock location says "Ireland in the legal text, Stockholm in the cod
 | 28 Nov 2026 | Owner | The safety lines stay: L3 and L4 actions are never tools; medical, safeguarding, message bodies, pickup, documents and signatures, payroll and bank details and exports are never tools; the model never approves its own writes. | AI surface plan, section 11 |
 | 28 Nov 2026 | Owner | A separate WhatsApp assistant sender, never the academy messaging number. Retire the pasted connector token once OAuth ships. One grant per academy. | AI surface plan, section 10 (items 2, 4, 6) |
 | 27 Nov 2026 | Management, legal v2.2 | Processing in the EU or US with consent; storage in Doha. | `apps/academorix/docs/src/internal/policies/legal/v2.2/README.md` |
+| 29 Nov 2026 | CTO, from recorded owner decisions | One sentence for where AI runs, used everywhere: "Academorix AI requests are processed in the United States or the European Union, and are not used to train models." | ACA-2817 (landing wording) |
+| 2 Dec 2026, ~18:37Z | Owner | ACA-2752 deferred to phase 2; features that depend on it stay flagged off in production. | ACA-2752 comment |
+| 2 Dec 2026, ~19:10Z | Owner ("I sign the AI texts") | Supersedes the 18:37Z deferral. The owner signs this addendum and the AI provider texts (ACA-3058). Counsel reviews after launch (phase 2), in line with the owner's rule that a privacy review never blocks. AI is ON for launch on 14 Dec ("AI day 1, all on"). ACA-2391's "AI flagged off until counsel" is superseded. | `FIG-88` decision log, 2 Dec |
 
-**Production stays off.** Every flag in this addendum is OFF in production and out of every all-on list:
+**Flags, as the code sets them at `8f4ed9f84c`.** Every flag in this addendum is OFF in production and out of every all-on list, except the in-app and public-help flags that rows R10 and R11 record as they already run:
 `ai.oauth`, `ai.connectors.staff`, `ai.tools.generated`, `ai.mcp.server`, `ai.mcp.apps`, `ai.channels.whatsapp`,
-`ai.channels.telegram`, `ai.channels.email`, `ai.channels.apple`, `ai.morningBrief`, `ai.policies`, and
-`ai.publicHelp` (existing, stays off). Staging may turn them on for the demo academy only. Production switch-on
-waits for four gates: Oryx live, legal v1.0.2 in force (ACA-2623), the two role-gate fixes, and the privacy
-sign-off (this addendum, ACA-2753, ACA-2754).
+`ai.channels.telegram`, `ai.channels.email`, `ai.channels.apple`, `ai.morningBrief`, `ai.policies`,
+`ai.approvals.outside`, `ai.tools.roleSet` and `ai.publicHelp.docs` are `offEverywhere` (development, staging and
+production all off; `packages/academorix/api/src/core/flags.ts:645-652`); the flag notes say staging turns them on
+for the demo academy only, by tenant override. On top of the flags, the MCP server and the OAuth server are dark in
+production in code (`MCP_SERVER_ON.production` and `OAUTH_DISCOVERY_ON.production` are false; R1, R2).
+**Correction to the 29 Nov draft:** `ai.publicHelp` is not off. It is `onFromLaunch` (development off, staging and
+production on; `packages/academorix/api/src/core/flags.ts:1932`) since the owner's all-on decision of 28 Nov; R11
+records it. The in-app Assistant's flags (`ai.engine`, `ai.agent`, `ai.threads`) run in production as R10 records.
+
+**What "AI ON for launch" means here.** The 2 Dec decision keeps the in-app Assistant (R10) running in production as
+its code defaults say. It does not change a default of rows R1 to R9: those flags are turned on for production only
+by an operator, after the owner signs section 18. The other gates the flag notes in the code name (Oryx live, legal
+v1.0.2 in force through ACA-2623, the two role-gate fixes) are not changed by this addendum. Counsel's review is no
+longer one of them.
 
 ## 3. Controls every row relies on
 
@@ -83,8 +110,8 @@ These hold for every surface. The rows name only what is specific to them.
 | **Metering holds counts, never content.** A question on a chat app or in the morning brief is metered in credits as in the app (the channel is a word on the usage row); an outside assistant's MCP calls are counted per member and app, never charged; what a send cost the platform is recorded per academy with the provider's message id and a price, never a number, address or body (ACA-2751). The member sees their own; owners and admins the academy's, with member counts and no names. | `services/platform/ai/src/modules/ai/functions/channel-metering.ts`, `services/platform/ai/src/modules/ai/functions/channel-metering-rule.ts` |
 | **Kill switches, top to bottom.** (1) the per-grant revoke; (2) `ai.connectors.consent` or `ai.connectors.staff`; (3) the academy AI switch (`ai.availability`); (4) the platform `ai.engine`. | `apps/academorix/docs/src/internal/security/threat-model-ai-surface.md` R-6 |
 | **Redaction before a model call.** Email addresses, IBANs and number runs of 9 or more digits are replaced. **Names are not redacted.** | `services/platform/ai/src/modules/ai/functions/redact.function.ts` |
-| **Limits.** At most 50 rows a page; 60 calls a minute and 2,000 a day per grant or link, as policy defaults the academy can tighten and never loosen. Rule built; the counting is ACA-2746. | `modules/ai_consent/functions/security/exfiltration-rules.ts` (`rateVerdict`, `effectiveRateLimits`) |
-| **One region check.** Each channel and tool call asks the academy's data region through one pure function; an unknown region is refused; channel providers are recorded per academy; the admin page shows where AI data goes. Not built: ACA-2747. | ACA-2747 |
+| **Limits.** At most 50 rows a page; 60 calls a minute and 2,000 a day per grant or link, as policy defaults the academy can tighten and never loosen. Rule built; the counting is built too (ACA-2746, checked 2 Dec): `takeAiLimit` counts every MCP call and every channel message against the grant or link, the academy (600 a minute, 20,000 a day) and the app (3,000 a minute, 100,000 a day), and refuses when any allowance is spent or the counters can't be read. | `modules/ai_consent/functions/security/exfiltration-rules.ts` (`rateVerdict`, `effectiveRateLimits`); `services/academorix/assistant/src/modules/ai_consent/functions/policy/limits-rule.ts:54-57`; `services/academorix/assistant/src/modules/ai_consent/functions/limits.ts:221-247` |
+| **One region check.** Each channel and tool call asks the academy's data region through one pure function; an unknown region is refused; channel providers are recorded per academy; the admin page shows where AI data goes. Built (ACA-2747, checked 2 Dec): asked before every in-app turn, every channel turn and delivery, every MCP message and every capability run; a channel whose provider has no row on the processor register, or whose place is unconfirmed, is refused. | `services/academorix/assistant/src/modules/ai_consent/functions/policy/residency-api.ts:137-172`; `services/platform/ai/src/modules/ai/functions/residency-rule.ts:245-258`; `services/academorix/assistant/src/modules/chat/services/chat-agent.service.ts:714-718` |
 | **Attack tests.** A red-team corpus (injections in English, Arabic and Russian, redirect and audience attacks, tenant arguments, self-approval, forged signatures, replays, spoofed senders, forbidden rows) runs in CI. | `__tests__/security/red-team.test.ts`, `modules/ai_consent/functions/security/red-team-corpus.ts`, `modules/assistant/evals/cases/red-team.json` |
 
 ## 4. How to read a row, and what is built
@@ -95,30 +122,56 @@ Each row below has the same lines:
 - **To whom:** each party that receives it, and where.
 - **For how long:** at us, and at each party.
 - **Control in code, built today:** controls that exist in the tree now, with their file.
-- **Control in code, built by the issue named:** controls that the build must deliver. They are not in the tree
-  yet. The wave plan builds them after this draft. Where the text proposes a limit (a lifetime, a field), it is
-  **proposed by Layla for the build and counsel to confirm**, not a fact about code.
+- **Control in code, built by the issue named:** controls that the build had to deliver. On 29 Nov they were not
+  in the tree; on 2 Dec each named issue has code in the tree behind its flag (the control status below), and the
+  "Controls in code at `8f4ed9f84c`" line of each row says what was read. Where the text proposes a limit (a
+  lifetime, a field), it is **proposed by Layla for the build and counsel to confirm**, not a fact about code.
 - **Flag:** the switch and its production state.
 - **Residual risk:** our view, for counsel to confirm.
 - **TO CONFIRM:** open facts.
 
-**Control status.** At the time of this draft the W0 controls are built (the safety-line denylist, `guardModelFacts`,
-the approval-source rule, the deputy rules, the channel rules, the limits rules, the red-team corpus). Every
-channel, the OAuth server, grants v2, the MCP module, the manifest, the brief and the channel consent are not
-built. Before the owner signs, Layla re-reads each "built by the issue named" line against the merged code and
-ticks it in this table. **A row is not ready for sign-off while any line in it is unbuilt.**
+Since 2 Dec each row also carries these lines, read from the code at `8f4ed9f84c`:
 
-| Row | Built today | Built by | Checked by Layla against the merged code |
+- **Processing and purpose:** what the surface does with the data, and why.
+- **Data categories:** the data, with **children's data** and **special-category data** called out.
+- **Lawful basis:** in the terms this addendum and the 25 Nov addendum (its sections 6 and 8) already use, and no
+  others: (a) the academy's instruction under the DPA, the academy being the controller of its members' and
+  athletes' data; (b) explicit consent, the academy's accepted AI notice plus the guardian's per-child AI "yes" (the
+  athlete's own from 18), which is the four-layer consent model of the 25 Nov addendum, section 8; (c) the person's
+  own per-channel consent (`assistant_channel_consents`, text version `ai-channels-1.0.2`); (d) for a transfer out
+  of the hosting region, the 25 Nov addendum's options: processor terms (b) and explicit consent (d) of its section
+  6; (e) a disclosure the person directs to their own provider (counsel question 1, open). Where none of these
+  covers a surface, the row says so as a gap.
+- **Recipients, processors and region:** who receives the data, under which terms, and where.
+- **Retention as built:** what the code keeps, how long, and the purge job that deletes it (its schedule in UTC).
+- **Controls in code at `8f4ed9f84c`:** each control with its file and line: consent gates, the refusals for
+  athletes under 18, scopes, rate limits, purge jobs, the region check.
+- **Flag defaults:** each flag as development / staging / production, from `packages/academorix/api/src/core/flags.ts`.
+- **Audit:** the audit actions the surface writes (ids, words and counts only).
+- **Gaps:** a control the row needs that the code does not hold. Each is listed again in section 16a for Triage.
+
+**Control status (2 Dec 2026).** The 29 Nov draft listed most of this surface as not built. On `8f4ed9f84c` every
+build issue the rows name has code in the tree, behind its flag: the OAuth server (identity), connector grants v2
+and the staff switch, the MCP server and its cards, outside approvals, generated tools and the role tool set, the
+channel adapter, linking and step-up, WhatsApp, Telegram, Apple and email adapters, the morning brief, per-channel
+consent, the region check, the AI policies and the call counters. The lines below were re-read against that commit
+by the build agent on 2 Dec. Layla's own tick is still open: the "Checked by Layla" column stays "not yet" until she
+re-reads them, and no agent fills it. **A row is not ready for the owner's signature while any line in it is
+unbuilt.** Section 16a lists what is still missing.
+
+| Row | Built at `8f4ed9f84c` (behind its flag) | Built by | Checked by Layla against the merged code |
 | --- | --- | --- | --- |
-| R1 | Guardian grants, hashed tokens, 90 days, revoke, audit; billing MCP tools | ACA-2716, ACA-2725, ACA-2726, ACA-2723, ACA-2746 | not yet |
-| R2 | The deputy rules (audience, redirects, passthrough) | ACA-2714, ACA-2715 | not yet |
-| R3 | The denylist over every row; the closed tool list | ACA-2719, ACA-2721, ACA-2722 | not yet |
-| R4 | The channel rules (signature, linked sender, replay); STOP list; hashed numbers; approval controls (ACA-2724) | ACA-2717, ACA-2718, ACA-2733, ACA-2734, ACA-2735 | not yet |
-| R5 | The secret-token check rule | ACA-2737 | not yet |
-| R6 | The channel rules | ACA-2739 | not yet |
-| R7 | The untrusted-source rule; the contact-details rule | ACA-2738 | not yet |
-| R8 | The minimising rule; the scheduled workflow pattern | ACA-2736 | not yet |
-| R9 | 90-day thread retention; member and academy erasure of saved conversations; the channel consent records, STOP and unlink, the 90-day channel transcript cap and link erasure (ACA-2755, W2 branch) | ACA-2717, ACA-2718 | not yet |
+| R1 | Guardian and staff grants, area scopes, staff switch, hashed tokens, 90 days, revoke, audit; the MCP server, its cards and outside approvals; the counters | ACA-2716, ACA-2725, ACA-2726, ACA-2723, ACA-2746, ACA-2727 | not yet |
+| R2 | The OAuth authorization server (PKCE S256, short-lived tokens, rotating refresh, purge); the deputy rules | ACA-2714 (ACA-2715 not re-read) | not yet |
+| R3 | The denylist over every row; the generated tool gate; the role tool set | ACA-2719, ACA-2721, ACA-2722 | not yet |
+| R4 | The channel rules (signature, linked sender, replay); the assistant sender; linking and step-up; the WhatsApp adapter; approval controls (ACA-2724) | ACA-2717, ACA-2718, ACA-2733, ACA-2734, ACA-2735 | not yet |
+| R5 | The Telegram adapter and its secret-token check | ACA-2737 | not yet |
+| R6 | The Apple adapter (fake provider only; no MSP chosen) | ACA-2739 | not yet |
+| R7 | The email adapter (SES inbound, SPF, DKIM and DMARC, read-only) | ACA-2738 | not yet |
+| R8 | The morning brief (email and in-app only) | ACA-2736 | not yet |
+| R9 | 90-day thread retention with the channel cap; erasure with the member, the leaver and the academy; channel consent, STOP and unlink; link purge | ACA-2717, ACA-2718, ACA-2755 | not yet |
+| R10 | The in-app Assistant, its minors, role and region checks, saved conversations | the AI day-1 build | not yet |
+| R11 | The public help chat (on); the Help Centre Assistant (off); the widget (no server path) | ACA-2732 | not yet |
 
 ## 5. R1. Staff connectors, and the MCP server calls they carry
 
@@ -175,6 +228,62 @@ Today only a guardian can connect, for five billing tools. The build adds staff 
   stop a result the person chose to send.
 - **TO CONFIRM:** which assistant hosts keep what (training, retention). The hosts' directory terms.
   Counsel question 9 of the earlier addendum, now owner step ACA-2762.
+- **Processing and purpose:** a member's own outside assistant calls Academorix tools over MCP as that member, so
+  they can read their academy work, draft, and (with their own press in Academorix) act from the assistant they
+  already use. Guardians reach billing and bookings; staff reach the area scopes of their role.
+- **Data categories:** identifiers (user, academy, grant and client ids, the client's name); the academy records the
+  scopes allow (sessions, attendance, trials, invoices and amounts, venue occupancy, credential status); a staff
+  member's display name where a tool returns one. **Children's data:** first name, team, status, attendance and
+  balances, only for a child with a current AI "yes", the rest counted. **Special-category data: none.** Medical,
+  safeguarding, documents, signatures and every `sensitive` row are never tools (`toolRowRefusal`).
+- **Lawful basis:** a guardian's own connection: a disclosure the person directs, basis (e), counsel question 1,
+  open. A staff connection: the academy's instruction, basis (a), given by the owner's staff switch. A child's data:
+  explicit consent, basis (b).
+- **Recipients, processors and region:** the member's chosen assistant host (Anthropic for Claude, OpenAI for
+  ChatGPT, the vendor for Cursor or Codex), in the host's own region and under its terms; for a guardian's own
+  connection not our processor (counsel question 1). No Academorix model provider takes part in an MCP call. Grants
+  and audit stay in the hosting region (Doha in `packages/academorix/domain/src/core/company-facts.ts:135-141` today).
+- **Retention as built:** a grant lasts 90 days (`packages/academorix/domain/src/core/site/ai-connector-scopes.ts:30`).
+  Expired or revoked grants are deleted 30 days later (`retention.connectors.purgeDays`, bounds 1 to 90,
+  `packages/academorix/domain/src/core/platform/retention.ts:46`) by `purgeConnectorGrants`
+  (`services/academorix/assistant/src/modules/connectors/actions/connectors.action.ts:633-671`), daily at 03:40
+  (`services/academorix/assistant/src/infra/cron.ts:85-88`). The pasted token is kept only as SHA-256
+  (`services/academorix/assistant/src/modules/connectors/actions/connectors.action.ts:159-160`). Sealed record handles
+  last one hour per grant (`services/academorix/assistant/src/modules/ai_consent/functions/mcp/handles.ts:15`). A
+  leaver's grants are erased with their channel links
+  (`services/academorix/assistant/src/modules/ai_consent/functions/consent-channels.ts:839-882`).
+- **Controls in code at `8f4ed9f84c`:** under 18: `connectorLayers` counts an athlete under 18, or an age that can't
+  be read, as excluded (`services/academorix/assistant/src/modules/ai_consent/functions/connectors/layers.ts:95-112`),
+  so the consent offers no scope and `aiConnectOptions` shows no button
+  (`services/academorix/assistant/src/modules/ai_consent/functions/connectors/connect-options.ts:104-160`); consent,
+  minting and Connected apps answer not_found to a minor or a no-AI role
+  (`services/academorix/assistant/src/modules/connectors/actions/connectors.action.ts:225-243`); the legacy billing MCP
+  refuses a minor (`services/academorix/assistant/src/modules/ai_consent/functions/mcp/legacy.ts:257`). On every MCP
+  message the server asks the region check, the academy's AI policy, the operator's client block list, the counters
+  and the minors rule (`services/academorix/assistant/src/modules/ai_consent/functions/mcp/server.ts:150-168`). Rate
+  limits: 60 a minute and 2,000 a day per grant
+  (`services/academorix/assistant/src/modules/ai_consent/functions/security/exfiltration-rules.ts:21-24`), counted in
+  `takeAiLimit` (`services/academorix/assistant/src/modules/ai_consent/functions/limits.ts:221-247`). Production is
+  dark in code: `MCP_SERVER_ON.production` is false
+  (`services/academorix/assistant/src/modules/ai_consent/functions/mcp/resource.ts:35-41`).
+- **Flag defaults (development / staging / production):** `ai.connectors.staff` off / off / off
+  (`packages/academorix/api/src/core/flags.ts:1862`); `ai.mcp.server` off / off / off
+  (`packages/academorix/api/src/core/flags.ts:1824`); `ai.mcp.apps` off / off / off
+  (`packages/academorix/api/src/core/flags.ts:1833`); `ai.approvals.outside` off / off / off
+  (`packages/academorix/api/src/core/flags.ts:1872`); `ai.connectors.consent`, the guardian consent screen that
+  existed before this surface, off / on / on (`packages/academorix/api/src/core/flags.ts:1806`).
+- **Audit:** `assistant.connector_granted`
+  (`services/academorix/assistant/src/modules/connectors/actions/connectors.action.ts:462`),
+  `assistant.connector_revoked`
+  (`services/academorix/assistant/src/modules/connectors/actions/connectors.action.ts:539`),
+  `assistant.connector_used` with the tool name and the grant kind only
+  (`services/academorix/assistant/src/modules/connectors/actions/connectors.action.ts:607-624`),
+  `assistant.mcp_tool_called` and `assistant.mcp_tool_refused` with the grant and client ids
+  (`services/academorix/assistant/src/modules/ai_consent/functions/mcp/server.ts:212-223`),
+  `assistant.connectors_staff_changed`
+  (`services/academorix/assistant/src/modules/ai_consent/functions/connectors/staff-switch.ts:119`), and the outside
+  approval actions (`services/academorix/assistant/src/modules/ai_consent/functions/approvals/outside-store.ts:122-128`).
+- **Gaps:** none found in this row.
 
 ## 6. R2. The OAuth client registry
 
@@ -208,7 +317,40 @@ without a pasted token (ACA-2714).
 - **Flag:** `ai.oauth`: OFF in production.
 - **Residual risk:** Low to Medium. A rogue client, or a stolen token, is the main risk; the deputy rules and the
   short lifetimes bound it.
-- **TO CONFIRM:** the token lifetimes and the client-record retention once ACA-2714 is built.
+- **TO CONFIRM:** the 29 Nov question (token lifetimes and client-record retention once ACA-2714 is built) is
+  answered from the code on 2 Dec, under "Retention as built" below. Still open: ACA-2715 (SSO-aware connections
+  and step-up) was not re-read for this row.
+- **Processing and purpose:** the identity service registers outside assistant clients and issues codes and
+  tokens, so a member connects through a consent screen instead of pasting a token.
+- **Data categories:** user id and academy id; the client record (id, name, redirect URIs, metadata address);
+  codes and tokens (hashed); the grant row (client, scopes, academy, person, dates). **Children's data: none.
+  Special-category data: none.**
+- **Lawful basis:** the member's own request for the connection, basis (e) for a guardian and basis (a) for staff,
+  as R1.
+- **Recipients, processors and region:** the client receives only its own code and tokens; we fetch a client's
+  metadata document from the client's own address. The registry is in the identity service, in the hosting region.
+  No sub-processor.
+- **Retention as built:** a code lives 2 minutes and is used once; an access token 10 minutes; a refresh token 30
+  days unused and never longer than its grant; a dynamically registered client with no grant is removed after 30
+  days unused; a client's metadata is fetched again after 24 hours; codes and tokens that ended, and revoked grants,
+  are deleted 30 days later (`services/id/identity/src/modules/identity/actions/oauth/rules.ts:29-39`), by
+  `purgeOAuth` (`services/id/identity/src/modules/identity/actions/oauth/grants.ts:344-348`), daily at 03:27
+  (`services/id/identity/src/infra/cron.ts:95-98`).
+- **Controls in code at `8f4ed9f84c`:** PKCE with S256 only
+  (`services/id/identity/src/modules/identity/actions/oauth/rules.ts:495-498`); production is dark in code,
+  `OAUTH_DISCOVERY_ON.production` is false (`services/id/identity/src/modules/identity/actions/oauth/config.ts:26-33`);
+  the pasted token is retired wherever OAuth is on, and a failed flag read counts as retired
+  (`services/academorix/assistant/src/modules/connectors/actions/connectors.action.ts:203-210`); `audienceMatches`
+  (`services/academorix/assistant/src/modules/ai_consent/functions/security/deputy-rules.ts:43`),
+  `redirectUriAllowed` (`services/academorix/assistant/src/modules/ai_consent/functions/security/deputy-rules.ts:91`),
+  `noTokenPassthrough` (`services/academorix/assistant/src/modules/ai_consent/functions/security/deputy-rules.ts:102`),
+  `grantAcademyMatches` (`services/academorix/assistant/src/modules/ai_consent/functions/security/deputy-rules.ts:120`).
+- **Flag defaults (development / staging / production):** `ai.oauth` off / off / off
+  (`packages/academorix/api/src/core/flags.ts:1815`).
+- **Audit:** `oauth.grant_issued`, `oauth.token_issued`, `oauth.token_refreshed`, `oauth.token_revoked`,
+  `oauth.grant_revoked` and `oauth.replay_refused`
+  (`services/id/identity/src/modules/identity/actions/oauth/standing.ts:196-223`).
+- **Gaps:** none found in this row.
 
 ## 7. R3. Generated tools
 
@@ -243,6 +385,37 @@ Each stays opt-in per academy, by role. The hand-written tools stay for the priv
   added to an allow-list without a classification. Runbook note R-3 puts this on the privacy reviewer for every
   allow-list change.
 - **TO CONFIRM:** which rows the owner switches on for the pilot academy, and the reviewer's note for each batch.
+- **Processing and purpose:** an academy offers catalogue actions as AI tools to its members, by role, so the
+  in-app Assistant, an outside assistant or a chat channel can read for the member or, after the member's own press,
+  act for them.
+- **Data categories:** the fields each switched-on tool's output allow-list lets through: academy records, amounts,
+  times, names of sessions and teams. **Children's data:** first names and counts under the children rule.
+  **Special-category data: none.** No output field classed `special` or `secret`, no `sensitive` row, no L3 or L4
+  row and none of the never-tool services.
+- **Lawful basis:** the academy's instruction, basis (a): the owner or an admin switches each tool on. A child's
+  data: explicit consent, basis (b).
+- **Recipients, processors and region:** as the calling surface: the model provider of R10 for the in-app
+  Assistant, the outside assistant host of R1, the channel provider of R4 to R7.
+- **Retention as built:** nothing is stored by the tool. Saved conversations keep tool names only (R9); the audit
+  keeps ids and counts.
+- **Controls in code at `8f4ed9f84c`:** the gate is read from the session on every use, never cached: the flag, the
+  academy's own list (empty by default), the academy's AI policy, the member's permissions and AI permissions, and
+  the minors and role rules (`services/academorix/assistant/src/modules/agent/functions/generated-gate.ts:56-66`);
+  `toolRowRefusal` runs again on every use (`generatedToolRefusal`,
+  `services/academorix/assistant/src/modules/agent/functions/generated.ts:199`); arguments are capped at 32,768
+  bytes and checked against the tool's schema
+  (`services/academorix/assistant/src/modules/agent/functions/generated.ts:305`); at code generation, a tool marked
+  for minors may not be offered on MCP, WhatsApp, Telegram or Apple unless its DPIA note names that channel, else
+  the generator refuses it (`packages/academorix/cli/src/core/gen/functions/contributions.function.mjs:646-652`,
+  `packages/academorix/api/src/core/contributions.ts:175-180`).
+- **Flag defaults (development / staging / production):** `ai.tools.generated` off / off / off
+  (`packages/academorix/api/src/core/flags.ts:1883`); `ai.tools.roleSet` off / off / off
+  (`packages/academorix/api/src/core/flags.ts:1903`); `ai.agent.writeTools` off / on / off
+  (`packages/academorix/api/src/core/flags.ts:1552`).
+- **Audit:** an approved write is `assistant.tool_executed`
+  (`services/academorix/assistant/src/modules/agent/functions/write-audit.function.ts:13-24`); a call from an outside
+  assistant as in R1.
+- **Gaps:** none found in this row.
 
 ## 8. R4. WhatsApp, through Meta's WhatsApp Cloud API
 
@@ -301,6 +474,70 @@ assistant is a separate sender, never the academy's messaging number (ACA-2733).
   The content is limited by the safety lines to first names, counts, amounts and times.
 - **TO CONFIRM:** Meta's data location and retention for the Cloud API; whether Meta's business data processing
   terms are in place on our account; whether the profile name in Meta's webhook is dropped (it must be).
+- **Processing and purpose:** a linked member asks the Assistant on WhatsApp and gets answers and approval buttons
+  there, without opening the app.
+- **Data categories:** the member's WhatsApp number (the sender id; stored only as a hash, see the gap below);
+  message text the member types, which can contain anything they choose to write; replies built from allow-listed
+  facts. **Children's data:** first names of children with a current AI "yes", the rest counted. **Special-category
+  data:** never in a reply by the safety lines, and a preview with a special-category term or a contact detail is
+  never sent; what the member types is theirs and is not filtered on the way in.
+- **Lawful basis:** the member's per-channel consent, basis (c), inside the academy's channel ceiling, basis (a); a
+  child's data: basis (b); the transfer to Meta: basis (d), counsel question 3.
+- **Recipients, processors and region:** Meta Platforms (WhatsApp Cloud API). The processor register keeps its place
+  as `unconfirmed` (`packages/academorix/domain/src/core/platform/processors.ts:252-265`), and the region check
+  refuses a channel whose place is unconfirmed
+  (`services/platform/ai/src/modules/ai/functions/residency-rule.ts:245-258`), so no WhatsApp turn is carried in any
+  environment until the register row is confirmed. The model provider is as in R10.
+- **Retention as built:** a link lasts 90 days
+  (`services/academorix/assistant/src/modules/ai_consent/functions/consent-channels-rule.ts:378`); expired or revoked
+  links are deleted 30 days later by `purgeChannelLinks`
+  (`services/academorix/assistant/src/modules/ai_consent/functions/consent-channels.ts:896-930`), daily at 03:44
+  (`services/academorix/assistant/src/infra/cron.ts:105-108`); the transcript as R9; replay marks 5 minutes
+  (`services/academorix/assistant/src/modules/ai_consent/functions/security/channel-rules.ts:19`); approval sets
+  purged 30 days after they expire, by an hourly sweep (`services/academorix/assistant/src/infra/cron.ts:95-98`).
+- **Controls in code at `8f4ed9f84c`:** `verifyHmacSha256`
+  (`services/academorix/assistant/src/modules/ai_consent/functions/security/channel-rules.ts:28`), `replayVerdict`
+  (`services/academorix/assistant/src/modules/ai_consent/functions/security/channel-rules.ts:62`), `linkedSender`
+  (`services/academorix/assistant/src/modules/ai_consent/functions/security/channel-rules.ts:93`),
+  `whatsappSenderFor` (`services/academorix/assistant/src/modules/ai_consent/functions/security/channel-rules.ts:151`);
+  the inbound handler (`services/academorix/assistant/src/modules/ai_consent/functions/channels/whatsapp-rule.ts:360`).
+  THE delivery gate, before every inbound turn and every reply: the platform kill switch, the academy's AI switch,
+  the channel ceiling, the person's eligibility, a live link, the person's current consent
+  (`services/academorix/assistant/src/modules/ai_consent/functions/consent-channels-rule.ts:229-243`); eligibility
+  refuses an athlete under 18, an unreadable age and a no-AI role
+  (`services/academorix/assistant/src/modules/ai_consent/functions/consent-channels.ts:197-200`); then the AI
+  policy, the children rule, the region check and the per-link counters
+  (`services/academorix/assistant/src/modules/ai_consent/functions/consent-channels.ts:676-751`); children kept
+  only with the academy's switch and the guardian's yes
+  (`services/academorix/assistant/src/modules/ai_consent/functions/consent-channels-rule.ts:270-278`). Linking:
+  the sender must be the member's verified phone
+  (`services/academorix/assistant/src/modules/ai_consent/functions/channels/link-rule.ts:244-260`), with a step-up
+  after 12 idle hours and a step-up no older than 10 minutes before a write
+  (`services/academorix/assistant/src/modules/ai_consent/functions/channels/link-rule.ts:55-57`). STOP and UNLINK
+  words in English, Arabic and Russian
+  (`services/academorix/assistant/src/modules/ai_consent/functions/consent-channels-rule.ts:287-310`); a withdrawal is
+  never refused (`services/academorix/assistant/src/modules/ai_consent/functions/consent-channels-rule.ts:263`).
+- **Flag defaults (development / staging / production):** `ai.channels.whatsapp` off / off / off
+  (`packages/academorix/api/src/core/flags.ts:1849`).
+- **Audit:** `assistant.channel_linked`
+  (`services/academorix/assistant/src/modules/ai_consent/functions/channels/link.ts:682`),
+  `assistant.channel_unlinked` (`services/academorix/assistant/src/modules/ai_consent/functions/channels/link.ts:632`),
+  `assistant.channel_link_moved`
+  (`services/academorix/assistant/src/modules/ai_consent/functions/channels/link.ts:1122`),
+  `assistant.channel_stepped_up`
+  (`services/academorix/assistant/src/modules/ai_consent/functions/channels/link.ts:1207`),
+  `assistant.channel_consent_changed`
+  (`services/academorix/assistant/src/modules/ai_consent/functions/consent-channels.ts:385`),
+  `assistant.channels_erased`
+  (`services/academorix/assistant/src/modules/ai_consent/functions/consent-channels.ts:869`), the approval actions
+  (`services/academorix/assistant/src/modules/ai_consent/functions/approvals/store.ts:111-118`); one log line per turn
+  with the channel and how it ended, never text, a person or a sender id
+  (`services/academorix/assistant/src/modules/ai_consent/functions/channels/turn-log.ts:14-16`).
+- **Gaps:** **gap G1.** The link's sender hash is plain SHA-256 over the channel and the number
+  (`senderHash`, `services/academorix/assistant/src/modules/ai_consent/functions/consent-channels-rule.ts:393-397`),
+  not the keyed hash the 29 Nov note above asked for. A phone number space is small enough to enumerate, so the
+  stored hash can be matched back to a number. **Gap G2** (a launch item, fails closed): Meta's place is
+  unconfirmed on the processor register, so the channel cannot carry a turn even with its flag on.
 
 ## 9. R5. Telegram, through the Bot API
 
@@ -336,6 +573,28 @@ assistant is a separate sender, never the academy's messaging number (ACA-2733).
   with the least known about its processing.
 - **TO CONFIRM:** the Telegram terms above; whether the channel stays off for any academy without a processor
   agreement (a counsel call).
+- **Processing and purpose:** as R4, on Telegram: a linked member asks the Assistant in a private chat.
+- **Data categories:** the Telegram user id and chat id (the sender id, stored only as a hash); message text the
+  member types; replies from allow-listed facts. **Children's data** and **special-category data** as R4.
+- **Lawful basis:** as R4: basis (c) inside basis (a); a child's data basis (b); the transfer basis (d), counsel
+  question 2.
+- **Recipients, processors and region:** Telegram (Bot API). Telegram has **no row** on the processor register
+  (`packages/academorix/domain/src/core/platform/processors.ts`), so the region check refuses every Telegram turn
+  as "not on the list of processors" (`services/platform/ai/src/modules/ai/functions/residency-rule.ts:245-258`).
+  The model provider is as in R10.
+- **Retention as built:** as R4 (link 90 days, purge 30 days later, transcript as R9).
+- **Controls in code at `8f4ed9f84c`:** the secret-token header
+  (`services/academorix/assistant/src/modules/ai_consent/functions/channels/telegram-rule.ts:67`) checked by
+  `secretTokenMatches` (`services/academorix/assistant/src/modules/ai_consent/functions/security/channel-rules.ts:46`);
+  a body cap of 256 KiB (`services/academorix/assistant/src/modules/ai_consent/functions/channels/telegram-rule.ts:70`);
+  private chats only (`services/academorix/assistant/src/modules/ai_consent/functions/channels/telegram-rule.ts:199`);
+  the webhook handler (`services/academorix/assistant/src/modules/ai_consent/functions/channels/telegram-rule.ts:383`);
+  then the same delivery gate, minors refusal, children rule, region check and counters as R4.
+- **Flag defaults (development / staging / production):** `ai.channels.telegram` off / off / off
+  (`packages/academorix/api/src/core/flags.ts:1850`).
+- **Audit:** as R4 (link, unlink, step-up, consent, erasure, approvals; one log line per turn).
+- **Gaps:** **gap G1** applies (the sender hash is unkeyed). **Gap G3** (a launch item, fails closed): Telegram has
+  no processor register row, so the channel cannot carry a turn even with its flag on.
 
 ## 10. R6. Apple Messages for Business, through a messaging service provider
 
@@ -368,6 +627,25 @@ assistant is a separate sender, never the academy's messaging number (ACA-2733).
 - **Flag:** `ai.channels.apple`: OFF in production. Until the owner chooses the MSP, a fake provider only.
 - **Residual risk:** Medium; unknown until the MSP is named.
 - **TO CONFIRM:** the MSP, its data location, its retention, whether its data processing terms cover us.
+- **Processing and purpose:** as R4, on Apple Messages for Business, conversations the member starts only.
+- **Data categories:** Apple's opaque conversation id (no phone number; stored only as a hash); message text;
+  replies from allow-listed facts. **Children's data** and **special-category data** as R4.
+- **Lawful basis:** as R4: the member's per-channel consent, basis (c), inside the academy's ceiling, basis (a); a child's data basis (b); the transfer basis (d).
+- **Recipients, processors and region:** Apple and the messaging service provider, not yet chosen. The processor
+  register key for the channel, `appleMessagesForBusiness`, has **no row**
+  (`services/platform/ai/src/modules/ai/functions/residency-rule.ts:194-218`), so the region check refuses every
+  Apple turn. Only a fake provider exists. The model provider is as in R10.
+- **Retention as built:** as R4: a link 90 days, deleted 30 days after it expires or is revoked; the transcript as R9.
+- **Controls in code at `8f4ed9f84c`:** the MSP signature header
+  (`services/academorix/assistant/src/modules/ai_consent/functions/channels/apple-rule.ts:79`) verified over the raw
+  body, with a 256 KiB cap
+  (`services/academorix/assistant/src/modules/ai_consent/functions/channels/apple-rule.ts:82`); the webhook handler
+  (`services/academorix/assistant/src/modules/ai_consent/functions/channels/apple-rule.ts:331`); then the delivery
+  gate, minors refusal, children rule, region check and counters as R4.
+- **Flag defaults (development / staging / production):** `ai.channels.apple` off / off / off
+  (`packages/academorix/api/src/core/flags.ts:1852`).
+- **Audit:** as R4: link, unlink, step-up, consent and erasure actions, the approval actions, one log line per turn.
+- **Gaps:** **gap G1** applies. **Gap G3** applies (no processor register row; no MSP chosen).
 
 ## 11. R7. Email
 
@@ -416,6 +694,34 @@ People email the assistant and get answers by email (ACA-2738).
 - **Residual risk:** Medium. Email is the easiest channel to spoof and the slowest to purge.
 - **TO CONFIRM:** the inbound provider and its deletion; where a spoof of a linked address stops (DKIM and SPF are
   the control; counsel need not decide this).
+- **Processing and purpose:** a linked member emails a question to the Assistant and gets a read-only answer by
+  email.
+- **Data categories:** the sender's address (compared with the link's hash, then dropped); the subject and the
+  member's own words (quoted history and signature cut, attachments counted and never opened); replies from
+  allow-listed facts. **Children's data** and **special-category data** as R4.
+- **Lawful basis:** as R4; the transfer to the mail providers: basis (d).
+- **Recipients, processors and region:** inbound, Amazon SES with an SNS-only receipt rule (SES's register row is in
+  the UAE cell, `me-central-1`, status off: `packages/academorix/domain/src/core/platform/processors.ts:207-219`);
+  outbound, Resend in the United States, live
+  (`packages/academorix/domain/src/core/platform/processors.ts:191-205`). The channel's own register key,
+  `assistantInboundMail`, has **no row**, so the region check refuses every email turn
+  (`services/platform/ai/src/modules/ai/functions/residency-rule.ts:245-258`). The model provider is as in R10.
+- **Retention as built:** as R4; nothing logs, audits or stores an address, a subject or a body.
+- **Controls in code at `8f4ed9f84c`:** SPF, DKIM **and** DMARC must pass and neither the spam nor the virus scan
+  may fail (`emailAuthenticated`,
+  `services/academorix/assistant/src/modules/ai_consent/functions/channels/email-rule.ts:191-199`); a 400 KiB
+  content cap and a 4,000-character question
+  (`services/academorix/assistant/src/modules/ai_consent/functions/channels/email-rule.ts:80-83`); every email turn
+  is read-only, with no write session, no press and no approval controls
+  (`services/academorix/assistant/src/modules/ai_consent/functions/channels/email-rule.ts:652`,
+  `services/academorix/assistant/src/modules/ai_consent/functions/security/turn-sources.ts:55`); the inbound handler
+  (`services/academorix/assistant/src/modules/ai_consent/functions/channels/email-rule.ts:803`); then the delivery
+  gate, minors refusal, children rule, region check and counters as R4.
+- **Flag defaults (development / staging / production):** `ai.channels.email` off / off / off
+  (`packages/academorix/api/src/core/flags.ts:1851`).
+- **Audit:** as R4: link, unlink, step-up, consent and erasure actions, one log line per turn; email carries no approvals.
+- **Gaps:** **gap G1** applies (an address hashed without a key can be matched against a list of addresses). **Gap
+  G3** applies (no register row for the inbound mail provider).
 
 ## 12. R8. The morning brief
 
@@ -461,6 +767,41 @@ An opt-in, proactive daily brief per person, at a time they choose, by role (ACA
   puts names in front of a channel provider.
 - **TO CONFIRM:** that Meta accepts a work brief as a Utility template; the time zone rule; whether the brief may
   run in an academy the person has not opened lately.
+- **Processing and purpose:** once a day, at a time the member picks, a short brief of their day built from their
+  own role's facts, so they start the day without opening each screen.
+- **Data categories:** counts (unpaid invoices, sessions, trials, absences, expiring credentials), session names
+  and times; the schedule (time and time zone) and run rows (ids, a date, a reason word, the opt-out hash).
+  **Children's data:** first names of at most 8 children with a current AI "yes", the rest counted. **Special-category
+  data: none** (no medical or safeguarding facts are read; the text is held if it carries a special-category word).
+- **Lawful basis:** the member's own `morning_brief` consent, basis (c), inside the academy's ceiling, basis (a); a
+  child's data: basis (b).
+- **Recipients, processors and region:** the model provider of R10 (one call, capability
+  `workflow.morning-brief`); by email, Resend in the United States. In-app needs no provider. WhatsApp and Telegram
+  cannot carry a brief in this build: email is the only extra channel that can
+  (`services/academorix/assistant/src/modules/ai_consent/functions/brief/rules.ts:72`).
+- **Retention as built:** run rows 90 days (`services/academorix/assistant/src/modules/ai_consent/functions/brief/runner.ts:424-461`),
+  purged daily at 03:56 (`services/academorix/assistant/src/infra/cron.ts:68-71`); the schedule until the member opts
+  out or leaves; the brief text as the member's AI draft and inbox entry, 90 days.
+- **Controls in code at `8f4ed9f84c`:** the brief is offered only with its flag on, a role with brief sections, an
+  adult or staff member (an unreadable age counts as under 18), the academy's AI policy and the member's AI
+  permission `briefs.scheduled` (`services/academorix/assistant/src/modules/ai_consent/functions/brief/api.ts:97-104`);
+  the runner skips a minor again (`services/academorix/assistant/src/modules/ai_consent/functions/brief/runner.ts:201`);
+  the model's text is checked by `checkDraft` and `briefTextProblems` before it is kept
+  (`services/academorix/assistant/src/modules/ai_consent/functions/brief/runner.ts:215-229`); at most 8 children and
+  counts of 50 (`services/academorix/assistant/src/modules/ai_consent/functions/brief/rules.ts:356-358`); at most 400
+  output tokens and 1,200 characters
+  (`services/academorix/assistant/src/modules/ai_consent/functions/brief/rules.ts:538-540`); delivery through the
+  channel gate with `brief: true` (R4); the runner runs every 15 minutes
+  (`services/academorix/assistant/src/infra/cron.ts:61-64`).
+- **Flag defaults (development / staging / production):** `ai.morningBrief` off / off / off
+  (`packages/academorix/api/src/core/flags.ts:1853`).
+- **Audit:** `assistant.brief_opted_in` and `assistant.brief_changed`
+  (`services/academorix/assistant/src/modules/ai_consent/functions/brief/api.ts:282-283`),
+  `assistant.brief_opted_out`
+  (`services/academorix/assistant/src/modules/ai_consent/functions/brief/api.ts:201-202`); the switch is also an
+  append-only `morning_brief` consent record with who and when
+  (`services/academorix/assistant/src/modules/ai_consent/functions/consent-channels.ts:776-794`).
+- **Gaps:** none found in this row.
 
 ## 13. R9. Channel transcripts, links and retention (90 days)
 
@@ -496,8 +837,163 @@ An opt-in, proactive daily brief per person, at a time they choose, by role (ACA
   writes transcripts as threads with their channel). ACA-2718 (the linking flow on `assistant_channel_links`).
 - **Flag:** none of its own; it follows the channel flags in R4 to R7 and `ai.morningBrief` (R8).
 - **Residual risk:** Medium. Ours is controlled and short. The providers' copies are outside our purge.
-- **TO CONFIRM:** that the 90-day purge covers the channel transcripts as built; each provider's retention
-  (R4 to R7).
+- **TO CONFIRM:** each provider's retention (R4 to R7). The 29 Nov question, whether the 90-day purge covers the
+  channel transcripts as built, is answered from the code on 2 Dec (below).
+- **Processing and purpose:** we keep the member's channel conversations, their links and their channel consent, so
+  the member can continue a conversation, see and revoke their links, and we can prove each consent.
+- **Data categories:** the member's messages and the assistant's replies, tool names, ids of drafts and calls,
+  ids of the athletes a turn read; the link (channel, hashed sender, member, academy, dates); consent records (who,
+  when, the answer, the source). **Children's data:** first names in replies under the children rule, and whatever
+  the member typed about a child. **Special-category data:** never written by the assistant, but a member's own
+  typed words are stored as typed, so a transcript can hold what the member chose to write; the 90-day limit and
+  the erasures below bound it.
+- **Lawful basis:** the member's per-channel consent, basis (c), inside the academy's instruction, basis (a); the
+  consent records are kept as the proof of consent.
+- **Recipients, processors and region:** the member only, in the hosting region; no one else in the academy. No
+  sub-processor stores our copy.
+- **Retention as built:** a channel transcript is purged at 90 days at most, whatever the working-copy window
+  (`channelTranscriptCutoff`,
+  `services/academorix/assistant/src/modules/ai_consent/functions/consent-channels-rule.ts:425-436`), by
+  `purgeOldThreads` (`services/academorix/assistant/src/modules/data_lifecycle/actions/thread-retention.action.ts:32-87`),
+  daily at 03:55 (`services/academorix/assistant/src/infra/cron.ts:34-38`); an academy's AI policy can shorten it to
+  as little as 7 days, never lengthen it
+  (`services/academorix/assistant/src/modules/data_lifecycle/actions/thread-retention.action.ts:51-54`); the working
+  copy window itself is bounded 7 to 90 (`packages/academorix/domain/src/core/platform/retention.ts:44`). Links: 90
+  days, then purged 30 days later (R4). Consent records: append-only.
+- **Controls in code at `8f4ed9f84c`:** member erasure on `identity.account-erased`
+  (`services/academorix/assistant/src/modules/data_lifecycle/listeners/member-erasure.listener.ts:130`); a member's
+  links, consent records and outside-assistant grants erased when their last role in the academy is revoked
+  (`services/academorix/assistant/src/modules/ai_consent/functions/consent-channels.ts:839-888`); STOP and UNLINK as
+  R4.
+- **Flag defaults (development / staging / production):** none of its own; it follows the channel flags (R4 to R7)
+  and `ai.threads`, off / on / on (`packages/academorix/api/src/core/flags.ts:1567`).
+- **Audit:** `assistant.channels_erased` with counts only
+  (`services/academorix/assistant/src/modules/ai_consent/functions/consent-channels.ts:866-880`); consent and link
+  changes as R4.
+- **Gaps:** **gap G4** (a wording nit, not a control): the header of
+  `services/academorix/assistant/src/modules/data_lifecycle/actions/thread-retention.action.ts:22-24` says the
+  working-copy window "may go up to 365 days for in-app threads", while `RETENTION_WINDOWS` caps it at 90. The
+  code holds 90; the comment is stale.
+
+## 13a. R10. The in-app Assistant (console and phone app), added 2 Dec
+
+The signed-in member's own chat in the console and the phone app. Rows R1 to R9 build around it; the 25 Nov
+addendum covers its switch-on and its transfers, and `dpia-ai-agent-addendum.md` its features. This row states
+the same facts in the 2 Dec form so the owner signs one table for every channel.
+
+- **What is sent:** the member's question; the results of the read tools the member may call, as the member
+  (allow-listed, at most 50 rows a page, free text written by others dropped by `guardModelFacts`); answer blocks.
+  Children appear by first name only with a current AI "yes", otherwise counted. Attachments only where
+  `ai.attachments` is on (staging only). Email addresses, IBANs and long number runs are redacted before the model
+  call; names are not.
+- **To whom:** the platform's AI provider. Academorix AI requests are processed in the United States or the
+  European Union, and are not used to train models. By default Amazon Bedrock in `eu-north-1` (Stockholm), and the
+  Claude API (Anthropic) in the United States when the academy chooses it, for web search, or as the fallback for a
+  request without athlete data. Storage stays in the hosting region.
+- **For how long:** saved conversations 90 days (R9); AI drafts 90 days; usage rows (who, capability, tokens, never
+  text) 13 months by default (`retention.ai.usageMonths`); at Anthropic, its standard API retention (zero data
+  retention was declined on 30 Nov 2026); at Bedrock, per the AWS terms (the 25 Nov addendum, section 6).
+- **Control in code, built today:** the minors rule and the region check before every chat
+  (`services/academorix/assistant/src/modules/chat/actions/chat.action.ts:185-190`) and again in the agent
+  (`services/academorix/assistant/src/modules/chat/services/chat-agent.service.ts:997`); `isMinorAthlete` fails
+  closed on an unreadable age (`services/academorix/assistant/src/modules/ai_consent/functions/minors-rule.function.ts:6`);
+  medical and safeguarding staff get no AI when those are their only roles
+  (`services/academorix/assistant/src/modules/ai_consent/functions/role-rule.function.ts:10-17`); `guardModelFacts`
+  (`services/academorix/assistant/src/modules/ai_consent/functions/security/tool-output.ts:133`); the children rule
+  (`services/academorix/assistant/src/modules/ai_consent/functions/ai-consent-rule.function.ts:15-48`); redaction in
+  the platform engine (`services/platform/ai/src/modules/ai/functions/redact.function.ts:20`, applied at
+  `services/platform/ai/src/modules/ai/functions/step-call.function.ts:72` and
+  `services/platform/ai/src/modules/ai/actions/api.action.ts:1049-1050`); a conversation is stored only while
+  `ai.threads` is on (`services/academorix/assistant/src/modules/chat/services/chat-agent.service.ts:724-725`).
+- **Control in code, built by the issue named:** none outstanding for this row; the AI policies (ACA-2744) and the
+  region check (ACA-2747) are built.
+- **Flag:** `ai.engine` on / on / on (`packages/academorix/api/src/core/flags.ts:1392`); `ai.agent` off / on / on
+  (`packages/academorix/api/src/core/flags.ts:1525`); `ai.threads` off / on / on
+  (`packages/academorix/api/src/core/flags.ts:1567`); `ai.permissions` off / on / on
+  (`packages/academorix/api/src/core/flags.ts:1804`); `ai.agent.writeTools` off / on / off
+  (`packages/academorix/api/src/core/flags.ts:1552`); `ai.attachments` off / on / off
+  (`packages/academorix/api/src/core/flags.ts:1992`); `ai.provider.default` "bedrock" everywhere
+  (`packages/academorix/api/src/core/flags.ts:1439`); `ai.bedrock.region` "eu-north-1" everywhere
+  (`packages/academorix/api/src/core/flags.ts:1422`). These run in production by their code defaults; this
+  addendum records them and changes none of them.
+- **Residual risk:** Medium, as the 25 Nov addendum rates it: names typed in free text are not redacted, and the
+  transfer basis is for counsel after launch.
+- **TO CONFIRM:** each provider's retention and training terms (the 25 Nov addendum, section 6).
+- **Processing and purpose:** a member asks the Assistant about their academy work and gets answers, drafts and,
+  with their own press, actions.
+- **Data categories:** the member's question; academy records the member may read; **children's data** as above;
+  **special-category data:** never from a tool (the safety lines), but the member's own typed words reach the model
+  as typed.
+- **Lawful basis:** the academy's instruction, basis (a) (the academy's AI switch and accepted notice); a child's
+  data: basis (b); the transfer: basis (d).
+- **Recipients, processors and region:** Amazon Bedrock, `eu-north-1`; Anthropic, United States
+  (`packages/academorix/domain/src/core/platform/processors.ts:111-145`).
+- **Retention as built:** saved conversations as R9; usage rows by `retention.ai.usageMonths`
+  (`services/platform/ai/src/modules/ai/actions/retention.action.ts:17-23`).
+- **Controls in code at `8f4ed9f84c`:** as "Control in code, built today" above.
+- **Flag defaults (development / staging / production):** as "Flag" above.
+- **Audit:** an approved write is `assistant.tool_executed`
+  (`services/academorix/assistant/src/modules/agent/functions/write-audit.function.ts:13-24`); the member's AI
+  permissions `assistant.permissions_changed`
+  (`services/academorix/assistant/src/modules/sidekick/actions/permissions.action.ts:258`); a family sees each AI
+  read of their child by someone else
+  (`services/academorix/assistant/src/modules/assistant/services/ai-access-log.service.ts`).
+- **Gaps:** none found in this row.
+
+## 13b. R11. Other AI channels in the code, added 2 Dec
+
+The channel list in the contribution contract names seven assistant channels: `in_app`, `widget`, `mcp`,
+`whatsapp`, `telegram`, `apple`, `email` (`packages/academorix/api/src/core/contributions.ts:155-172`). Rows R1,
+R4 to R7 and R10 cover six. This row covers the seventh, and the two AI chats that answer without a sign-in.
+
+- **What is sent:** the **widget**: nothing. It is a name in the contract only; the assistant service at
+  `8f4ed9f84c` has no widget path (a search of `services/academorix/assistant/src` finds none). It needs its own
+  row here before it carries data. The **public help chat** on the website: an anonymous visitor's question (at most
+  500 characters) and the public marketing corpus; no academy, no tools, no member data. A question with a health or
+  safeguarding word is answered locally with no model call. The **Help Centre Assistant**: the same, over the public
+  Help Centre articles; off.
+- **To whom:** the platform's AI provider, as R10. Academorix AI requests are processed in the United States or the
+  European Union, and are not used to train models.
+- **For how long:** nothing is stored but a metering row (counts); the per-visitor counter is keyed by a salted,
+  day-scoped hash of the visitor's address, never the address. At the provider: as R10.
+- **Control in code, built today:** off unless `ai.publicHelp` is on
+  (`services/academorix/assistant/src/modules/help/actions/public-help.action.ts:51-56`); 10 questions an hour per
+  visitor (`services/academorix/assistant/src/modules/help/functions/public-help-rule.function.ts:17`), keyed by
+  `visitorKey` (`services/academorix/assistant/src/modules/help/functions/public-help-rule.function.ts:22`); questions
+  of at most 500 characters
+  (`services/academorix/assistant/src/modules/help/functions/public-help-rule.function.ts:14`); health and
+  safeguarding words answered locally, and an answer that brings one in replaced
+  (`services/academorix/assistant/src/modules/help/actions/public-help.action.ts:98-110`); redaction before the model
+  (`services/platform/ai/src/modules/ai/actions/platform-generate.action.ts:188-189`); 200 credits a day for all
+  visitors together (`packages/academorix/api/src/core/flags.ts:1941`).
+- **Control in code, built by the issue named:** the Cloudflare Turnstile check is coded and off until its keys
+  are placed (`ai.publicHelp.turnstile`); the widget builds in its own lane and adds its row here first.
+- **Flag:** `ai.publicHelp` off / on / on (`packages/academorix/api/src/core/flags.ts:1932`);
+  `ai.publicHelp.docs` off / off / off (`packages/academorix/api/src/core/flags.ts:1956`);
+  `ai.publicHelp.turnstile` off / off / off (`packages/academorix/api/src/core/flags.ts:1967`).
+- **Residual risk:** Low. No academy data is in reach; the visitor's own words reach the model, and the visitor may
+  be a child (no sign-in, no age).
+- **TO CONFIRM:** counsel confirms the lawful basis (legitimate interest, owner decision 2 Dec 2026, ACA-3153) after
+  launch. The notice wording below is the owner's; the chat shows a shorter line today (see gap G5).
+- **Processing and purpose:** answer a website visitor's question about Academorix from public pages only.
+- **Data categories:** the visitor's typed question, which may contain anything they write; the visitor's address,
+  used only as a salted, day-scoped hash for the counter. **Children's data:** possible (a visitor of any age),
+  none sought. **Special-category data:** never answered by the model; a question carrying such a word gets a fixed
+  local answer.
+- **Lawful basis:** legitimate interest (answering visitors' questions about the product), owner decision 2 Dec 2026
+  (ACA-3153); counsel confirms after launch. Bases (a) to (e) do not apply: the visitor is not an academy member, so
+  there is no academy instruction and no per-child consent. A notice line is shown above the chat before the first
+  question: "Please don't share personal details. Answered by Academorix AI, processed in the US or EU, not used to train models."
+- **Recipients, processors and region:** the platform AI provider as R10 (Amazon Bedrock in `eu-north-1`, or Anthropic in the United States); no channel provider.
+- **Retention as built:** as "For how long" above.
+- **Controls in code at `8f4ed9f84c`:** as "Control in code, built today" above.
+- **Flag defaults (development / staging / production):** as "Flag" above.
+- **Audit:** none of its own (an anonymous visitor has no audit actor); the metering row holds counts.
+- **Gaps:** **gap G5** (decided 2 Dec 2026: legitimate interest; the notice wording is still to be built, see
+  section 16a). **Gap G6** (a wording nit): the header of
+  `services/academorix/assistant/src/modules/help/actions/public-help.action.ts:27-36` says the chat is "off
+  everywhere", while `ai.publicHelp` is on in staging and production by its code default. The 29 Nov draft repeated
+  the same error (corrected in section 2).
 
 ## 14. Transfers and sub-processors added by this surface
 
@@ -510,7 +1006,16 @@ Storage does not move: transcripts, links, consent, grants, audit stay in Doha. 
 | Telegram (R5) | Message text, user id, replies | Doha to Telegram's region, **TO CONFIRM** | As above; counsel question 2 |
 | Apple MSP (R6) | Message text, opaque id, replies | Doha to the MSP's and Apple's regions, **TO CONFIRM** | As above |
 | Email (R7) | Message text, address, replies | Doha to the mail providers' regions | As above |
-| Model providers (R4 to R8, R3 in chat) | The turn's text and facts | Doha to Ireland (Bedrock; Stockholm in the code today) or the United States (Anthropic) | As the earlier addendum, section 6 |
+| Model providers (R4 to R8, R10, R11, R3 in chat) | The turn's text and facts | Doha to Ireland (Bedrock; Stockholm in the code today) or the United States (Anthropic) | As the earlier addendum, section 6 |
+
+Where AI requests are processed, in the one sentence used everywhere: "Academorix AI requests are processed in the
+United States or the European Union, and are not used to train models." The table above names the provider and the
+place for each movement.
+
+**Hosting, 2 Dec.** The code still names the hosting place as Qatar (Doha)
+(`packages/academorix/domain/src/core/company-facts.ts:135-141`). The `FIG-88` plan of 1 and 2 Dec moves production
+to AWS in the UAE (`me-central-1`), starting empty. When the move lands, "Doha" in this addendum reads as the
+hosting region then in force; **TO CONFIRM at the cutover**, together with the data-region texts.
 
 Providers to list in the sub-processor annex of legal v1.0.2 (ACA-2753 does the wording; not done here): Meta
 (already drafted, optional and off; extend to the assistant), Telegram (new), the Apple MSP (new, named once chosen),
@@ -530,6 +1035,8 @@ guardian's own connection (counsel question 1). Notice before an addition stays 
 | 7 | A proactive brief reaches someone who did not want it, or names a child | Opt-in per person, opt-out from any brief, STOP, AI yes per child | Medium |
 | 8 | Our 90-day purge leaves provider copies | Disclosed in the notice; nothing special-category in a channel | Medium |
 | 9 | The AI consent wording does not name channel providers | New wording and a re-ask, if counsel requires (question 5) | Open |
+| 10 | A stored link hash is matched back to a phone number or address (gap G1) | Hash of the channel and the normalised id; the id itself never stored; the hint shows the last four characters only | Medium until G1 is fixed with a keyed hash, then Low |
+| 11 | An anonymous visitor's question reaches a model; the basis is legitimate interest (owner decision 2 Dec 2026, gap G5 decided) | Public corpus only, no academy data, redaction, health and safeguarding words answered locally, per-visitor and daily caps, nothing stored, a notice above the chat before the first question | Low; counsel confirms the basis after launch |
 
 **Overall residual risk, our view for counsel to confirm:** Medium. It falls to Low once the channel providers'
 terms and locations, the transfer basis, and the consent wording are on file.
@@ -538,12 +1045,35 @@ terms and locations, the transfer basis, and the consent wording are on file.
 
 **Must be true first:**
 
-1. The four production gates in section 2.
+1. The gates the flag notes in the code name (section 2): Oryx live, legal v1.0.2 in force, the role-gate fixes.
 2. Layla has ticked every row of the control status table (section 4) against the merged code.
 3. Meta, Telegram, the Apple MSP and the inbound email provider: location, retention and data processing terms are
-   on file in writing (ACA-1088 reads the published pages).
-4. Counsel has answered section 17.
+   on file in writing (ACA-1088 reads the published pages). Until then the region check keeps each channel
+   refused (gaps G2 and G3), whatever its flag says.
+4. The owner has signed section 18. Counsel answers section 17 after launch (phase 2); per the 2 Dec decision,
+   counsel's answers no longer hold the switch-on.
 5. The two role-gate fixes are shipped, so the roles a tool set names mean what they say.
+6. Gap G1 is fixed before any chat channel (R4 to R7) is turned on for production.
+
+## 16a. Gaps found on 2 Dec 2026, for Triage
+
+Each gap was found by reading the code at `8f4ed9f84c`. None is fixed in this change except the two wording nits,
+G4 and G6, whose comments are corrected in a follow-up commit on the same branch (ACA-3153), and G5, which the owner
+decided on 2 Dec 2026. The rest go to Triage, and only the CTO promotes one.
+
+| # | Row | Gap | Kind | Why it matters |
+| --- | --- | --- | --- | --- |
+| G1 | R4 to R7, R9 | `senderHash` stores a channel link's sender as plain SHA-256 over the channel and the id (`services/academorix/assistant/src/modules/ai_consent/functions/consent-channels-rule.ts:393-397`), not as a keyed hash (the 29 Nov note in R4 asked for the `PhoneHashKey` keyed hash). | Privacy (personal data of adults: phone numbers, addresses) | A phone number space is small enough to enumerate, so a stored hash can be matched back to the number. Must be fixed before a chat channel is turned on for production; the channels are off and refused today, so nothing is exposed now. |
+| G2 | R4 | Meta's place for the WhatsApp Cloud API is `unconfirmed` on the processor register (`packages/academorix/domain/src/core/platform/processors.ts:252-265`). | Launch item; fails closed | The region check refuses every WhatsApp turn until the place is confirmed (ACA-1088). |
+| G3 | R5, R6, R7 | Telegram, the Apple messaging service provider and the assistant's inbound mail provider have no row on the processor register (`services/platform/ai/src/modules/ai/functions/residency-rule.ts:194-218` names the keys). | Launch item; fails closed | The region check refuses every turn on those channels until each provider is added with its place. |
+| G4 | R9 | The header of `services/academorix/assistant/src/modules/data_lifecycle/actions/thread-retention.action.ts:22-24` says the working-copy window may go up to 365 days; `RETENTION_WINDOWS` caps it at 90. | Wording nit | The code is right; a reader of the comment could think in-app conversations may be kept a year. Comment corrected (ACA-3153). |
+| G5 | R11 | No lawful basis was recorded for the anonymous public help chat, which is on in staging and production. **Decided 2 Dec 2026 (ACA-3153).** | Privacy (documentation); decided | Owner decision, 2 Dec 2026: **legitimate interest** (answering visitors' questions about the product); counsel confirms after launch. A notice line is shown above the chat before the first question: "Please don't share personal details. Answered by Academorix AI, processed in the US or EU, not used to train models." The chat's note in the code today is the shorter "Don't share personal details. For anything about a child, contact the academy." (`apps/academorix/landing/src/constants/marketing/content/docs/site.constant.ts:591`); changing it to the owner's wording is a code follow-up, not made here. |
+| G6 | R11 | The header of `services/academorix/assistant/src/modules/help/actions/public-help.action.ts:27-36` says the public help chat is off everywhere; its flag is on in staging and production. | Wording nit | Repeated by the 29 Nov draft of this addendum; corrected here. Comment corrected (ACA-3153). |
+
+**Promotion view (for the CTO).** G1 touches personal data but no child data and no consent, and nothing is
+exposed while the channels are off and refused, so it does not meet the promotion rule today; it becomes a blocker
+for turning any chat channel on for production. G5 was a documentation gap on a running surface that may receive a
+child's words; the owner chose the basis on 2 Dec 2026 (legitimate interest, ACA-3153), so it needs no promotion.
 
 **Within 30 days of signing:**
 
@@ -555,6 +1085,9 @@ terms and locations, the transfer basis, and the consent wording are on file.
 
 ## 17. Questions for counsel
 
+Asked after launch (phase 2), per the owner's 2 Dec decision. The answers can change a row; they do not hold the
+switch-on.
+
 1. When a person connects their own outside assistant, is that a transfer by Figentra or a disclosure the person
    directs? For a guardian? For staff, where the academy is the controller and the academy switch is the
    instruction? (This is owner step ACA-2762.)
@@ -563,7 +1096,7 @@ terms and locations, the transfer basis, and the consent wording are on file.
 3. What transfer basis covers message content and the sender's number leaving Qatar through Meta (and the Apple
    MSP and the mail providers), for a UAE or a KSA academy? Is a transfer risk assessment needed for a KSA academy?
 4. Is a number held as a keyed hash pseudonymous enough to keep for a link's 90 days, and is the STOP list's
-   longer life acceptable?
+   longer life acceptable? (The link hash is not keyed today: gap G1.)
 5. May a child's first name appear in a channel message or a template variable, given the guardian's AI yes? Does
    the guardian's consent text (it names Anthropic and Amazon Bedrock only) cover delivery through Meta, Telegram,
    Apple and email, or must it be re-asked?
@@ -577,18 +1110,21 @@ terms and locations, the transfer basis, and the consent wording are on file.
    notice do they get?
 10. Does the academy's accepted AI notice (version `2026-11-23.1`) cover the new surfaces, or is a new version, and
     with it a re-ask under decision D3, needed? (ACA-2753 drafts the wording.)
+11. Does legitimate interest, the owner's 2 Dec 2026 choice, hold for the anonymous public help chat (R11, gap G5),
+    given that a visitor may be a child and sees only the notice line above the chat? (Counsel confirms after launch.)
 
 ## 18. Sign-off
 
-Not signed. This addendum is a draft. No agent fills this table. Counsel's review and the owner's signature happen
-outside the build workflow.
+Signed by the owner on 2 Dec 2026 (FIG-88). The other rows are filled by the people named. The owner signs before launch (2 Dec decision);
+counsel's review follows after launch (phase 2) and is recorded in its row then. Both happen outside the build
+workflow.
 
 | Role | Name | Result (approved / approved with changes / not approved) | Changes required | Date | Signature |
 | --- | --- | --- | --- | --- | --- |
 | Privacy (Layla), facts checked | | | | | |
-| Outside counsel | | | | | |
+| Owner (signs before launch) | | Approved | | 2 Dec 2026 | Signed by the owner, 2 Dec 2026 (FIG-88). |
+| Outside counsel (after launch, phase 2) | | | | | |
 | DPO (FIG-84) | | | | | |
-| Owner | | | | | |
 
 Follow-ups counsel requires (a different channel provider, a consent re-ask, a shorter retention, other):
 

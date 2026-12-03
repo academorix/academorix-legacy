@@ -167,8 +167,8 @@ export const STRINGS: Record<string, string> = {
   "Your tools, connected.": "Ваши инструменты, связанные.",
   "Start the trial, connect Stripe and your own text and WhatsApp accounts, and add the rest as it arrives.":
     "Начните пробный период, подключите Stripe и свои аккаунты для SMS и WhatsApp, а остальное добавите, когда оно появится.",
-  "The trial needs no card. No VAT is charged on Academorix prices.":
-    "Для пробного периода карта не нужна. НДС на цены Academorix не начисляется.",
+  "The trial needs no card. Prices exclude VAT; VAT is added where the law requires it.":
+    "Для пробного периода карта не нужна. Цены указаны без НДС; НДС добавляется там, где этого требует закон.",
   "Stripe integration: Get paid by card, straight to your bank":
     "Интеграция со Stripe: оплата картой прямо на ваш банковский счёт",
   "Take card payments from families and get paid out to your bank. What it does with your data, how to connect it, and the questions academies ask.":
@@ -637,8 +637,8 @@ export const STRINGS: Record<string, string> = {
     "Семьи платят с телефона, а Stripe переводит ваш баланс в банк по своему графику.",
   "Connecting Stripe is free on every plan and never metered. On each family card payment, Stripe takes its card processing fee and Academorix Pay keeps a small fee, lower on larger plans.":
     "Подключение Stripe бесплатно на любом тарифе и не тарифицируется. С каждого платежа семьи картой Stripe берёт свою комиссию за обработку, а Academorix Pay — небольшую комиссию, ниже на старших тарифах.",
-  "Both fees appear on your payout statement, each on its own line. No VAT is charged on Academorix prices.":
-    "Обе комиссии видны в выписке по выплате, каждая отдельной строкой. НДС на цены Academorix не начисляется.",
+  "Both fees appear on your payout statement, each on its own line. Prices exclude VAT; VAT is added where the law requires it.":
+    "Обе комиссии видны в выписке по выплате, каждая отдельной строкой. Цены указаны без НДС; НДС добавляется там, где этого требует закон.",
   "Connecting is free on every plan. Each card payment carries Stripe's processing fee and the Academorix Pay fee of your plan, shown above.":
     "Подключение бесплатно на любом тарифе. С каждого платежа картой берётся комиссия Stripe за обработку и комиссия Academorix Pay вашего тарифа, указанная выше.",
   "Who is the seller?": "Кто продавец?",
@@ -702,7 +702,8 @@ export const STRINGS: Record<string, string> = {
   "Pro or higher, when it opens": "Pro или выше, когда он запустится",
   "The Ads connector is not on sale yet, and nothing is charged before it opens. The connections that are live today are in the directory.":
     "Рекламный коннектор пока не продаётся, и до запуска мы ничего не списываем. Подключения, которые работают сейчас, есть в каталоге.",
-  "No VAT is charged on Academorix prices.": "НДС на цены Academorix не начисляется.",
+  "Prices exclude VAT; VAT is added where the law requires it.":
+    "Цены указаны без НДС; НДС добавляется там, где этого требует закон.",
   // The integrations hub (ACA-2609, boards AppsStoreHub v94). Drafted.
   "{count} connections": "Подключений: {count}",
   "Yes, and each connection says what it does with your data. Connect your own accounts inside the apps, free on every plan, and see what is live today and what is coming.":
@@ -712,7 +713,7 @@ export const STRINGS: Record<string, string> = {
     "Каждое находится внутри приложения магазина, с его ценой и тем, какие данные оно читает.",
   "In the app: {app}.": "В приложении: {app}.",
   "Email delivery": "Доставка email",
-  "Sign-in, every plan": "Вход, на любом тарифе",
+
   "Support desk": "Служба поддержки",
   // The hub's "not in the list" boxes, each drawn only where true (ACA-2609 r3). Drafted.
   "Keys and a requests meter, to read your own data from your own tools. Included from Business, with 100,000 requests a month.":

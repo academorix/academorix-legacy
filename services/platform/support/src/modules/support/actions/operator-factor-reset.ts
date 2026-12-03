@@ -123,7 +123,7 @@ export function factorResetApproverNotice(locale: string | null): {
 } {
   return locale === "ar"
     ? {
-        subject: "مطلوب مشغّل ثانٍ لإعادة ضبط خطوة التحقق الثانية في Academorix Ops",
+        subject: "مطلوب مشغّل ثانٍ لإعادة ضبط خطوة التحقق الثانية في أكاديموريكس Ops",
         body: "طلب أحد المشغّلين إعادة ضبط خطوة التحقق الثانية لمشغّل آخر (مفاتيح المرور وتطبيق المصادقة والرموز الاحتياطية). يحتاج الطلب إلى موافقة مشغّل ثانٍ خلال 24 ساعة. تحقّق من السبب مع المشغّل المعني بطريقة أخرى قبل الموافقة في Ops.",
       }
     : {
@@ -179,7 +179,13 @@ export async function askFactorReset(
 
 /** `GET /support/operator/factor-resets` — pending and recent reset requests, newest first. */
 export const operatorFactorResets = api(
-  { expose: true, auth: true, method: "GET", path: "/support/operator/factor-resets" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/support/operator/factor-resets",
+  },
   async (): Promise<{ requests: OperatorFactorResetView[] }> =>
     guard(async () => {
       const a = await operatorWithAny(APPROVERS);
@@ -223,6 +229,7 @@ const TRAIL = {
 export const decideOperatorFactorReset = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/support/operator/factor-resets/:id/decision",

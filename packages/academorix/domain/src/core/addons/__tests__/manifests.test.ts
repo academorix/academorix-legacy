@@ -17,12 +17,21 @@ const sample: AddOnManifest = {
 };
 
 describe("add-on manifests", () => {
-  it("has the three first manifests and none for e-signatures (built in, D13)", () => {
+  it("has the first manifests and none for e-signatures (built in, D13)", () => {
     expect(ADD_ON_MANIFESTS.map((m) => m.id).sort()).toEqual([
       "live_streaming",
       "payroll",
+      "planner",
       "wearables",
     ]);
+  });
+
+  it("gives the Planner its own service and its own entitlement, included on every plan (ACA-1334)", () => {
+    const planner = ADD_ON_MANIFESTS.find((m) => m.id === "planner");
+    expect(planner?.entitlementKey).toBe("planner");
+    expect(planner?.services).toEqual([{ name: "planner", shared: false }]);
+    expect(planner?.meters).toEqual([]);
+    expect(ADD_ONS.planner.launchState).toBe("live");
   });
 
   it("names only add-ons that exist in the price catalogue", () => {
@@ -66,6 +75,7 @@ describe("add-on manifests", () => {
     expect(shared("payroll")).toEqual([true]);
     expect(shared("live_streaming")).toEqual([true]);
     expect(shared("wearables")).toEqual([false]);
+    expect(shared("planner")).toEqual([false]);
   });
 });
 

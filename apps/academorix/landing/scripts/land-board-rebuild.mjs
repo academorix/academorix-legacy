@@ -10,8 +10,9 @@
  *       on this machine holds (LAND_CANVASES, ":"-joined, default LAND_CANVAS + the box's site and
  *       landing canvases)
  *
- * Writes `scripts/land-shots-src/boards/<Board>.dc.html`, formatted by the repository's oxfmt
- * (`land-board-format.mjs`; a board oxfmt refuses is not written). An existing file is kept unless
+ * Writes `scripts/land-shots-src/boards/<Board>.dc.html`, passed through the repository's oxfmt
+ * with its configuration (`land-board-format.mjs`; a board oxfmt refuses is not written; boards
+ * are on the ignore list, so they keep the canvas tool's format). An existing file is kept unless
  * --force: once frames are re-grabbed from it, their modules are cropped and a rebuild from them
  * would lose the rest of the panel.
  *
@@ -463,7 +464,10 @@ for (const board of boards) {
   await page.close();
 
   const list = sections.map((s) => `     #${s.id}  ${s.target}  (was ${s.from})`).join("\n");
-  // oxfmt formats the board before it is written (CTO ruling 28 Nov, ACA-2504): no ignore entry
+  // The board goes through oxfmt with the repository's configuration before it is written
+  // (ACA-2504). `.oxfmtrc.jsonc` ignores `**/*.dc.html` (CTO rulings of 30 Nov and 2 Dec,
+  // ACA-3144: boards are design files and keep the canvas tool's own format), so oxfmt hands
+  // the page back as `boardPage` assembled it.
   let html;
   try {
     html = formatBoard(out, boardPage({ board, sections, styleText, body }));

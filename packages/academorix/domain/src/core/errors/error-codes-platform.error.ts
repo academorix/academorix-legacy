@@ -17,7 +17,10 @@ export const PLATFORM_ERROR_CODES = [
   // shared guards (services/platform/service-kit)
   "operator_not_in_session",
   "support_session_financial_refused",
+  "support_session_first_party_only",
   "staff_not_cleared",
+  // staff under 18 and volunteers are never the only adult in charge (ACA-1372)
+  "staff_no_adult_in_charge",
   "seed_not_available",
   "seed_review_purge_only",
   "second_factor_enrolment_required",
@@ -89,6 +92,9 @@ export const PLATFORM_ERROR_CODES = [
   "ai_turn_id_is_for_ai_generate_only",
   "ai_unknown_capability",
   // config
+  // ACA-3161: a carve flag with no copy-back is never turned on, and never off once it was on
+  "config_carve_has_no_copy_back",
+  "config_carve_off_after_on_refused",
   "config_flag_cannot_be_overridden_at_layer",
   "config_flag_takes",
   "config_flag_value_invalid",
@@ -124,6 +130,8 @@ export const PLATFORM_ERROR_CODES = [
   "files_erasure_tombstone_needs_a_date",
   "files_file_was_uploaded_for_something_else",
   "files_finish_uploading_file_first",
+  // a child's document opens from its record, reason first (ACA-3225, flag documents.openWithReason)
+  "files_document_opens_from_its_record",
   "files_generated_file_is_empty_or_too",
   "files_invalid_argument",
   // the media library (ACA-893)
@@ -210,6 +218,9 @@ export const PLATFORM_ERROR_CODES = [
   // Academorix Ops confirms a dsl change in a one-owner academy (ACA-2885 s2)
   "iam_dsl_ops_confirm_not_single_owner",
   "iam_dsl_ops_confirmer_in_grant",
+  // staff under 18 and volunteers: never given medical, safeguarding or payroll (ACA-1372)
+  "iam_grant_refused_staff_limits",
+  "iam_staff_limits_invalid",
   // identity
   "identity_academy_can_have_active_keys_revoke",
   "identity_academy_not_found",
@@ -563,6 +574,7 @@ export const PLATFORM_ERROR_CODES = [
   "settings_tenant_rows_need_tenantid",
   "settings_unknown_setting",
   "settings_user_scope_value_cannot_be_locked",
+  "settings_sso_floor_would_lock_out_owners",
   // support
   // requesting an app from the Apps store (support/app-requests.ts, ACA-2607)
   "support_app_request_invalid",
@@ -1321,4 +1333,6 @@ export const PLATFORM_ERROR_CODES = [
   "tenancy_ownership_transfer_expired",
   "tenancy_ownership_offerer_not_owner",
   "tenancy_ownership_recipient_ineligible",
+  // ACA-3186: GET /tenancy/suspension when the academy's own row can't be read (fails closed)
+  "tenancy_suspension_unknown",
 ] as const;

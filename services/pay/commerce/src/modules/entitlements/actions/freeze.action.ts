@@ -234,7 +234,13 @@ export interface AdminPauseResult {
  * freeze policy (notice, yearly cap) doesn't apply; a reason is required and audited.
  */
 export const adminPauseMembership = api(
-  { expose: true, auth: true, method: "PUT", path: "/commerce/admin/memberships/:id/pause" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/commerce/admin/memberships/:id/pause",
+  },
   async (req: AdminPauseRequest): Promise<AdminPauseResult> =>
     guard(async () => {
       const a = me();
@@ -361,6 +367,7 @@ export interface PauseSuggestion {
 export const membershipPauseSuggestion = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/commerce/admin/memberships/:id/pause-suggestion",

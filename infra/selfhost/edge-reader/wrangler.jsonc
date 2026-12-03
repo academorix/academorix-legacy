@@ -1,0 +1,35 @@
+// The brand-assets edge reader (ACA-3137 part B, CTO ruling 2 Dec): serves the PRIVATE production-selfhost
+// brand-assets bucket read-only, cached at the edge, each S3 GET signed with the read-only IAM user
+// `academorix-shp-brand-assets-reader` (src/data-stack.ts). Code: src/index.ts. Runbook:
+// infra/selfhost/RUNBOOK-PROD.md §8.
+//
+// NOT DEPLOYED by this branch, and no agent deploys it. Before the first deploy (CTO, after the data stack
+// exists): replace the account id in BUCKET, set REGION to the stack's region (`-c region=`; the Worker
+// refuses any non-GCC value, except the interim EU region eu-south-1 with INTERIM_EU "true",
+// RUNBOOK-PROD.md §1a; eu-west-3 and me-south-1 never, ACA-3982), create the reader's
+// access key in IAM and put it in the Worker's two secrets BY NAME (`wrangler secret put S3_ACCESS_KEY_ID`, `wrangler secret put
+// S3_SECRET_ACCESS_KEY`, values typed by the person), then deploy with the edge Worker's wrangler:
+//   pnpm --filter @academorix/edge exec wrangler deploy -c ../../../infra/selfhost/edge-reader/wrangler.jsonc
+// and attach the route below. The infra-config gives brand-assets `public_base_url` = that host.
+{
+  "$schema": "../../../node_modules/wrangler/config-schema.json",
+  "name": "academorix-shp-brand-assets",
+  "account_id": "8c6048c0174bc3ae148c88792e7db5a9", // Cloudflare account "Academorix" (an id, not a secret)
+  "main": "src/index.ts",
+  "compatibility_date": "2026-09-28",
+  "workers_dev": false,
+  "preview_urls": false,
+  // Request logs would hold only public asset paths, but nothing reads them: off, as the edge Worker.
+  "observability": { "enabled": false },
+  "vars": {
+    "BUCKET": "academorix-shp-brand-assets-REPLACE-WITH-KS-ACCOUNT-ID",
+    // The production-selfhost region: the stack's `-c region=`. Empty = refuse until set (ACA-3982):
+    // there is no default, and the Worker answers every request with a bare 502 and makes no S3 request
+    // (`regionAllowed` is false). A region that needs the interim flag also needs "INTERIM_EU": "true"
+    // (RUNBOOK-PROD.md §1a).
+    "REGION": "",
+    "CACHE_SECONDS": "86400",
+  },
+  // Declared, not attached: the CTO attaches `brand-selfhost.academorix.com/*` (placeholder host) at go-live.
+  "routes": [],
+}

@@ -16,7 +16,7 @@ import {
 
 /*
  * Academy websites are never a trusted origin (ADR-0021 §4, review S1). They live on domains of
- * their own (`<slug>.academorix.site`, staging `<slug>.academorix.online`; ACA-2095), but the hosts
+ * their own (`<slug>.academorix.site`, staging-aws `<slug>.sites.academorix.online`; ACA-2095), but the hosts
  * they used to have under `academorix.com` (`<slug>.sites.academorix.com`, still redirecting) are
  * same-site with the API and fall inside the `https://*.academorix.com` entries of Better Auth's
  * `trustedOrigins` and of the API's CORS list. A site is public, academy-written content, so:

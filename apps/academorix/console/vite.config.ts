@@ -20,10 +20,11 @@ import {
   TRANSLATED_ALT,
   type CONSOLE_LANGUAGES,
 } from "./src/build/aria-locales.plugin.ts";
-import { indexCatalog, indexedModule } from "./src/build/catalog-index.plugin.ts";
+import { indexCatalog, indexedModule } from "@academorix/i18n/strings/indexed";
+import { moduleStringFiles, withModuleStrings } from "./src/build/catalog-modules.plugin.ts";
 import { consoleStrings } from "./src/build/catalog-namespaces.plugin.ts";
 import { catalogParts, withoutParts } from "./src/build/catalog-parts.plugin.ts";
-import { trieModule, trieOrder } from "./src/build/catalog-trie.plugin.ts";
+import { trieModule, trieOrder } from "@academorix/i18n/strings/trie";
 import {
   dropSameAsSource,
   onlyDeferred,
@@ -72,8 +73,18 @@ const localeFile = (lang: string) =>
   fileURLToPath(
     new URL(`../../../packages/figentra/i18n/assets/lang/${lang}.json`, import.meta.url),
   );
+/** The repo root: the catalogue index and the module namespaces' files are repo-relative. */
+const REPO_ROOT = fileURLToPath(new URL("../../../", import.meta.url));
+/**
+ * A language's shared catalogue with the words modules moved into their own namespaces added back under their
+ * old keys (src/build/catalog-modules.plugin.ts, ACA-3070): the console reads the same keys as before a move.
+ */
 const readLocale = (lang: string) =>
-  JSON.parse(readFileSync(localeFile(lang), "utf8")) as Record<string, string>;
+  withModuleStrings(
+    JSON.parse(readFileSync(localeFile(lang), "utf8")) as Record<string, string>,
+    REPO_ROOT,
+    lang,
+  );
 
 let consoleReach: ReturnType<typeof reachableForeign> | null = null;
 /** The mobile / operator keys console code can reach (computed once per process). */
@@ -106,10 +117,10 @@ function consoleCatalogs(devTools: boolean): Plugin {
       const ns = m[1] as DeferredNamespace;
       this.addWatchFile(localeFile(m[2]!));
       const strings = onlyDeferred(readLocale(m[2]!), ns);
-      // English as a trie of its keys, flattened on load (src/build/catalog-trie.plugin.ts).
+      // English as a trie of its keys, flattened on load (packages/figentra/i18n/src/core/strings/trie.ts).
       if (m[2] === "en") return trieModule(strings);
       // A translation's values in the order of the English chunk it is always loaded with
-      // (`useDeferredCatalog` fetches English too; src/build/catalog-index.plugin.ts): the order the English
+      // (`useDeferredCatalog` fetches English too; packages/figentra/i18n/src/core/strings/indexed.ts): the order the English
       // trie module yields its keys in.
       this.addWatchFile(localeFile("en"));
       const enKeys = trieOrder(onlyDeferred(readLocale("en"), ns));
@@ -119,15 +130,22 @@ function consoleCatalogs(devTools: boolean): Plugin {
       const lang = CATALOG_FILE.exec(id)?.[1];
       if (!lang) return null;
       const reach = reachable();
+      // The words modules moved into their own namespaces come back under their old keys
+      // (src/build/catalog-modules.plugin.ts).
+      for (const file of moduleStringFiles(REPO_ROOT, lang)) this.addWatchFile(file);
       // The help and story strings ride in their own chunks (`virtual:console-i18n/*`); a
       // production build carries no Dev tools strings (src/build/dev-tools.plugin.ts).
       const catalog = withoutDevTools(
-        withoutDeferred(pruneCatalog(JSON.parse(code), reach)),
+        withoutDeferred(pruneCatalog(withModuleStrings(JSON.parse(code), REPO_ROOT, lang), reach)),
         devTools,
       );
       if (lang === "en") return { code: JSON.stringify(catalog), map: null };
       // A translation drops what is word for word the English text: English is every key's fallback.
-      en ??= JSON.parse(readFileSync(id.replace(TRANSLATION_SUFFIX, "en.json"), "utf8"));
+      en ??= withModuleStrings(
+        JSON.parse(readFileSync(id.replace(TRANSLATION_SUFFIX, "en.json"), "utf8")),
+        REPO_ROOT,
+        "en",
+      );
       return { code: JSON.stringify(dropSameAsSource(catalog, en!)), map: null };
     },
   };
@@ -147,11 +165,11 @@ function finalCatalog(lang: string, devTools: boolean): Record<string, string> {
 }
 
 /**
- * The translated catalogues as values in the English key order (build only; `src/build/catalog-index.plugin.ts`):
+ * The translated catalogues as values in the English key order (build only; `packages/figentra/i18n/src/core/strings/indexed.ts`):
  * the keys were over a third of each file (~110 KiB gzip apiece). An import of `ar.json` /
  * `ru.json` resolves to a module that imports the English catalogue (loaded with every language) and
  * rebuilds the same object the plugins above would have produced. The English module itself ships as
- * a trie of its keys, flattened on load (src/build/catalog-trie.plugin.ts; ≈46 KiB gzip of its 342), so the
+ * a trie of its keys, flattened on load (packages/figentra/i18n/src/core/strings/trie.ts; ≈46 KiB gzip of its 342), so the
  * values are laid out in the order that flattening yields (`trieOrder`). buildEnd checks that the
  * English module really yields the keys, in the order, the values were laid out against.
  */

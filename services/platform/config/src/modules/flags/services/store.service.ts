@@ -11,6 +11,7 @@ import {
   moveLegacyOverrides,
   needsAttestationRecords,
   permissiveRelease,
+  withFailClosedCarvesOff,
   type AttestationRecord,
   type AppEnv,
   type ConfigPlatform,
@@ -25,6 +26,7 @@ import { warn } from "encore.dev/log";
 
 import { envConfig, type EnvName } from "#lib/env-config";
 import { assertFakesAllowed } from "#lib/provider-mode";
+import { withResidencyRule } from "#lib/residency-interim";
 import {
   LATEST_ATTESTATIONS_SQL,
   latestAttestationsParams,
@@ -134,6 +136,59 @@ export function flagStoreUnreachableForTest(on: boolean): void {
   unreachableForTest = on;
 }
 
+let carveGuardLifted = false;
+
+/**
+ * Test seam (`encore test` and previews only): lift the carve rule (ACA-3161) so a carve's own
+ * tests can switch its flag on and off again. Every other environment keeps it: a carve flag with
+ * no copy-back reads off and its writes are refused (`withFailClosedCarvesOff`, `carveWriteRefusal`
+ * in @academorix/api).
+ */
+export function liftCarveGuardForTest(on: boolean): void {
+  if (on) assertFakesAllowed("liftCarveGuardForTest");
+  carveGuardLifted = on;
+}
+
+/** Whether the carve rule applies (always, but inside a test that lifted it). */
+export const carveGuardActive = (): boolean => !carveGuardLifted;
+
+/** The fail-closed carve keys already logged as read off (once per process, not per read). */
+const loggedCarves = new Set<string>();
+
+/**
+ * Effective flags with every carve flag that has no copy-back read OFF (ACA-3161, CTO 2 Dec): a
+ * default or override that says on is not served, and one warning per key names the key only.
+ */
+export function failClosedCarves(values: EffectiveFlags["values"]): EffectiveFlags["values"] {
+  if (!carveGuardActive()) return values;
+  const r = withFailClosedCarvesOff(values);
+  for (const key of r.forced) {
+    if (loggedCarves.has(key)) continue;
+    loggedCarves.add(key);
+    warn("config: a carve flag without a copy-back is on in a default or override; it reads off", {
+      key,
+    });
+  }
+  return r.values;
+}
+
+/**
+ * Whether a carve flag was ever stored on: an override history row that set it on (any layer), or
+ * a stored global value that is on (a row written without history). Global tables, read through
+ * withGlobal. Used only by the carve rule's OFF refusal (ACA-3161).
+ */
+export async function carveEverOn(key: string): Promise<boolean> {
+  return withGlobal(await getOrm(), async (em) => {
+    const rows = await em.execute<{ was_on: boolean }[]>(
+      `SELECT (EXISTS (SELECT 1 FROM override_history WHERE key = ? AND after = 'true'::jsonb)
+         OR EXISTS (SELECT 1 FROM flag_overrides_global WHERE key = ? AND value = 'true'::jsonb))
+         AS was_on`,
+      [key, key],
+    );
+    return rows[0]?.was_on === true;
+  });
+}
+
 /**
  * What a read saw of the global layer as stored: `null` until (unless) it read the store. `tenant`
  * is the academy layer it read (left out when the read named no academy), so moduleFlag can say
@@ -170,12 +225,21 @@ export async function effectiveFlags(
     // ACA-2587: an attestation flag reads on only while a record holds it at the version in
     // force. The records are read only when one of those flags is switched on (rare).
     const global = needsAttestationRecords(stored) ? await attestedGlobal(stored) : stored;
-    return { source: "store", values: layerFlags(FLAG_CATALOGUE, env, { global, tenant, user }) };
+    return {
+      source: "store",
+      // ACA-3137: `residency.interimEu` is on while the host runs in an interim place, whatever the store says.
+      values: withResidencyRule(
+        failClosedCarves(layerFlags(FLAG_CATALOGUE, env, { global, tenant, user })),
+      ),
+    };
   } catch (e) {
     warn("config: flag store unreachable, serving catalogue defaults", {
       error: e instanceof Error ? e.name : "unknown",
     });
-    return { source: "defaults", values: layerFlags(FLAG_CATALOGUE, env) };
+    return {
+      source: "defaults",
+      values: withResidencyRule(failClosedCarves(layerFlags(FLAG_CATALOGUE, env))),
+    };
   }
 }
 

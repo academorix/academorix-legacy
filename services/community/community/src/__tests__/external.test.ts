@@ -5,6 +5,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 import { community, config, iam, notifications, people, safety, settings } from "~encore/clients";
 
 import { code } from "../../../../care/safety/src/__tests__/test-world";
+import { seedDslRota } from "../../../../care/safety/src/__tests__/dsl-rota-seed";
 import type { AuthData } from "#lib/auth-data";
 import { authAs, idem } from "#lib/testing";
 import { auditRecorded } from "../../../../platform/audit/src/infra/topics";
@@ -433,14 +434,14 @@ describe("the consent gate", () => {
       taggedAthleteIds: [W.adam],
     });
     await share(W.owner, p.id, [FACEBOOK]);
-    await consent(W.adam, "video", false);
+    await consent(W.adam, "community_video", false);
     expect((await rowsOf(p.id)).map((r) => r.state)).toEqual(["sent"]);
     await consent(W.adam, "photo", false);
     expect((await rowsOf(p.id)).map((r) => [r.state, r.withdrawnKind])).toEqual([
       ["consent_withdrawn", "photo"],
     ]);
     await consent(W.adam, "photo", true);
-    await consent(W.adam, "video", true);
+    await consent(W.adam, "community_video", true);
   });
 });
 
@@ -490,7 +491,7 @@ const takeDowns = (sent: { mock: { calls: unknown[][] } }, ...postIds: string[])
 /** Adam says yes to everything (the tests below take answers away again). */
 async function allYes() {
   await setFacts(W, W.adam, { photoConsent: true });
-  for (const kind of ["photo", "video", "marketing"]) await consent(W.adam, kind, true);
+  for (const kind of ["photo", "community_video", "marketing"]) await consent(W.adam, kind, true);
 }
 const sharedPost = async (body: string, channel = INSTAGRAM) => {
   const p = await post(W.headCoach, W.u10.path, { body, taggedAthleteIds: [W.adam] });
@@ -572,7 +573,7 @@ describe("the academy's key is opened only for a send that may happen", () => {
 
   it("while the community is read-only nothing is sent, and the check says why", async () => {
     const p = await post(W.headCoach, W.u10.path, { body: "Read-only" });
-    await safety.syncDslRota({ members: [] }, as(W.owner));
+    await seedDslRota(W.tenantId, []);
     resetReadinessCache();
     try {
       expect((await codes(W.owner, p.id))[0]).toBe("read_only");
@@ -660,9 +661,12 @@ describe("withdrawal through people's photo consent", () => {
       { channelId: FACEBOOK, text: "Goal of the month", mode: "draft" },
     ]);
     holders();
+    // ACA-3163: a coaching video "no" no longer reaches a community clip; a community video one does.
     await consent(W.adam, "video", false);
-    expect(await states(p.id)).toEqual([["consent_withdrawn", "video"]]);
-    await consent(W.adam, "video", true);
+    expect(await states(p.id)).not.toEqual([["consent_withdrawn", "video"]]);
+    await consent(W.adam, "community_video", false);
+    expect(await states(p.id)).toEqual([["consent_withdrawn", "community_video"]]);
+    await consent(W.adam, "community_video", true);
   });
 
   it("the 15-minute re-read reaches a shared post of an athlete with no facts on file", async () => {

@@ -1,0 +1,33 @@
+{
+  "$comment": "ACA-3137 self-hosted staging: Cloudflare Access applications in the shape of infra/cloudflare/access/envs/academorix-staging.tfvars.json `access_applications` (mode off: nothing is made until the CTO merges these entries into that file and applies). Policies are the shared ones of infra/cloudflare/access/policies.tf: staff (Figentra + Academorix addresses, one-time PIN) and bypass (machine paths only). No cron entry: the cron gateway is never exposed at the edge (the tunnel answers 404 for /internal/cron/*; the scheduler calls it on the compose network, CRONS.md).",
+  "access_applications": {
+    "staging-selfhost-api": {
+      "name": "Academorix API (staging-selfhost)",
+      "mode": "off",
+      "policy": "staff",
+      "destinations": ["staging-selfhost.academorix.com"],
+      "session_duration": "24h",
+      "cors": {
+        "$comment": "The consoles call the API cross-origin: Access must answer the preflight and allow credentials for the staging origins only.",
+        "allowed_origins": [
+          "https://staging.console.academorix.com",
+          "https://staging.academorix.com",
+          "https://console.academorix.online",
+          "https://app.academorix.online"
+        ],
+        "allow_credentials": true,
+        "options_preflight_bypass": true
+      }
+    },
+    "staging-selfhost-health": {
+      "name": "Academorix API health (staging-selfhost, monitors)",
+      "mode": "off",
+      "policy": "bypass",
+      "destinations": [
+        "staging-selfhost.academorix.com/health",
+        "staging-selfhost.academorix.com/health/deep",
+        "staging-selfhost.academorix.com/health/pubsub"
+      ]
+    }
+  }
+}

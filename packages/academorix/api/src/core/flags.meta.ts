@@ -281,10 +281,9 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
   },
   workforce: {
     owner: "platform",
-    expires: "2027-03-31",
+    permanent: true,
     reason:
-      "off for the pilot: an operator switches the workforce service and its console pages on per academy",
-    removal: "services/workforce/workforce/README.md",
+      "module switch, on in production since the CTO ruling of 2 Dec 2026 (FIG-88, all features ON for 14 Dec); kept so an operator can pull it per academy",
   },
   mediaday: {
     owner: "platform",
@@ -456,6 +455,12 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     reason:
       "ACA-2919 revoked-before check, a kept kill switch: on in development and staging; OFF in production until the test track's adversarial verify of ACA-2919 passes, then ON. Once on it goes off only through the Ops incident pause (60 minutes, then on again by itself). identity.emailStepUpForEnrolled (ACA-2901 f3/f4) and identity.academyRemoval (ACA-2773) go on in production only after this one is on (CTO FIG-88, 30 Nov)",
   },
+  "identity.socketRevocationCheck": {
+    owner: "platform",
+    permanent: true,
+    reason:
+      "ACA-2769 sync sockets re-check their credential before each write batch (at most every 60 s) and close with signed_out once it ends, a kept kill switch: on in development and staging; OFF in production until the test track's adversarial verify of ACA-2769 passes, then ON",
+  },
   "iam.ownerRank": {
     owner: "platform",
     expires: "2027-03-31",
@@ -463,12 +468,26 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
       "owner rank guards (ACA-2894): on in development and staging, off in production until the staging run; then on everywhere and the flag removed",
     removal: "services/platform/iam/AGENTS.md (Owner rank)",
   },
+  "reports.exportGuard": {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason:
+      "ACA-3228 report export reason step, passkey and 10,000-row stop, an access gate (ACA-4005): guarded by default in every environment, production included; a stored global OFF is the only kill switch; removed once the reason step has run in production without one",
+    removal: "ACA-3228",
+  },
   "iam.dslRefusalReplay": {
     owner: "platform",
     expires: "2027-03-31",
     reason:
       "a retried safeguarding lead refusal does not notify the owners again (ACA-2911): on in development and staging, off in production until the staging run; then on everywhere and the flag removed",
     removal: "services/platform/iam/AGENTS.md (Owner rank)",
+  },
+  "files.careFiles.requireScanner": {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason:
+      "refuses every care-files write where no malware scanner runs (ACA-3142): off everywhere by default; a self-host behaves as if it were on whatever it says (staging only with its .env override) until the self-host scan path exists; then removed",
+    removal: "services/platform/files/AGENTS.md (Care-files writes refused without a scanner)",
   },
   "care.safeguardingTypeMinimum": {
     owner: "safety",
@@ -483,6 +502,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     reason:
       "safety checks people's birth date before a guardian's consent decision stands, and a guest visit keeps no guardian photo or medical answer once handed to the Consent Centre (ACA-3017): on in development and staging, off in production until its staging run; then on for good and removed",
     removal: "services/care/safety/README.md (Consent owner at 18)",
+  },
+  "care.medicalReadReason": {
+    owner: "safety",
+    expires: "2027-03-31",
+    reason:
+      "a medical staff read of someone else's child names a listed reason before the profile opens (ACA-3500): an access gate, guarded by default in every environment (ACA-4005), a stored global OFF the only kill switch; the phone and the console (ACA-3465) ask for the reason; then on for good and removed",
+    removal: "services/care/medical/README.md (Read reasons)",
   },
   "wearables.footbarConsentFromEighteen": {
     owner: "coaching",
@@ -638,6 +664,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     owner: "ai",
     permanent: true,
     reason: "configuration value, not a rollout",
+  },
+  "ai.provider.anthropicAthleteData": {
+    owner: "owner",
+    expires: "2026-12-31",
+    reason:
+      "ACA-2554: master gate for athlete data on the Claude API (academy's own choice only); off in production until the CTO switches it on (counsel approves Anthropic standard retention + no-training for athlete data)",
+    removal: "apps/academorix/docs/src/internal/policies/ai-route-lineage.md section 1",
   },
   "ai.anthropic.inferenceGeo": {
     owner: "ai",
@@ -1106,19 +1139,19 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     owner: "billing",
     expires: "2027-03-31",
     reason:
-      "carve switch (ACA-2796): off until the per-academy copy is checked on staging; removed with tenancy's old tables",
+      "carve switch (ACA-2796): off until the per-academy copy is checked on staging; removed with tenancy's old tables. Fails closed (ACA-3161): no copy-back, so it can't be turned on and, once on, refuses OFF; the guard lifts when its copy-back lands",
   },
   "carve.payroll.enabled": {
     owner: "billing",
     expires: "2027-03-31",
     reason:
-      "carve switch (ACA-2800, HIGH): off until the per-academy copy is checked on staging; removed with finance's old pay tables",
+      "carve switch (ACA-2800, HIGH): off until the per-academy copy is checked on staging; removed with finance's old pay tables. Fails closed (ACA-3161): no copy-back, so it can't be turned on and, once on, refuses OFF; the guard lifts when its copy-back lands",
   },
   "carve.ai_video_usage.enabled": {
     owner: "billing",
     expires: "2027-03-31",
     reason:
-      "carve switch (ACA-2797): off until the per-academy usage copy is checked on staging; removed with ai's old ai_video_usage table",
+      "carve switch (ACA-2797): off until the per-academy usage copy is checked on staging; removed with ai's old ai_video_usage table. Fails closed (ACA-3161): no copy-back, so it can't be turned on and, once on, refuses OFF; the guard lifts when its copy-back lands",
   },
   "ai.credits.contractAllowance": {
     owner: "billing",
@@ -1183,8 +1216,22 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     owner: "build-lane",
     expires: "2027-03-31",
     reason:
-      "F2: shift handover at clock-out, off until an operator turns it on per academy (needs the workforce module)",
+      "F2: shift handover at clock-out, on in every environment since the CTO ruling of 2 Dec 2026 (FIG-88, all features ON for 14 Dec); an operator can turn it off per academy (needs the workforce module)",
     removal: "Linear ACA-1507",
+  },
+  "safety.staffStanding": {
+    owner: "build-lane",
+    expires: "2027-03-31",
+    reason:
+      "ACA-1372: recording staff under 18 and volunteers (safeguarding); off in production until the staging run, then on",
+    removal: "Linear ACA-1372",
+  },
+  "safety.suspendedRegisterReads": {
+    owner: "build-lane",
+    expires: "2027-03-31",
+    reason:
+      "ACA-3482: a suspended academy's register reads (session, session list in the register window, team, roster, coach's teams); off in production until the staging run, then on",
+    removal: "Linear ACA-3482",
   },
   "safety.trainingHours": {
     owner: "build-lane",
@@ -1286,6 +1333,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     owner: "owner",
     expires: "2027-03-31",
     reason: "waits for the owner's decision on a UAE-resident OCR provider or an exception",
+  },
+  "documents.openWithReason": {
+    owner: "safety",
+    expires: "2027-03-31",
+    reason:
+      "staff open a child's document only from its record, reason first; the generic signed download refuses them a document file (ACA-3225): on in development and staging, off in production until its staging run; then on for good and removed",
+    removal: "services/care/documents/AGENTS.md (Opening a child's document)",
   },
   "community.externalPublishing.available": {
     owner: "owner",
@@ -1415,7 +1469,8 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
   "apps.payrollWps.live": {
     owner: "owner",
     expires: "2027-03-31",
-    reason: "Apps store pilot switch: off in production until the owner turns Payroll and WPS live",
+    reason:
+      "Apps store pilot switch: Payroll and WPS live in production since the CTO ruling of 2 Dec 2026 (FIG-88, all features ON for 14 Dec); kept as the kill switch until ACA-2603 retires the store switches",
     removal: "ACA-2603",
   },
   "apps.brandedStoreApp.live": {

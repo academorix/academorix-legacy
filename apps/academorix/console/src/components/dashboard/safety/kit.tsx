@@ -29,9 +29,9 @@ import {
   ShieldCheck,
   TriangleExclamation,
 } from "@gravity-ui/icons";
-import { Card, Chip } from "@heroui/react";
+import { Chip } from "@heroui/react";
 import { FillMeter } from "@/components/platform/fill-meter";
-import { useMemo, type ReactNode } from "react";
+import { useMemo } from "react";
 
 import { useT } from "@/components/i18n/i18n";
 
@@ -114,21 +114,8 @@ export function RestrictedBanner({ className }: { className?: string }) {
   );
 }
 
-/** A permission_denied read, rendered as a calm restricted state (not an error). */
-export function RestrictedState({ error, children }: { error: unknown; children?: ReactNode }) {
-  const t = useT();
-  const message = isApiError(error) ? error.message : null;
-  return (
-    <Card className="items-center gap-3 px-4 py-10 text-center" role="status">
-      <Lock aria-hidden className="size-6 text-muted" />
-      <p className="font-semibold">{t("console.care.safety.kit.restricted")}</p>
-      {message ? <p className="type-small max-w-md text-muted">{message}</p> : null}
-      <p className="type-small max-w-md text-muted">
-        {children ?? t("console.care.safety.kit.restrictedBody")}
-      </p>
-    </Card>
-  );
-}
+// A permission_denied safeguarding read draws `SafeguardingRestricted` (./restricted-state.tsx,
+// ACA-3192): one restricted state for the queue, a case and the route gate.
 
 export const isDenied = (e: unknown) => isApiError(e, "permission_denied");
 
@@ -209,13 +196,19 @@ export function useSafetyLabels() {
         t.dynamic(`console.care.safety.kit.emergencyKind.${k}`, EMERGENCY_KIND_LABELS[k]),
       accessResource: (r: AccessResource) =>
         t.dynamic(`console.care.safety.kit.accessResource.${r}`, ACCESS_RESOURCE_LABELS[r]),
+      // ACA-3163: the community video kind's words live in the console's `community` locale
+      // namespace (en + ar; the description is a marked placeholder until the owner signs it).
       consentKind: (k: ConsentCenterKind) =>
-        t.dynamic(`console.care.safety.kit.consentKind.${k}`, CONSENT_CENTER_LABELS[k].label),
+        k === "community_video"
+          ? t("console.community.videoConsent.kindLabel")
+          : t.dynamic(`console.care.safety.kit.consentKind.${k}`, CONSENT_CENTER_LABELS[k].label),
       consentKindDescription: (k: ConsentCenterKind) =>
-        t.dynamic(
-          `console.care.safety.kit.consentKindDescription.${k}`,
-          CONSENT_CENTER_LABELS[k].description,
-        ),
+        k === "community_video"
+          ? t("console.community.videoConsent.kindDescription")
+          : t.dynamic(
+              `console.care.safety.kit.consentKindDescription.${k}`,
+              CONSENT_CENTER_LABELS[k].description,
+            ),
       concernCategory: (c: ConcernCategory) =>
         t.dynamic(`console.care.safety.kit.concernCategory.${c}`, CONCERN_CATEGORIES[c]),
       autonomy: (l: AutonomyLevel) =>

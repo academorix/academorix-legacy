@@ -9,7 +9,7 @@ import { rotationCarrier, sessionCookieHeader } from "../actions/session-rotatio
 /* ACA-2769: who is rotated, how the token travels, and the guard's rule. Pure; runs without Encore. */
 
 describe("rotationCarrier", () => {
-  const session = { sessionID: "s1", actingFor: null };
+  const session = { sessionRef: "s1", actingFor: null };
 
   it("a cookie session gets a cookie; a bearer or JWT session gets the token header", () => {
     expect(rotationCarrier({ ...session, method: "session_cookie" })).toBe("cookie");
@@ -20,10 +20,10 @@ describe("rotationCarrier", () => {
   it("an API key, an Impersonation Session or a request without a session is never rotated", () => {
     expect(rotationCarrier({ ...session, method: "api_key" })).toBeNull();
     expect(
-      rotationCarrier({ ...session, method: "bearer", actingFor: { sessionID: "ims" } }),
+      rotationCarrier({ ...session, method: "bearer", actingFor: { sessionRef: "ims" } }),
     ).toBeNull();
     expect(
-      rotationCarrier({ method: "session_cookie", sessionID: null, actingFor: null }),
+      rotationCarrier({ method: "session_cookie", sessionRef: null, actingFor: null }),
     ).toBeNull();
     expect(rotationCarrier({ ...session, method: "something_new" })).toBeNull();
   });

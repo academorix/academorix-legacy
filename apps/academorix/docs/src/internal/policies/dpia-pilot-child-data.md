@@ -114,6 +114,7 @@ addendum §1).
 | Database backups | **30 daily backups** (kept by count, so 30 days), in the hosting region | Runbook §1: the production setting, checked 24 Nov. The owner's 26 Nov target was 14; until the Encore/Cloud SQL setting is lowered, this assessment and DPA v1.1 state 30 |
 | Point-in-time recovery logs | **7 days** | Runbook §1 |
 | Messages (only if two-way messaging is activated) | 7 years when a minor is involved, 2 years for adults | `services/comms/messaging` |
+| Guardian return hold (`address_key`, date, category) — **DRAFT pending counsel** (Layla's draft, ACA-2769 k1) | 12 months from the hold opening, then the key is purged; earlier on tenant erasure | `services/academy/people` (CTO ruling 1 Dec 2026) |
 | Financial records | 5 years from the end of the VAT period (floor; academy may lengthen) | `tenant-erasure.md` |
 | Safeguarding records | Until the child turns 25 or 7 years after the case closes, whichever is later | `tenant-erasure.md` |
 | Audit log | `retention.audit.years` (academy setting) | `tenant-erasure.md` |

@@ -218,8 +218,8 @@ describe("plans (§3.1, D1, D2, D3, D23, D24)", () => {
 
 describe("included add-ons by plan (§3.1, D13–D16, D26)", () => {
   it.each([
-    ["starter", ["basic_look", "e_signatures"]],
-    ["pro", ["basic_look", "e_signatures"]],
+    ["starter", ["basic_look", "e_signatures", "planner"]],
+    ["pro", ["basic_look", "e_signatures", "planner"]],
     [
       "business",
       [
@@ -232,6 +232,7 @@ describe("included add-ons by plan (§3.1, D13–D16, D26)", () => {
         "payroll",
         "developer_api",
         "extra_staff_login",
+        "planner",
       ],
     ],
     [
@@ -252,6 +253,7 @@ describe("included add-ons by plan (§3.1, D13–D16, D26)", () => {
         "premium_support",
         "guided_onboarding",
         "wearables",
+        "planner",
       ],
     ],
   ] as const)("%s includes %j", (plan, ids) => {
@@ -705,24 +707,44 @@ describe("launch state: every add-on is Live (owner, 2026-11-16; ACA-1542) unles
   const COMING_ADD_ONS: Readonly<Record<string, string>> = {
     ads_connector:
       "CTO 28 Nov: off sale until it connects something (ACA-1416 runs on local fakes until its DPIA is signed)",
-    shop: "ACA-754: no amount until the owner's prices yes; not sold on any plan",
-    showcase: "ACA-754: no amount until the owner's prices yes; not sold on any plan",
-    operations:
-      "ACA-754: Workforce has no amount until the owner's prices yes; not sold on any plan",
     video_analysis:
-      "ACA-754: credit packs only (billing.packs.video, off everywhere); no amount until the owner's prices yes",
+      "ACA-3030: sold only as credit packs (billing.packs.video, off everywhere) until the video runner is real; no monthly fee",
   };
 
-  /** ACA-754: Coming with no amount (CTO 1 Dec: no price without the owner's prices yes). */
-  const AWAITING_PRICE = ["shop", "showcase", "operations", "video_analysis"] as const;
-
-  it("the ACA-754 add-ons carry no amount, no minimum plan and no price rule", () => {
-    for (const id of AWAITING_PRICE) {
-      expect(ADD_ONS[id].launchState).toBe("soon");
-      expect(ADD_ONS[id].minimumPlan).toBeNull();
-      expect(ADD_ONS[id].rule).toBeNull();
-      expect(Object.values(ADD_ONS[id].perPlan).every((on) => on.kind === "not_sold")).toBe(true);
+  it("ACA-3030: the owner-approved add-on amounts (integer minor units, AED; 2 Dec 2026)", () => {
+    const flat = (
+      id: "shop" | "showcase" | "operations",
+      plans: readonly AcademyPlanId[],
+      aed: number,
+      usd: number,
+    ) => {
+      for (const p of ACADEMY_PLAN_IDS) {
+        const on = ADD_ONS[id].perPlan[p];
+        if (!plans.includes(p)) expect(on.kind).toBe("not_sold");
+        else {
+          expect(on.kind).toBe("price");
+          if (on.kind === "price")
+            expect(on.amount).toEqual({ AED: aed * 100, SAR: aed * 100, USD: usd });
+        }
+      }
+    };
+    flat("shop", ["starter", "pro", "business", "enterprise"], 99, 2_800);
+    flat("showcase", ["starter", "pro", "business", "enterprise"], 79, 2_300);
+    flat("operations", ["pro", "business", "enterprise"], 149, 4_200);
+    expect(ADD_ONS.shop.minimumPlan).toBe("starter");
+    expect(ADD_ONS.showcase.minimumPlan).toBe("starter");
+    expect(ADD_ONS.operations.minimumPlan).toBe("pro");
+    // Video analysis: credit packs only, a zero monthly amount (no invented price).
+    expect(ADD_ONS.video_analysis.billing).toBe("per_event");
+    for (const p of ACADEMY_PLAN_IDS) {
+      const on = ADD_ONS.video_analysis.perPlan[p];
+      expect(on.kind === "price" && Object.values(on.amount).every((n) => n === 0)).toBe(true);
     }
+    // On sale (owner decision 2 Dec, FIG-88): Shop, Showcase and Workforce are Live; video analysis
+    // stays Coming (credit packs only, behind billing.packs.video).
+    for (const id of ["shop", "showcase", "operations"] as const)
+      expect(ADD_ONS[id].launchState).toBe("live");
+    expect(ADD_ONS.video_analysis.launchState).toBe("soon");
   });
 
   it("no add-on is left Coming unless the plan says so", () => {
@@ -735,6 +757,21 @@ describe("launch state: every add-on is Live (owner, 2026-11-16; ACA-1542) unles
     expect(ADD_ON_IDS.filter((id) => ADD_ONS[id].launchState === "unlisted")).toEqual([]);
     for (const id of ["sms_sender_ae", "sms_sender_sa"] as const)
       expect(Object.values(ADD_ONS[id].perPlan).every((on) => on.kind === "contract")).toBe(true);
+  });
+
+  it("the Planner is included at no extra charge on every plan from Starter up, with no price (ACA-1334)", () => {
+    const planner = ADD_ONS.planner;
+    expect(planner.launchState).toBe("live");
+    expect(planner.minimumPlan).toBe("starter");
+    expect(planner.rule).toBeNull();
+    for (const p of PLANS) {
+      // `included` with no quantity and no per-unit amount: nothing to charge on any plan.
+      expect(planner.perPlan[p], p).toEqual({ kind: "included" });
+      expect(includedAddOns(p), p).toContain("planner");
+    }
+    // No Stripe price or meter exists for it, so nothing can bill it, and the governance rules pass.
+    expect(stripeCatalogueObjects().some((o) => o.lookupKey.includes("_planner_"))).toBe(false);
+    expect(catalogueProblems()).toEqual([]);
   });
 
   it("the priced add-ons are Live, except the ones named Coming above", () => {

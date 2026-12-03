@@ -1,0 +1,205 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ServicesTheStacksUseInTheGcc",
+      "Effect": "Allow",
+      "Action": [
+        "ec2:*",
+        "sns:*",
+        "sqs:*",
+        "ecr:*",
+        "rds:*",
+        "elasticache:*",
+        "s3:*",
+        "cloudwatch:*",
+        "logs:*",
+        "kms:*",
+        "secretsmanager:*",
+        "firehose:*",
+        "lambda:*",
+        "ses:*",
+        "ssm:GetParameter",
+        "ssm:GetParameters",
+        "ssm:PutParameter",
+        "ssm:DeleteParameter",
+        "ssm:DescribeParameters",
+        "ssm:AddTagsToResource",
+        "ssm:RemoveTagsFromResource",
+        "ssm:ListTagsForResource"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": ["me-central-1"]
+        }
+      }
+    },
+    {
+      "Sid": "WhatTheHostAndItsAgentCall",
+      "Effect": "Allow",
+      "Action": [
+        "ssm:GetParametersByPath",
+        "ssm:UpdateInstanceInformation",
+        "ssmmessages:CreateControlChannel",
+        "ssmmessages:CreateDataChannel",
+        "ssmmessages:OpenControlChannel",
+        "ssmmessages:OpenDataChannel",
+        "ec2messages:AcknowledgeMessage",
+        "ec2messages:DeleteMessage",
+        "ec2messages:FailMessage",
+        "ec2messages:GetEndpoint",
+        "ec2messages:GetMessages",
+        "ec2messages:SendReply"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": ["me-central-1"]
+        }
+      }
+    },
+    {
+      "Sid": "OurRolesProfilesAndReaderUsers",
+      "Effect": "Allow",
+      "Action": [
+        "iam:CreateRole",
+        "iam:DeleteRole",
+        "iam:GetRole",
+        "iam:UpdateRole",
+        "iam:UpdateRoleDescription",
+        "iam:TagRole",
+        "iam:UntagRole",
+        "iam:PutRolePolicy",
+        "iam:DeleteRolePolicy",
+        "iam:GetRolePolicy",
+        "iam:ListRolePolicies",
+        "iam:AttachRolePolicy",
+        "iam:DetachRolePolicy",
+        "iam:ListAttachedRolePolicies",
+        "iam:PutRolePermissionsBoundary",
+        "iam:PassRole",
+        "iam:UpdateAssumeRolePolicy",
+        "iam:CreateInstanceProfile",
+        "iam:DeleteInstanceProfile",
+        "iam:GetInstanceProfile",
+        "iam:AddRoleToInstanceProfile",
+        "iam:RemoveRoleFromInstanceProfile",
+        "iam:TagInstanceProfile",
+        "iam:UntagInstanceProfile",
+        "iam:GetUser",
+        "iam:PutUserPolicy",
+        "iam:DeleteUserPolicy",
+        "iam:GetUserPolicy",
+        "iam:ListUserPolicies",
+        "iam:ListAttachedUserPolicies",
+        "iam:ListAccessKeys"
+      ],
+      "Resource": [
+        "arn:aws:iam::ACCOUNT_ID:role/Academorix*",
+        "arn:aws:iam::ACCOUNT_ID:instance-profile/Academorix*",
+        "arn:aws:iam::ACCOUNT_ID:user/academorix-shp-*"
+      ]
+    },
+    {
+      "Sid": "ServiceLinkedRolesOfTheseServices",
+      "Effect": "Allow",
+      "Action": "iam:CreateServiceLinkedRole",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "iam:AWSServiceName": [
+            "rds.amazonaws.com",
+            "elasticache.amazonaws.com",
+            "ecr.amazonaws.com"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "OnlyInTheGcc",
+      "Effect": "Deny",
+      "NotAction": ["iam:*", "sts:*"],
+      "Resource": "*",
+      "Condition": {
+        "StringNotEquals": {
+          "aws:RequestedRegion": ["me-central-1"]
+        }
+      }
+    },
+    {
+      "Sid": "NoAccountBillingOrOrganizationChanges",
+      "Effect": "Deny",
+      "Action": [
+        "organizations:*",
+        "account:*",
+        "billing:*",
+        "aws-portal:*",
+        "ce:*",
+        "budgets:ModifyBudget",
+        "budgets:CreateBudgetAction",
+        "budgets:UpdateBudgetAction",
+        "budgets:DeleteBudgetAction",
+        "budgets:ExecuteBudgetAction",
+        "budgets:TagResource",
+        "budgets:UntagResource"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "NoUsersOrLongLivedCredentials",
+      "Effect": "Deny",
+      "Action": [
+        "iam:CreateUser",
+        "iam:CreateAccessKey",
+        "iam:UpdateAccessKey",
+        "iam:CreateLoginProfile",
+        "iam:UpdateLoginProfile",
+        "iam:CreateServiceSpecificCredential",
+        "iam:UploadSSHPublicKey",
+        "iam:UploadSigningCertificate"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "ThisBoundaryCannotBeChanged",
+      "Effect": "Deny",
+      "Action": [
+        "iam:CreatePolicyVersion",
+        "iam:DeletePolicy",
+        "iam:DeletePolicyVersion",
+        "iam:SetDefaultPolicyVersion"
+      ],
+      "Resource": "arn:aws:iam::ACCOUNT_ID:policy/academorix-selfhost-boundary"
+    },
+    {
+      "Sid": "NoRemovingABoundary",
+      "Effect": "Deny",
+      "Action": ["iam:DeleteRolePermissionsBoundary", "iam:DeleteUserPermissionsBoundary"],
+      "Resource": "*"
+    },
+    {
+      "Sid": "EveryRoleCarriesThisBoundary",
+      "Effect": "Deny",
+      "Action": ["iam:CreateRole", "iam:PutRolePermissionsBoundary"],
+      "Resource": "*",
+      "Condition": {
+        "StringNotEquals": {
+          "iam:PermissionsBoundary": "arn:aws:iam::ACCOUNT_ID:policy/academorix-selfhost-boundary"
+        }
+      }
+    },
+    {
+      "Sid": "PassOnlyOurRoles",
+      "Effect": "Deny",
+      "Action": "iam:PassRole",
+      "NotResource": ["arn:aws:iam::ACCOUNT_ID:role/Academorix*"]
+    },
+    {
+      "Sid": "OnlyOurOwnSecrets",
+      "Effect": "Deny",
+      "Action": "secretsmanager:GetSecretValue",
+      "NotResource": ["arn:aws:secretsmanager:me-central-1:ACCOUNT_ID:secret:academorix/*"]
+    }
+  ]
+}

@@ -25,6 +25,7 @@ import {
   encoreHas,
   infisicalProject,
   listAws,
+  listSsm,
   listGithub,
   listInfisical,
   listWorker,
@@ -201,6 +202,155 @@ test("generate adds Encore rows for new secret('…') names, keeps other destina
   );
 });
 
+// ---- the AWS UAE environments and the Plan B self-host SecureStrings (ACA-3137, FIG-88) ----
+
+const withSelfhost = () => {
+  const m = base();
+  m.encore.destinations.push(
+    { env: "staging", at: "env:staging-aws" },
+    { env: "prod", at: "env:production-aws" },
+  );
+  m.selfhost = {
+    region: "me-central-1",
+    destinations: [
+      { env: "staging", at: "/academorix/selfhost/staging/secrets" },
+      { env: "prod", at: "/academorix/selfhost/production/secrets" },
+    ],
+  };
+  return m;
+};
+
+test("generate gives every declared secret an Encore row per environment (gcp and aws) and an ssm row per stage", () => {
+  const { manifest } = generate(withSelfhost(), new Set(["EdgeProof", "NewKey"]));
+  assert.deepEqual(validate(manifest), []);
+  for (const name of ["EdgeProof", "NewKey"]) {
+    const row = manifest.secrets.find((r) => r.name === name);
+    assert.deepEqual(
+      row.to
+        .filter((d) => d.target === "encore" || d.target === "ssm")
+        .map((d) => `${d.target} ${d.env} ${d.at}`),
+      [
+        "encore staging env:staging-aws",
+        "encore staging env:staging-gcp",
+        "encore prod env:production-aws",
+        "encore prod env:production-gcp",
+        `ssm staging /academorix/selfhost/staging/secrets/${name}`,
+        `ssm prod /academorix/selfhost/production/secrets/${name}`,
+      ],
+    );
+    assert.ok(row.to.filter((d) => d.target === "ssm").every((d) => d.region === "me-central-1"));
+  }
+  // a second pass changes nothing, and an undeclared name loses its generated rows (ssm too)
+  const again = generate(manifest, new Set(["EdgeProof", "NewKey"]));
+  assert.deepEqual({ added: again.added, removed: again.removed }, { added: [], removed: [] });
+  assert.equal(JSON.stringify(again.manifest), JSON.stringify(manifest));
+  const dropped = generate(manifest, new Set(["EdgeProof"])).manifest;
+  assert.equal(
+    dropped.secrets.some((r) => r.name === "NewKey"),
+    false,
+  );
+});
+
+test("coverage names a declared secret that lacks its aws Encore row or its ssm row", () => {
+  const m = generate(withSelfhost(), new Set(["EdgeProof"])).manifest;
+  const none = { bindings: [], workflow: new Map(), aws: [] };
+  assert.deepEqual(coverage(m, { declared: new Set(["EdgeProof"]), ...none }), []);
+  const row = m.secrets.find((r) => r.name === "EdgeProof");
+  row.to = row.to.filter((d) => d.at !== "env:production-aws" && d.target !== "ssm");
+  assert.deepEqual(coverage(m, { declared: new Set(["EdgeProof"]), ...none }), [
+    `secret("EdgeProof") has no encore prod row for env:production-aws (run manifest.mjs --write)`,
+    `secret("EdgeProof") has no ssm staging row for /academorix/selfhost/staging/secrets/EdgeProof (run manifest.mjs --write)`,
+    `secret("EdgeProof") has no ssm prod row for /academorix/selfhost/production/secrets/EdgeProof (run manifest.mjs --write)`,
+  ]);
+});
+
+test("validate holds an ssm row to the self-host path of its own stage, with a region, and the selfhost block to the same", () => {
+  const m = generate(withSelfhost(), new Set(["EdgeProof"])).manifest;
+  assert.deepEqual(validate(m), []);
+  const row = m.secrets.find((r) => r.name === "EdgeProof");
+  const ssm = row.to.filter((d) => d.target === "ssm");
+  ssm[0].region = undefined;
+  ssm[1].at = "/academorix/selfhost/staging/secrets/EdgeProof"; // a staging path on a prod row
+  row.to.push({
+    target: "ssm",
+    env: "staging",
+    at: "/elsewhere/EdgeProof",
+    region: "me-central-1",
+  });
+  m.selfhost.destinations[0].at = "/academorix/selfhost/production/secrets"; // the wrong stage for staging
+  const errors = validate(m);
+  assert.ok(errors.some((e) => e.includes("ssm needs a region")));
+  assert.ok(errors.some((e) => e.includes("ssm stage staging does not belong to env prod")));
+  assert.ok(
+    errors.some((e) =>
+      e.includes("ssm at must be /academorix/selfhost/<staging|production>/secrets/<Name>"),
+    ),
+  );
+  assert.ok(errors.some((e) => e.includes("selfhost destination staging")));
+});
+
+test("the real manifest: every declared secret has staging-aws / production-aws Encore rows and self-host SSM rows, names only", async () => {
+  const m = await readManifest();
+  const declared = [...scan(repoRoot()).declared.keys()].sort();
+  assert.ok(declared.length > 0);
+  const envTypes = m.encore.env_types;
+  assert.equal(envTypes["staging-aws"], "development");
+  assert.equal(envTypes["production-aws"], "production");
+  assert.equal(m.selfhost.region, "me-central-1");
+  for (const name of declared) {
+    const to = m.secrets.find((r) => r.name === name).to;
+    const at = (target, env) =>
+      to
+        .filter((d) => d.target === target && d.env === env)
+        .map((d) => d.at)
+        .sort();
+    assert.deepEqual(at("encore", "staging"), ["env:staging-aws", "env:staging-gcp"], name);
+    assert.deepEqual(at("encore", "prod"), ["env:production-aws", "env:production-gcp"], name);
+    assert.deepEqual(at("ssm", "staging"), [`/academorix/selfhost/staging/secrets/${name}`], name);
+    assert.deepEqual(at("ssm", "prod"), [`/academorix/selfhost/production/secrets/${name}`], name);
+  }
+  // sync's plan for one environment lists each path once, and the folder of the stage only
+  const staging = plan(m, { env: "staging", targets: ["ssm"] });
+  assert.equal(staging.length, declared.length);
+  assert.ok(
+    staging.every(
+      (p) =>
+        p.at.startsWith("/academorix/selfhost/staging/secrets/") && p.region === "me-central-1",
+    ),
+  );
+});
+
+test("ssm listings read metadata only (describe-parameters on the folder) and key names by their full path", () => {
+  let args;
+  const ok = listSsm({
+    path: "/academorix/selfhost/staging/secrets",
+    region: "me-central-1",
+    run: (_c, a) => {
+      args = a;
+      return {
+        ok: true,
+        stdout: `[{"n":"/academorix/selfhost/staging/secrets/A","t":1790000000.5},{"n":"/academorix/selfhost/staging/secrets/B","t":null}]`,
+      };
+    },
+  });
+  assert.deepEqual(
+    [...ok.names.keys()],
+    ["/academorix/selfhost/staging/secrets/A", "/academorix/selfhost/staging/secrets/B"],
+  );
+  assert.equal(ok.names.get("/academorix/selfhost/staging/secrets/B"), null);
+  assert.ok(args.includes("describe-parameters"));
+  assert.equal(
+    args.some((a) => /get-parameter|with-decryption/.test(a)),
+    false,
+  );
+  const bad = listSsm({
+    path: "/p",
+    region: "r",
+    run: () => ({ ok: false, error: "AccessDenied" }),
+  });
+  assert.deepEqual(bad, { ok: false, reason: "AccessDenied" });
+});
+
 test("coverage names every secret('…'), Worker binding, workflow secret and AWS entry without a row", () => {
   const m = generate(base(), new Set(["EdgeProof"])).manifest;
   const problems = coverage(m, {
@@ -221,8 +371,8 @@ test("coverage names every secret('…'), Worker binding, workflow secret and AW
     aws: [{ name: "TUNNEL", region: "me-central-1", id: "academorix/x" }],
   });
   assert.deepEqual(problems, [
-    `secret("Unlisted") has no encore staging row (run manifest.mjs --write)`,
-    `secret("Unlisted") has no encore prod row (run manifest.mjs --write)`,
+    `secret("Unlisted") has no encore staging row for env:staging-gcp (run manifest.mjs --write)`,
+    `secret("Unlisted") has no encore prod row for env:production-gcp (run manifest.mjs --write)`,
     "Worker binding SITES_TOKEN (apps/sites/sites, apps/sites/sites/b.ts) has no worker row",
     "GitHub secret DEPLOY_TOKEN (deploy.yml) has no github row",
     "sync-secrets.sh entry TUNNEL|me-central-1|academorix/x has no aws row",
@@ -314,6 +464,7 @@ test("the scripts the owner runs on a Mac use nothing newer than bash 3.2", () =
     "sync.sh",
     "lib.sh",
     "sync-to-encore.sh",
+    "sync-to-selfhost-ssm.sh",
     "sync-to-worker.sh",
     "sync-to-eas.sh",
     "sync-to-github.sh",

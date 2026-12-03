@@ -1,6 +1,7 @@
 import {
   CREDENTIAL_LABELS,
   assignmentBlockedMessage,
+  canBeInCharge,
   checkRatio,
   checkStaffAssignment,
   consentGrantCurrent,
@@ -9,9 +10,13 @@ import {
   latestCredentials,
   leaderboardNameGranted,
   photoBlockedMessage,
+  requiredCredentialsFor,
   skillsChallengesGranted,
   videoAnalysisGranted,
   filmingGranted,
+  checkDocumentOpen,
+  documentOpenLine,
+  DOCUMENT_OPEN_RESOURCE,
   type CredentialKind,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId, tryFromPublicId, withTenant } from "@academorix/db";
@@ -22,6 +27,7 @@ import { Subscription } from "encore.dev/pubsub";
 import { tenantCaller } from "#lib/authz";
 import { coded, guard } from "#lib/errors";
 import { ownLoginOf } from "#lib/own-login";
+import type { AuthData } from "../../../../../../platform/service-kit/auth-data";
 import {
   medicalAccessed,
   medicalStatusChanged,
@@ -37,6 +43,15 @@ import {
   type GuardianLinkedV1,
 } from "../../../../../../academorix/people/src/infra/topics";
 import { recordSystemAudit } from "../../safety/functions/audit-publish.function";
+import {
+  type PickupAccessEnded,
+  auditPickupAccessEnded,
+  cancelIssuedCodes,
+  endGuardianPickupFor,
+  linkEnded,
+  recordLinkVersion,
+  staleLinkEvent,
+} from "../../safety/functions/pickup-access-end";
 import {
   AI_ACCESS_MAX,
   aiAccessLine,
@@ -60,7 +75,7 @@ import {
   loadSettings,
   type notify,
   publishAlert,
-  recordAccess,
+  recordMedicalAccess,
   rememberTenant,
   renameGuardianPickupRows,
   selfAthleteOf,
@@ -94,12 +109,17 @@ import {
 import { unversionedPhotoPolicy } from "../../safety_admin/services/consent-policy.service";
 import { notifications, tenancy } from "~encore/clients";
 import { authAs } from "#lib/synthetic-auth";
+import { callerName } from "../../safety/functions/caller-name";
+import { standingsOf } from "../../safety/services/staff-standing.service";
 
 /*
  * Internal endpoints (expose: false) and event handlers.
  *
- *   read-model feeds   syncAthlete / syncStaff / syncPerson / syncDslRota — the owners (people,
- *                      staff admin) and the dev seed call them; people's events do the same
+ *   read-model feeds   syncAthlete / syncStaff / syncPerson — the owners (people, staff admin)
+ *                      and the dev seed call them; people's events do the same. The safeguarding
+ *                      lead rota has NO feed endpoint (ACA-3090): it is derived from iam's `dsl`
+ *                      grants only (dsl_rota/actions/dsl-rota-check.ts); tests seed it through
+ *                      the test-only `seedDslRota` (src/__tests__/dsl-rota-seed.ts)
  *   reads for others   careContext (medical, messaging, documents), relations, ratioCheck +
  *                      staffClearance (scheduling), staffCover (workforce insight board), all
  *                      under the caller's AuthData
@@ -115,6 +135,10 @@ export interface SyncAthleteRequest {
   firstName: string;
   lastName: string;
   dateOfBirth: string;
+  /**
+   * Accepted for the feed's shape and never stored (ACA-3954): every snapshot, stale or not,
+   * clears the read model's photo copy.
+   */
   photoUrl?: string | null;
   status?: string;
   /** The athlete's own login, when they have one. */
@@ -158,7 +182,9 @@ export async function upsertAthlete(
       firstName: req.firstName,
       lastName: req.lastName,
       dateOfBirth: req.dateOfBirth,
-      photoUrl: req.photoUrl ?? null,
+      // ACA-3954 (CTO ruling 3 Dec, child data): no safety surface draws a child's photo (lists and
+      // profiles show the character or initials), so the read model keeps none.
+      photoUrl: null,
       status: req.status ?? "active",
       athleteUserId: (req.athleteUserId ?? null) as never,
       medicalAlert: false,
@@ -175,18 +201,30 @@ export async function upsertAthlete(
       firstName: req.firstName,
       lastName: req.lastName,
       dateOfBirth: req.dateOfBirth,
-      photoUrl: req.photoUrl ?? x.photoUrl ?? null,
       status: req.status ?? x.status,
       athleteUserId: req.athleteUserId === undefined ? x.athleteUserId : req.athleteUserId,
       updatedAt: now,
     });
+  // ACA-3954 (CTO ruling 3 Dec, child data): every snapshot clears a stored photo copy, whatever
+  // its version. The photo is not a snapshot fact: a stale or unversioned snapshot that keeps the
+  // facts above still clears it, so no row keeps a copy until a still-newer snapshot arrives.
+  x.photoUrl = null;
   if (req.guardians) {
     const keep = new Set(req.guardians.map((g) => g.userId));
     if (!opts.addGuardiansOnly)
       for (const g of await em.find(GuardianRow, { athleteId: x.id as never }))
-        if (!keep.has(g.userId)) await unlinkGuardian(em, x.id, g.userId);
-    for (const g of req.guardians)
+        if (!keep.has(g.userId)) {
+          await unlinkGuardian(em, tenantId, x, g.userId);
+          await recordLinkVersion(em, tenantId, x.id, g.userId, undefined, false);
+        }
+    for (const g of req.guardians) {
+      // ACA-2769: an add-only snapshot (athlete-registered, possibly late or redelivered) never adds
+      // back a guardian whose link was ended; only a newer guardian-linked "linked" does.
+      if (opts.addGuardiansOnly && (await linkEnded(em, x.id, g.userId))) continue;
       await linkGuardian(em, tenantId, x, g.userId, g.isPrimary, g.name ?? null);
+      if (!opts.addGuardiansOnly)
+        await recordLinkVersion(em, tenantId, x.id, g.userId, undefined, true);
+    }
   }
   if (req.teams) {
     const keep = new Set(req.teams.map((t) => t.teamId));
@@ -279,17 +317,34 @@ async function linkGuardian(
     });
 }
 
-async function unlinkGuardian(em: Em, athleteId: string, userId: string) {
+/**
+ * The guardian's link to the child ended (removed, suspended, the people snapshot dropped them):
+ * their guardian row goes, their own pickup row is revoked, and (ACA-2769) every live code they
+ * issued for the child is cancelled and every person they added to the child's list is suspended
+ * (pickup-access-end.ts), with one audit line of ids and counts.
+ *
+ * @param actor - who acts (endGuardianPickup's caller), or null for an event (audited as the system).
+ */
+async function unlinkGuardian(
+  em: Em,
+  tenantId: string,
+  x: Pick<Athlete, "id" | "scopePath">,
+  userId: string,
+  actor: AuthData | null = null,
+): Promise<PickupAccessEnded> {
   const cur = await em.findOne(GuardianRow, {
-    athleteId: athleteId as never,
+    athleteId: x.id as never,
     userId: userId as never,
   });
   if (cur) em.remove(cur);
   const row = await em.findOne(AuthorisationRow, {
-    athleteId: athleteId as never,
+    athleteId: x.id as never,
     guardianUserId: userId as never,
   });
   if (row && !row.revokedAt) row.revokedAt = new Date();
+  const ended = await endGuardianPickupFor(em, tenantId, x.id, userId, actor);
+  await auditPickupAccessEnded(tenantId, x.scopePath, x.id, userId, ended);
+  return ended;
 }
 
 async function upsertDirectory(
@@ -316,6 +371,82 @@ async function upsertDirectory(
     });
   await renameGuardianPickupRows(em, userId, name);
 }
+
+/** `POST /internal/safety/pickup/guardian-ended` request (ACA-2769). */
+export interface EndGuardianPickupRequest {
+  /** The person whose guardian links ended in the caller's academy (`usr_…`). */
+  userId: string;
+  /** The children whose link with them just ended, each with people's `facts_seq` after the end. */
+  athletes: EndGuardianPickupAthlete[];
+}
+
+/** One child whose link ended, with the seq of the end (null when people couldn't read it). */
+export interface EndGuardianPickupAthlete {
+  athleteId: string;
+  seq: number | null;
+}
+
+/** What ended: counts only. */
+export interface EndGuardianPickupWire {
+  linksEnded: number;
+  codesCancelled: number;
+  peopleSuspended: number;
+}
+
+/**
+ * people's `endGuardianLinks` and a return hold opening call this at once, without waiting for
+ * `guardian-linked` (ACA-2769, SAFEGUARDING): for each child whose link ended the guardian row goes,
+ * their own pickup row is revoked, their live codes for the child are cancelled and the people they
+ * added are suspended; then every live code they issued anywhere in the academy is cancelled (the
+ * hold). The "unlinked" events that follow find nothing left to do. Ids and counts only;
+ * idempotent.
+ */
+export const endGuardianPickup = api(
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/safety/pickup/guardian-ended",
+    tags: ["writes-as-caller"],
+  },
+  async (req: EndGuardianPickupRequest): Promise<EndGuardianPickupWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      if (!tryFromPublicId("user", req.userId))
+        throw coded.invalidArgument("invalid_input", "userId must be a user id (usr_…)");
+      for (const c of req.athletes ?? []) fromPublicId("athlete", c.athleteId);
+      await rememberTenant(a.tenantID);
+      return withTenant(await getOrm(), a, async (em) => {
+        let linksEnded = 0;
+        let codesCancelled = 0;
+        let peopleSuspended = 0;
+        for (const c of [...(req.athletes ?? [])].sort((p, q) =>
+          p.athleteId.localeCompare(q.athleteId),
+        )) {
+          await lockAthlete(em, c.athleteId);
+          const seq = c.seq ?? undefined;
+          if (!(await staleLinkEvent(em, c.athleteId, req.userId, seq, "unlinked")))
+            await recordLinkVersion(em, a.tenantID, c.athleteId, req.userId, seq, false);
+          const x = await em.findOne(AthleteRow, { id: c.athleteId as never });
+          if (!x) continue;
+          const had = await em.findOne(GuardianRow, {
+            athleteId: x.id as never,
+            userId: req.userId as never,
+          });
+          const ended = await unlinkGuardian(em, a.tenantID, x, req.userId, a);
+          codesCancelled += ended.codesCancelled;
+          peopleSuspended += ended.peopleSuspended;
+          if (had) linksEnded++;
+        }
+        await em.flush();
+        // The hold: whatever child a live code of theirs was for, it no longer releases anyone.
+        // The one cancel path (ACA-2769 d1b), the same identity's endAccess calls for every end
+        // cause (endIssuedPickupCodes): one `pickup_code.cancelled` audit per code, ids only.
+        const elsewhere = await cancelIssuedCodes(em, a.tenantID, req.userId, a);
+        return { linksEnded, codesCancelled: codesCancelled + elsewhere, peopleSuspended };
+      });
+    }),
+);
 
 /** Upsert an athlete with their guardians and teams (people, the dev seed, tests). */
 export const syncAthlete = api(
@@ -420,34 +551,11 @@ export const dslRotaMembers = api(
     }),
 );
 
-/** The DSL rota (iam grants the `dsl` role; its holders are listed here with their names). */
-export const syncDslRota = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/safety/dsl-rota" },
-  async (req: { members: { userId: string; name: string }[] }): Promise<{ members: number }> =>
-    guard(async () => {
-      const a = tenantCaller();
-      return withTenant(await getOrm(), a, async (em) => {
-        const keep = new Set(req.members.map((m) => m.userId));
-        for (const r of await em.find(DslRow, {})) if (!keep.has(r.userId)) em.remove(r);
-        for (const m of req.members) {
-          fromPublicId("user", m.userId);
-          const cur = await em.findOne(DslRow, {
-            tenantId: a.tenantID as never,
-            userId: m.userId as never,
-          });
-          if (cur) Object.assign(cur, { name: m.name, updatedAt: new Date() });
-          else
-            em.create(DslRow, {
-              tenantId: a.tenantID as never,
-              userId: m.userId as never,
-              name: m.name,
-              updatedAt: new Date(),
-            });
-        }
-        return { members: req.members.length };
-      });
-    }),
-);
+// ACA-3090 (CTO ruling 2 Dec): the former `syncDslRota` (POST /internal/safety/dsl-rota) let any
+// internal caller overwrite the rota with a list it sent — a second source, next to the grants, for
+// who hears of child-safety concerns. It is gone. The rota is written only from iam's `dsl` grants
+// (`syncRotaMember` / `checkRotaFor` in dsl-rota-check.ts, and `enrolInRota` for a caller whose own
+// session grants make them a lead); dsl-rota-write-surface.test.ts keeps it that way.
 
 // --- reads for other services ------------------------------------------------------------------------
 
@@ -577,7 +685,8 @@ export const careContext = api(
             dateOfBirth: x.dateOfBirth,
             age: ageOf(x),
             scopePath: x.scopePath,
-            photoUrl: x.photoUrl ?? null,
+            // ACA-3954: other services name a child from here for their lists; never the photo.
+            photoUrl: null,
             status: x.status,
             athleteUserId: ownLogin(x),
             guardianUserIds: guardians.get(x.id) ?? [],
@@ -666,7 +775,7 @@ export const recordAiAccess = api(
         );
       if (!ids.length) return { written: 0 };
       const source = req.source;
-      const reason = aiAccessLine(source, a.displayName);
+      const reason = aiAccessLine(source, await callerName(a));
       return withTenant(await getOrm(), a, async (em) => {
         const own = {
           childIds: await childIdsOf(em, a.userID),
@@ -689,7 +798,7 @@ export const recordAiAccess = api(
             tenantId: a.tenantID as never,
             athleteId: x.id as never,
             actorUserId: a.userID as never,
-            actorName: a.displayName,
+            actorName: await callerName(a),
             actorRole: primaryRole(a),
             resource: "ai_draft",
             action: "view",
@@ -724,7 +833,7 @@ export const recordVideoAccess = api(
           `${VIDEO_ACCESS_MAX} athletes per call at most`,
         );
       if (!ids.length) return { written: 0 };
-      const reason = videoAccessLine(a.displayName);
+      const reason = videoAccessLine(await callerName(a));
       return withTenant(await getOrm(), a, async (em) => {
         const own = {
           childIds: await childIdsOf(em, a.userID),
@@ -747,7 +856,7 @@ export const recordVideoAccess = api(
             tenantId: a.tenantID as never,
             athleteId: x.id as never,
             actorUserId: a.userID as never,
-            actorName: a.displayName,
+            actorName: await callerName(a),
             actorRole: primaryRole(a),
             resource: VIDEO_ACCESS_RESOURCE,
             action: "view",
@@ -759,6 +868,58 @@ export const recordVideoAccess = api(
         }
         await em.flush();
         return { written };
+      });
+    }),
+);
+
+/**
+ * The family access-log line for a staff member opening a child's document (ACA-3225, documents'
+ * `openDocument`): one line for every open, since each open asked why, with the line the domain
+ * builds from the closed list of reasons (`documentOpenLine`), never the note alone. Shown to the
+ * child's guardians and console staff. None (`written: 0`) when the member is the child's guardian
+ * or the child. A child this academy does not hold is not_found, so documents refuses the open
+ * instead of showing an unlogged file. The member is the caller (their session), never a request
+ * field.
+ */
+export const recordDocumentAccess = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/safety/document-access" },
+  async (req: {
+    athleteId: string;
+    /** The document's type (`passport`, `medical_form` ...); its words lead the line. */
+    documentType: string;
+    reason: "checking_upload" | "family_asked" | "other";
+    /** Kept only with "other": cleaned, capped and quoted after a fixed label. */
+    note?: string | null;
+  }): Promise<{ written: number }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("athlete", req.athleteId);
+      const refusal = checkDocumentOpen(req.reason, req.note);
+      if (refusal) throw coded.invalidArgument("safety_unknown_reason", refusal);
+      const line = documentOpenLine(req.reason, req.note, req.documentType);
+      return withTenant(await getOrm(), a, async (em) => {
+        const x = (await athletesById(em, [req.athleteId])).get(req.athleteId);
+        if (!x) throw coded.notFound("safety_athlete_not_found", "athlete not found");
+        const own = {
+          childIds: await childIdsOf(em, a.userID),
+          selfAthleteId: await selfAthleteOf(em, a.userID),
+        };
+        if (aiAccessTargets([x.id], own).length === 0) return { written: 0 };
+        em.create(AccessRow, {
+          id: newPublicId("accessLogEntry") as never,
+          tenantId: a.tenantID as never,
+          athleteId: x.id as never,
+          actorUserId: a.userID as never,
+          actorName: await callerName(a),
+          actorRole: primaryRole(a),
+          resource: DOCUMENT_OPEN_RESOURCE,
+          action: "view",
+          at: new Date(),
+          reason: line,
+          eventId: null as never,
+        });
+        await em.flush();
+        return { written: 1 };
       });
     }),
 );
@@ -956,8 +1117,8 @@ export const skillsConsents = api(
 
 /** The caller's relationships (guardian of, self athlete, staff record, coached teams). */
 /**
- * The Consent Centre's current photo, video and marketing answers for every athlete in the
- * caller's academy (community's backfill and 15-minute re-read, the website's pictures;
+ * The Consent Centre's current photo, video, marketing and (ACA-3163) community video answers for
+ * every athlete in the caller's academy (community's backfill and 15-minute re-read, the website's pictures;
  * `consent-changed` keeps them current). ACA-2584 (D-A): the resolved answer in force, exactly as
  * the Consent Centre reads and announces it (`latestMediaConsents`), ordered by
  * (`decisionsThrough`, `resolvedAt`). Marketing is what lets a child appear on the academy's public
@@ -1051,15 +1212,22 @@ export const ratioCheck = api(
 
 /**
  * Which staff may be assigned today: required credentials valid + verified, and, when the academy
- * set `staff.officialPhoto.missing` to `block`, an approved official photo (tenancy).
+ * set `staff.officialPhoto.missing` to `block`, an approved official photo (tenancy). The same
+ * credentials for everyone: staff under 18 and volunteers pass this gate exactly as staff
+ * (ACA-1372, `requiredCredentialsFor` has no exemption). `canLead`: may be the adult in charge of
+ * a session (18 or over and not a volunteer, `staff_standing`); scheduling refuses a session whose
+ * staff would all answer no.
  */
 export const staffClearance = api(
   { expose: false, auth: true, method: "POST", path: "/internal/safety/staff-clearance" },
   async (req: {
     staffIds: string[];
-  }): Promise<{ staff: { staffId: string; ok: boolean; blockedReason: string | null }[] }> =>
+  }): Promise<{
+    staff: { staffId: string; ok: boolean; blockedReason: string | null; canLead: boolean }[];
+  }> =>
     guard(async () => {
       const a = tenantCaller();
+      const day = today();
       const out = await withTenant(await getOrm(), a, async (em) => {
         const creds = await credentialsOf(em, req.staffIds);
         const names = new Map(
@@ -1068,10 +1236,18 @@ export const staffClearance = api(
             s.name,
           ]),
         );
+        const standing = await standingsOf(em, req.staffIds);
         return req.staffIds.map((id) => {
-          const check = checkStaffAssignment(creds, id, today());
+          const s = standing.get(id);
+          const check = checkStaffAssignment(creds, id, day, requiredCredentialsFor(s));
           const name = names.get(id) ?? "This coach";
-          return { id, name, ok: check.ok, reason: assignmentBlockedMessage(name, check) };
+          return {
+            id,
+            name,
+            ok: check.ok,
+            reason: assignmentBlockedMessage(name, check),
+            canLead: canBeInCharge(s, day),
+          };
         });
       });
       // Staff official photos (2026-11-14): in `block` mode a staff member without an approved
@@ -1088,6 +1264,7 @@ export const staffClearance = api(
             staffId: s.id,
             ok: s.ok && !missing.has(s.id),
             blockedReason: blocked.length ? blocked.join("; ") : null,
+            canLead: s.canLead,
           };
         }),
       };
@@ -1221,10 +1398,22 @@ export async function onAthleteRegistered(msg: AthleteRegisteredV1): Promise<voi
 export async function onGuardianLinked(msg: GuardianLinkedV1): Promise<void> {
   await withTenant(await getOrm(), { tenantID: msg.tenantId }, async (em) => {
     await lockAthlete(em, msg.athleteId);
+    // ACA-2769: Pub/Sub has no order. An event older than (or the same as) one already applied is
+    // ignored, so a stale "linked" can't re-link a removed guardian or un-revoke their pickup row.
+    if (await staleLinkEvent(em, msg.athleteId, msg.userId, msg.seq, msg.kind)) return;
+    // Recorded even before the athlete arrives: athlete-registered (add-only) then skips them.
+    await recordLinkVersion(
+      em,
+      msg.tenantId,
+      msg.athleteId,
+      msg.userId,
+      msg.seq,
+      msg.kind === "linked",
+    );
     const x = await em.findOne(AthleteRow, { id: msg.athleteId as never });
     if (!x) return; // the athlete arrives with athlete-registered; its guardians come with it
     if (msg.kind === "linked") await linkGuardian(em, msg.tenantId, x, msg.userId, false, null);
-    else await unlinkGuardian(em, x.id, msg.userId);
+    else await unlinkGuardian(em, msg.tenantId, x, msg.userId);
   });
 }
 
@@ -1251,20 +1440,22 @@ export async function onMedicalStatus(msg: MedicalStatusChangedV1): Promise<void
   });
 }
 
-/** Every medical read lands in the family's "who viewed" log. */
+/**
+ * Each medical opening lands in the family's "who viewed" log (ACA-3500): medical publishes one
+ * line per opening and has already sealed `record.viewed` on the chain, so a line with another
+ * reason is kept even minutes after the last one; only a repeat of the same line is dropped.
+ */
 export async function onMedicalAccessed(msg: MedicalAccessedV1): Promise<void> {
   await withTenant(await getOrm(), { tenantID: msg.tenantId }, async (em) => {
     const x = await em.findOne(AthleteRow, { id: msg.athleteId as never });
     if (!x) return;
-    await recordAccess(
+    await recordMedicalAccess(
       em,
       { userId: msg.actorUserId, name: msg.actorName, role: msg.actorRole },
       msg.tenantId,
       x,
-      "medical_card",
       msg.reason,
       msg.eventId,
-      null, // medical already sealed record.viewed on the chain
     );
   });
 }

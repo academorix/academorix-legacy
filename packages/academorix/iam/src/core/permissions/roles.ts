@@ -219,6 +219,9 @@ export const ACADEMORIX_ROLES = defineRoles(ACADEMORIX_PERMISSIONS, ACADEMORIX_C
       { permission: "goals.manage", when: "own-teams" },
       { permission: "competitions.results.enter", when: "own-teams" },
       { permission: "competitions.match.score", when: "own-teams" },
+      // Media day (ACA-867): the academy look (no personal data) and their own teams' sets.
+      "mediaday.look",
+      { permission: "mediaday.run", when: "own-teams" },
       "scouting.read",
       "scouting.write",
       "scouting.panel",
@@ -267,6 +270,8 @@ export const ACADEMORIX_ROLES = defineRoles(ACADEMORIX_PERMISSIONS, ACADEMORIX_C
       { permission: "goals.manage", when: "own-teams" },
       { permission: "competitions.results.enter", when: "own-teams" },
       { permission: "competitions.match.score", when: "own-teams" },
+      // Media day (ACA-867): their own teams' sets only.
+      { permission: "mediaday.run", when: "own-teams" },
       "scouting.read",
       "scouting.write",
       "studio.use",

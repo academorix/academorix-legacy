@@ -15,7 +15,9 @@ import { can, tenantCaller } from "#lib/authz";
 import { coded, guard } from "#lib/errors";
 import { idempotent, idempotencyActor } from "#lib/idempotency";
 import {
+  guardNamedOutput,
   needView,
+  reasonChanges,
   reportNode,
   rootOf,
   storeFor,
@@ -26,6 +28,7 @@ import { idempotencyStore } from "../../../infra/cache";
 import { athleteAttendance, cleanFilters, type Store } from "../../reports/services/engine.service";
 import { getOrm } from "../../../database/orm";
 import type {
+  ReportExportReasonWire,
   ReportFiltersWire,
   TermReviewAthletesWire,
   TermReviewExportWire,
@@ -44,6 +47,10 @@ import { gate } from "../../reports/functions/gate.function";
  * also drops the card numbers where the academy hides them for the athlete's age, so the copy
  * can be handed to a family as it is. `reports.view` to read; CSV / PDF needs `reports.export`
  * and is audited as `report.exported` with ids and counts only.
+ *
+ * ACA-3228 (flag `reports.exportGuard`): a term review names its athlete, so its CSV and its PDF
+ * copy both go through the reason step (a reason, then a passkey or app code proved in the last
+ * 10 minutes), and the reason is kept on the `report.exported` record.
  */
 
 interface TermReviewQuery {
@@ -63,6 +70,8 @@ interface TermReviewExportRequest {
   audience?: string;
   /** csv | pdf (the console prints the returned review to PDF). */
   format: string;
+  /** Why the member needs it (ACA-3228): the review names its athlete. */
+  reason?: ReportExportReasonWire;
   idempotencyKey: Header<"Idempotency-Key">;
 }
 
@@ -132,7 +141,13 @@ async function build(
 
 /** Athletes the caller may open a term review for: on a team under their grants, by name. */
 export const termReviewAthletes = api(
-  { expose: true, auth: true, method: "GET", path: "/reports/term-review/athletes" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/reports/term-review/athletes",
+  },
   async (): Promise<TermReviewAthletesWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -165,7 +180,13 @@ export const termReviewAthletes = api(
 );
 
 export const termReview = api(
-  { expose: true, auth: true, method: "GET", path: "/reports/athletes/:athleteId/term-review" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/reports/athletes/:athleteId/term-review",
+  },
   async (q: TermReviewQuery): Promise<TermReviewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -178,10 +199,13 @@ export const termReview = api(
 /**
  * The review as CSV, or the review itself for the console's PDF print. `reports.export`;
  * audited as `report.exported` (athlete id, range, format, audience, row count — no content).
+ * ACA-3228 (flag `reports.exportGuard`): both formats need a reason and a fresh passkey or app
+ * code (`guardNamedOutput`); the reason rides on the audit record.
  */
 export const exportTermReview = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/reports/athletes/:athleteId/term-review/export",
@@ -202,6 +226,7 @@ export const exportTermReview = api(
           "reports_format_must_be_csv_or_pdf",
           "format must be csv or pdf",
         );
+      const reason = await guardNamedOutput(a, req.reason);
       return idempotent(
         idempotencyStore,
         {
@@ -225,7 +250,10 @@ export const exportTermReview = api(
               { field: "format", after: format, class: "internal" },
               { field: "audience", after: review.audience, class: "internal" },
               { field: "rows", after: rows, class: "internal" },
+              ...reasonChanges(reason ?? undefined),
             ],
+            // ACA-3228: why the member needed a copy that names the athlete.
+            reason: reason?.text ?? null,
             idempotencyKey: req.idempotencyKey,
           });
           return {

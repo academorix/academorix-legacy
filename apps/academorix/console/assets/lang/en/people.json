@@ -1,0 +1,36 @@
+{
+  "guardianReturn": {
+    "category": {
+      "removed": "Removed from the academy",
+      "left": "Left the academy",
+      "deprovisioned": "Access removed by their organization",
+      "account_deleted": "Account deleted"
+    },
+    "tier": {
+      "safeguardingLead": "This return needs your safeguarding lead",
+      "noSafeguardingLead": "Assign a safeguarding lead in Settings → Safeguarding first",
+      "noSafeguardingLead.action": "Open Safeguarding settings"
+    }
+  },
+  "athleteCharacter": {
+    "column": "Character",
+    "chosen": "Chosen",
+    "notChosen": "Not chosen yet",
+    "chosenBy": "Character chosen by {name}, {date}",
+    "chosenByFamily": "Character chosen by the family",
+    "chosenByFamilyOn": "Character chosen by the family, {date}",
+    "noneYet": "No character yet. Their default character shows.",
+    "title": "Character",
+    "staffNote": "Only a child's guardians and the athlete choose the character, in the family app. The record shows it and has no Edit control for it. To ask a family to choose, message the guardians.",
+    "who": "Who",
+    "change": "Change the character",
+    "whoGuardians": "Guardians of the child",
+    "whoAthlete": "The athlete",
+    "whoCoaches": "Coaches",
+    "whoStaff": "Console staff",
+    "whoOwners": "Owner and admins",
+    "canChange": "Can change",
+    "cannotChange": "Cannot change",
+    "askHint": "Staff can ask. They cannot pick for the family."
+  }
+}

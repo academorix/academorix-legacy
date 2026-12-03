@@ -32,7 +32,7 @@ const { match } = requireFromNext("next/dist/compiled/path-to-regexp");
 const { LOCALES, localePath } = await import("../../src/functions/i18n/locale.function.ts");
 const { docIndexing } = await import("../../src/functions/marketing/indexing.function.ts");
 const { TOKEN_ROUTES, isTokenPath } =
-  await import("../../src/functions/marketing/sitemap-rules.ts");
+  await import("../../src/functions/marketing/sitemap-rules.function.ts");
 const { listedPaths, pageDocs, shelfHubs } = await import("../sitemap-snapshot.mjs");
 
 const config = (await import(pathToFileURL(join(WEB, "next.config.mjs")).href)).default;
@@ -59,6 +59,15 @@ const TOKEN_PAGES = [
   { address: "/documents/sign/sig_1", source: "src/components/join/join-route.tsx" },
   { address: "/s/share-token", source: "src/components/share/share-route.tsx" },
   { address: "/auth/magic", source: "src/components/auth/magic-link-route.tsx" },
+  // ACA-2952 u5: the live score link (the token in the fragment; an older path link redirects once).
+  {
+    address: "/live",
+    source: "src/components/scoreboard/scoreboard-route/scoreboard-route.tsx",
+  },
+  {
+    address: "/live/tok_123",
+    source: "src/components/scoreboard/scoreboard-route/scoreboard-route.tsx",
+  },
 ];
 
 /** How a source file says noindex in metadata. */
@@ -101,9 +110,11 @@ describe("token pages are noindex", () => {
       "documents/sign/[id]",
       "s/[token]",
       "auth/magic",
+      "live",
+      "live/[token]",
     ])
       assert.match(
-        read(`app/[locale]/${dir}/page.tsx`),
+        read(`src/app/[locale]/${dir}/page.tsx`),
         /export const generateMetadata = route\.generateMetadata;/,
         `${dir} does not export generateMetadata`,
       );
@@ -161,6 +172,14 @@ describe("marketing pages are not noindex", () => {
       "withdrawn until real content exists: the address redirects to /resources",
     ],
     ["/resources/help", "served by the Help Centre: the address redirects there"],
+    [
+      "/search",
+      "the website search (ACA-2482): a result list is a copy of the site's own pages, kept out of search engines",
+    ],
+    [
+      "/store",
+      "the Apps store home (ACA-2603): kept out of search until the store opens in production",
+    ],
   ]);
 
   it("only the documents on the allow list are noindex, each for its reason", () => {
@@ -229,11 +248,21 @@ describe("marketing pages are not noindex", () => {
       ["src/components/pay/pay-route.tsx", "token page: the pay link"],
       ["src/components/share/share-route.tsx", "token page: the share link"],
       // ACA-2952 (v2 found them missing): the account deletion link and the live score link.
-      ["components/account-deletion/confirm-route.tsx", "token page: the account deletion link"],
-      ["components/scoreboard/scoreboard-route.tsx", "token page: the live score link"],
+      [
+        "src/components/account-deletion/confirm-route/confirm-route.tsx",
+        "token page: the account deletion link",
+      ],
+      [
+        "src/components/scoreboard/scoreboard-route/scoreboard-route.tsx",
+        "token page: the live score link",
+      ],
       [
         "src/components/land/routes/facts-route.tsx",
         "the facts page in a language whose headings are a draft",
+      ],
+      [
+        "src/components/land/routes/compare-route.tsx",
+        "the compare pages while unpublished, or in a language reading the English (ACA-3094)",
       ],
       [
         "src/functions/marketing/seo.function.ts",
@@ -246,12 +275,18 @@ describe("marketing pages are not noindex", () => {
       ["src/functions/marketing/indexing.function.ts", "the indexing rules (L2, L3)"],
     ]);
     const found = [];
-    for (const root of ["app", "components", "lib"]) {
+    // The landing's components live in `src/components` since the structure pass (a bare `components`
+    // folder no longer exists).
+    for (const root of ["src"]) {
       for (const entry of readdirSync(join(WEB, root), { recursive: true })) {
         const file = `${root}/${entry}`;
         if (!/\.(ts|tsx)$/.test(file)) continue;
         // Documents are data (checked above, by path); generated Sanity types are not code.
-        if (file.startsWith("lib/marketing/content/") || file.startsWith("lib/sanity/")) continue;
+        if (
+          file.startsWith("src/constants/marketing/content/") ||
+          file.startsWith("src/functions/sanity/")
+        )
+          continue;
         if (/\bindex:\s*false\b|\bnoIndex:\s*true\b/.test(read(file))) found.push(file);
       }
     }

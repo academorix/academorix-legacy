@@ -3,6 +3,10 @@
 - Rules live in `@academorix/domain` (`safety/*`); this service maps them onto rows. Don't
   re-derive pickup, ratio, RTP or consent logic here.
 - Never store or log a pickup code's digits. Compare keyed hashes (`hashCode`).
+- A code releases only while its issuer is a CURRENTLY linked guardian per people (`people.releasingGuardiansInternal`,
+  the source of truth) with their own pickup row unrevoked; people can't be asked = nothing released (ACA-2769).
+  A guardian's link ending cancels their live codes and suspends the people they added (`pickup-access-end.ts`).
+  The desk answer for such a code is "Code no longer valid" (no reason, no name).
 - `safeguarding_cases` is readable only inside `withCases` / `raiseConcern` after the rota
   check. Never add a view, join or report over it; never widen the RESTRICTIVE policy.
 - No safeguarding lead (`no-lead.ts`, owner review 2026-11-15): a concern raised while the rota is
@@ -10,7 +14,14 @@
   Designated Safeguarding Lead"), and the academy's owners and admins (holders of
   `settings.tenant.edit`) get `account.no_safeguarding_lead`: fixed wording, no child, no case, in-app
   and email only, repeated daily by the `safety-no-lead-reminder` cron while a case has no reader and
-  at once when the last lead is removed (`onGrantChanged`). Only a COUNT of open cases is read; owners
+  at once when the last lead is removed (`onGrantChanged`). The cron runs hourly (ACA-3101 s6): 07:00
+  UTC is the daily run for every academy; other hours rerun only academies whose run failed (retry
+  mark `noLeadRetries`, 26 h), and each failure alerts Ops (`safeguarding_reminder.check_failed`,
+  counts only, at most hourly). When the run can't list academies at all (ACA-3115), Ops gets one
+  platform-level `safeguarding_reminder.run_failed` (no academy; run time + error class; at most
+  hourly; via support's internal `opsPlatformAlert`) and the run mark `noLeadRunRetry` makes the next
+  hour the whole daily run again. A late-pickup or incident notice that falls back to the whole lead
+  rota alerts Ops too (`safeguarding_notice.sent_to_whole_rota`, the rota count only). Only a COUNT of open cases is read; owners
   and admins still cannot read a case. The operator console's "No safeguarding lead" attention item
   comes from `leadlessTenants` (ids only).
 - The read model is written only by the sync endpoints and event handlers — never from a
@@ -43,7 +54,19 @@
   process the child's data. `GET /safety/family-consent` is the caller's own state (`blocking` is
   the answer the apps rely on); `GET /safety/admin/family-consents` is read-only for console staff
   (`console.access`, scoped by the child's node) and lists the same children the gate counts (every
-  child under 18 not archived, pending ones included). Give and withdraw are not `safety-always`: while
+  child under 18 not archived, pending ones included). A child means a readable birth date under 18
+  (`consentAge`, fails closed, ACA-2584): an athlete whose birth date is missing or unreadable is not
+  in the gate or the report, gets no row (a guardian with no child to record for is refused,
+  `safety_consent_age_unreadable`; adults only, `safety_adult_decides_consent`) and every gated
+  feature answers no for them whatever the ledger holds; withdrawing still covers them.
+  The block is temporary for every athlete people has a date for (ACA-2584 f2, `dob-resync.ts`):
+  `POST /internal/safety/birth-dates/resync` (internal, never exposed, no cron, not a migration)
+  fills each EMPTY copy (archived aside) from `people.athleteFacts`, per academy in `withTenant`,
+  under the athlete's lock and only `WHERE btrim(date_of_birth) = ''`, so a set value is never
+  replaced and a rerun changes 0. `dryRun: true` counts only. A real run that filled anything
+  records `consistency.athlete_birth_dates_resynced` (counts only); logs carry tenant ids and
+  counts, never a date. Run it per environment after the fail-closed change is deployed there.
+  Give and withdraw are not `safety-always`: while
   the academy is read-only they get the read-only answer and the status says `canRecord: false`.
   Consent is the guardian's own act (CTO ruling 28 Nov 2026): inside a support session
   (`actingFor`) give and withdraw are refused (`safety_consent_not_in_support_session`) before
@@ -120,6 +143,18 @@
   `safety_alert_not_found` when opened. The list pages by (sent time, id), never by offset. The
   candidates' recipient counts come from the sessions in hand (one guardian and one staff lookup
   for every candidate, `recipientsBySession`), never a session re-read per candidate.
+- Staff under 18 and volunteers (ACA-1372, CTO ruling 27 Nov, final 2 Dec; `safety/actions/staff-standing.ts`, rule in
+  `@academorix/domain` `safety/staff-standing.ts`): `safety.manage` records a staff member's standing
+  (`PUT /safety/staff/:staffId/standing`: volunteer yes / no and a date of birth, kept ONLY as the day they turn 18,
+  `staff_standing`, migration 22). The flag `safety.staffStanding` (on in staging, off in development and production)
+  gates the WRITE only: a recorded standing keeps limiting after the flag is turned off (fails closed). From it:
+  (1) the credential gate is the same for everyone (`requiredCredentialsFor` has no exemption path; never add one);
+  (2) `staffClearance` answers `canLead` and scheduling refuses a session or private session whose staff would all be
+  under 18 or volunteers (`requireAdultInCharge`, `staff_no_adult_in_charge`); `advanceSession` refuses to start one
+  (`safety_session_needs_adult_in_charge`); (3) iam strips medical, safeguarding and payroll permissions from their
+  grants (`iam.setStaffLimits`, called inside the write's transaction), and safety never lists, opens or shares a
+  safeguarding case with them (`staff-standing.service.ts` `isLimitedUser` / `limitedUsers`). Raising a concern stays
+  open to them. Audit `staff.standing_set`: the two yes / no answers, never a date.
 - `staffCover` (internal, ACA-1358): for the Workforce insight board, by user id and at most 500 at
   once: a verified in-date first-aid credential (yes / no), a place on the safeguarding lead rota
   (yes / no) and which credentials are expiring or expired (kind, status word, date). Never a
@@ -174,14 +209,16 @@
 | Guardian / staff / athlete names                        | `directory`, `staff`, `dsl_rota` | pii                  | display names only                                                                                                                                                                        |
 | Pickup people: name, phone, photo reference             | `pickup_authorisations`          | pii                  | phone never shown to coaches; the photo is a `pickup_photo` file the guardians read, signed for the session coach / desk only inside the duty window (`pickupPersonPhoto`, access-logged) |
 | Pickup code hash + last 2 digits                        | `pickup_codes`                   | internal             | the code itself is never stored                                                                                                                                                           |
+| Guardian-linked version per child (ACA-2769): ids, a seq, a linked flag | `guardian_link_versions`        | internal             | orders people's guardian-linked events; a stale "linked" can't re-link a removed guardian                                                                                                 |
 | Collector name / description at the gate                | `pickup_events`                  | pii                  | append-only (trigger)                                                                                                                                                                     |
-| Consent decisions (who, when, wording version, `basis` person / paper / paper_legacy) | `consents` | pii | append-only; the one store for every consent kind incl. photo, emergency treatment and transport (ACA-2584); only the guardian (while the athlete is a child) or the adult athlete (from 18, every kind) writes a `person` row; a `paper` row names the staff member who attested, never the guardian; the standing answer follows the CTO rules (domain `standingDecision`): a guardian's own no always wins (R1), paper after it waits for that guardian (`pendingPaper`, R2), every guardian must say yes (R3), an unattributed legacy tick is "not confirmed" and never counted (R4), and for every kind but emergency treatment and medical sharing (both protective, R6) counts only through a 30-day grace from its hand-over (`consent_paper_forms.created_at`), whatever the photo re-ask setting, then as not given until a guardian confirms (CTO 28 Nov); from 18 the athlete decides every kind (R6): a guardian's new decision or paper form answers `safety_adult_decides_consent`, the guardian's childhood answer stands until the athlete answers (then only the athlete's own count, `byAthlete`), and the athlete's first own decision records the guardian decision it superseded (`supersedes`, an id only); **the intended exception (CTO ruling (2), ACA-2584 r8, kept on purpose): AI** (`GUARDIAN_ANSWER_ENDS_AT_ADULT_KINDS`, `adultCountedEntries` via `consentEntriesFor`): a guardian's `ai` answer stops counting on the 18th birthday and AI stays off until the adult answers themself; legacy rows (`source_ref` set) dated on or after the athlete's 18th birthday, a guardian's own or staff `paper_legacy`, stay in the history labelled "recorded after 18, not counted" and are never counted (CTO ruling (1), `recordedAfterAdult` from the athlete's date of birth, `countedDecisions`); `consent-changed` carries the resolved answer with `decisionsThrough` / `resolvedAt` and is re-announced for photo when `consent.photo.reaskUnversioned` changes (R5) |
+| Consent decisions (who, when, wording version, `basis` person / paper / paper_legacy) | `consents` | pii | append-only; the one store for every consent kind incl. photo, emergency treatment and transport (ACA-2584); only the guardian (while the athlete is a child) or the adult athlete (from 18, every kind) writes a `person` row; a `paper` row names the staff member who attested, never the guardian; the standing answer follows the CTO rules (domain `standingDecision`): a guardian's own no always wins (R1), paper after it waits for that guardian (`pendingPaper`, R2), every guardian must say yes (R3), an unattributed legacy tick is "not confirmed" and never counted (R4), and for every kind but emergency treatment and medical sharing (both protective, R6) counts only through a 30-day grace from its hand-over (`consent_paper_forms.created_at`), whatever the photo re-ask setting, then as not given until a guardian confirms (CTO 28 Nov); from 18 the athlete decides every kind (R6): a guardian's new decision or paper form answers `safety_adult_decides_consent` (so does one for an athlete with no readable birth date: fails closed, `guardianDecidesConsent` in services/platform/service-kit/adult-consent.ts, as main's hotfix; `canDecide` follows it), the guardian's childhood answer stands until the athlete answers (then only the athlete's own count, `byAthlete`), and the athlete's first own decision records the guardian decision it superseded (`supersedes`, an id only); **the intended exception (CTO ruling (2), ACA-2584 r8, kept on purpose): AI** (`GUARDIAN_ANSWER_ENDS_AT_ADULT_KINDS`, `adultCountedEntries` via `consentEntriesFor`): a guardian's `ai` answer stops counting on the 18th birthday and AI stays off until the adult answers themself; legacy rows (`source_ref` set) dated on or after the athlete's 18th birthday, a guardian's own or staff `paper_legacy`, stay in the history labelled "recorded after 18, not counted" and are never counted (CTO ruling (1), `recordedAfterAdult` from the athlete's date of birth, `countedDecisions`); `consent-changed` carries the resolved answer with `decisionsThrough` / `resolvedAt` and is re-announced for photo when `consent.photo.reaskUnversioned` changes (R5) |
 | First-use family consent (guardian, when, version, channel) | `consents` (kind `data_processing`) | pii              | append-only; the guardian (own state), console staff (read-only report); audit lines and events carry ids and versions only, never the text or a child's name                       |
 | Paper consent forms (ACA-2584): who attested, when, the academy's form template + version, the scan's file id | `consent_paper_forms` | pii (the scan shows a child's name and a guardian's signature) | append-only (erasure exception), RLS ENABLE + FORCE; photo / medical sharing / emergency treatment / transport only (marketing, AI and every other kind refused); the scan is a private `consent_paper_form` file, never a reader grant, signed for 5 minutes through `paperFormFileUrl` to the child's guardians or `guardians.manage` staff in reach; audit records ids, kind and versions only; legacy rows (`legacy_people_link` / `legacy_guest`) have no file and wait for the guardian to confirm |
 | Who viewed a child's data                               | `access_log`                     | pii                  | append-only                                                                                                                                                                               |
 | Safeguarding cases (summary, notes, readers)            | `safeguarding_cases`             | **special**          | DSL rota only; restrictive RLS                                                                                                                                                            |
 | Incident reports, return-to-play plans                  | `incidents`                      | **special** (health) | guardian, coaches of the athlete, console                                                                                                                                                 |
 | Credential issuer + last 4 of the reference             | `credentials`                    | internal             | the certificate stays in documents                                                                                                                                                        |
+| Staff standing (ACA-1372): volunteer yes / no, the day they turn 18 while ahead (never the date of birth), who recorded it | `staff_standing` | pii | `safety.manage` reads and writes; pushed to iam as `grant_versions.volunteer` / `adult_on`; audit carries the two yes / no answers only; kept on member erasure (it only narrows access), removed on tenant erasure |
 | Training hours against a credential (minutes, course title, day, certificate file ref, who logged) — ACA-1507, flag `safety.trainingHours` | `credential_training` (+ `credentials.training_minutes_required`) | internal | the staff member for their own credential (`workforce.self`) and `safety.manage`; only the newest credential of its kind takes hours; the certificate is a private `staff_credential` file attached to the entry; audit carries minutes, day and ids, never the title; kept with the credential (deleted with it), as credentials are on account erasure |
 | Emergency recipients + acknowledgements                 | `emergency_recipients`           | pii                  |                                                                                                                                                                                           |
 | Academies that link one user to an athlete (ACA-2020)   | function `safety_tenants_of_user` | internal            | tenant ids only (one bypass statement, bypass off before it returns, `search_path` pinned); read by `memberErasureLinks`, which only medical's erasure handler may call (`member-erasure-callers.test.ts`)                                                                                                                                                                                                                                                   |

@@ -1,0 +1,7 @@
+{
+  "nextSession": "اگلا سیشن",
+  "nextSessionNone": "کچھ طے نہیں",
+  "nextSessionOn": "اگلا سیشن {when}",
+  "daysLate": "{count, plural, one {# دن کی تاخیر} other {# دن کی تاخیر}}",
+  "amountOverdue": "{amount} واجب الادا"
+}

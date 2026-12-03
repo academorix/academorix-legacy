@@ -2,12 +2,11 @@ import {
   type CLEARANCE_KINDS,
   defaultExpiry,
   eligibilityClearance,
-  immunisationsDue,
   INJURY_ENTRY_KINDS,
   injuryStatus,
   injuryTimeline,
-  cardForScope,
   hasEmergencyAlert,
+  isMedicalReadReason,
   medicalProfileAccess,
   profileForScope,
   validateClearance,
@@ -23,22 +22,33 @@ import {
   type InjuryEntryKind,
   type MedicalProfile,
   type MedicalProfileDecision,
+  basisWithReadReason,
+  medicalReadReasonNeeded,
+  type MedicalReadReason,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header, type Query } from "encore.dev/api";
 import { warn } from "encore.dev/log";
+import { expireInSeconds } from "encore.dev/storage/cache";
 import { files, notifications, safety, scheduling } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
-import { can, holdsAsStaff, tenantCaller } from "#lib/authz";
+import { academyRootOf, can, holdsAsStaff, tenantCaller } from "#lib/authz";
 import { coded, guard } from "#lib/errors";
 import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { NEUTRAL_AUDIT_LABEL } from "../functions/audit-label.function";
 import { sendIntents } from "#lib/notify-intents";
 import { allowedOn } from "#lib/relations";
 import { latestDayAnywhere } from "#lib/latest-day";
 import { recordAudit } from "../functions/audit-publish.function";
-import { idempotencyStore } from "../../../infra/cache";
+import { idempotencyStore, readOpenings } from "../../../infra/cache";
+import {
+  OPENING_GAP_SECONDS,
+  openingKey,
+  recordMedicalRead,
+  type OpeningMarks,
+} from "../functions/family-line.function";
 import {
   CardRow,
   ClearanceRow,
@@ -56,7 +66,8 @@ import { clearanceStandings } from "../functions/clearance-standing.function";
 import { medicalAccessed, medicalStatusChanged } from "../../../infra/topics";
 import { legalGate } from "../services/legal-gate.service";
 import { getOrm } from "../../../database/orm";
-import { readReason } from "../functions/read-reason.function";
+import { readReason, readReasonOutcome } from "../functions/read-reason.function";
+import { medicalReadReasonGate } from "../services/read-reason-flag.service";
 import {
   statusNotices,
   statusRecipients,
@@ -73,10 +84,21 @@ import type {
   MedicalCardViewWire,
   MedicalProfileViewWire,
   MedicalRosterWire,
+  MedicalWriteAckWire,
   StatusWire,
   TeamMedicalStatusWire,
 } from "../functions/wire.function";
 import { gate } from "../functions/gate.function";
+import { cardPartFor } from "../functions/card-answer.function";
+import { listStatus, rosterRow, teamStatusRow } from "../functions/roster.function";
+import { listReadAudit } from "../functions/list-read-audit.function";
+import {
+  diagnosisPartsFor,
+  entriesWithMedia,
+  publishedStatus,
+  seesDiagnosis,
+} from "../functions/status-view.function";
+import { callerName } from "./caller-name";
 
 /*
  * Medical & clearances. Access (`medicalProfileAccess`, reusing safety's on-duty window):
@@ -301,16 +323,6 @@ function statusOf(
   };
 }
 
-/**
- * Status words for a list (roster, team status): the injury's label is a diagnosis, so a
- * non-clinical viewer reads "Not cleared to play" instead of "Hamstring strain — not cleared…".
- * RTP restrictions stay (coaches need them to run the session).
- */
-function listStatus(st: StatusWire, clinical: boolean): StatusWire {
-  if (clinical || st.status !== "injured") return st;
-  return { ...st, note: "Not cleared to play" };
-}
-
 /** `day` lets the clearance cron (and its test) publish the status as of the run's day. */
 export async function publishStatus(
   tenantId: string,
@@ -323,13 +335,16 @@ export async function publishStatus(
     plan: (await em.findOne(ProfileRow, { athleteId: athleteId as never }))?.emergencyPlan ?? null,
   }));
   const s = statusOf(rec, day);
+  // ACA-3992: every subscriber (Studio's board roster, people, scheduling, safety) shows these
+  // words to coaches: the status words and a coach-safe restriction, never the injury's label.
+  const words = publishedStatus(s.status);
   await medicalStatusChanged.publish({
     version: 1,
     dedupeKey: newPublicId("event"),
     tenantId,
     athleteId,
-    status: s.status.status,
-    statusNote: s.status.note,
+    status: words.status,
+    statusNote: words.note,
     clearance: s.clearance,
     clearanceExpiresOn: s.expiresOn,
     // ACA-2151 (D6): emergency information only — never a condition or medication.
@@ -391,13 +406,42 @@ async function tellAvailability(
   }
 }
 
-/** `record.viewed` on the chain for every read; the family's log for non-guardian content reads. */
+/**
+ * The medical cache as the opening marker (ACA-3500 f3): each read slides the expiry by
+ * `OPENING_GAP_SECONDS`; a key that was already there means the reading is still open. The value
+ * is the opening's start (f4, for the `OPENING_CAP_SECONDS` cap): the swap writes `now`, and an
+ * open opening gets its start back. A value that is not a time counts as no opening (a new line).
+ */
+const openingMarks: OpeningMarks = {
+  touch: async (key, now) => {
+    const slide = { expiry: expireInSeconds(OPENING_GAP_SECONDS) };
+    const prev = await readOpenings.getAndSet(key, String(now), slide);
+    if (prev === undefined) return null;
+    const started = Number(prev);
+    if (!Number.isFinite(started)) return null;
+    await readOpenings.set(key, prev, slide);
+    return started;
+  },
+  restart: async (key, now) => {
+    await readOpenings.set(key, String(now), { expiry: expireInSeconds(OPENING_GAP_SECONDS) });
+  },
+  forget: async (key) => {
+    await readOpenings.delete(key);
+  },
+};
+
+/**
+ * `record.viewed` on the chain for EVERY read; the family's log for non-guardian content reads,
+ * once per opening (ACA-3500 f3, `recordMedicalRead`): the card screen re-reads every 60 s, and
+ * the family sees one "Who viewed" line per viewer, per record, per opening, not one a minute.
+ */
 async function auditRead(
   a: Caller,
   x: CareAthlete,
   access: MedicalProfileDecision,
   target: "medical_profile" | "medical_card",
   reason: string | undefined,
+  picked: MedicalReadReason | null = null,
 ): Promise<void> {
   const basis =
     access.basis === "on_duty"
@@ -406,70 +450,51 @@ async function auditRead(
         ? "Medical staff"
         : access.reason;
   // F-11: the client's reason is a capped, marked note after the server's basis, never the reason.
-  const why = readReason(basis, reason);
-  await recordAudit(a, a.tenantID, {
-    action: "record.viewed",
-    scopePath: x.scopePath,
-    target: {
-      type: target,
-      id: x.id,
-      label: x.firstName,
-      athleteId: x.id,
-      eventId: access.eventId,
-    },
-    reason: `${why} (${access.scope})`,
-  });
+  // ACA-3500: a picked reason is the server's own words for its code, right after the basis.
+  const why = readReason(basisWithReadReason(basis, picked), reason);
   const guardian = x.guardianUserIds.includes(a.userID) || x.athleteUserId === a.userID;
-  if (!guardian && (access.scope === "full" || access.scope === "emergency"))
-    await medicalAccessed.publish({
-      version: 1,
-      dedupeKey: newPublicId("event"),
-      tenantId: a.tenantID,
-      athleteId: x.id,
-      actorUserId: a.userID,
-      actorName: a.displayName,
-      actorRole: a.grants.find((g) => g.role)?.role ?? "staff",
-      reason: why,
-      eventId: access.eventId,
-      occurredAt: new Date().toISOString(),
-    });
-}
-
-/**
- * F-10: a list that carries clinical columns (the roster's allergy / immunisation columns, a
- * diagnosis in the status words) is a read of each athlete's record, not of "the roster": one
- * `record.viewed` per athlete on the chain, and each child's family access log. Medical staff are
- * the only clinical readers; a reader who is the child's guardian (or the athlete) is not logged
- * to their own family, as with the card.
- */
-async function auditListRead(a: Caller, athletes: CareAthlete[], what: string): Promise<void> {
-  const reason = `Medical staff (${what})`;
-  const role = a.grants.find((g) => g.role)?.role ?? "staff";
-  const occurredAt = new Date().toISOString();
-  for (let i = 0; i < athletes.length; i += 50)
-    await Promise.all(
-      athletes.slice(i, i + 50).map(async (x) => {
-        await recordAudit(a, a.tenantID, {
+  await recordMedicalRead(
+    {
+      audit: () =>
+        recordAudit(a, a.tenantID, {
           action: "record.viewed",
           scopePath: x.scopePath,
-          target: { type: "medical_profile", id: x.id, label: x.firstName, athleteId: x.id },
-          reason,
-        });
-        if (x.guardianUserIds.includes(a.userID) || x.athleteUserId === a.userID) return;
+          target: {
+            type: target,
+            id: x.id,
+            label: x.firstName,
+            athleteId: x.id,
+            eventId: access.eventId,
+          },
+          reason: `${why} (${access.scope})`,
+        }),
+      familyLine: async () => {
         await medicalAccessed.publish({
           version: 1,
           dedupeKey: newPublicId("event"),
           tenantId: a.tenantID,
           athleteId: x.id,
           actorUserId: a.userID,
-          actorName: a.displayName,
-          actorRole: role,
-          reason,
-          eventId: null,
-          occurredAt,
+          actorName: await callerName(a),
+          actorRole: a.grants.find((g) => g.role)?.role ?? "staff",
+          reason: why,
+          eventId: access.eventId,
+          occurredAt: new Date().toISOString(),
         });
-      }),
-    );
+      },
+    },
+    openingMarks,
+    openingKey({
+      tenantId: a.tenantID,
+      actorUserId: a.userID,
+      athleteId: x.id,
+      target,
+      eventId: access.eventId,
+      basis: access.basis,
+      reasonCode: picked,
+    }),
+    !guardian && (access.scope === "full" || access.scope === "emergency"),
+  );
 }
 
 /** D6: how much of the card an answer holds (the client says "held back", never "none recorded"). */
@@ -494,6 +519,7 @@ const accessWire = (d: MedicalProfileDecision) => ({
 export const medicalCard = api(
   {
     expose: true,
+    sensitive: true,
     tags: ["safety-read"],
     auth: true,
     method: "GET",
@@ -503,6 +529,11 @@ export const medicalCard = api(
     athleteId: string;
     eventId?: Query<string>;
     reason?: Query<string>;
+    /**
+     * ACA-3500 / ACA-3960: the listed reason a medical staff reader picked, as on the profile read
+     * (the card is part of the same record). Required for them with `care.medicalReadReason` on.
+     */
+    reasonCode?: Query<string>;
   }): Promise<MedicalCardViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -519,33 +550,36 @@ export const medicalCard = api(
         !x.teams.some((t) => allowedOn(a, "medical.card.read", teamObj(t)))
       )
         throw coded.notFound("medical_athlete_not_found", "athlete not found");
+      // ACA-3500 / ACA-3960: a medical staff read of someone else's child names a listed reason
+      // here as on the profile; without one (flag on, or the flag store unreadable) it is refused
+      // before the card is read or anything is logged. Guardians and the on-duty coach never are.
+      const picked = await pickedReadReason(a, x, access, req.reasonCode);
       const card =
         access.scope === "full" || access.scope === "emergency"
           ? await withTenant(await getOrm(), a, (em) =>
               em.findOne(CardRow, { athleteId: x.id as never }),
             )
           : null;
-      await auditRead(a, x, access, "medical_card", req.reason);
+      await auditRead(a, x, access, "medical_card", req.reason, picked);
+      // D6 + ACA-3195 (`cardPartFor`): the scope decides what leaves; outside full / emergency
+      // nothing of the card does (an emergency number included).
+      const part = cardPartFor(access, cardFields(card));
       return {
         athleteId: x.id,
         athleteName: nameOf(x),
         access: accessWire(access),
-        card:
-          access.scope === "full" || access.scope === "emergency"
-            ? {
-                athleteId: x.id,
-                // D6: the on-duty coach without Medical sharing gets the emergency information only.
-                ...cardForScope(
-                  cardFields(card),
-                  access.cardScope === "full" ? "full" : "emergency",
-                )!,
-                updatedAt: iso(card?.updatedAt) ?? new Date(0).toISOString(),
-                updatedBy: card?.updatedBy ?? "",
-                version: card?.version ?? 0,
-              }
-            : null,
+        card: part
+          ? {
+              athleteId: x.id,
+              ...part,
+              updatedAt: iso(card?.updatedAt) ?? new Date(0).toISOString(),
+              updatedBy: card?.updatedBy ?? "",
+              version: card?.version ?? 0,
+            }
+          : null,
         cardScope: shownScope(access),
         canEdit: guardian,
+        readReason: picked,
       };
     }),
 );
@@ -640,6 +674,7 @@ async function writeCard(
 export const updateMedicalCard = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/medical/cards/:athleteId",
@@ -703,7 +738,7 @@ async function profileView(
 ): Promise<MedicalProfileViewWire> {
   // Legal v2.2 T02 / L04: while the clinical gate is closed nothing clinical is read back.
   const clinical = access.clinical && (await legalGate("legal.gates.clinicalNotes"));
-  return withTenant(await getOrm(), a, async (em) => {
+  const read = await withTenant(await getOrm(), a, async (em) => {
     const rec = (await load(em, [x.id])).get(x.id)!;
     let profile: MedicalProfile | null = null;
     if (access.scope === "full" || access.scope === "emergency") {
@@ -738,7 +773,7 @@ async function profileView(
     const day = today();
     const s = statusOf(rec, day);
     const standing = clearanceStandings(rec.clearances, day);
-    return {
+    const view: Omit<MedicalProfileViewWire, "injuryEntries"> = {
       athleteId: x.id,
       athleteName: nameOf(x),
       access: { ...accessWire(access), scope: access.scope, clinical },
@@ -768,13 +803,104 @@ async function profileView(
           }))
         : [],
       injuries: showHistory ? rec.injuries.map((i) => ({ ...i })) : [],
-      injuryEntries: injuryEntries.map((e) => ({ ...e })),
       canEditProfile: can(a, "medical.profile.edit", x.scopePath),
       canManageClearances: can(a, "medical.clearance.manage", x.scopePath),
       // Only for viewers who also get the clearance history (an emergency-scope viewer gets neither).
       clearanceExpiresOn: showHistory ? s.expiresOn : null,
+      // ACA-3500: only the profile read sets it (the reason it logged); a write's answer has none.
+      readReason: null,
     };
+    return { view, entries: injuryEntries.map((e) => ({ ...e })) };
   });
+  // ACA-3992: a status-only reader (coach, console staff, the on-duty coach) never reads an
+  // injury's label: status words, neutral injury rows, no clearance naming its injury.
+  const parts = diagnosisPartsFor(
+    { status: read.view.status, injuries: read.view.injuries, clearances: read.view.clearances },
+    seesDiagnosis(access.scope),
+  );
+  // A scan / photo is signed here, inside this reason-gated, audited read, for the clinical reader
+  // only (after the transaction: no database work waits on the files service).
+  const injuryEntries = await entriesWithMedia(read.entries, clinical, signMedicalMedia);
+  return { ...read.view, ...parts, injuryEntries };
+}
+
+/** A timeline entry's `medical_media` file, signed through its owner (files `ownedFileUrl`). */
+async function signMedicalMedia(f: { fileId: string; entryId: string }): Promise<string> {
+  const signed = await files.ownedFileUrl({
+    fileId: f.fileId,
+    ownerId: f.entryId,
+    purpose: "medical_media",
+  });
+  return signed.url;
+}
+
+/**
+ * ACA-3500: the reason a profile read carries. Medical staff reading someone else's child pick one
+ * of the listed reasons (`reasonCode`); with `care.medicalReadReason` on, a read without one is
+ * refused before anything is read or logged, and the phone asks on that refusal. A code that is not
+ * listed is refused for everyone.
+ */
+async function pickedReadReason(
+  a: Caller,
+  x: CareAthlete,
+  access: MedicalProfileDecision,
+  code: string | undefined,
+): Promise<MedicalReadReason | null> {
+  const needed = medicalReadReasonNeeded(access, {
+    isGuardian: x.guardianUserIds.includes(a.userID),
+    isSelf: x.athleteUserId === a.userID,
+  });
+  const outcome = await readReasonOutcome(code, needed, medicalReadReasonGate.flag);
+  if (outcome.ok) return outcome.picked;
+  if (outcome.refusal === "unknown")
+    throw coded.invalidArgument("medical_read_reason_unknown", "Pick one of the listed reasons");
+  throw coded.failedPrecondition(
+    "medical_read_reason_required",
+    "Pick why you are opening this profile. It is logged with your name.",
+  );
+}
+
+/**
+ * The id a write made, as its idempotent run answered it (the same id on a replay). A replay of a
+ * write stored before acknowledgements carried an id answers `true`: no id then.
+ */
+const idOf = (made: unknown): string | null => (typeof made === "string" ? made : null);
+
+/** A `reasonCode` a write carries must be a listed one: checked before anything is written. */
+function checkWriteReasonCode(code: string | undefined): void {
+  if (code && !isMedicalReadReason(code))
+    throw coded.invalidArgument("medical_read_reason_unknown", "Pick one of the listed reasons");
+}
+
+/**
+ * ACA-3500 (rule-4 review, SHOULD-FIX): a write's answer. Without a picked reason it is an
+ * acknowledgement only: the ids and the status words (never a diagnosis), so a save, a no-op resave
+ * or an idempotent replay included, is never a reasonless read of the child's record. With
+ * `reasonCode` the profile comes back, read and logged (`record.viewed`, the family's Who viewed)
+ * with that reason exactly as the profile read logs it.
+ */
+async function writeAnswer(
+  a: Caller,
+  x: CareAthlete,
+  recordId: string | null,
+  reasonCode: string | undefined,
+): Promise<MedicalWriteAckWire> {
+  const rec = await withTenant(await getOrm(), a, async (em) =>
+    (await load(em, [x.id])).get(x.id)!,
+  );
+  const s = statusOf(rec);
+  const ack = {
+    athleteId: x.id,
+    recordId,
+    status: listStatus(s.status, false),
+    clearance: s.clearance,
+  };
+  if (!reasonCode) return { ...ack, view: null };
+  const access = await decide(a, x, {});
+  if (access.scope === "none") return { ...ack, view: null };
+  const picked = await pickedReadReason(a, x, access, reasonCode);
+  await auditRead(a, x, access, "medical_profile", undefined, picked);
+  return { ...ack, view: { ...(await profileView(a, x, access)), readReason: picked } };
 }
 
 /** Every call is audited as `record.viewed`; coaches pass the session for the window. */
@@ -791,6 +917,8 @@ export const medicalProfile = api(
     athleteId: string;
     eventId?: Query<string>;
     reason?: Query<string>;
+    /** ACA-3500: the listed reason a medical staff reader picked (`@academorix/domain` read-reason). */
+    reasonCode?: Query<string>;
   }): Promise<MedicalProfileViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -799,14 +927,16 @@ export const medicalProfile = api(
       const access = await decide(a, x, { eventId: req.eventId ?? null });
       if (access.scope === "none")
         throw coded.notFound("medical_athlete_not_found", "athlete not found");
-      await auditRead(a, x, access, "medical_profile", req.reason);
-      return profileView(a, x, access);
+      const picked = await pickedReadReason(a, x, access, req.reasonCode);
+      await auditRead(a, x, access, "medical_profile", req.reason, picked);
+      return { ...(await profileView(a, x, access)), readReason: picked };
     }),
 );
 
 export const updateMedicalProfile = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/medical/profiles/:athleteId",
@@ -823,7 +953,9 @@ export const updateMedicalProfile = api(
     expectedVersion: number;
     /** `profile.cardVersion` as the form loaded it; required when `card` is sent. */
     expectedCardVersion?: number;
-  }): Promise<MedicalProfileViewWire> =>
+    /** ACA-3500: a listed read reason; only then does the answer carry the profile (`writeAnswer`). */
+    reasonCode?: string;
+  }): Promise<MedicalWriteAckWire> =>
     guard(async () => {
       const a = tenantCaller();
       await gate.requireModule("medicalRecords", a.tenantID);
@@ -833,6 +965,7 @@ export const updateMedicalProfile = api(
           "medical_missing_permission_medical_profile_edit",
           "missing permission medical.profile.edit",
         );
+      checkWriteReasonCode(req.reasonCode);
       const card = req.card ? cleanCard(req.card) : null;
       if (card && req.expectedCardVersion === undefined)
         throw coded.invalidArgument(
@@ -931,13 +1064,14 @@ export const updateMedicalProfile = api(
         },
       );
       await publishStatus(a.tenantID, x.id, card ? "card" : "profile");
-      return profileView(a, x, await decide(a, x, {}));
+      return writeAnswer(a, x, null, req.reasonCode);
     }),
 );
 
 export const recordClearance = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/medical/clearances",
@@ -953,7 +1087,9 @@ export const recordClearance = api(
     expiresOn?: string | null;
     reference?: string | null;
     injuryId?: string | null;
-  }): Promise<MedicalProfileViewWire> =>
+    /** ACA-3500: a listed read reason; only then does the answer carry the profile (`writeAnswer`). */
+    reasonCode?: string;
+  }): Promise<MedicalWriteAckWire> =>
     guard(async () => {
       const a = tenantCaller();
       await gate.requireModule("medicalRecords", a.tenantID);
@@ -963,9 +1099,10 @@ export const recordClearance = api(
           "medical_missing_permission_medical_clearance_manage",
           "missing permission medical.clearance.manage",
         );
+      checkWriteReasonCode(req.reasonCode);
       const before = await statusSnapshot(a.tenantID, x.id);
       let recorded: string | null = null;
-      await idempotent(
+      const madeId = await idempotent(
         idempotencyStore,
         {
           tenant: a.tenantID,
@@ -995,7 +1132,7 @@ export const recordClearance = api(
                 req.expiresOn ??
                 defaultExpiry(req.kind as keyof typeof CLEARANCE_KINDS, req.issuedOn),
               issuedBy: a.userID as never,
-              issuedByName: a.displayName,
+              issuedByName: await callerName(a),
               reference: req.reference?.trim() || null,
               injuryId: (req.injuryId ?? null) as never,
               recordedAt: new Date(),
@@ -1010,7 +1147,12 @@ export const recordClearance = api(
             await recordAudit(a, a.tenantID, {
               action: "clearance.recorded",
               scopePath: x.scopePath,
-              target: { type: "clearance", id: c.id, label: req.kind, athleteId: x.id },
+              target: {
+                type: "clearance",
+                id: c.id,
+                label: NEUTRAL_AUDIT_LABEL.clearance,
+                athleteId: x.id,
+              },
               changes: [
                 { field: "kind", after: req.kind, class: "special" },
                 { field: "outcome", after: req.outcome, class: "special" },
@@ -1018,24 +1160,33 @@ export const recordClearance = api(
               idempotencyKey: req.idempotencyKey,
             });
           });
-          return true;
+          return recorded;
         },
       );
       await publishStatus(a.tenantID, x.id, "clearance");
       await tellAvailability(a, x, recorded, before);
-      return profileView(a, x, await decide(a, x, {}));
+      return writeAnswer(a, x, idOf(madeId), req.reasonCode);
     }),
 );
 
 export const recordInjury = api(
-  { expose: true, auth: true, method: "POST", path: "/medical/injuries", tags: ["safety-always"] },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/medical/injuries",
+    tags: ["safety-always"],
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     athleteId: string;
     label: string;
     occurredOn: string;
     incidentId?: string | null;
-  }): Promise<MedicalProfileViewWire> =>
+    /** ACA-3500: a listed read reason; only then does the answer carry the profile (`writeAnswer`). */
+    reasonCode?: string;
+  }): Promise<MedicalWriteAckWire> =>
     guard(async () => {
       const a = tenantCaller();
       await gate.requireModule("medicalRecords", a.tenantID);
@@ -1045,11 +1196,12 @@ export const recordInjury = api(
           "medical_missing_permission_medical_clearance_manage",
           "missing permission medical.clearance.manage",
         );
+      checkWriteReasonCode(req.reasonCode);
       const why = validateInjury(req, latestDayAnywhere());
       if (why) throw coded.invalidArgument("medical_invalid_argument", why);
       const before = await statusSnapshot(a.tenantID, x.id);
       let recorded: string | null = null;
-      await idempotent(
+      const madeId = await idempotent(
         idempotencyStore,
         {
           tenant: a.tenantID,
@@ -1076,17 +1228,23 @@ export const recordInjury = api(
             await recordAudit(a, a.tenantID, {
               action: "injury.recorded",
               scopePath: x.scopePath,
-              target: { type: "injury", id: i.id, label: i.label, athleteId: x.id },
+              // ACA-4003: the injury's label is its diagnosis: it goes in the (special) diff only.
+              target: {
+                type: "injury",
+                id: i.id,
+                label: NEUTRAL_AUDIT_LABEL.injury,
+                athleteId: x.id,
+              },
               changes: [{ field: "label", after: i.label, class: "special" }],
               idempotencyKey: req.idempotencyKey,
             });
           });
-          return true;
+          return recorded;
         },
       );
       await publishStatus(a.tenantID, x.id, "injury");
       await tellAvailability(a, x, recorded, before);
-      return profileView(a, x, await decide(a, x, {}));
+      return writeAnswer(a, x, idOf(madeId), req.reasonCode);
     }),
 );
 
@@ -1098,6 +1256,7 @@ export const recordInjury = api(
 export const addInjuryEntry = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/medical/injuries/:injuryId/entries",
@@ -1110,11 +1269,14 @@ export const addInjuryEntry = api(
     body: string;
     fileId?: string | null;
     enteredOn: string;
-  }): Promise<MedicalProfileViewWire> =>
+    /** ACA-3500: a listed read reason; only then does the answer carry the profile (`writeAnswer`). */
+    reasonCode?: string;
+  }): Promise<MedicalWriteAckWire> =>
     guard(async () => {
       const a = tenantCaller();
       await gate.requireModule("medicalRecords", a.tenantID);
       fromPublicId("injury", req.injuryId);
+      checkWriteReasonCode(req.reasonCode);
       if (req.fileId) fromPublicId("file", req.fileId);
       const injury = await withTenant(await getOrm(), a, (em) =>
         em.findOne(InjuryRow, { id: req.injuryId as never }),
@@ -1129,7 +1291,7 @@ export const addInjuryEntry = api(
         throw coded.permissionDenied("medical_missing_permission", `missing permission ${perm}`);
       // Legal v2.2 T02 / L04: no new clinical entry (diagnosis, treatment, scan) while the gate is closed.
       if (clinical) await legalGate.require("legal.gates.clinicalNotes");
-      await idempotent(
+      const madeId = await idempotent(
         idempotencyStore,
         {
           tenant: a.tenantID,
@@ -1141,7 +1303,8 @@ export const addInjuryEntry = api(
           const entryId = newPublicId("injuryEntry");
           if (req.fileId) {
             // A scan / photo must be a `medical_media` upload; attaching it (only the caller's own,
-            // finished upload) is what lets medical staff (`medical.profile.read`) download it.
+            // finished upload) lets medical staff open it, and only inside the reason-gated,
+            // audited, family-logged profile read (ACA-3992 f5) — never `medical.profile.read` alone.
             const [f] = (await files.fileInfo({ fileIds: [req.fileId] })).files;
             if (!f || f.purpose !== "medical_media")
               throw coded.invalidArgument(
@@ -1171,15 +1334,20 @@ export const addInjuryEntry = api(
             await recordAudit(a, a.tenantID, {
               action: "injury.updated",
               scopePath: x.scopePath,
-              target: { type: "injury", id: injury.id, label: injury.label, athleteId: x.id },
+              target: {
+                type: "injury",
+                id: injury.id,
+                label: NEUTRAL_AUDIT_LABEL.injury,
+                athleteId: x.id,
+              },
               changes: [{ field: "timeline", after: req.kind, class: "special" }],
               idempotencyKey: req.idempotencyKey,
             });
           });
-          return true;
+          return entryId;
         },
       );
-      return profileView(a, x, await decide(a, x, {}));
+      return writeAnswer(a, x, idOf(madeId), req.reasonCode);
     }),
 );
 
@@ -1219,48 +1387,54 @@ export const medicalRoster = api(
       athletes = athletes.filter((x) => canStatus(a, x));
       const needle = q.q?.trim().toLowerCase();
       if (needle) athletes = athletes.filter((x) => nameOf(x).toLowerCase().includes(needle));
+      // The reader may open full profiles (one at a time, through the reason step); the roster
+      // itself carries no clinical value for anyone (CTO ruling R1, 3 Dec).
       const clinical = can(a, "medical.profile.read", null);
       const rows = await withTenant(await getOrm(), a, async (em) => {
         const recs = await load(
           em,
           athletes.map((x) => x.id),
         );
-        const profiles = clinical
-          ? new Map(
-              (
-                await em.find(ProfileRow, {
-                  athleteId: { $in: athletes.map((x) => x.id) as never[] },
-                })
-              ).map((p) => [p.athleteId as string, p]),
-            )
-          : new Map();
         return athletes
           .map((x) => {
             const r = recs.get(x.id)!;
             const s = statusOf(r);
-            return {
+            // R1: counts and status words only (`rosterRow`); clinical detail opens per athlete.
+            return rosterRow({
               athleteId: x.id,
               name: nameOf(x),
               teamName: x.teams[0]?.teamName ?? null,
+              status: s.status,
               clearance: s.clearance,
               clearanceExpiresOn: s.expiresOn,
-              status: listStatus(s.status, clinical),
-              openInjuries: r.injuries.filter((i) => i.status === "open").length,
-              immunisationsDue: clinical
-                ? immunisationsDue(profiles.get(x.id)?.immunisations ?? [], today()).length
-                : null,
-              severeAllergy: clinical
-                ? (r.card?.allergies.some(
-                    (y) => y.severity === "severe" || y.severity === "anaphylaxis",
-                  ) ?? false)
-                : null,
+              injuries: r.injuries,
               canManageClearances: can(a, "medical.clearance.manage", x.scopePath),
-            };
+            });
           })
           .sort((x, y) => x.name.localeCompare(y.name));
       });
-      // F-10: the clinical columns are a read of every listed athlete's record.
-      if (clinical) await auditListRead(a, athletes, "medical roster");
+      // ACA-3500 f6: ONE internal audit entry per list read (who, the team or the roster's reach,
+      // how many athletes, when). No name, no id list, no search text, no family line (R1).
+      const filtered = q.teamId
+        ? athletes.flatMap((x) => x.teams).find((t) => t.teamId === q.teamId)
+        : undefined;
+      await recordAudit(
+        a,
+        a.tenantID,
+        listReadAudit({
+          list: "roster",
+          team: q.teamId
+            ? {
+                teamId: q.teamId,
+                teamName: filtered?.teamName ?? null,
+                teamPath: filtered?.teamPath ?? null,
+              }
+            : null,
+          reach: console_ ? "all" : "coached",
+          academyRoot: academyRootOf(a),
+          athleteCount: rows.length,
+        }),
+      );
       return {
         rows,
         counts: {
@@ -1299,7 +1473,6 @@ export const teamMedicalStatus = api(
         )
       )
         throw coded.notFound("medical_team_not_found", "team not found");
-      const clinical = can(a, "medical.profile.read", null);
       const statuses = await withTenant(await getOrm(), a, async (em) => {
         const recs = await load(
           em,
@@ -1307,31 +1480,43 @@ export const teamMedicalStatus = api(
         );
         return new Map(ctx.athletes.map((x) => [x.id, statusOf(recs.get(x.id)!)]));
       });
-      // F-10: a clinical reader sees the injury's diagnosis in the status words: that is a read
-      // of the injured athlete's record (the others carry status words only).
-      if (clinical)
-        await auditListRead(
-          a,
-          ctx.athletes.filter((x) => statuses.get(x.id)!.status.status === "injured"),
-          "team medical status",
-        );
+      // R1 (CTO 3 Dec): a list carries no clinical value for ANY reader, medical staff included,
+      // exactly like `medicalRoster`. An injury's label is a diagnosis, so the team's status words
+      // never name it (`teamStatusRow`); a medic opens one athlete at a time through the read
+      // reason step. Status words are not a read of a child's record: no `record.viewed` per
+      // athlete and no family line, as with the roster. ACA-3500 f6: the read itself leaves ONE
+      // internal audit entry (who, the team, how many athletes, when), never a name or an id list.
+      await recordAudit(
+        a,
+        a.tenantID,
+        listReadAudit({
+          list: "team_status",
+          team: { teamId, teamName: team.teamName, teamPath: team.teamPath },
+          reach: "all",
+          academyRoot: academyRootOf(a),
+          athleteCount: ctx.athletes.length,
+        }),
+      );
       return {
         athletes: ctx.athletes
           .map((x) => {
             const s = statuses.get(x.id)!;
-            return {
+            return teamStatusRow({
               athleteId: x.id,
               name: nameOf(x),
-              status: listStatus(s.status, clinical),
+              status: s.status,
               clearance: s.clearance,
-            };
+            });
           })
           .sort((x, y) => x.name.localeCompare(y.name)),
       };
     }),
 );
 
-/** Internal: status words + the eligibility input for athletes (people, Studio, scheduling). */
+/**
+ * Internal: status words + the eligibility input for athletes (people, Studio, scheduling,
+ * commerce). ACA-3992: the words never name the injury (`publishedStatus`), whoever the caller is.
+ */
 export const statusFor = api(
   { expose: false, auth: true, method: "POST", path: "/internal/medical/status" },
   async (req: {
@@ -1345,7 +1530,7 @@ export const statusFor = api(
         return {
           athletes: [...recs].map(([athleteId, r]) => {
             const s = statusOf(r);
-            return { athleteId, status: s.status, clearance: s.clearance };
+            return { athleteId, status: publishedStatus(s.status), clearance: s.clearance };
           }),
         };
       });

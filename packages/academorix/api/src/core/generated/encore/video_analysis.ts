@@ -2707,6 +2707,12 @@ export namespace video_analysis {
          * "Analysed on secure servers in the EU" (or "in the US") from it; never worked out by a client.
          */
         processedIn: "doha" | "eu" | "us" | null
+
+        /**
+         * ACA-3996: the latest run is queued with no video worker target (`WAITING_RUNNER`): the apps say
+         * "Waiting for processing capacity", never an error and never an ETA. Server-set from the job row.
+         */
+        waitingForCapacity: boolean
     }
 
     export interface VideoMetricWire {

@@ -47,7 +47,13 @@ export interface EndOrganizationSessionsWire {
 }
 
 export const endOrganizationSessions = api(
-  { expose: true, auth: true, method: "POST", path: "/organizations/:id/sessions/end" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/organizations/:id/sessions/end",
+  },
   async (req: EndSessionsRequest): Promise<EndOrganizationSessionsWire> =>
     guard(async () => {
       // The organization guard first (owner / admin, `rename` in orgCan), before any read; a
@@ -64,13 +70,13 @@ export const endOrganizationSessions = api(
         async () => {
           const members = await organizationMembers(req.id);
           const academyIds = await organizationAcademyIds(req.id);
-          const keep = req.includeMine === true ? null : (a.sessionID ?? null);
+          const keep = req.includeMine === true ? null : (a.sessionRef ?? null);
           const { ended } = await identity.endOrganizationMemberSessions({
             accountId: req.id,
             actorId: a.userID,
             userIds: members.map((m) => m.userId),
             academyIds,
-            keepSessionId: keep,
+            keepSessionRef: keep,
           });
           const roots = new Map<string, string>();
           for (const tenantId of academyIds) roots.set(tenantId, await rootPathOf(tenantId));

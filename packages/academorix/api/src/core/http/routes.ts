@@ -573,6 +573,11 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "GET /tenancy/plan",
     impl: (c) => () => wire(c.enc.tenancy.academyPlan()),
   },
+  academySuspension: {
+    service: "tenancy",
+    endpoint: "GET /tenancy/suspension",
+    impl: (c) => () => wire(c.enc.tenancy.academySuspension()),
+  },
   readiness: {
     service: "tenancy",
     endpoint: "GET /tenancy/readiness",
@@ -2132,17 +2137,23 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "POST /development/shares",
     impl: (c) => (i) => wire(c.enc.development.createShareLink(w(i))),
   },
+  // Trace leak f2: the share token travels in the BODY, never the API path.
   revokeShareLink: {
     service: "shares",
-    endpoint: "PUT /development/shares/:token/revoke",
+    endpoint: "POST /development/shares/revoke",
     impl: (c) => (i) =>
-      wire(c.enc.development.revokeShareLink(i.token, { idempotencyKey: i.idempotencyKey })),
+      wire(
+        c.enc.development.revokeShareLinkByBody({
+          idempotencyKey: i.idempotencyKey,
+          token: i.token,
+        }),
+      ),
   },
   publicShare: {
     service: "shares",
-    endpoint: "GET /public/shares/:token",
+    endpoint: "POST /public/shares/view",
     impl: (c) => async (token) =>
-      (await wire<{ snapshot: ShareSnapshot | null }>(c.enc.development.publicShare(token)))
+      (await wire<{ snapshot: ShareSnapshot | null }>(c.enc.development.publicShareView({ token })))
         .snapshot,
   },
 

@@ -2051,6 +2051,13 @@ export const endpointSpecs = {
       ],
       idempotent: true,
     },
+    /** `GET /attendance/today` (attendance.myRegistersToday) */
+    myRegistersToday: {
+      resource: "events",
+      op: "list",
+      method: "GET",
+      key: ["attendance", "today"],
+    },
     /** `PUT /attendance/:eventId/reject` (attendance.rejectAttendance) */
     rejectAttendance: {
       resource: "sessionWrites",
@@ -5340,7 +5347,7 @@ export const endpointSpecs = {
       resource: "medical",
       op: "action",
       method: "POST",
-      params: ["injuryId", "body", "enteredOn", "fileId", "kind"],
+      params: ["injuryId", "body", "enteredOn", "fileId", "kind", "reasonCode"],
       invalidates: ["medical", "athletes", "athlete", "admin", "studio", "audit", "safety"],
       idempotent: true,
     },
@@ -5365,6 +5372,7 @@ export const endpointSpecs = {
         "issuedOn",
         "kind",
         "outcome",
+        "reasonCode",
         "reference",
         "restrictions",
       ],
@@ -5376,7 +5384,7 @@ export const endpointSpecs = {
       resource: "medical",
       op: "action",
       method: "POST",
-      params: ["athleteId", "incidentId", "label", "occurredOn"],
+      params: ["athleteId", "incidentId", "label", "occurredOn", "reasonCode"],
       invalidates: ["medical", "athletes", "athlete", "admin", "studio", "audit", "safety"],
       idempotent: true,
     },
@@ -5402,6 +5410,7 @@ export const endpointSpecs = {
         "expectedCardVersion",
         "expectedVersion",
         "immunisations",
+        "reasonCode",
       ],
       invalidates: ["medical", "athletes", "athlete", "admin", "studio", "audit", "safety"],
       idempotent: true,
@@ -6689,7 +6698,7 @@ export const endpointSpecs = {
       resource: "reportExports",
       op: "action",
       method: "POST",
-      params: ["filters", "groupBy", "key"],
+      params: ["filters", "groupBy", "key", "reason"],
       invalidates: ["reportExports"],
       idempotent: true,
     },
@@ -7640,6 +7649,13 @@ export const endpointSpecs = {
       resource: "academyPlan",
       op: "list",
       method: "GET",
+    },
+    /** `GET /tenancy/suspension` (tenancy.academySuspension) */
+    academySuspension: {
+      resource: "academyPlan",
+      op: "list",
+      method: "GET",
+      key: ["academyPlan", "suspension"],
     },
     /** `POST /tenancy/billing/ai-top-up` (tenancy.buyAiTopUp) */
     buyAiTopUp: {
@@ -11331,6 +11347,7 @@ export const endpointKeys = {
   },
   core: {
     attendance: (eventId: unknown) => endpointKey(endpointSpecs.core.attendance, { eventId }),
+    myRegistersToday: () => endpointKey(endpointSpecs.core.myRegistersToday),
     adminInvoicesFor: (params: object = {}) => endpointKey(endpointSpecs.core.adminInvoicesFor, params),
     invoice: (id: unknown) => endpointKey(endpointSpecs.core.invoice, { id }),
     invoicesFor: (params: object = {}) => endpointKey(endpointSpecs.core.invoicesFor, params),
@@ -11669,6 +11686,7 @@ export const endpointKeys = {
     academyAddOnStackingFor: (params: object = {}) => endpointKey(endpointSpecs.signup.academyAddOnStackingFor, params),
     academyBilling: () => endpointKey(endpointSpecs.signup.academyBilling),
     academyPlan: () => endpointKey(endpointSpecs.signup.academyPlan),
+    academySuspension: () => endpointKey(endpointSpecs.signup.academySuspension),
     readiness: () => endpointKey(endpointSpecs.signup.readiness),
     signupDataRegions: () => endpointKey(endpointSpecs.signup.signupDataRegions),
     workspaceSlugAvailabilityFor: (slug: unknown) => endpointKey(endpointSpecs.signup.workspaceSlugAvailabilityFor, { slug }),

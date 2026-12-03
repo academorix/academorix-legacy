@@ -15,6 +15,8 @@ import {
   checkCanPost,
   deliveryState,
   extractLinks,
+  guardianCopyBlock,
+  hasNoGuardianOnRecord,
   inThreadFolder,
   isCrestReaction,
   isGroupKind,
@@ -49,6 +51,7 @@ import {
   type ReplyQuote,
   type ThreadCandidate,
   type ThreadMember,
+  type ThreadParticipant,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
@@ -98,6 +101,7 @@ import {
 import { reportNotices } from "../functions/report-notices.function";
 import { sendIntents } from "#lib/notify-intents";
 import { editWindowMinutes, linkPreviews, pushPreviews } from "../listeners/settings-read.listener";
+import { callerName } from "../functions/caller-name";
 
 /*
  * Messaging (M10), ported from the fixture adapter onto Postgres. Contacts and relationships
@@ -200,6 +204,13 @@ export interface ContactWire {
   detail: string;
   athleteIds: string[];
   minor: boolean;
+  /** An athlete under 18 with no guardian on record: staff can't message them (ACA-3649). */
+  noGuardianOnRecord: boolean;
+  /**
+   * Why the caller can't start a conversation with this contact (the guardian copy can't be
+   * made), or null. The server's own words; starting the thread refuses the same way.
+   */
+  blockedReason: string | null;
 }
 
 export interface InboxWire {
@@ -262,10 +273,32 @@ const fullName = (x: CareAthlete) => `${x.firstName} ${x.lastName}`;
 async function contextFor(v: Viewer): Promise<Ctx> {
   if (can(v.a, "messages.send", null))
     return safety.careContext({ allAthletes: true, allStaff: true });
+  // The caller's own athlete record comes too (a junior coach under 18): their age and guardians
+  // decide the guardian copy, and a missing record would count them as an adult (ACA-3649).
   if (v.coachedTeamIds.length && !v.childIds.length)
-    return safety.careContext({ teamIds: v.coachedTeamIds, allStaff: true });
+    return safety.careContext({
+      teamIds: v.coachedTeamIds,
+      allStaff: true,
+      ...(v.selfAthleteId ? { athleteIds: [v.selfAthleteId] } : {}),
+    });
   const own = [...v.childIds, ...(v.selfAthleteId ? [v.selfAthleteId] : [])];
   return safety.careContext({ athleteIds: own, teamIds: v.coachedTeamIds, allStaff: true });
+}
+
+/**
+ * The caller as a thread participant, for the guardian-copy rule. Their own athlete record decides
+ * their age; when it can't be read they count as a minor with no guardian on record, so a missing
+ * record refuses instead of opening a private channel with staff (ACA-3649, fail closed).
+ */
+function selfParticipant(v: Viewer, ctx: Ctx, kind: ParticipantKind): ThreadParticipant {
+  if (!v.selfAthleteId) return { userId: v.a.userID, kind };
+  const x = ctx.athletes.find((y) => y.id === v.selfAthleteId);
+  return {
+    userId: v.a.userID,
+    kind: "athlete",
+    age: x?.age ?? 0,
+    guardianUserIds: x?.guardianUserIds ?? [],
+  };
 }
 
 function contactsFor(v: Viewer, ctx: Ctx): ContactWire[] {
@@ -288,16 +321,32 @@ function contactsFor(v: Viewer, ctx: Ctx): ContactWire[] {
         detail: `${x.firstName}'s guardian`,
         athleteIds: [x.id],
         minor: false,
+        noGuardianOnRecord: false,
+        blockedReason: null,
       });
-    if (x.athleteUserId)
+    if (x.athleteUserId) {
+      const orphan = hasNoGuardianOnRecord({
+        userId: x.athleteUserId,
+        kind: "athlete",
+        age: x.age,
+        guardianUserIds: x.guardianUserIds,
+      });
       add({
         userId: x.athleteUserId,
         name: fullName(x),
         kind: "athlete",
-        detail: x.age < 18 ? `Athlete, ${x.age} — a guardian is copied` : `Athlete, ${x.age}`,
+        detail:
+          x.age >= 18
+            ? `Athlete, ${x.age}`
+            : orphan
+              ? `Athlete, ${x.age} — no guardian on record`
+              : `Athlete, ${x.age} — a guardian is copied`,
         athleteIds: [x.id],
         minor: x.age < 18,
+        noGuardianOnRecord: orphan,
+        blockedReason: null,
       });
+    }
   };
   const coached = new Set(v.coachedTeamIds);
   if (v.canSend)
@@ -314,6 +363,8 @@ function contactsFor(v: Viewer, ctx: Ctx): ContactWire[] {
           detail: "Staff",
           athleteIds: [],
           minor: false,
+          noGuardianOnRecord: false,
+          blockedReason: null,
         });
   const own = new Set([...v.childIds, ...(v.selfAthleteId ? [v.selfAthleteId] : [])]);
   for (const x of ctx.athletes.filter((y) => own.has(y.id))) {
@@ -329,6 +380,8 @@ function contactsFor(v: Viewer, ctx: Ctx): ContactWire[] {
           detail: `${p.title === "head_coach" ? "Head coach" : "Coach"} · ${x.teams.find((t) => t.teamId === team)?.teamName ?? "Team"}`,
           athleteIds: [x.id],
           minor: false,
+          noGuardianOnRecord: false,
+          blockedReason: null,
         });
       else if (p.office)
         add({
@@ -338,13 +391,32 @@ function contactsFor(v: Viewer, ctx: Ctx): ContactWire[] {
           detail: "Academy office",
           athleteIds: [x.id],
           minor: false,
+          noGuardianOnRecord: false,
+          blockedReason: null,
         });
     }
+  }
+  // The guardian copy, the same check starting the thread makes (ACA-3649): a minor with no
+  // guardian on record is offered but marked, never silently dropped or silently allowed.
+  const athletes = new Map(ctx.athletes.map((x) => [x.id, x]));
+  const self = selfParticipant(v, ctx, v.isStaff ? "staff" : "guardian");
+  for (const c of out.values()) {
+    const x = c.kind === "athlete" ? athletes.get(c.athleteIds[0]!) : undefined;
+    const them: ThreadParticipant =
+      c.kind === "athlete"
+        ? {
+            userId: c.userId,
+            kind: "athlete",
+            age: x?.age ?? 0,
+            guardianUserIds: x?.guardianUserIds ?? [],
+          }
+        : { userId: c.userId, kind: c.kind as ParticipantKind };
+    c.blockedReason = guardianCopyBlock(self, them);
   }
   return [...out.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
-function plan(
+async function plan(
   v: Viewer,
   ctx: Ctx,
   userIds: readonly string[],
@@ -413,22 +485,17 @@ function plan(
       guardianUserIds: x.guardianUserIds,
     };
   };
-  const self: ThreadCandidate = v.selfAthleteId
-    ? {
-        userId: v.a.userID,
-        kind: "athlete",
-        name: v.a.displayName,
-        age: athletes.get(v.selfAthleteId)?.age ?? 99,
-        guardianUserIds: athletes.get(v.selfAthleteId)?.guardianUserIds ?? [],
-      }
-    : {
-        userId: v.a.userID,
-        kind:
-          v.isStaff && !(about.length > 0 && about.every((x) => v.childIds.includes(x)))
-            ? "staff"
-            : "guardian",
-        name: v.a.displayName,
-      };
+  // The caller's own athlete record decides their age; a missing one fails closed (ACA-3649).
+  const self: ThreadCandidate = {
+    ...selfParticipant(
+      v,
+      ctx,
+      v.isStaff && !(about.length > 0 && about.every((x) => v.childIds.includes(x)))
+        ? "staff"
+        : "guardian",
+    ),
+    name: await callerName(v.a),
+  };
   const p = (group ? planGroupThread : planDirectThread)(
     self,
     chosen.map(candidate),
@@ -685,7 +752,7 @@ async function post(
     threadId: t.id as never,
     senderUserId: a.userID as never,
     senderKind: me?.kind ?? "staff",
-    senderName: a.displayName,
+    senderName: await callerName(a),
     body: body.trim(),
     attachments,
     mentions: validMentions.map((id) => fromPublicId("user", id)),
@@ -742,7 +809,7 @@ async function post(
       attachments: attachments as never,
       sentAt: at.toISOString(),
     },
-    senderName: a.displayName,
+    senderName: await callerName(a),
     mentionedUserIds: mentionPublicIds,
     showPreview,
   });
@@ -758,7 +825,7 @@ async function post(
       attachments: attachments as never,
       sentAt: at.toISOString(),
     },
-    senderName: a.displayName,
+    senderName: await callerName(a),
     mentionedUserIds: mentionPublicIds,
     showPreview,
   });
@@ -1060,7 +1127,7 @@ async function readable(em: Em, v: Viewer, id: string): Promise<{ t: Thread; ove
 // --- endpoints ---------------------------------------------------------------------------------------
 
 export const messageInbox = api(
-  { expose: true, auth: true, method: "GET", path: "/messages" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/messages" },
   async (q: {
     folder?: Query<string>;
     scope?: Query<string>;
@@ -1152,7 +1219,7 @@ export const messageInbox = api(
  * the caller's delivery mark only; a repeat is a no-op. Never a read.
  */
 export const markDelivered = api(
-  { expose: true, auth: true, method: "PUT", path: "/messages/delivered" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/messages/delivered" },
   async (req: { threadId?: string | null }): Promise<{ threads: number }> =>
     guard(async () => {
       const a = await gatedCaller();
@@ -1197,7 +1264,7 @@ export const messageThread = api(
 );
 
 export const messageContacts = api(
-  { expose: true, auth: true, method: "GET", path: "/messages/contacts" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/messages/contacts" },
   async (q: { q?: Query<string> }): Promise<{ contacts: ContactWire[] }> =>
     guard(async () => {
       const a = await gatedCaller();
@@ -1209,7 +1276,7 @@ export const messageContacts = api(
 );
 
 export const previewThread = api(
-  { expose: true, auth: true, method: "POST", path: "/messages/preview" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/messages/preview" },
   async (req: {
     userIds: string[];
     /** Plan a group conversation (2.70) instead of a direct thread. */
@@ -1224,7 +1291,7 @@ export const previewThread = api(
       const a = await gatedCaller();
       const v = await viewer(a);
       const ctx = await contextFor(v);
-      const { plan: p, about } = plan(v, ctx, req.userIds, null, req.group === true);
+      const { plan: p, about } = await plan(v, ctx, req.userIds, null, req.group === true);
       // The same role line and avatar the thread will show once it exists (MB-4): the preview
       // used its own wording ("Guardian (copied)", "Staff") that the thread then contradicted.
       const [out] = await withAvatars([
@@ -1246,7 +1313,7 @@ export const previewThread = api(
 );
 
 export const startThread = api(
-  { expose: true, auth: true, method: "POST", path: "/messages/threads" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/messages/threads" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     subject: string;
@@ -1267,7 +1334,7 @@ export const startThread = api(
         plan: p,
         about,
         involvesMinor,
-      } = plan(v, await contextFor(v), req.userIds, req.athleteId);
+      } = await plan(v, await contextFor(v), req.userIds, req.athleteId);
       if (!p.ok)
         throw coded.failedPrecondition(
           "messaging_api_not_allowed_now",
@@ -1395,7 +1462,7 @@ async function teamAudience(a: Caller, teamId: string) {
     {
       userId: a.userID as never,
       kind: "staff",
-      name: a.displayName,
+      name: await callerName(a),
       addedBy: "creator",
       minor: false,
     },
@@ -1436,7 +1503,7 @@ async function namedSubject(
  * rules kept in front of the subject (a channel prefix for a team, a chat-group prefix for people).
  */
 export const startGroup = api(
-  { expose: true, auth: true, method: "POST", path: "/messages/groups" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/messages/groups" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     subject: string;
@@ -1499,7 +1566,7 @@ export const startGroup = api(
         plan: p,
         about,
         involvesMinor,
-      } = plan(v, await contextFor(v), picked, req.athleteId, true);
+      } = await plan(v, await contextFor(v), picked, req.athleteId, true);
       if (!p.ok)
         throw coded.failedPrecondition(
           "messaging_api_not_allowed_now",
@@ -1524,7 +1591,7 @@ export const startGroup = api(
 );
 
 export const sendBroadcast = api(
-  { expose: true, auth: true, method: "POST", path: "/messages/broadcasts" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/messages/broadcasts" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     subject: string;
@@ -1562,7 +1629,13 @@ export const sendBroadcast = api(
 );
 
 export const sendMessage = api(
-  { expose: true, auth: true, method: "POST", path: "/messages/threads/:threadId/messages" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/messages/threads/:threadId/messages",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     threadId: string;
@@ -1646,7 +1719,13 @@ export const sendMessage = api(
 
 /** A broadcast recipient answers the sender only (a new direct thread, guardian rules apply). */
 export const replyPrivately = api(
-  { expose: true, auth: true, method: "POST", path: "/messages/threads/:threadId/reply-privately" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/messages/threads/:threadId/reply-privately",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     threadId: string;
@@ -1666,22 +1745,21 @@ export const replyPrivately = api(
       });
       const own = [...v.childIds, ...(v.selfAthleteId ? [v.selfAthleteId] : [])];
       const about = src.athleteIds.find((x) => own.includes(x)) ?? null;
+      // The caller's own athlete record too: their age decides the guardian copy (ACA-3649).
       const ctx = await safety.careContext({
-        athleteIds: about ? [about] : [],
+        athleteIds: [
+          ...new Set([...(about ? [about] : []), ...(v.selfAthleteId ? [v.selfAthleteId] : [])]),
+        ],
         userIds: [src.createdBy],
         allStaff: true,
       });
       const sender = ctx.people.find((p) => p.userId === src.createdBy);
       const athletes = new Map(ctx.athletes.map((x) => [x.id, x]));
-      const self: ThreadCandidate = v.selfAthleteId
-        ? {
-            userId: a.userID,
-            kind: "athlete",
-            name: a.displayName,
-            age: athletes.get(v.selfAthleteId)?.age ?? 99,
-            guardianUserIds: athletes.get(v.selfAthleteId)?.guardianUserIds ?? [],
-          }
-        : { userId: a.userID, kind: "guardian", name: a.displayName };
+      // A missing own athlete record fails closed (ACA-3649).
+      const self: ThreadCandidate = {
+        ...selfParticipant(v, ctx, "guardian"),
+        name: await callerName(a),
+      };
       const p = planDirectThread(
         self,
         [{ userId: src.createdBy, kind: "staff", name: sender?.name ?? "Coach" }],
@@ -1708,7 +1786,13 @@ export const replyPrivately = api(
 );
 
 export const markThreadRead = api(
-  { expose: true, auth: true, method: "PUT", path: "/messages/threads/:threadId/read" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/messages/threads/:threadId/read",
+  },
   async ({ threadId }: { threadId: string }): Promise<{ unread: number }> =>
     guard(async () => {
       const a = await gatedCaller();
@@ -1735,7 +1819,13 @@ export const markThreadRead = api(
 
 /** The caller mutes (8 h / 1 week / forever) or unmutes one thread; a repeat is a no-op. */
 export const muteThread = api(
-  { expose: true, auth: true, method: "PUT", path: "/messages/threads/:threadId/mute" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/messages/threads/:threadId/mute",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     threadId: string;
@@ -1777,7 +1867,7 @@ export const muteThread = api(
 
 /** Guardians / athletes only: removes it from their own view. Staff can't delete. */
 export const hideMessage = api(
-  { expose: true, auth: true, method: "PUT", path: "/messages/:messageId/hide" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/messages/:messageId/hide" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     messageId: string;
@@ -1835,6 +1925,7 @@ export const hideMessage = api(
 export const reportMessage = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/messages/:messageId/report",
@@ -1993,7 +2084,13 @@ async function memberMessage(em: Em, a: Caller, messageId: string) {
  * a crest (`crest-reaction.ts`); taking it back always works.
  */
 export const reactToMessage = api(
-  { expose: true, auth: true, method: "PUT", path: "/messages/:messageId/reactions" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/messages/:messageId/reactions",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     messageId: string;
@@ -2063,7 +2160,7 @@ export const reactToMessage = api(
  * the original stays on the message and each edit is a new revision (safeguarding evidence).
  */
 export const editMessage = api(
-  { expose: true, auth: true, method: "PATCH", path: "/messages/:messageId" },
+  { expose: true, sensitive: true, auth: true, method: "PATCH", path: "/messages/:messageId" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     messageId: string;
@@ -2161,7 +2258,13 @@ function threadFlag(field: "pinnedAt" | "archivedAt", op: string) {
 }
 
 export const pinThread = api(
-  { expose: true, auth: true, method: "PUT", path: "/messages/threads/:threadId/pin" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/messages/threads/:threadId/pin",
+  },
   (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     threadId: string;
@@ -2174,7 +2277,13 @@ export const pinThread = api(
  * in the thread brings it back for every member who archived it (`unarchiveForNewMessage`).
  */
 export const archiveThread = api(
-  { expose: true, auth: true, method: "PUT", path: "/messages/threads/:threadId/archive" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/messages/threads/:threadId/archive",
+  },
   (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     threadId: string;
@@ -2200,7 +2309,7 @@ export interface MessageSearchResponse {
 
 /** Full-text search across messages in threads the caller belongs to. */
 export const searchMessages = api(
-  { expose: true, auth: true, method: "GET", path: "/messages/search" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/messages/search" },
   async (q: {
     /** Search query (2–80 chars). */
     q: Query<string>;

@@ -3,8 +3,9 @@
  * one, its name, its sibling group, the topics (anchors on the same page) and the Help Centre article.
  *
  * GENERATED from the design kit's `kit/pages.json` (canvas-v21-4, 15 Nov 2026, late), and MAINTAINED BY HAND
- * since 16 Nov 2026 (owner review: Shop, the System status page and the add-on topics are no longer
- * Coming, so their `coming` flags are removed here; a regeneration must keep that). Kept from the kit: `topicsProposed` (PAGE-TYPES has no
+ * since 16 Nov 2026 (owner review: the System status page and the add-on topics are no longer
+ * Coming, so their `coming` flags are removed here; a regeneration must keep that). Shop's Coming chip
+ * is not typed here: it is read from the price book (`COMING_ADD_ON_PAGES`, ACA-3144). Kept from the kit: `topicsProposed` (PAGE-TYPES has no
  * row for the page yet: the words are proposals) and `coming` (the topic carries the Coming chip; none today:
  * the sport pages' "AI and analysis" topics are day one too, owner 15 Nov, so their flags are removed).
  *
@@ -28,6 +29,7 @@
  */
 
 import { stripLocale } from "../i18n/locale.function";
+import { isAddOnComing, type AddOnId } from "./plan-facts.function";
 
 import type { NavProductBar } from "../../constants/marketing/content/schema";
 import { DATA_LOCATION } from "@academorix/domain/company-facts";
@@ -83,7 +85,7 @@ export interface ProductBarPage {
   brief?: string;
   /** Status chip words beside the name ("Beta · by invitation"). */
   status?: string;
-  /** The whole page is not on sale yet: its name carries the Coming chip (none today: Shop is day one). */
+  /** The whole page is not on sale yet: its name carries the Coming chip (from the price book). */
   coming?: boolean;
   /** A page on night (Enterprise, Oversight). */
   dark?: boolean;
@@ -492,7 +494,7 @@ export const PRODUCT_BAR_GROUPS: Readonly<Record<string, ProductBarGroup>> = {
   },
 };
 
-export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
+const PAGES: readonly ProductBarPage[] = [
   {
     board: "LandModuleSchedule",
     address: "/product/schedule",
@@ -3591,6 +3593,36 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       "Sell kit and equipment in the app, on your website and at the desk, from one catalogue and one stock.",
   },
 ];
+
+/**
+ * Product pages of an add-on: the price book's status is the one source of their Coming chip, their
+ * brief and their action (CTO 2 Dec, ACA-3144; owner landing claims 29 Nov). While the price book has
+ * the add-on Coming, the page and every sibling link to it carry the Coming chip, the brief says so,
+ * and the bar's action is the add-on page's "Tell me when it is ready" (no "Book a demo").
+ */
+const COMING_ADD_ON_PAGES: Readonly<
+  Record<string, { addOn: AddOnId; brief: string; page: string }>
+> = {
+  "/product/shop": {
+    addOn: "shop",
+    brief:
+      "Coming: kit and equipment in the app, on your website and at the desk, from one catalogue and one stock.",
+    page: "/pricing/add-ons/shop",
+  },
+};
+
+const comingPage = (address: string) => {
+  const c = COMING_ADD_ON_PAGES[address];
+  return c && isAddOnComing(c.addOn) ? c : null;
+};
+
+export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = PAGES.map((page) => {
+  const siblings = page.siblings.map((s) => (comingPage(s.address) ? { ...s, coming: true } : s));
+  const c = comingPage(page.address);
+  if (!c) return { ...page, siblings };
+  const notify: ProductBarAction = { label: "Tell me when it is ready", href: c.page };
+  return { ...page, siblings, coming: true, brief: c.brief, headerCta: notify, pbarCta: notify };
+});
 
 const BY_ADDRESS = new Map(PRODUCT_BAR_PAGES.map((page) => [page.address, page]));
 

@@ -80,7 +80,7 @@ export interface AoShopProduct {
   art: "top" | "bag" | "bottle";
   name: string;
   price: string;
-  /** "Members AED 95.00" / "Same price for everyone". */
+  /** "Member price" / "Same price for everyone" (sample words, never an amount: ACA-3144). */
   member: string;
   /** Sizes of an item that has them; the picker moves to `pick`. */
   sizes?: string[];

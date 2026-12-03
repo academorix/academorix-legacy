@@ -42,7 +42,7 @@ import {
 } from "../company-name-rule.mjs";
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const ROOT = resolve(WEB, "..", "..");
+const ROOT = resolve(WEB, "..", "..", "..");
 const C = "../../src/constants/marketing/content";
 const { COMPANY_FACTS, LEGAL_CONTACT_EMAIL } =
   await import("../../../../../packages/academorix/domain/src/core/company-facts.ts");
@@ -57,14 +57,14 @@ const {
   legalHubIntro,
   legalTrustPage,
   legalV22VersionLine,
-} = await import(`${C}/docs/legal.ts`);
+} = await import(`${C}/docs/legal.constant.ts`);
 const { LEGAL_V1 } = await import(`${C}/docs/legal-v1.generated.ts`);
 const { LEGAL_V22 } = await import(`${C}/docs/legal-v22.generated.ts`);
 const { DEFAULT_LEGAL_SETTINGS, LEGAL_SETTINGS, isoDate, longDate, readLegalSettings } =
-  await import(`${C}/legal-version.ts`);
-const { isPinned } = await import(`${C}/legal-pin.ts`);
-const { LOCAL_DOCS } = await import(`${C}/local.ts`);
-const { isLegalDraft } = await import(`${C}/translate.ts`);
+  await import(`${C}/legal-version.constant.ts`);
+const { isPinned } = await import(`${C}/legal-pin.constant.ts`);
+const { LOCAL_DOCS } = await import(`${C}/local.constant.ts`);
+const { isLegalDraft } = await import(`${C}/translate.constant.ts`);
 const { AR } = await import(`${C}/ar/index.ts`);
 const { RU } = await import(`${C}/ru/index.ts`);
 const { parse, render, OUT, SLUGS, TOKENS } =
@@ -73,7 +73,7 @@ const { parse, render, OUT, SLUGS, TOKENS } =
 const V22 = { version: "2.2", effectiveDate: null };
 const raw = (slug) =>
   readFileSync(
-    resolve(ROOT, `apps/academorix/docs/src/internal/policies/legal/v2.2/${slug}.en.md`),
+    resolve(ROOT, `apps/academorix/docs/src/internal/policies/legal/v2.2.1/${slug}.en.md`),
     "utf8",
   );
 /** The settings a text names, filled as the rule and the company facts give them. */
@@ -88,7 +88,7 @@ function mdLines(src) {
   const out = [];
   let contents = false;
   for (const l of lines) {
-    if (l === "" || l === "**Version 2.2**") continue;
+    if (l === "" || l === "**Version 2.2.1**") continue;
     if (l === "## Contents") {
       contents = true;
       continue;
@@ -158,11 +158,11 @@ test("3: by default v1.0 is served, unchanged, and /trust is the designed page",
     LEGAL_V1.terms.version,
     LEGAL_V1.terms.prevails,
   ]);
-  // The Terms print only their version (v1.0.2: a version is in effect from its release); the privacy
-  // notice and the DPA keep the v1.0.1 version line.
+  // Each text prints only its version (a version is in effect from its release): the Terms keep
+  // v1.0.2's line (v1.0.3 carries them byte for byte), the privacy notice and the DPA print v1.0.3.
   assert.equal(LEGAL_V1.terms.version, "Version 1.0.2");
-  assert.equal(LEGAL_V1.privacy.version, "Version 1.0 · Effective 1 December 2026");
-  assert.equal(LEGAL_V1.dpa.version, "Version 1.0 · Effective 1 December 2026");
+  assert.equal(LEGAL_V1.privacy.version, "Version 1.0.3");
+  assert.equal(LEGAL_V1.dpa.version, "Version 1.0.3");
   assert.equal(legalTrustPage(DEFAULT_LEGAL_SETTINGS), null);
   assert.equal(isPinned("page", "trust", DEFAULT_LEGAL_SETTINGS), false);
   assert.equal(isPinned("page", "trust", V22), true);
@@ -192,7 +192,7 @@ test("4: switched to 2.2, the nine texts are served at the record's routes, not 
   assert.equal(trust._type, "page");
   for (const [slug, doc] of [...docs.map((d) => [d.slug, d]), ["trust", trust]]) {
     const blocks = doc.sections.find((s) => s._type === "prose").blocks;
-    assert.deepEqual(blocks[0], { paragraphs: ["Version 2.2 · Not yet in effect"] }, slug);
+    assert.deepEqual(blocks[0], { paragraphs: ["Version 2.2.1 · Not yet in effect"] }, slug);
     // No date on the page: `updated` (the approval day) is only the sitemap's lastmod.
     assert.doesNotMatch(
       JSON.stringify(doc.sections),
@@ -216,10 +216,10 @@ test("4: switched to 2.2, the nine texts are served at the record's routes, not 
 
 test("5: an effective date set by the owner is named in every version line", () => {
   const set = { version: "2.2", effectiveDate: "2027-01-15" };
-  assert.equal(legalV22VersionLine(set), "Version 2.2 · Effective 15 January 2027");
+  assert.equal(legalV22VersionLine(set), "Version 2.2.1 · Effective 15 January 2027");
   for (const doc of [...legalDocs(set), legalTrustPage(set)])
     assert.deepEqual(doc.sections.find((s) => s._type === "prose").blocks[0].paragraphs, [
-      "Version 2.2 · Effective 15 January 2027",
+      "Version 2.2.1 · Effective 15 January 2027",
     ]);
 });
 
@@ -304,23 +304,23 @@ test("7: through the real loader, v2.2 and the Trust Center are served when swit
   const p = probe({ LEGAL_VERSION: "2.2" });
   assert.deepEqual(p.settings, { version: "2.2", effectiveDate: null });
   assert.deepEqual(p.legalSlugs, [...LEGAL_V22_SLUGS]);
-  assert.deepEqual(p.terms.first, ["Version 2.2 · Not yet in effect"]);
+  assert.deepEqual(p.terms.first, ["Version 2.2.1 · Not yet in effect"]);
   assert.equal(p.terms.title, "Academy Terms of Service");
   assert.equal(p.endUserTerms.title, "End User Terms of Use");
   assert.equal(p.responsibleAi.title, "Responsible AI & Video Analytics Policy");
   // Arabic: the English text, with the notice and out of the index (English prevails).
-  assert.deepEqual(p.termsAr.first, ["Version 2.2 · Not yet in effect"]);
+  assert.deepEqual(p.termsAr.first, ["Version 2.2.1 · Not yet in effect"]);
   assert.equal(p.termsAr.translationPending, true);
   assert.equal(p.termsAr.noIndex, true);
   assert.deepEqual(p.trust.sectionTypes, ["hero", "prose"]);
   assert.equal(p.trust.title, "Trust Center");
-  assert.deepEqual(p.trust.first, ["Version 2.2 · Not yet in effect"]);
+  assert.deepEqual(p.trust.first, ["Version 2.2.1 · Not yet in effect"]);
   assert.equal(p.trustInList, "Trust Center");
   assert.equal(p.sanityReadTrust, false, "the v2.2 /trust page was read from Sanity");
   assert.equal(p.sanityReadLegal, false);
 
   const dated = probe({ LEGAL_VERSION: "2.2", LEGAL_EFFECTIVE_DATE: "2027-01-15" });
-  assert.deepEqual(dated.terms.first, ["Version 2.2 · Effective 15 January 2027"]);
+  assert.deepEqual(dated.terms.first, ["Version 2.2.1 · Effective 15 January 2027"]);
   // A typo never publishes v2.2.
   assert.deepEqual(probe({ LEGAL_VERSION: "2.2.0" }).legalSlugs, [
     "terms",
@@ -361,7 +361,7 @@ test("8: the texts read the company and the legal contact from the settings, nev
   for (const bad of ["{{licence}}", "{{company}", "{{ company }}"])
     assert.throws(() => fillLegalV22(bad), /legal v2\.2/, bad);
   const doc = (line) =>
-    `# T\n\n**Version 2.2**\n\nS ${line}\n\n## Contents\n\n- 1\\. A\n\n## 1. A\n\nS ${line}\n`;
+    `# T\n\n**Version 2.2.1**\n\nS ${line}\n\n## Contents\n\n- 1\\. A\n\n## 1. A\n\nS ${line}\n`;
   assert.equal(parse("x.en.md", doc("{{company}}")).summary, "S {{company}}");
   // Any typed name is refused, the registered one included: the texts write {{company}}.
   for (const bad of [
@@ -374,9 +374,15 @@ test("8: the texts read the company and the legal contact from the settings, nev
     assert.throws(() => parse("x.en.md", doc(bad)), /legal-v22/, bad);
 });
 
-/** The final family consent copy (CTO ruling 27 Nov): the same words on every page that discloses it. */
+/**
+ * The final family consent copy (CTO ruling 27 Nov; Sweden for Amazon Bedrock since 28 Nov, ACA-2543, as
+ * the live consent screen says, corrected in v2.2.1, ACA-3058): the same words on every page that discloses it.
+ */
 const PROCESSING =
-  "Some features process data outside Qatar: AI features in Ireland (Amazon Bedrock) and the United States (Anthropic), and video analysis in the Netherlands (Google Cloud). Only the results are kept, and they're stored in Qatar.";
+  "Some features process data outside Qatar: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic), and video analysis in the Netherlands (Google Cloud). Only the results are kept, and they're stored in Qatar.";
+/** The website's one AI sentence (ACA-2817), word for word, in the v2.2.1 texts (ACA-3058). */
+const AI_WHERE =
+  "Academorix AI requests are processed in the United States or the European Union, and are not used to train models";
 const SENTRY =
   "error monitoring, Germany (EU); no personal data: no user, IP, screenshots or replay";
 
@@ -388,7 +394,11 @@ test("9: providers from facts, the video analysis disclosed, no vague hosting re
     const all = text(slug).join("\n");
     assert.ok(all.includes(PROCESSING), `${slug}: the consent's processing sentence`);
     assert.match(all, /Google Cloud[^.]*Netherlands \(europe-west4\)[^.]*transient/, slug);
+    assert.ok(all.includes(AI_WHERE), `${slug}: the one AI sentence`);
   }
+  // Amazon Bedrock runs in Sweden (eu-north-1); no v2.2.1 page names Ireland (ACA-3058).
+  for (const slug of [...LEGAL_V22_SLUGS, "trust"])
+    assert.doesNotMatch(text(slug).join("\n"), /Ireland/, slug);
   // The three provider lists: every provider, Sentry's place, the opt-in ones only when turned on.
   const PROVIDERS = [
     "Google Cloud: primary hosting and storage, Doha, Qatar (me-central1)",
@@ -398,8 +408,8 @@ test("9: providers from facts, the video analysis disclosed, no vague hosting re
     "Resend: email",
     "Expo: push notifications",
     `Sentry: ${SENTRY}`,
-    "Amazon Bedrock: AI analysis, Ireland",
-    "Anthropic: AI analysis, United States",
+    "Anthropic: AI analysis (Claude), United States, the default AI provider",
+    "Amazon Bedrock: AI analysis, Sweden (eu-north-1), the fallback AI provider",
     "video-analysis GPU processing, Netherlands (europe-west4); transient, no storage",
     "Better Stack: monitoring and status page",
     "Twilio and Unifonic (SMS), Footbar (wearables) and PostHog (product analytics): only when the academy turns the feature on",

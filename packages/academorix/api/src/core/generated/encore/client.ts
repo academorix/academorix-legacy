@@ -38,6 +38,7 @@ import { activity } from "./activity";
 import { ai } from "./ai";
 import { audit } from "./audit";
 import { config } from "./config";
+import { cron_gateway } from "./cron_gateway";
 import { files } from "./files";
 import { forms } from "./forms";
 import { iam } from "./iam";
@@ -94,6 +95,7 @@ export default class Client {
     public readonly ai: ai.ServiceClient
     public readonly audit: audit.ServiceClient
     public readonly config: config.ServiceClient
+    public readonly cron_gateway: cron_gateway.ServiceClient
     public readonly files: files.ServiceClient
     public readonly forms: forms.ServiceClient
     public readonly iam: iam.ServiceClient
@@ -159,6 +161,7 @@ export default class Client {
         this.ai = new ai.ServiceClient(base)
         this.audit = new audit.ServiceClient(base)
         this.config = new config.ServiceClient(base)
+        this.cron_gateway = new cron_gateway.ServiceClient(base)
         this.files = new files.ServiceClient(base)
         this.forms = new forms.ServiceClient(base)
         this.iam = new iam.ServiceClient(base)

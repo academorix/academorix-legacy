@@ -2,9 +2,9 @@ import type { AdminAthleteRow } from "@academorix/api";
 import type { SportKey } from "@academorix/domain";
 import { formatMoney } from "@academorix/domain";
 import type { Translate } from "@academorix/i18n";
-import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { TriangleExclamation } from "@gravity-ui/icons";
 
+import type { ConsoleMessageKey } from "@/components/i18n/message-key";
 import { StatusChip } from "@/components/platform/status";
 
 import { eventKindLabel, formatDateTime } from "../format";
@@ -18,7 +18,7 @@ import { eventKindLabel, formatDateTime } from "../format";
  * colour alone.
  */
 
-type T = Translate<AcademorixMessageKey>;
+type T = Translate<ConsoleMessageKey>;
 type FeeLate = NonNullable<AdminAthleteRow["feeLate"]>;
 
 /** The two lines of a next session: when it starts, and the sport's word for it beside the team. */

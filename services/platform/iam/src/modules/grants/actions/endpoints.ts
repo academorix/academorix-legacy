@@ -42,6 +42,7 @@ import { raw } from "@mikro-orm/core";
 import { coded, guard } from "../../../../../service-kit/errors";
 import { idempotent, idempotencyActor } from "../../../../../service-kit/idempotency";
 import { idempotencyStore } from "../../../infra/cache";
+import { limitedConferred, limitedGrantRefusal, staffLimitsOf } from "./staff-limits.action";
 import { GrantRow, type Grant } from "../../../database/entities/entities";
 import {
   bumpVersion,
@@ -214,7 +215,7 @@ interface ListGrantsRequest {
 
 /** Grants visible to the caller (under their granted paths), newest first. `iam.grants.view`. */
 export const listGrants = api(
-  { expose: true, auth: true, method: "GET", path: "/iam/grants" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/iam/grants" },
   async (req: ListGrantsRequest): Promise<{ items: GrantWire[]; nextCursor: string | null }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -259,7 +260,7 @@ export const listGrants = api(
 
 /** One grant. notFound outside the caller's tenant or granted paths. */
 export const getGrant = api(
-  { expose: true, auth: true, method: "GET", path: "/iam/grants/:id" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/iam/grants/:id" },
   async ({ id }: { id: string }): Promise<GrantWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -287,7 +288,7 @@ interface CreateGrantRequest {
 
 /** Give a role (or one permission) on a scope node. `iam.grants.manage` on that node. */
 export const createGrant = api(
-  { expose: true, auth: true, method: "POST", path: "/iam/grants" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/iam/grants" },
   async (req: CreateGrantRequest): Promise<GrantWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -362,6 +363,17 @@ export const createGrant = api(
         customPermissions,
       });
       const conferred = restrictedConferred(draft);
+      // ACA-1372: staff under 18 and volunteers are never given medical, safeguarding or payroll
+      // access (the resolve path also strips it from anything they hold). Nothing is written.
+      const limits = await withTenant(await getOrm(), a, (em) =>
+        staffLimitsOf(em, req.subjectUserId),
+      );
+      const limitRefusal = limitedGrantRefusal(
+        limits,
+        limitedConferred(draft, customPermissions),
+        now,
+      );
+      if (limitRefusal) throw limitRefusal;
       const givesDsl = conferred.includes("safeguarding.cases.read");
       const rankRules = ownerRank || givesDsl ? await ownerRankOn() : false;
       const rankRefusal =
@@ -575,7 +587,7 @@ interface UpdateGrantRequest {
  * (ACA-2910, `conditionChangeRefusal`).
  */
 export const updateGrant = api(
-  { expose: true, auth: true, method: "PATCH", path: "/iam/grants/:id" },
+  { expose: true, sensitive: true, auth: true, method: "PATCH", path: "/iam/grants/:id" },
   async (req: UpdateGrantRequest): Promise<GrantWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -722,7 +734,7 @@ async function tellSubject(
 
 /** Revoke a grant (soft: the row stays for history). Idempotent: a second call is a no-op. */
 export const revokeGrant = api(
-  { expose: true, auth: true, method: "PUT", path: "/iam/grants/:id/revoke" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/iam/grants/:id/revoke" },
   async ({ id }: { id: string }): Promise<GrantWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -807,7 +819,7 @@ interface CheckRequest {
 
 /** `check(caller, relation, object)` — the server's answer; clients only hide UI with it. */
 export const check = api(
-  { expose: true, auth: true, method: "POST", path: "/iam/check" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/iam/check" },
   async (req: CheckRequest): Promise<{ allowed: boolean }> =>
     guard(async () => {
       const a = tenantCaller();

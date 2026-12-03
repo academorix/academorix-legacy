@@ -1,0 +1,30 @@
+{
+  "reason": {
+    "title": "¿Por qué abres esta ficha?",
+    "body": "Esto queda registrado con tu nombre. Los tutores del niño lo ven en «Quién lo vio».",
+    "label": "Motivo",
+    "placeholder": "Elige un motivo",
+    "pickFirst": "Elige un motivo para abrir la ficha.",
+    "open": "Abrir la ficha",
+    "cancel": "Cancelar"
+  },
+  "reasons": {
+    "preSessionCheck": "Revisión antes de la sesión",
+    "injuryFollowUp": "Seguimiento de lesión",
+    "clearanceReview": "Revisión del alta",
+    "emergency": "Emergencia",
+    "familyRequest": "Lo pidió la familia"
+  },
+  "logged": {
+    "openedAt": "Abierta a las {time}",
+    "reason": "Motivo: {reason}. Se muestra a la familia en «Quién lo vio»."
+  },
+  "team": {
+    "subtitle": "Solo estados. Los detalles se abren de una ficha en una.",
+    "filter": "Filtrar por estado",
+    "any": "Cualquier estado",
+    "injured": "Lesionado",
+    "expired": "Vencida",
+    "noMatch": "Nadie con este estado."
+  }
+}

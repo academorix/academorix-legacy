@@ -31,6 +31,24 @@ table before changing anything.
 - Error codes are `mediaday_*` in `packages/academorix/domain/src/core/errors/error-codes-services.error.ts`.
 - Secrets: none yet.
 
+## Media day sets (ACA-867, slice 1: tables only)
+
+- Six tables from migration 4: `look_versions`, `team_sets`, `set_members`, `reference_photos`,
+  `ai_portrait_asks`, `processing_acceptances`, plus `portrait_jobs.set_id`. All RLS ENABLE + FORCE
+  (tenant from the session); the isolation proof is `src/__tests__/sets-isolation.test.ts`.
+- No endpoint uses them yet. The pure rules live in `@academorix/domain` `mediaday-set.ts`:
+  `portraitJobConsentAt` (no job starts without a photo consent in force for THAT athlete and the
+  AI portrait yes, read at job time, and again by the worker before the provider call),
+  `mediadayWithdrawalPlan` (what a withdrawal deletes), `referencePhotoDeleteAt` /
+  `referencePhotosDue` (30 days after the athlete's last set ended), and the audit changes (counts
+  only). Never copy them here.
+- Readiness is computed on every read, never stored. A set job's kit photos are the academy look's:
+  cleanup must skip jobs with `set_id` (owed to slice 3 with the enqueue refactor).
+- `processing_acceptances` is append-only by trigger: only clearing `accepted_by` (account erasure)
+  and tenant erasure (`app.erasing`) get through.
+- Permission keys `mediaday.look`, `mediaday.run`, `mediaday.download` exist in iam (L3); nothing
+  checks them until the slice 2 endpoints.
+
 ## Known limits (decisions to confirm)
 
 - Only staff with `mediaday.manage` request, list and cancel, and only owners and admins hold it
@@ -70,4 +88,9 @@ table before changing anything.
 | Which athlete has a portrait job, who asked, status, attempts, times | `portrait_jobs`, `portrait_events` | personal (athlete id) / internal | staff with `mediaday.manage`; `requested_by` and `actor_id` cleared on account erasure; rows deleted with the athlete's purge and with tenant erasure |
 | The provider's handle (`provider_ref`) | `portrait_jobs.provider_ref` | personal | kept only so a withdrawal can delete the provider's copy; never returned |
 | Failure word | `portrait_jobs.failure_code` | internal | a closed word; never the provider's error text |
+| A child's reference photo for a set (`reference_photos.file_id`, slot `portrait_reference`, owner = the athlete) | platform/files private bucket; the table keeps an id | special handling (a child's photo) | never in a list, a notification, analytics, a log or an audit event; no URL in any response; deleted at once on the family's delete, on a withdrawal (`purge.ts`) and with the athlete's purge; otherwise 30 days after the athlete's last set ended (`referencePhotosDue`) |
+| Set and member rows (athlete id, included, left-out word, job link, tries) | `team_sets`, `set_members` | personal (athlete id) | the team's coaches (`mediaday.run` on the node), owners, admins; deleted with tenant erasure; `started_by` cleared on account erasure |
+| The one AI portrait ask (athlete id, asker, time) | `ai_portrait_asks` | personal (athlete id) | coaches and admins; one per athlete ever; kept on a withdrawal (the record they were asked); `asked_by` cleared on account erasure |
+| The academy look (preset words, minimum age, kit photo ids, check words, author) | `look_versions` | internal (the author id is cleared on account erasure) | kit photos are objects, never a person; private, signed links only |
+| Processing acceptance (user id, time, text version, region `uae`) | `processing_acceptances` | internal | owners, admins; append-only; `accepted_by` cleared on account erasure |
 | Credits a succeeded portrait was charged (MD-8) | `portrait_jobs.credits` (a count); the charge itself is one `ai_usage` row (capability `mediaday.portrait`, cost in micro-US$, credits, the requester's user id) in platform/ai | internal | a number, never a photo, name or provider text; the ledger row goes with the member's erasure like any `ai_usage` row; owners / admins see credits by capability in the AI credits view; a failed attempt writes no row |

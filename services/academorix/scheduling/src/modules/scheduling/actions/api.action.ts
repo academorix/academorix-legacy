@@ -14,7 +14,7 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, withScope, withTenant } from "@academorix/db";
 import { api, type Header, type Query } from "encore.dev/api";
-import { safety, settings, tenancy } from "~encore/clients";
+import { config, safety, settings, tenancy } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { can, requirePermission, tenantCaller } from "#lib/authz";
@@ -23,8 +23,18 @@ import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { announce, recordChange } from "#lib/realtime/changes";
 import { recordChanged } from "../../../../../../platform/live/src/infra/topics";
 import { staffReadScope, type StaffReadScope } from "#lib/coach-scope";
+import {
+  admitSuspendedRegisterRead,
+  SUSPENDED_REGISTER_READS_FLAG,
+  suspendedRegisterRange,
+} from "#lib/read-only";
 import { allowedOn } from "#lib/relations";
-import { blockedAudit, requireStaffCleared } from "#lib/staff-clearance";
+import {
+  blockedAudit,
+  noAdultAudit,
+  requireAdultInCharge,
+  requireStaffCleared,
+} from "#lib/staff-clearance";
 import { recordAudit } from "../functions/audit-publish.function";
 import { idempotencyStore } from "../../../infra/cache";
 import { signEventPicture } from "./event-picture.action";
@@ -230,7 +240,7 @@ interface BoardRequest {
 
 /** The console agenda: sessions under the caller's grants with live conflicts. `console.access`. */
 export const scheduleBoard = api(
-  { expose: true, auth: true, method: "GET", path: "/schedule/board" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/schedule/board" },
   async (q: BoardRequest): Promise<ScheduleBoardWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -397,9 +407,27 @@ async function requireSessionCoachesCleared(
   );
 }
 
+/**
+ * ACA-1372 (CTO ruling 27 Nov, final 2 Dec): staff under 18 and volunteers are never the only
+ * adult in charge of a session. `coachStaffIds` is the session's whole staff after the change
+ * (team coaches included); safety answers who may be in charge. Refused with
+ * `staff_no_adult_in_charge` and audited as `staff.assignment_blocked` (rule adult_in_charge).
+ */
+async function requireSessionAdultInCharge(
+  a: AuthData & { tenantID: string },
+  scopePath: string,
+  coachStaffIds: readonly string[],
+): Promise<void> {
+  await requireAdultInCharge(
+    coachStaffIds,
+    (r) => safety.staffClearance(r),
+    (ids) => recordAudit(a, a.tenantID, noAdultAudit(scopePath, "session", ids)),
+  );
+}
+
 /** What a move / resize would do (no writes). Blocking conflicts refuse; warnings need a yes. */
 export const previewSessionMove = api(
-  { expose: true, auth: true, method: "POST", path: "/schedule/move/preview" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/schedule/move/preview" },
   async (req: MovePreviewRequest): Promise<SessionMovePreviewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -427,7 +455,7 @@ interface MoveRequest extends MovePreviewRequest {
 
 /** Move / resize a session (or its series, by scope). `events.manage` on the team. */
 export const moveSession = api(
-  { expose: true, auth: true, method: "POST", path: "/schedule/move" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/schedule/move" },
   async (req: MoveRequest): Promise<SessionMoveResultWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -453,6 +481,7 @@ export const moveSession = api(
             requireACoach(req.coachStaffIds ?? e.coachStaffIds);
             if (req.coachStaffIds)
               await requireSessionCoachesCleared(a, team, req.coachStaffIds, e.coachStaffIds);
+            await requireSessionAdultInCharge(a, e.scopePath, req.coachStaffIds ?? e.coachStaffIds);
             if (req.expectedVersion !== undefined && req.expectedVersion !== e.version)
               throw coded.aborted(
                 "scheduling_someone_else_changed_this_session_reload",
@@ -557,7 +586,7 @@ interface CancelRequest {
  * team, or `events.cancel` (head coaches, their own teams).
  */
 export const cancelSession = api(
-  { expose: true, auth: true, method: "POST", path: "/schedule/cancel" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/schedule/cancel" },
   async (req: CancelRequest): Promise<SessionMoveResultWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -619,7 +648,7 @@ export const cancelSession = api(
 
 /** The stepped "New session" flow's review: every occurrence with its conflicts. */
 export const previewSessionDraft = api(
-  { expose: true, auth: true, method: "POST", path: "/schedule/sessions/preview" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/schedule/sessions/preview" },
   async (draft: SessionDraftWire): Promise<SessionDraftPreviewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -659,7 +688,7 @@ interface CreateSessionsRequest extends SessionDraftWire {
 
 /** Create a one-off session or a series (materialised to the season's end). `events.manage`. */
 export const createSessions = api(
-  { expose: true, auth: true, method: "POST", path: "/schedule/sessions" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/schedule/sessions" },
   async (req: CreateSessionsRequest): Promise<SessionCreateResultWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -684,6 +713,7 @@ export const createSessions = api(
             requirePermission(a, "events.manage", team.scopePath);
             requireACoach(req.coachStaffIds);
             await requireSessionCoachesCleared(a, team, req.coachStaffIds ?? [], []);
+            await requireSessionAdultInCharge(a, team.scopePath, req.coachStaffIds ?? []);
             const p = draftPreview(req, team, eng, now);
             if (p.invalid) throw coded.invalidArgument("scheduling_invalid_argument", p.invalid);
             const scheduled = p.occurrences.filter((o) => o.status === "scheduled");
@@ -797,7 +827,13 @@ interface AssignSessionCoachResult {
  * Audited as `session.coach_assigned` with the actor, the session and the coach: ids only.
  */
 export const assignSessionCoach = api(
-  { expose: true, auth: true, method: "POST", path: "/schedule/sessions/:eventId/coaches" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/schedule/sessions/:eventId/coaches",
+  },
   async (req: AssignSessionCoachRequest): Promise<AssignSessionCoachResult> =>
     guard(async () => {
       const a = tenantCaller();
@@ -830,6 +866,7 @@ export const assignSessionCoach = api(
               );
             if (e.coachStaffIds.includes(req.staffId)) return { e, added: false };
             await requireSessionCoachesCleared(a, team, [req.staffId], e.coachStaffIds);
+            await requireSessionAdultInCharge(a, e.scopePath, [...e.coachStaffIds, req.staffId]);
             e.coachStaffIds = [...e.coachStaffIds, req.staffId];
             e.version += 1;
             e.updatedAt = new Date();
@@ -887,14 +924,30 @@ interface EventsRequest {
 const EVENT_KINDS = ["training", "match", "trial", "private_session"];
 
 /**
+ * ACA-3482: a suspended academy's coach still takes the register, so the session and the session
+ * list carry `safety-read` and answer while suspended only behind `safety.suspendedRegisterReads`
+ * (lib/read-only.ts `admitSuspendedRegisterRead`); the list then keeps to the register window.
+ */
+const registerReadsFlag = () =>
+  config.platformCapabilityFlag({ key: SUSPENDED_REGISTER_READS_FLAG });
+
+/**
  * Sessions for the signed-in person: staff see what their grants cover; guardians and
  * athletes see their children's / their own teams (with their RSVPs as `mine`).
  */
 export const events = api(
-  { expose: true, auth: true, method: "GET", path: "/events" },
+  {
+    expose: true,
+    tags: ["safety-read"],
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/events",
+  },
   async (q: EventsRequest): Promise<{ items: EventSummaryWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      const suspended = await admitSuspendedRegisterRead(a.tenantStatus, registerReadsFlag);
       await gate.requireModule("schedule", a.tenantID);
       const from = Date.parse(q.from);
       const to = Date.parse(q.to);
@@ -910,6 +963,9 @@ export const events = api(
         );
       if (q.kind !== undefined && !EVENT_KINDS.includes(q.kind))
         throw coded.invalidArgument("scheduling_unknown_session_kind", "unknown session kind");
+      // Suspended: only the register window of what was asked (the rest of the schedule is closed).
+      const range = suspended ? suspendedRegisterRange({ from, to }, Date.now()) : { from, to };
+      if (!range) return { items: [] };
       const orm = await getOrm();
       const reach = sessionReach(a);
       const familyView = q.view === "family" || q.view === "athlete";
@@ -924,8 +980,8 @@ export const events = api(
           q.athleteId ? mineIds.filter((x) => x === q.athleteId) : mineIds,
         );
         const where: Record<string, unknown> = {
-          startsAt: { $lt: new Date(to) },
-          endsAt: { $gt: new Date(from) },
+          startsAt: { $lt: new Date(range.to) },
+          endsAt: { $gt: new Date(range.from) },
         };
         if (q.teamId) where.teamId = q.teamId;
         if (q.kind) where.kind = q.kind;
@@ -1013,10 +1069,19 @@ async function summarize(
 
 /** One session. Families see only their own children's invitations; not_found outside access. */
 export const event = api(
-  { expose: true, auth: true, method: "GET", path: "/events/:id" },
+  {
+    expose: true,
+    tags: ["safety-read"],
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/events/:id",
+  },
   async ({ id }: { id: string }): Promise<EventDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
+      // ACA-3482: the register's session; suspended, only behind the flag.
+      await admitSuspendedRegisterRead(a.tenantStatus, registerReadsFlag);
       await gate.requireModule("schedule", a.tenantID);
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
@@ -1094,7 +1159,7 @@ const RSVP_STATUSES: readonly RsvpStatus[] = ["pending", "confirmed", "declined"
  * DECLINED; DECLINED / CANCELLED → CONFIRMED. A stale `expectedVersion` is `aborted`.
  */
 export const respondRsvp = api(
-  { expose: true, auth: true, method: "POST", path: "/events/:id/rsvp" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/events/:id/rsvp" },
   async (req: RespondRsvpRequest): Promise<RsvpWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1207,7 +1272,7 @@ export const respondRsvp = api(
 
 /** Remind families with a pending invitation (once per 24h). `rsvp.chase` on the team. */
 export const chaseRsvps = api(
-  { expose: true, auth: true, method: "POST", path: "/events/:id/chase" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/events/:id/chase" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;
@@ -1264,7 +1329,7 @@ export const chaseRsvps = api(
 
 /** Resources (spaces + coach lanes) under the caller's grants. */
 export const resources = api(
-  { expose: true, auth: true, method: "GET", path: "/schedule/resources" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/schedule/resources" },
   async (q: { branchScopeId?: Query<"branchScopeId"> }): Promise<{ items: ResourceWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1302,7 +1367,7 @@ const RESOURCE_KINDS = ["venue", "hall", "court", "pitch", "pool", "lane", "coac
 
 /** Create or update a resource on a branch. `facilities.manage` or `events.manage` there. */
 export const saveResource = api(
-  { expose: true, auth: true, method: "POST", path: "/schedule/resources" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/schedule/resources" },
   async (req: SaveResourceRequest): Promise<ResourceWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1449,7 +1514,7 @@ interface CalendarRequest {
 
 /** The academy's zone, season window and breaks. */
 export const scheduleCalendar = api(
-  { expose: true, auth: true, method: "GET", path: "/schedule/calendar" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/schedule/calendar" },
   async (): Promise<{ timeZone: string; season: SeasonCalendarWire | null }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1461,7 +1526,7 @@ export const scheduleCalendar = api(
 
 /** Set the zone, season window and term breaks / holidays. `events.manage` academy-wide. */
 export const setScheduleCalendar = api(
-  { expose: true, auth: true, method: "PUT", path: "/schedule/calendar" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/schedule/calendar" },
   async (req: CalendarRequest): Promise<{ timeZone: string; season: SeasonCalendarWire | null }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -1530,7 +1595,7 @@ interface FreeBusyRequest {
  * sessions) and the free windows between them. Console staff only.
  */
 export const freeBusy = api(
-  { expose: true, auth: true, method: "GET", path: "/schedule/free-busy" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/schedule/free-busy" },
   async (
     q: FreeBusyRequest,
   ): Promise<{ busy: FreeBusyBlockWire[]; free: { start: string; end: string }[] }> =>

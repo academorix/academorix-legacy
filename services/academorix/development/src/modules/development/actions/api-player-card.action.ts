@@ -8,13 +8,16 @@ import {
   type SpecialCardKind,
 } from "@academorix/domain";
 import { newPublicId, tryFromPublicId, withTenant } from "@academorix/db";
+import { LockMode } from "@mikro-orm/core";
 import { api, type Header } from "encore.dev/api";
+import { warn } from "encore.dev/log";
 import { files } from "~encore/clients";
 
 import { requirePermission, tenantCaller } from "#lib/authz";
 import { guard, coded } from "#lib/errors";
 import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { announce, recordChange } from "#lib/realtime/changes";
+import { authAs } from "#lib/synthetic-auth";
 import { rootOf } from "./api-pathways.action";
 import { recordAudit } from "../functions/audit-publish.function";
 import { idempotencyStore } from "../../../infra/cache";
@@ -32,7 +35,9 @@ import {
   athleteOr404,
   canOnTeam,
   canSeeAthlete,
+  coachesTeam,
   loadViewer,
+  managesCardPhoto,
   mayHave,
   teamsById,
   type Caller,
@@ -48,6 +53,7 @@ import type {
   PlayerCardExtrasWire,
   SpecialCardViewWire,
 } from "../functions/wire.function";
+import { callerName } from "./caller-name";
 
 /*
  * Player card extras (`PlayerCardApi`): the academy's card settings, coach-awarded special
@@ -57,9 +63,26 @@ import type {
  *
  *  - settings: read by any member (the card needs them), changed with `settings.tenant.edit`;
  *  - special cards: the athlete's coaches or staff with `awards.issue` (own-teams relation);
- *  - photo: the athlete's coaches (`playercard.assess`) or guardians, only while photo consent
- *    is granted; without consent the portrait is the silhouette even though the stored refs are
- *    kept until someone removes them.
+ *  - photo (ACA-3979, CTO 3 Dec): the realistic photo and cut-out are READ only by the athlete
+ *    themself (an adult, or 13+ with their own login), their guardians and their coaches. A coach
+ *    is a team assignment only (`coachesTeam`: a coach / head-coach grant on one of the athlete's
+ *    team nodes); a branch or root coach grant, owner / admin through `*` and an "admin, own
+ *    teams" grant are not. The photo is WRITTEN (set, removed, stylised avatar made) by the
+ *    guardians, the coaches and, write-only, the academy's owners and admins
+ *    (`managesCardPhoto`): they may set it and make the avatar, but their reads stay null and they
+ *    see the stylised render. Every other viewer `canSeeAthlete` admits (branch staff, front
+ *    desk) gets no photo ref and the card falls back to the stylised avatar or initials. Both are
+ *    decided only while photo consent is granted: without it a new photo is refused and the
+ *    portrait is the silhouette for everyone. An uploaded photo / cut-out (`card_photo` file) is
+ *    signed only here, per read, through files' `ownedFileUrl`: once attached to the athlete,
+ *    files seals it on its own download route, its uploader included, so an owner / admin who
+ *    set it or a coach who has left the team can't read it back there. A withdrawn photo consent
+ *    removes the stored photo, its cut-out and their files (`withdrawCardPhoto`, with the
+ *    avatar). A card photo belongs to one athlete for good: one attached to another athlete is
+ *    refused as a miss (`attachCardPhotos`), and files refuses the move too. A photo replaced or
+ *    removed is deleted, not kept: the previous photo / cut-out files go right after the change
+ *    (`dropReplacedPhotos`), so a child's photo the family or coach took off the card does not
+ *    stay in storage. A photo change is audited by ids only (never a ref, a file id or a name).
  */
 
 const MAX_URI = 2048;
@@ -87,8 +110,18 @@ interface AthleteAccess {
   athlete: DevAthlete;
   /** The caller may award a special card (a coach of one of the athlete's teams, or staff). */
   award: boolean;
-  /** The caller is one of the athlete's coaches or a guardian (photo, consent aside). */
-  photo: boolean;
+  /**
+   * Consent aside, the caller is served the realistic photo and cut-out (ACA-3979): the athlete
+   * themself (own login, `loadViewer` already drops one under 13), a guardian, or a coach
+   * assigned to one of the athlete's teams (`coachesTeam`).
+   */
+  readPhoto: boolean;
+  /**
+   * Consent aside, the caller may set the card photo and make the stylised avatar: a guardian, an
+   * assigned coach, or the academy's owner / admin (`managesCardPhoto`, write-only: they never
+   * read the realistic photo). The athlete themself does not set it.
+   */
+  writePhoto: boolean;
 }
 
 /** Someone else's athlete is a miss, not a denial (no existence leak). */
@@ -106,13 +139,14 @@ export async function access(em: Em, a: Caller, athleteId: string): Promise<Athl
       )
     ).values(),
   ];
+  const guardian = v.childIds.has(athlete.id);
+  const coach = v.staff && teams.some((t) => coachesTeam(a, t));
   return {
     v,
     athlete,
     award: v.staff && teams.some((t) => canOnTeam(a, "awards.issue", t)),
-    photo:
-      v.childIds.has(athlete.id) ||
-      (v.staff && teams.some((t) => canOnTeam(a, "playercard.assess", t))),
+    readPhoto: guardian || coach || v.selfAthleteId === athlete.id,
+    writePhoto: guardian || coach || (v.staff && managesCardPhoto(a, athlete.id, teams)),
   };
 }
 
@@ -130,10 +164,20 @@ async function servedRef(
   }
 }
 
-/** Uploaded refs must be the caller's own `card_photo` files; they're attached to the athlete. */
-async function attachCardPhotos(athleteId: string, refs: (string | null)[]): Promise<void> {
-  const fileIds = refs.filter((r): r is string => !!r && !!tryFromPublicId("file", r));
+/**
+ * Uploaded refs must be the caller's own `card_photo` files; they're attached to the athlete. A
+ * file already attached to another record (another athlete's card photo) is refused as a miss,
+ * before anything else is said about it (ACA-3979): a coach who left that child's team but
+ * coaches this one can't move the photo they once uploaded onto this card and read it again, and
+ * the answer says nothing about the other athlete. Files refuses the same move on its own
+ * (`card_photo` is one-owner there).
+ */
+export async function attachCardPhotos(athleteId: string, refs: (string | null)[]): Promise<void> {
+  const fileIds = fileRefs(refs);
   if (!fileIds.length) return;
+  const { owners } = await files.fileOwners({ fileIds });
+  if (owners.some((o) => o.ownerId !== null && o.ownerId !== athleteId))
+    throw coded.notFound("development_that_photo_was_not_found", "That photo wasn't found");
   const { files: found } = await files.fileInfo({ fileIds });
   if (found.length !== fileIds.length || found.some((f) => f.purpose !== "card_photo"))
     throw coded.invalidArgument(
@@ -143,11 +187,71 @@ async function attachCardPhotos(athleteId: string, refs: (string | null)[]): Pro
   await files.attachFiles({ fileIds, ownerId: athleteId, readers: [] });
 }
 
+const fileRefs = (refs: (string | null | undefined)[]): string[] =>
+  refs.filter((r): r is string => !!r && !!tryFromPublicId("file", r));
+
+/**
+ * Photo consent withdrawn (ACA-3979): the realistic card photo and cut-out leave the card for
+ * good, like the stylised avatar. Every `card_photo` file attached to the athlete is removed
+ * (objects and rows, so files signs it for nobody) and then the `card_photos` row, so no stored
+ * ref outlives the consent. That includes a stylised avatar's source photo or a replaced photo
+ * still there because its delete failed (`createCardAvatar` attaches the source to the athlete
+ * first, so this sweep finds it). Files first: a failure part-way throws and the caller's owed
+ * purge is retried by the redelivery; both steps are safe to repeat. With `only` (a purge still
+ * owed after a re-grant), a photo set after the withdrawal stays with its files; every other
+ * `card_photo` file the athlete had at the withdrawal (uploaded no later than it: the old row's
+ * photo and cut-out and any leftover source or replaced photo) goes, and a file uploaded after
+ * it (a photo being set or an avatar being made now) is left to its own request. Audited by ids
+ * only, as the system.
+ */
+export async function withdrawCardPhoto(
+  tenantId: string,
+  athleteId: string,
+  only?: { madeBefore: Date },
+): Promise<boolean> {
+  const orm = await getOrm();
+  const t = { tenantID: tenantId };
+  const row = await withTenant(orm, t, (em) =>
+    em.findOne(CardPhotoRow, { athleteId: athleteId as never }),
+  );
+  // A photo set after the withdrawal (consent given again) is not part of the owed purge.
+  const newer = only && row && row.updatedAt > only.madeBefore ? row : null;
+  const system = authAs({ tenantID: tenantId, name: "Player card photos" });
+  await files.removeOwnedFiles(
+    {
+      ownerId: athleteId,
+      purpose: "card_photo",
+      ...(only ? { createdBefore: only.madeBefore.toISOString() } : {}),
+      ...(newer ? { keepFileIds: fileRefs([newer.photoUri, newer.cutoutUri]) } : {}),
+    },
+    { authData: system },
+  );
+  if (!row || newer) return false;
+  await withTenant(orm, t, (em) =>
+    em.nativeDelete(CardPhotoRow, {
+      athleteId: athleteId as never,
+      ...(only ? { updatedAt: { $lte: only.madeBefore } } : {}),
+    }),
+  );
+  await recordAudit(system, tenantId, {
+    action: "card_photo.removed",
+    scopePath: "",
+    target: { type: "athlete", id: athleteId, athleteId },
+    changes: [{ field: "photo", before: true, after: false, class: "pii" }],
+  });
+  return true;
+}
+
 async function extras(em: Em, a: Caller, athleteId: string): Promise<PlayerCardExtrasWire> {
   const x = await access(em, a, athleteId);
   const settings = await devSettings(em);
   const consent = x.athlete.photoConsent;
-  const photo = await em.findOne(CardPhotoRow, { athleteId: x.athlete.id });
+  // ACA-3979: the realistic photo and cut-out go only to the athlete themself, their guardians
+  // and their assigned coaches (`x.readPhoto`), and only while consent stands. Anyone else who
+  // may see the athlete, owner and admin included, gets no ref at all (the row isn't even read),
+  // so the card shows the stylised avatar / initials.
+  const servePhoto = consent && x.readPhoto;
+  const photo = servePhoto ? await em.findOne(CardPhotoRow, { athleteId: x.athlete.id }) : null;
   // The render id only while consent stands (a withdrawal deletes the row anyway); the client
   // signs it through platform/files, which lets any member read an attached avatar_render.
   const avatar = consent ? await em.findOne(CardAvatarRow, { athleteId: x.athlete.id }) : null;
@@ -162,23 +266,34 @@ async function extras(em: Em, a: Caller, athleteId: string): Promise<PlayerCardE
     numbersHidden: hidden,
     hideNumbersUnderAge: hidden ? settings.hideNumbersUnderAge : null,
     specials: specials.map(specialView),
-    // Signed only while consent stands, so a withdrawn photo is never served.
+    // Signed only for the athlete, their guardians and assigned coaches while consent stands, so
+    // a withdrawn photo is never served and no other viewer ever receives one.
     portrait: cardPortrait({
       photoConsent: consent,
-      photoUri: consent ? await servedRef(x.athlete.id, photo?.photoUri) : null,
-      cutoutUri: consent ? await servedRef(x.athlete.id, photo?.cutoutUri) : null,
+      photoUri: servePhoto ? await servedRef(x.athlete.id, photo?.photoUri) : null,
+      cutoutUri: servePhoto ? await servedRef(x.athlete.id, photo?.cutoutUri) : null,
     }),
     photoConsent: consent,
     avatarFileId: (avatar?.renderFileId as string | undefined) ?? null,
     season: await seasonStatsOf(em, x.athlete.id as string),
-    can: { awardSpecial: x.award, setPhoto: consent && x.photo, makeAvatar: consent && x.photo },
+    can: {
+      awardSpecial: x.award,
+      setPhoto: consent && x.writePhoto,
+      makeAvatar: consent && x.writePhoto,
+    },
   };
 }
 
 // --- settings --------------------------------------------------------------------------------------
 
 export const playerCardSettings = api(
-  { expose: true, auth: true, method: "GET", path: "/development/player-card/settings" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/development/player-card/settings",
+  },
   async (): Promise<CardSettingsViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -195,7 +310,13 @@ interface SaveCardSettingsRequest {
 
 /** Owners and admins (`settings.tenant.edit`). Goals' junior privacy reads the same value. */
 export const savePlayerCardSettings = api(
-  { expose: true, auth: true, method: "PUT", path: "/development/player-card/settings" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/development/player-card/settings",
+  },
   async (req: SaveCardSettingsRequest): Promise<CardSettingsViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -234,6 +355,7 @@ export const savePlayerCardSettings = api(
 export const playerCardExtras = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "GET",
     path: "/development/athletes/:athleteId/card-extras",
@@ -258,6 +380,7 @@ interface AwardSpecialRequest {
 export const awardSpecialCard = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/development/athletes/:athleteId/card-specials",
@@ -295,7 +418,7 @@ export const awardSpecialCard = api(
               title: req.title?.trim() || null,
               awardedOn: now.toISOString().slice(0, 10),
               awardedBy: a.userID as never,
-              awardedByName: a.displayName,
+              awardedByName: await callerName(a),
               createdAt: now,
             });
             await em.flush();
@@ -327,6 +450,21 @@ interface SetCardPhotoRequest {
 }
 
 /**
+ * Delete the card photo / cut-out files a change took off the card (ACA-3979, minimisation), once
+ * the new refs are stored: a replaced or removed photo of a child is not kept in storage. A failed
+ * delete is only logged (no ids): the file stays attached to the athlete and sealed (signed for
+ * nobody, the card no longer names it), and the photo consent withdrawal sweep removes it.
+ */
+async function dropReplacedPhotos(athleteId: string, fileIds: string[]): Promise<void> {
+  if (!fileIds.length) return;
+  try {
+    await files.removeOwnedFiles({ ownerId: athleteId, purpose: "card_photo", fileIds });
+  } catch {
+    warn("player card: replaced photo left for the withdrawal sweep");
+  }
+}
+
+/**
  * A child's photo stays on the device or in our private storage: a device URI (`file:`,
  * `content:`, `ph:`, `blob:`) or a storage key with no scheme. Never a web or data URL.
  */
@@ -337,11 +475,14 @@ const isStoredRef = (v: string): boolean => {
 
 /**
  * The picked photo and, when the device could lift the subject, its cut-out; `null` for both
- * removes the photo. The athlete's coaches or guardians, only while photo consent is granted.
+ * removes the photo. The athlete's guardians or assigned coaches, or (write-only, ACA-3979) the
+ * academy's owner or admin, only while photo consent is granted. The reply is the caller's own
+ * card extras, so an owner or admin gets no photo ref back.
  */
 export const setCardPhoto = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/development/athletes/:athleteId/card-photo",
@@ -375,10 +516,10 @@ export const setCardPhoto = api(
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
             const x = await access(em, a, req.athleteId);
-            if (!x.photo)
+            if (!x.writePhoto)
               throw coded.permissionDenied(
                 "development_only_this_athlete_s_coaches_or_guardians_2",
-                "Only this athlete's coaches or guardians can set the card photo",
+                "Only this athlete's guardians and coaches, or the academy's owners and admins, can set the card photo",
               );
             if (!x.athlete.photoConsent && req.photoUri !== null)
               throw coded.failedPrecondition(
@@ -386,8 +527,18 @@ export const setCardPhoto = api(
                 "Photo consent hasn't been given for this athlete",
               );
             await attachCardPhotos(x.athlete.id, [req.photoUri, req.cutoutUri]);
-            const row = await em.findOne(CardPhotoRow, { athleteId: x.athlete.id });
+            // Locked, so of two changes at once the second sees the files the first stored.
+            const row = await em.findOne(
+              CardPhotoRow,
+              { athleteId: x.athlete.id },
+              { lockMode: LockMode.PESSIMISTIC_WRITE },
+            );
             const had = Boolean(row?.photoUri);
+            // The uploaded files this change takes off the card (replaced or removed).
+            const kept = [req.photoUri, req.cutoutUri];
+            const dropped = fileRefs(
+              [row?.photoUri, row?.cutoutUri].filter((r) => !kept.includes(r ?? null)),
+            );
             if (row) {
               row.photoUri = req.photoUri;
               row.cutoutUri = req.cutoutUri;
@@ -403,13 +554,15 @@ export const setCardPhoto = api(
                 updatedAt: new Date(),
               });
             await em.flush();
-            return { had, name: `${x.athlete.firstName} ${x.athlete.lastName}` };
+            return { had, athleteId: x.athlete.id as string, dropped };
           });
-          // The refs are a child's photo (PII): the audit records that it changed, never the ref.
+          await dropReplacedPhotos(out.athleteId, out.dropped);
+          // The refs are a child's photo (PII): the audit records ids only (ACA-3979), that it
+          // changed and by whom, never the ref, a file id or the child's name.
           await recordAudit(a, a.tenantID, {
             action: req.photoUri ? "card_photo.set" : "card_photo.removed",
             scopePath: rootOf(a),
-            target: { type: "athlete", id: req.athleteId, label: out.name },
+            target: { type: "athlete", id: req.athleteId, athleteId: req.athleteId },
             changes: [
               { field: "photo", before: out.had, after: req.photoUri !== null, class: "pii" },
             ],

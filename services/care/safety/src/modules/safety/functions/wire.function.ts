@@ -67,6 +67,8 @@ export interface PickupPersonWire {
   addedBy: string;
   addedAt: string;
   revokedAt: string | null;
+  /** ACA-2769: suspended because the guardian who added them lost their link; null = not. */
+  suspendedAt?: string | null;
   state: string;
 }
 
@@ -125,7 +127,7 @@ export interface ConsentStateWire {
   textVersion?: string | null;
   /**
    * ACA-2125: the latest decision is a yes to an older wording (ai, video_analysis,
-   * skills_challenges). The feature is paused for the athlete until it is answered again; the app
+   * skills_challenges, community_video). The feature is paused for the athlete until it is answered again; the app
    * asks again. Nothing is deleted. ACA-1883: also a photo yes with no wording version while the
    * academy asks it again (`consent.photo.reaskUnversioned`).
    */
@@ -209,6 +211,12 @@ export interface ConsentSetWire {
   leaderboard_name: ConsentStateWire;
   /** Skills challenges: may this athlete film attempts at home, be scored and ranked (opt-in). */
   skills_challenges: ConsentStateWire;
+  /**
+   * ACA-3163 (CTO ruling 2 Dec, FIG-88): may this athlete appear in community live, clips and
+   * replays shown to the academy's members (opt-in, its own wording version; the coaching `video`
+   * answer never stands in for it).
+   */
+  community_video: ConsentStateWire;
 }
 
 export interface ConsentEntryWire {
@@ -437,6 +445,11 @@ export interface SessionSafetyWire {
 export interface VerifyPickupResultWire {
   outcome: string;
   reason: string;
+  /**
+   * The catalogue code for a reason the apps translate (`error.code.<reasonCode>`), or null to
+   * show `reason` as it is (ACA-2769: "code no longer valid", "can't be checked right now").
+   */
+  reasonCode?: string | null;
   athleteId: string | null;
   athleteName: string | null;
   collector: { name: string; relationship: string; photoRef: string | null } | null;
@@ -522,6 +535,18 @@ export interface CredentialBoardWire {
   rows: CredentialRowWire[];
   counts: { verified: number; expiring: number; blocked: number };
   kinds: string[];
+  /**
+   * ACA-3192 wave f6: the level the rows are narrowed at, from the caller's own grants. `academy`:
+   * a root reader who sees every staff member (no line). `node`: a reader granted above teams (a
+   * branch), the console says "your {level} teams". `team`: a reader on teams only (a head coach),
+   * the console says "your teams".
+   */
+  scope: "academy" | "node" | "team";
+  /**
+   * For `node`: the shallowest node the caller holds a reader permission on (one of their own
+   * granted paths), so the console names its level in the academy's words. Null otherwise.
+   */
+  scopePath: string | null;
 }
 
 export interface AutonomyPolicyWire {
@@ -567,6 +592,7 @@ export interface ConsentReportWire {
     video_analysis: ConsentTotalWire;
     leaderboard_name: ConsentTotalWire;
     skills_challenges: ConsentTotalWire;
+    community_video: ConsentTotalWire;
   };
 }
 

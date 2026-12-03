@@ -4,7 +4,7 @@
  * Every `legal` document (terms, privacy, DPA, cookie policy, delete-account page, child safety
  * standards) and the /legal index page are served from the local snapshot (`./local.constant.ts`), in every
  * language and on every deployment:
- *   - terms, privacy and DPA are the owner-approved `apps/academorix/docs/src/internal/policies/legal/v1.0.2/*.md`, generated into
+ *   - terms, privacy and DPA are the owner-approved `apps/academorix/docs/src/internal/policies/legal/v1.0.4/*.md`, generated into
  *     `./docs/legal-v1.generated.ts` (English) and `./ar/legal-v1.generated.ts` (Arabic) by
  *     `packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs`, whose `--check` fails when the Markdown no longer matches its
  *     SHA256SUMS or a generated module is stale;
@@ -33,7 +33,7 @@ export const TRUST_SLUG = "trust";
 /**
  * True when Sanity must never serve the document: every `legal` document (with no `slug`: the whole
  * type), the /legal index page and, only while `legal.version` is "2.2" (`./legal-version.constant.ts`),
- * the /trust page, whose v2.2 Trust Center text is versioned in `apps/academorix/docs/src/internal/policies/legal/v2.2` like the rest.
+ * the /trust page, whose v2.2 Trust Center text is versioned in `apps/academorix/docs/src/internal/policies/legal/v2.2.1` like the rest.
  */
 export function isPinned(
   type: DocType,
@@ -48,7 +48,7 @@ export function isPinned(
 /**
  * True for a pinned legal page (`isPinned`) given the document itself, whatever its type is typed
  * as: every `legal` document, the /legal index and, on v2.2, the /trust page. Its text is legal
- * text as a whole (`./legal-text.ts`: the approved English where no native review is recorded).
+ * text as a whole (`./legal-text.constant.ts`: the approved English where no native review is recorded).
  */
 export function isPinnedDoc(doc: { _type: string; slug?: string }): boolean {
   return doc._type === "legal" || (doc._type === "page" && isPinned("page", doc.slug));

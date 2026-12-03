@@ -50,6 +50,18 @@
   in `mayRead`'s allow list, so `downloadUrl` answers its uploader only; tenancy attaches it to the
   staff record and signs only a derived copy through `ownedFileUrl(s)` (`ownedFileUrl` without a
   variant, or before the copy exists, is `failed_precondition`). Derived like the other photos.
+- Player card photos and cut-outs (`card_photo`, ACA-3979): the uploader reads one only until
+  development attaches it to the athlete; from then on it is sealed in `mayRead` (not even its
+  uploader) and signed only through `ownedFileUrl` by development, which applies its read rule
+  (the athlete themself, guardians, assigned coaches, photo consent standing). One owner for good
+  (`ONE_OWNER_PURPOSES`): an attached card photo is never attached to another athlete. A photo
+  consent withdrawal removes them (`removeOwnedFiles`, development `withdrawCardPhoto`), the
+  stylised avatar's source photo included (development attaches it to the athlete before the
+  provider call and deletes it right after). A replaced or removed card photo / cut-out is
+  removed right after the change (`fileIds`); an owed purge after a re-grant removes every one
+  uploaded no later than the withdrawal except the photo set after it (`createdBefore` +
+  `keepFileIds`). Both only AND onto the old filter (`ownedFilesFilter`): absent, null or empty,
+  every other caller (staff photos, erasure, documents) reads exactly the rows it did before.
 - A file is downloadable only when `clean`; never mark a file clean without a verdict from a `ScanProvider` (`scan.ts`).
 - Venue recordings (`venue_recording`, the venue recorder ACA-2832; `venue-recording.ts`): only facilities asks for the
   slot (internal `requestRecordingUpload` / `resignRecordingUpload` / `completeRecordingUpload`, as the person who paired
@@ -222,6 +234,35 @@
   global OFF is a kill switch no academy ON overrides, an academy's stored OFF beats a global ON;
   an operator turns it on for a pilot academy first. Never `platformCapabilityFlag` for it (config
   refuses a per-academy key there).
+- Care-files writes refused without a scanner (ACA-3142, CTO ruling 2 Dec): every write of new
+  content into `care-files` passes `careUploadGate` (`scan.action.ts`; the decision is pure in
+  `functions/care-upload-gate.function.ts`): `requestUpload` (and the reuse copy inside it),
+  `PUT /file-uploads`, `completeUpload` (a pending row is removed), `storeGenerated` and every
+  generated or video-job output store, `copyStaffPhoto`, and the media library / Showcase copies
+  (those ask the flag only, never the scanner, as before). It refuses with
+  `files_scanning_unavailable` when no scanner is configured here (ACA-2192) or when the platform
+  flag `files.careFiles.requireScanner` is ON. On a self-hosted environment
+  (`ACADEMORIX_SELFHOST=1` set by the self-host compose file, OR an Encore environment name that is
+  exactly `production-selfhost` or `staging-selfhost`, the shared `isSelfhostEnvName` in
+  `@academorix/domain`, never a pattern, so a lookalike such as `selfhost-dev` is not one; both
+  signals kept, ACA-3137, ACA-3973) the self-host guard holds on top, so it never depends
+  on a runbook step (CTO ruling 2 Dec, flag-off fails closed): a production self-host (production
+  as `#lib/seed/policy` `isProduction` decides it: `production-selfhost` is) refuses with the flag
+  OFF (`selfhost_requires_scanner`) or unreadable (`flag_unreadable_selfhost`), i.e. it behaves as
+  scanner-required whatever the flag says; a staging self-host does the same unless its `.env`
+  sets `ACADEMORIX_ALLOW_CARE_UPLOADS_WITHOUT_SCANNER=staging` exactly, which makes it follow the
+  flag (OFF open, ON refused, unreadable refused); production ignores that variable and logs that
+  it did. Encore Cloud is unchanged: a flag read that fails (or a catalogue-only answer) is open
+  there, where the scanner gate already fails closed. `uploadsAvailable` answers the same gate.
+  At boot on a self-host, `scheduleCareFilesBootCheck` reads the flag (10 s / 30 s / 60 s) and logs
+  an ERROR naming the flag (`files_care_selfhost_flag_off` / `_flag_unreadable`) when it is OFF or
+  unreadable; it never stops the process (one process runs every service on a self-host). The
+  flag is OFF by default in every environment. Refusals log `files_care_uploads_refused` with the
+  reason (an error naming the flag when the guard refused). Not gated: server-made objects that are not
+  new content (image variants, erasure certificates and tombstones, brand-asset copies) and the
+  video job output links (`video-job-files.action.ts`; an output becomes a file only through the
+  gated generated-file store, and a gate there would close an import cycle through
+  `object-cleanup.action.ts`).
 
 ## PII
 

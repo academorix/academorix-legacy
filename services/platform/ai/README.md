@@ -140,7 +140,8 @@ and by email (`account.ai_credits_low` / `account.ai_credits_used_up`), never by
 80% of their own cap gets `nearCap` in the chat `done` frame instead (no notification).
 
 Two allowances (owner decision 2026-11-12, AI-OWNER-DECISIONS items 3 and 7): **Sidekick**
-credits a month (trial 300, Starter 500, Pro 1,000, Business 3,000, Enterprise 10,000; an operator
+credits a month (trial 300, Starter 500, Pro 1,000, Business 2,000, Enterprise 6,000, owner decision D3;
+a subscription pinned before price-book version 4 keeps 3,000 / 10,000; an operator
 raises one academy's figure with `ai.credits.contractAllowance`) and **Video Analytics** videos a
 month (trial 1, Starter 1, Pro 2, Business 6, Enterprise 20; `ai.video.contractAllowance`). One
 video is up to 120 minutes of footage; longer counts `ceil(minutes / 120)`. The video service calls
@@ -187,7 +188,9 @@ message, `unavailable` when the provider fails.
   `ai.provider.byCapability` override to `anthropic`) never takes athlete data either: the call runs
   on Bedrock (`athlete_data_bedrock`), and one that Bedrock can't serve (web search) is refused
   with `ai_athlete_data_needs_bedrock`; only the academy's own Settings → AI choice of the Claude
-  API sends athlete data there. Settings → AI, `providerFeatures` and the provider check show
+  API sends athlete data there, and only while the operator gate `ai.provider.anthropicAthleteData`
+  is on (ACA-2554, CTO 2 Dec 2026: the gate is the master; off, athlete data runs on the model map's
+  Bedrock models or is refused, with no fallback to the Claude API; off in production). Settings → AI, `providerFeatures` and the provider check show
   `providerShown` (where a call of that capability runs, as its data class reads; the decision for
   a call without athlete data while Bedrock is off), and `capabilityExceptions` lists the
   capabilities without athlete data that follow an operator's Claude API route. Platform calls

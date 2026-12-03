@@ -3,8 +3,8 @@ import type { NavPhoneFooter, SiteSettingsDoc } from "@/src/constants/marketing/
 import { FootItem } from "./footer";
 
 /**
- * The More page (`/more`, ACA-2360): every footer link in the phone footer's four groups (Product,
- * Solutions, Resources, Company). Each group is an anchor (`/more#product`), where the phone footer's
+ * The More page (`/more`, ACA-2360): every footer link in the phone footer's seven groups (Product,
+ * Scale, Solutions, Sports, Resources, Company, Trust). Each group is an anchor (`/more#product`), where the phone footer's
  * "All <group>" link lands. A new page reaches the phone footer only by replacing one of its six
  * links; until then it is listed here, with its desktop column. Words from the navigation.
  */

@@ -1,0 +1,7 @@
+{
+  "nextSession": "Próxima sesión",
+  "nextSessionNone": "Nada programado",
+  "nextSessionOn": "Próxima sesión {when}",
+  "daysLate": "{count, plural, one {# día de retraso} other {# días de retraso}}",
+  "amountOverdue": "{amount} vencido"
+}

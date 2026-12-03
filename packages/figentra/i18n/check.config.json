@@ -32,6 +32,10 @@
     ],
     "pattern": "\\bDoha\\b",
     "keys": [
+      "console.assistant.settings.retention.athleteData",
+      "console.assistant.settings.provider.athleteDataNote",
+      "error.code.ai_athlete_data_needs_bedrock",
+      "ops.flags.athleteDataNeverFollows",
       "console.settings.privacy.regionHelper",
       "console.settings.privacy.regionRowBody",
       "console.assistant.notice.to",
@@ -59,6 +63,25 @@
     ]
   },
   "allowIdentical": [
+    "console.assistant.settings.morningBrief.whatsapp",
+    "console.assistant.settings.morningBrief.telegram",
+    "auth.chatLink.channel.whatsapp",
+    "auth.chatLink.channel.telegram",
+    "auth.chatLink.channel.apple",
+    "mobile.ai.chatLinks.channel.whatsapp",
+    "mobile.ai.chatLinks.channel.telegram",
+    "mobile.ai.chatLinks.channel.apple",
+    "mobile.ai.connectors.channel.whatsapp",
+    "mobile.ai.connectors.channel.telegram",
+    "mobile.ai.connectors.channel.apple",
+    "console.apps.install.plan.starter",
+    "console.apps.install.plan.pro",
+    "console.apps.install.plan.business",
+    "console.apps.install.plan.enterprise",
+    "auth.security.history.method.google",
+    "auth.security.history.method.apple",
+    "auth.security.history.method.uae_pass",
+    "marketing.ads.meta.instagram",
     "console.ai.channelPreview.channel.whatsapp",
     "console.ai.channelPreview.channel.telegram",
     "console.ai.channelPreview.channel.apple",
@@ -234,6 +257,25 @@
     "console.venueCameras.add.chain.academorix"
   ],
   "allowIdenticalWhy": {
+    "console.assistant.settings.morningBrief.whatsapp": "brand name: WhatsApp, Meta's chat app (precedent console.ai.channelPreview.channel.whatsapp)",
+    "console.assistant.settings.morningBrief.telegram": "brand name: Telegram, the chat app (precedent console.ai.channelPreview.channel.telegram)",
+    "auth.chatLink.channel.whatsapp": "brand name: WhatsApp, Meta's chat app (precedent console.ai.channelPreview.channel.whatsapp)",
+    "auth.chatLink.channel.telegram": "brand name: Telegram, the chat app (precedent console.ai.channelPreview.channel.telegram)",
+    "auth.chatLink.channel.apple": "brand name: Apple Messages, kept as written where the language does not translate it (precedent console.ai.channelPreview.channel.apple)",
+    "mobile.ai.chatLinks.channel.whatsapp": "brand name: WhatsApp, Meta's chat app (precedent console.ai.channelPreview.channel.whatsapp)",
+    "mobile.ai.chatLinks.channel.telegram": "brand name: Telegram, the chat app (precedent console.ai.channelPreview.channel.telegram)",
+    "mobile.ai.chatLinks.channel.apple": "brand name: Apple Messages, kept as written where the language does not translate it (precedent console.ai.channelPreview.channel.apple)",
+    "mobile.ai.connectors.channel.whatsapp": "brand name: WhatsApp, Meta's chat app (precedent console.ai.channelPreview.channel.whatsapp)",
+    "mobile.ai.connectors.channel.telegram": "brand name: Telegram, the chat app (precedent console.ai.channelPreview.channel.telegram)",
+    "mobile.ai.connectors.channel.apple": "brand name: Apple Messages, kept as written where the language does not translate it (precedent console.ai.channelPreview.channel.apple)",
+    "console.apps.install.plan.starter": "plan name: the Starter plan's own name, kept as written (precedent setting.option.foundingOffer.plan.starter)",
+    "console.apps.install.plan.pro": "plan name: the Pro plan's own name, kept as written (precedent setting.option.foundingOffer.plan.pro)",
+    "console.apps.install.plan.business": "plan name: the Business plan's own name, kept as written (precedent setting.option.foundingOffer.plan.business)",
+    "console.apps.install.plan.enterprise": "plan name: the Enterprise plan's own name, kept as written (precedent setting.option.foundingOffer.plan.enterprise)",
+    "auth.security.history.method.google": "brand name: Google, the sign-in provider (precedent setting.option.signInMethod.google)",
+    "auth.security.history.method.apple": "brand name: Apple, the sign-in provider (precedent setting.option.signInMethod.apple)",
+    "auth.security.history.method.uae_pass": "brand name: UAE PASS, the national digital identity's own name (precedent setting.option.signInMethod.uae_pass)",
+    "marketing.ads.meta.instagram": "brand name: Instagram, a place a boost shows (precedent marketing.ads.preview.instagram)",
     "console.ai.channelPreview.channel.whatsapp": "brand name: WhatsApp, Meta's chat app, kept as written in every language (ACA-2731 channel preview)",
     "console.ai.channelPreview.channel.telegram": "brand name: Telegram, the chat app, kept as written in every language (ACA-2731 channel preview)",
     "console.ai.channelPreview.channel.apple": "brand name: Apple Messages, Apple's chat app, kept as written where the language does not translate it (ACA-2731 channel preview)",
@@ -452,6 +494,18 @@
       {
         "match": "^mobile\\.cardPhoto\\.((agree|withdraw)(A11y|Body|Title)?|onBody|offBody)$",
         "why": "consent: the guardian's agreement to a photo on the player card, its withdrawal and what each answer means"
+      },
+      {
+        "match": "^console\\.setup\\.requirements\\.centre\\.(accept\\.|(key|unlocks)\\.(terms|dpa|founding_agreement|privacy_notice)$|(group|groupWho)\\.acceptance$|reviewAccept$|reviewAcceptOf$|reviewChangesOf$|acceptedBy$)",
+        "why": "legal acceptance: the Requirements centre's clickwrap, where an owner or admin accepts the terms, the DPA, the privacy notice or the founding agreement on behalf of the academy, with its dialog and the record of who accepted (ACA-2585; ACA-2987 triage, 1 Dec 2026)"
+      },
+      {
+        "match": "^mobile\\.seasonReel\\.(consent|withdraw)\\.|^mobile\\.seasonReel\\.failed\\.body$",
+        "why": "consent: the guardian's agreement to make a child's season reel from their records, what goes in and stays out, and its withdrawal (L-C1, flag video.seasonReel; ACA-2987 triage, 1 Dec 2026)"
+      },
+      {
+        "match": "^console\\.staffPhoto\\.notice\\.",
+        "why": "privacy notice: the staff photo notice a member acknowledges (\"I understand that my photo is shown to families and children\"), whose version is recorded, and the setting lines that say what it asks (ACA-683 SP-4; ACA-2987 triage F1, 1 Dec 2026)"
       }
     ],
     "keys": {
@@ -506,8 +560,7 @@
       "mobile.safety.incident.signOffIntro": "sign-off statement: a guardian confirms an incident report",
       "identity.uaePass.consent": "consent notice: the details shared from UAE Pass when a member signs in with it",
       "marketing.import.attest": "attestation: the academy confirms imported people agreed to marketing",
-      "setting.support.chat.consent.description": "consent notice: what support chat shares with the support provider",
-      "support.chat.privacy": "privacy notice: what support chat shares and keeps",
+      "setting.retention.account.deletionGraceDays.description": "legal promise: the account deletion window Legal v2.2 promises (30 days), shown to operators beside the pinned setting; its earlier wording was one of the 226 keys main showed machine-translated (ACA-2987, CTO 1 Dec 2026)",
       "mobile.skills.privacyNote": "privacy notice: who sees skills challenge clips and how long they are kept",
       "mobile.video.highlights.privacyNote": "privacy notice: who sees match highlights and how long they are kept",
       "console.skills.clipNote": "privacy notice: skills challenge clips are private, never downloadable and deleted after retention",
@@ -550,5 +603,9 @@
       "mobile.safety.consents.adultGuardianBody": "consent wording: a guardian of an adult athlete reads who decides and which answer stands"
     },
     "except": {}
+  },
+  "legalNamespaces": {
+    "why": "ACA-2987 (CTO, 1 Dec 2026): catalogues outside locales/ that the legal detector scans too. Each is a folder of <locale>.json files (paths relative to this package) whose en.json is the source; its flagged keys are listed in legal-fallback.keys as <name>:<dotted key>, and every file there but the approved ones (the keys file's first line) leaves them out, so the reader sees the approved English.",
+    "desktop": "../../../apps/academorix/console/src/constants/desktop-strings"
   }
 }

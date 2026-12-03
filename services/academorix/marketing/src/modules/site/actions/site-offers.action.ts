@@ -334,7 +334,7 @@ export function chosenFees(draft: unknown): { refs: string[]; campRefs: string[]
  * staff can change offers".
  */
 export const siteOfferChoices = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/site/offers" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/marketing/site/offers" },
   async (): Promise<SiteOfferChoicesWire> =>
     guard(async () => {
       const a = me();

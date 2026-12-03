@@ -163,15 +163,21 @@ athlete who opted in (consent ledger and notifications layer), never to a minor 
 - What goes to a model: the typed question and the records the answer needs, from our server.
   Medical, safeguarding, injury and incident records never do; athletes under 18 get no AI; a child's
   records need the guardian's family consent. Dictation stays on the phone (no voice data).
-- Where: Amazon Bedrock in `eu-north-1`, Sweden (the platform default), or, where an academy chooses
-  it, Anthropic's Claude API in the United States. Both are service providers: "shared" stays **No**.
+- Where: **HELD until the AWS cutover** (ACA-3058; CTO ruling 3, 2 Dec 2026): submit this Data safety
+  answer only after the operator clears the 26 Nov `ai.provider.default` = "bedrock" production
+  override at the cutover; until then the answer submitted before stays. Academorix AI requests are processed in the United States or the European Union, and are not used to train models.
+  Anthropic's Claude API in the United States (the platform default), or Amazon Bedrock in
+  `eu-north-1`, Sweden (the fallback, or where an academy chooses it). A request without athlete data
+  that fails on one provider may be tried once on the other. A request with athlete data always runs
+  on Amazon Bedrock in Sweden, whatever the academy chose, and never goes to the Claude API. Both are
+  service providers: "shared" stays **No**.
   Video AI is off in production (no footage leaves for Google Cloud in the Netherlands).
 - Retention: saved conversations 90 days after the last message, deleted with the account.
 - AI-generated content policy: answers carry a thumbs down and a "wrong" note (`ai_feedback`), and the
   support form is in the app. Whether that is the "report or flag" Google asks for is counsel
   question S4; a separate report action would be a UI build item.
-- Legal v2.2 names Ireland for Amazon Bedrock; the build runs Sweden. See `APP-PRIVACY.md`, "Academorix
-  AI", open item 2.
+- Legal v2.2.1 names Sweden for Amazon Bedrock, as the build does (ACA-3058). See `APP-PRIVACY.md`,
+  "Academorix AI", open item 2.
 
 ## 7. Government apps
 

@@ -1,0 +1,24 @@
+{
+  "open": {
+    "title": "{document} von {name} öffnen",
+    "subtitle": "Die Datei wird angezeigt, sobald Sie den Grund nennen",
+    "why": "Warum öffnen Sie das?",
+    "reason": {
+      "checkingUpload": "Upload prüfen",
+      "familyAsked": "Die Familie hat danach gefragt",
+      "other": "Anderer Grund"
+    },
+    "hint": "Pflichtfeld. Es wird mit Ihrem Namen und der Uhrzeit im Zugriffsprotokoll von {name} vermerkt.",
+    "noteLabel": "Nennen Sie den Grund in wenigen Worten",
+    "noteRequired": "Sagen Sie in wenigen Worten, warum Sie es öffnen",
+    "reasonRequired": "Wählen Sie, warum Sie es öffnen",
+    "confirm": "Datei öffnen",
+    "cancel": "Abbrechen"
+  },
+  "viewer": {
+    "title": "{document} · {name}",
+    "loggedTitle": "Dieser Zugriff wird protokolliert",
+    "logged": "Er steht im Zugriffsprotokoll von {name}, das die Familie lesen kann, mit Ihrem Grund „{reason}“. Die Datei öffnet sich nur hier; es gibt keinen Link zum Kopieren.",
+    "loggedAudit": "Er steht im Prüfprotokoll der Akademie. Die Datei öffnet sich nur hier; es gibt keinen Link zum Kopieren."
+  }
+}

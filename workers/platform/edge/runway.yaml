@@ -49,7 +49,17 @@ environments:
 edge:
   # The edge engine's own facts: the zone whose routes it attaches, and our own domains (never an academy's own domain).
   zone: academorix.com
-  platformSuffixes: [academorix.com, academorix.app, academorix.dev, academorix.online, workers.dev, localhost]
+  # A copy of @academorix/domain platform-hosts.ts PLATFORM_SUFFIXES (ACA-3137 FLAG 9); edge.test.ts compares them.
+  platformSuffixes:
+    [
+      academorix.com,
+      academorix.app,
+      academorix.dev,
+      academorix.online,
+      academorix.site,
+      workers.dev,
+      localhost,
+    ]
   # assets. and investors. are served by their own Workers or buckets. status. is a DNS-only record to the status page.
   staging:
     excluded: [assets.academorix.com, investors.academorix.com]
@@ -99,3 +109,16 @@ notes:
   - Production starts with no owned host (src/functions/owned.function.ts); one host moves per change, after the owner's word.
   - Routes are not in wrangler.jsonc on purpose; cf-edge-routes.mjs applies src/functions/owned.function.ts after each deploy, so a host that moves to the edge appears in its app unit's hosts only through here.
   - "Before every deploy the job runs packages/academorix/cli/src/core/scripts/deploy/cf-edge-bindings.mjs: it lists the account's Workers with the deploy's own token and fails early, naming every service binding of the environment whose Worker is missing (ACA-2088, 29 Nov: the staging edge bound academorix-oversight-staging, which does not exist)."
+
+# What watches this unit (ADR 0084 section 12, ACA-3026). Literals only; secret NAMES only, never a value. `pnpm academorix gen monitoring`
+# turns every unit's block into .generated/monitoring/; `academorix check runway` fails on an unwatched endpoint or cron (O1, O2).
+monitoring:
+  # The edge serves no host of its own (its apps' health checks cover the hosts it routes).
+  heartbeats:
+    - heartbeat: none
+      reason: >-
+        The edge's every-minute cron is itself the maintenance:auto health probe of the API (ACA-2928). If it stops,
+        maintenance only stops switching on by itself; the console stays reachable and the API monitor (backend, SEV1)
+        still pages.
+      crons:
+        - wrangler:* * * * *

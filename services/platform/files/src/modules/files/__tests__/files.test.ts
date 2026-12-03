@@ -14,6 +14,7 @@ import { FileRow } from "../../../database/entities/entities";
 import { onFileUploaded } from "../actions/scan.action";
 import { getOrm } from "../../../database/orm";
 import { issueUploadUrl, storeUpload } from "../actions/upload.action";
+import { UPLOAD_TOKEN_PARAM } from "../actions/upload-url";
 
 const code = async (p: Promise<unknown>) => {
   try {
@@ -22,6 +23,17 @@ const code = async (p: Promise<unknown>) => {
   } catch (e) {
     return (e as { code?: string }).code ?? String(e);
   }
+};
+
+/**
+ * The upload token of a minted upload URL. Since 32c0764d58 (ACA-2952 f2) it rides the query,
+ * `<api>/file-uploads?t=<token>`, never the last path segment; a URL without one fails loudly here
+ * instead of answering a quiet 404 that a refusal assertion would read as a pass.
+ */
+const tokenOf = (url: string | null): string => {
+  const token = url ? new URL(url).searchParams.get(UPLOAD_TOKEN_PARAM) : null;
+  if (!token) throw new Error("expected an upload URL that carries its token");
+  return token;
 };
 
 let w: OpsWorld;
@@ -104,7 +116,6 @@ describe("files", () => {
     expect(second.file.id).toBe(first.file.id);
     expect(second.uploadUrl).toBeTruthy();
     expect(second.uploadUrl).not.toBe(first.uploadUrl);
-    const tokenOf = (u: string | null) => u!.split("/").pop()!;
     expect((await storeUpload(tokenOf(first.uploadUrl), "application/pdf", bytes)).status).toBe(
       200,
     );
@@ -199,13 +210,15 @@ describe("files", () => {
     const dl = await files.downloadUrl({ fileId: r.file.id }, { authData: w.guardian });
     expect(dl.url).toMatch(/^https?:\/\//);
     expect(dl.file.url).toBeNull();
-    // Another family: not found. Document staff: allowed.
+    // Another family: not found. Document staff: a child's document opens only from its record,
+    // reason first (ACA-3225), so the generic route refuses them while the flag is not a stored
+    // OFF, attached or not; nobody but its granted readers and its uploader reads it here.
     expect(
       await code(files.downloadUrl({ fileId: r.file.id }, { authData: w.otherGuardian })),
     ).toBe("not_found");
-    expect(
-      (await files.downloadUrl({ fileId: r.file.id }, { authData: w.frontDesk })).url,
-    ).toBeTruthy();
+    expect(await code(files.downloadUrl({ fileId: r.file.id }, { authData: w.frontDesk }))).toBe(
+      "failed_precondition",
+    );
   });
 
   it("a size mismatch is refused and nothing is attachable before completion", async () => {

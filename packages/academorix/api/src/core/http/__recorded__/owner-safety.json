@@ -634,6 +634,14 @@
     },
     {
       "method": "GET",
+      "path": "/safety/admin/incidents/reporting",
+      "status": 200,
+      "body": {
+        "canReport": true
+      }
+    },
+    {
+      "method": "GET",
       "path": "/safety/admin/access-log",
       "status": 200,
       "body": {

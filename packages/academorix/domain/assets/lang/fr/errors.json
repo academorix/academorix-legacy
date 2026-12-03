@@ -1,0 +1,9 @@
+{
+  "safety_pickup_code_no_longer_valid": "Ce code n'est plus valide.",
+  "safety_pickup_check_unavailable": "Impossible de vérifier la sortie pour le moment. Gardez l'enfant avec vous et appelez le responsable des sorties.",
+  "safety_pickup_code_not_allowed": "Impossible d'émettre un code de sortie pour cette personne. Contactez l'académie.",
+  "safety_pickup_code_unavailable": "Impossible d'émettre des codes de sortie pour le moment. Réessayez dans une minute.",
+  "safety_consent_age_unreadable": "Impossible de vérifier pour le moment qui décide de ce consentement. Réessayez dans un instant.",
+  "wearables_consent_age_unreadable": "Impossible de vérifier pour le moment qui décide de ce consentement. Réessayez dans un instant.",
+  "ai_athlete_data_needs_bedrock": "AI isn't available right now for this request: it uses athlete information, which Academorix AI sends only to Amazon Bedrock."
+}

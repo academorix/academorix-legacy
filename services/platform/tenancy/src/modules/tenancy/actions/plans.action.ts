@@ -55,6 +55,10 @@ import { UNKNOWN_PLAN_STATUS } from "#lib/app-gate";
 import { assertPlanRoom } from "#lib/plan-limits";
 import { authAs } from "#lib/synthetic-auth";
 import { recordAudit } from "../functions/audit-publish.function";
+import {
+  suspensionFacts,
+  type AcademySuspensionFacts,
+} from "../functions/suspension-facts.function";
 import { idempotencyStore } from "../../../infra/cache";
 import { ScopeRow, TenantPlanRow, TenantRow } from "../../../database/entities/entities";
 import { beginTrialArchive, restoreTrialArchive } from "../../erasure/actions/erasure.action";
@@ -517,7 +521,7 @@ export function offerWire(
 
 /** `GET /tenancy/plan` — the active academy's plan, trial state, limits and branches used. */
 export const academyPlan = api(
-  { expose: true, auth: true, method: "GET", path: "/tenancy/plan" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/tenancy/plan" },
   async (): Promise<AcademyPlanForCaller> =>
     guard(async () => {
       const a = tenantCaller();
@@ -544,6 +548,7 @@ interface ChoosePlanRequest {
 export const choosePlan = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/tenancy/plan/choose",
@@ -681,6 +686,56 @@ export const planState = api(
 );
 
 /**
+ * `GET /tenancy/suspension` — why the caller's academy is suspended, for the console's suspended
+ * home (ACA-3186, board SafetyAlwaysSuspended): who suspended it (a platform operator, or the
+ * Academorix renewal unpaid past the suspend threshold) and whether the caller can pay the overdue
+ * invoice, which restores it at once. The cause and the unpaid date go to billing managers
+ * (`settings.billing.manage`) only; every other member gets `suspended` and nothing about billing
+ * (rule in suspension-facts.function.ts). Tenant from the session, never from input.
+ *
+ * Fails closed: when the academy's own row can't be read the answer is unknown, refused with
+ * `failed_precondition` `tenancy_suspension_unknown`, never `suspended: false` (the console then
+ * keeps its neutral suspended banner, without the way out).
+ */
+export const academySuspension = api(
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/tenancy/suspension",
+    // READ_ONLY_EXEMPT (platform/service-kit/read-only.ts): the suspended academy's own explanation
+    // and its way out stay readable while every other call is refused. Encore needs the literal.
+    tags: ["read-only-exempt"],
+  },
+  async (): Promise<AcademySuspensionFacts> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const [status, sub] = await withTenant(
+        await getOrm(),
+        a,
+        async (em) =>
+          [
+            (await em.findOne(TenantRow, { id: a.tenantID as never }))?.status ?? null,
+            await subscriptionRow(em),
+          ] as const,
+      );
+      const facts = suspensionFacts({
+        status,
+        dunningStage: sub?.dunning_stage ?? null,
+        unpaidSince: sub?.unpaid_since ?? null,
+        canManageBilling: can(a, "settings.billing.manage", null),
+      });
+      if (!facts)
+        throw coded.failedPrecondition(
+          "tenancy_suspension_unknown",
+          "the academy's suspension state can't be read",
+        );
+      return facts;
+    }),
+);
+
+/**
  * Internal: set the caller's academy plan (sales, tests). `status: "trialing"` starts a fresh
  * 15-day trial; anything else makes the plan active. Nothing is removed on a downgrade — the
  * limits only stop new additions.
@@ -734,6 +789,7 @@ export const setAcademyPlan = api(
 export const devExpireTrial = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/dev/expire-trial",

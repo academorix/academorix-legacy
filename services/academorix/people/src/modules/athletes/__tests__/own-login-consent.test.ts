@@ -64,7 +64,11 @@ describe("the athlete's own login (hotfix #6)", () => {
       { athleteId: x.athleteId, userId: login.userID },
       { authData: W.owner },
     );
-    expect(await decider(x.athleteId, login)).toEqual({ ownLogin: true });
+    expect(await decider(x.athleteId, login)).toEqual({
+      ownLogin: true,
+      guardianDecides: true,
+      selfDecides: false,
+    });
     expect((await decider(x.athleteId, x.guardian)).ownLogin).toBe(false);
     expect((await decider(x.athleteId, W.owner)).ownLogin).toBe(false);
     await archive(x.athleteId);
@@ -82,6 +86,29 @@ describe("the athlete's own login (hotfix #6)", () => {
     expect((await decider(y.athleteId, y.guardian)).ownLogin).toBe(false);
     // An athlete this academy doesn't have: no.
     expect((await decider(newPublicId("athlete"), late)).ownLogin).toBe(false);
+  });
+
+  it("consentDecider says who decides today (R6, twin of main hotfix #4 h3): two booleans, fails closed", async () => {
+    // Under 18: a guardian decides; the athlete does not yet. The same answer for every caller.
+    const child = await athleteBorn(`${new Date().getUTCFullYear() - 12}-06-30`);
+    for (const who of [child.guardian, W.owner])
+      expect(await decider(child.athleteId, who)).toMatchObject({
+        guardianDecides: true,
+        selfDecides: false,
+      });
+    // 18 or over: the athlete decides; no guardian (and no staff member) does.
+    const adult = await athleteBorn(`${new Date().getUTCFullYear() - 20}-01-15`);
+    for (const who of [adult.guardian, W.owner])
+      expect(await decider(adult.athleteId, who)).toMatchObject({
+        guardianDecides: false,
+        selfDecides: true,
+      });
+    // An athlete this academy doesn't have: nobody decides (fails closed).
+    expect(await decider(newPublicId("athlete"), W.owner)).toEqual({
+      ownLogin: false,
+      guardianDecides: false,
+      selfDecides: false,
+    });
   });
 
   it("linkAthleteLogin refuses a login that is already one of the athlete's guardians", async () => {

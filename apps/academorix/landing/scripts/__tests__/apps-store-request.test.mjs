@@ -35,11 +35,14 @@ const {
   sessionCookies,
   storeRequestOpening,
   storeRequestOpeningOf,
-} = await import("../../src/functions/apps-store/request.ts");
-const { DOCS } = await import("../../src/constants/marketing/content/docs/land/apps-store.ts");
+} = await import("../../src/functions/apps-store/request.function.ts");
+const { DOCS } =
+  await import("../../src/constants/marketing/content/docs/land/apps-store.constant.ts");
 const storeHome = DOCS[0].sections.find((s) => s._type === "appsStoreHome");
-const { STRINGS: AR } = await import("../../src/constants/marketing/content/ar/land/apps-store.ts");
-const { STRINGS: RU } = await import("../../src/constants/marketing/content/ru/land/apps-store.ts");
+const { STRINGS: AR } =
+  await import("../../src/constants/marketing/content/ar/land/apps-store.constant.ts");
+const { STRINGS: RU } =
+  await import("../../src/constants/marketing/content/ru/land/apps-store.constant.ts");
 
 const ORIGIN = "https://api.academorix.test";
 const valid = {
@@ -150,7 +153,10 @@ describe("the support service's two doors", () => {
 
   it("the route sends edgeForwardHeaders() on the member call and never reads a client X-Forwarded-For", () => {
     const route = read("src/app/api/apps-store/request/route.ts");
-    assert.match(route, /import \{ edgeForwardHeaders \} from "@\/lib\/edge-headers";/);
+    assert.match(
+      route,
+      /import \{ edgeForwardHeaders \} from "@\/src\/functions\/edge-headers\.function";/,
+    );
     assert.match(route, /memberCall\(origin, parsed, cookie, await edgeForwardHeaders\(\)\)/);
     assert.doesNotMatch(route, /headers\.get\("x-forwarded-for"\)/i);
   });
@@ -345,7 +351,7 @@ describe("the route, the dialog and the store's ways in", () => {
       "src/components/land/sections/apps-store/home.tsx",
       "src/components/land/sections/apps-store/category.tsx",
       "src/components/land/sections/apps-store/app-page.tsx",
-      "src/functions/apps-store/search.ts",
+      "src/functions/apps-store/search.function.ts",
     ])
       assert.ok(!/mailto:|requestHrefFor|requestWithName/.test(read(f)), f);
     assert.equal(storeHome.request.action.href, "#request");

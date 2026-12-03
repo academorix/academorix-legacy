@@ -1,11 +1,7 @@
 import { useEffectiveSettings, useSaveSetting } from "@academorix/api/react";
 import { bindMoneyLocale } from "@academorix/domain";
 import type { Digits } from "@academorix/i18n";
-import {
-  ACADEMORIX_LOCALES,
-  type AcademorixLocale,
-  type AcademorixMessageKey,
-} from "@academorix/i18n/definitions";
+import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/definitions";
 import { createI18nHooks, I18nProvider } from "@academorix/i18n/react";
 import { markFallbackWeb } from "@academorix/i18n/web/fallback";
 import { BootSplash } from "@/components/boot-splash/boot-splash";
@@ -26,6 +22,8 @@ import {
   type ReactNode,
 } from "react";
 import { I18nProvider as AriaI18nProvider } from "react-aria-components";
+
+import type { ConsoleMessageKey } from "./message-key";
 
 /*
  * Console i18n. The UI language and the digits choice are per-browser preferences
@@ -59,7 +57,13 @@ const warnMissing = import.meta.env.DEV
   ? (key: string) => console.warn(`[i18n] missing "${key}"`)
   : undefined;
 
-export const { useI18n, useT, T } = createI18nHooks<AcademorixMessageKey, AcademorixLocale>();
+/**
+ * `useTn` / `<T>`: a key's text as a node, marked `<bdi lang="en" dir="ltr">` when it shows the
+ * approved English a catalogue leaves out (legal and consent texts, `legal-fallback.keys`; ACA-3020).
+ * Use them for every legal or consent text a screen draws; `t()` stays for attributes.
+ * The key type adds the words console modules moved into their own namespaces (ACA-3070).
+ */
+export const { useI18n, useT, useTn, T } = createI18nHooks<ConsoleMessageKey, AcademorixLocale>();
 
 type Catalogs = Record<string, Record<string, string>>;
 

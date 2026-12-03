@@ -3,6 +3,7 @@ import {
   type FamilyConsentState,
   type FamilyConsentStatusView,
 } from "@academorix/domain";
+import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 
 /*
  * First-use family consent in the console (owner decision of 27 Nov 2026, FIG-88). Pure rules for
@@ -64,3 +65,40 @@ export function familyConsentRowSearch(row: {
 /** Families still to answer (not given, or asked again) out of the report's totals. */
 export const familyConsentOutstanding = (t: { askAgain: number; required: number }): number =>
   t.askAgain + t.required;
+
+/** Which version of the consent step is on screen (from `familyConsentStepMode` and the version). */
+export type FamilyConsentStepView = {
+  /** The consent version changed: "asked again" wording. */
+  again: boolean;
+  /** No answer can be recorded here: the read-only note and "Continue for now". */
+  readOnly: boolean;
+  /** This tab carries older words than the server asks for: the reload notice. */
+  outdated: boolean;
+};
+
+/**
+ * The catalogue keys of the consent step's own words in one view (ACA-3029): the header, the
+ * documents heading and version line, and what the step offers (agree, reload or continue). The
+ * points and document names are the step's `POINTS` and `DOCUMENT_LABEL`, added by the step. The
+ * step passes all of them to `pendingReviewLine`, so a reader whose language has no reviewed
+ * consent text (legal-fallback.keys) sees the "translation pending review" line with the approved
+ * English, like every other legal-fallback screen (ACA-2987).
+ *
+ * @param view - which version of the step is on screen.
+ * @returns the keys, in screen order.
+ */
+export function familyConsentStepWordKeys(view: FamilyConsentStepView): AcademorixMessageKey[] {
+  const action: AcademorixMessageKey[] = view.readOnly
+    ? ["familyConsent.readOnly.body", "familyConsent.readOnly.continue"]
+    : view.outdated
+      ? ["familyConsent.outdated.webTitle", "familyConsent.outdated.webBody"]
+      : ["familyConsent.agree.label", "familyConsent.agree.continue"];
+  return [
+    "familyConsent.step.eyebrow",
+    view.again ? "familyConsent.step.titleAgain" : "familyConsent.step.title",
+    view.again ? "familyConsent.step.introAgain" : "familyConsent.step.intro",
+    "familyConsent.documents",
+    "familyConsent.step.version",
+    ...action,
+  ];
+}

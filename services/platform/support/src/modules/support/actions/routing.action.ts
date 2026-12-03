@@ -37,7 +37,7 @@ export function routingOf(answer: AppGateAnswer): SupportRoutingWire {
 }
 
 export const supportRouting = api(
-  { expose: true, auth: true, method: "GET", path: "/support/routing" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/support/routing" },
   async (): Promise<SupportRoutingWire> =>
     guard(async () => {
       const a = tenantCaller();

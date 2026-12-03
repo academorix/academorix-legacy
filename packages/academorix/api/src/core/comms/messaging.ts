@@ -123,6 +123,10 @@ export interface MessageContact {
   /** The athlete(s) this contact relates to — a thread is about one of them. */
   athleteIds: readonly Id<"athlete">[];
   minor: boolean;
+  /** An athlete under 18 with no guardian on record: staff can't message them (ACA-3649). */
+  noGuardianOnRecord: boolean;
+  /** The server's reason the caller can't start a conversation with this contact, or null. */
+  blockedReason: string | null;
 }
 
 export interface BroadcastTarget {

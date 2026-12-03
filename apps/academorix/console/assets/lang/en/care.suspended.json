@@ -1,0 +1,97 @@
+{
+  "action": {
+    "pay": "Pay the overdue invoice",
+    "contactSupport": "Contact support",
+    "toSafety": "Go to child safety",
+    "backToPickup": "Back to pickup",
+    "takeRegisters": "Take today's registers"
+  },
+  "banner": {
+    "title": "{academy} is suspended.",
+    "body": "Child safety stays open; everything else is paused until Academorix support restores it.",
+    "unpaidTitle": "{academy} is suspended because the renewal is unpaid.",
+    "unpaidBody": "Pay it to restore everything at once. Child safety stays open meanwhile."
+  },
+  "home": {
+    "title": "This academy is suspended",
+    "body": "Access to {academy} is paused. The acts that keep children safe, and the records they need, stay open to the people who already hold them.",
+    "openTitle": "Open for child safety",
+    "neverLocked": "Never locked by a plan or by billing"
+  },
+  "tile": {
+    "registers": {
+      "title": "Registers",
+      "count": "{count, plural, =0 {None left to take today} one {# to take today} other {# to take today}}"
+    },
+    "checkIn": {
+      "title": "Check-in and pickup",
+      "body": "Arrivals, codes, releases"
+    },
+    "visitors": {
+      "title": "Visitor log",
+      "body": "Who is on site now"
+    },
+    "concern": {
+      "title": "Raise a concern",
+      "body": "To the safeguarding lead"
+    },
+    "incidents": {
+      "title": "Incidents and injuries",
+      "body": "Report, sign-off, return to play"
+    },
+    "medical": {
+      "title": "Medical cards",
+      "body": "On duty, inside the session window"
+    },
+    "emergency": {
+      "title": "Emergency alerts",
+      "body": "Send, roll-call, close"
+    },
+    "safeguarding": {
+      "title": "Safeguarding cases",
+      "body": "Lead rota only"
+    }
+  },
+  "paused": {
+    "title": "Paused while suspended",
+    "nothingDeleted": "Nothing is deleted",
+    "chip": "Paused",
+    "pageTitle": "This page is paused while the academy is suspended",
+    "pageBody": "It opens again once the academy is restored. Registers, check-in, pickup, concerns, incidents, medical cards and emergency alerts still work.",
+    "money": {
+      "title": "Money",
+      "body": "Invoices, payments, wallets"
+    },
+    "messages": {
+      "title": "Messages and campaigns",
+      "body": "Child-safety notices still arrive"
+    },
+    "schedule": {
+      "title": "Schedule changes",
+      "body": "Sessions run as planned"
+    },
+    "people": {
+      "title": "People and teams",
+      "body": "Read inside safety screens only"
+    },
+    "settings": {
+      "title": "Settings",
+      "body": "Including safety settings"
+    }
+  },
+  "settings": {
+    "title": "Safety settings",
+    "body": "Safety settings can't be opened while the academy is suspended. The rules already set keep working at the gate and at the desk."
+  },
+  "why": {
+    "title": "Why and who can help",
+    "by": "By",
+    "byOperator": "Academorix support",
+    "byRenewal": "Unpaid renewal",
+    "unpaidSince": "Unpaid since",
+    "body": "Ask your academy's owner, or contact Academorix support."
+  },
+  "inbox": {
+    "notice": "While the academy is suspended, child-safety notices still arrive here."
+  }
+}

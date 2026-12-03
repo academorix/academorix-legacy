@@ -25,16 +25,17 @@ import { Land, MotionRuntime, motion } from "../../kit/motion";
 import { SmartLink } from "../../util/smart-link";
 import type { SectionProps } from "../types";
 import { Chip, Moment, Pill, Tile } from "./parts";
+import { splitMark } from "@/src/functions/marketing/mark-split.function";
 
 /** The title with its mark word in the mark colour (the board's `em`), not on the lime slab. */
 function MarkedTitle({ title, mark }: { title: string; mark?: string }) {
-  const i = mark ? title.indexOf(mark) : -1;
-  if (!mark || i < 0) return title;
+  const m = splitMark(title, mark);
+  if (!m) return title;
   return (
     <>
-      {title.slice(0, i)}
-      <em className="pf-em">{mark}</em>
-      {title.slice(i + mark.length)}
+      {m.before}
+      <em className="pf-em">{m.mark}</em>
+      {m.after}
     </>
   );
 }

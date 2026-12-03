@@ -8,12 +8,12 @@ export const STRINGS: Record<string, string> = {
   "Branding and white label: your academy's name on everything":
     "العلامة التجارية والعلامة البيضاء: اسم أكاديميتك على كل شيء",
   "Your crest and colours on every plan, and your own web address, email sender and app with no Powered by Academorix. What stays Academorix and why, and each brand add-on by plan.":
-    "شعارك وألوانك في كل خطة، وعنوانك الخاص ومرسل بريدك وتطبيقك بلا عبارة Powered by Academorix. ما يبقى باسم Academorix ولماذا، وكل إضافة للعلامة التجارية حسب الخطة.",
+    "شعارك وألوانك في كل خطة، وعنوانك الخاص ومرسل بريدك وتطبيقك بلا عبارة Powered by أكاديموريكس. ما يبقى باسم أكاديموريكس ولماذا، وكل إضافة للعلامة التجارية حسب الخطة.",
 
   // Hero
   "Your academy's name on everything": "اسم أكاديميتك على كل شيء",
   "Your own web address, your own email sender and your own app, with no Powered by Academorix. Families see your academy. Academorix stays in the background, except in the few places where it keeps them safe.":
-    "عنوانك الخاص ومرسل بريدك وتطبيقك، بلا عبارة Powered by Academorix. ترى العائلات أكاديميتك أنت، وتبقى Academorix في الخلفية، إلا في مواضع قليلة تحميهم فيها.",
+    "عنوانك الخاص ومرسل بريدك وتطبيقك، بلا عبارة Powered by أكاديموريكس. ترى العائلات أكاديميتك أنت، وتبقى أكاديموريكس في الخلفية، إلا في مواضع قليلة تحميهم فيها.",
   "See the prices": "شاهد الأسعار",
   "Your own domain works today. White label, the own email sender and the branded store app are on the way.":
     "نطاقك الخاص يعمل اليوم. أما العلامة البيضاء ومرسل البريد الخاص وتطبيق المتجر بعلامتك فهي في الطريق.",
@@ -44,39 +44,39 @@ export const STRINGS: Record<string, string> = {
   "In the inbox": "في صندوق البريد",
   "Emails from your own domain": "رسائل بريد من نطاقك",
   "Today families see your academy's name via Academorix. With your own email sender, emails leave from an address at your domain, and replies still reach you.":
-    "اليوم ترى العائلات اسم أكاديميتك عبر Academorix. ومع مرسل بريدك الخاص تصدر الرسائل من عنوان على نطاقك، وتصلك الردود كما هي.",
+    "اليوم ترى العائلات اسم أكاديميتك عبر أكاديموريكس. ومع مرسل بريدك الخاص تصدر الرسائل من عنوان على نطاقك، وتصلك الردود كما هي.",
   "Four records, checked for you": "أربعة سجلات نتحقق منها نيابة عنك",
   "If a record is removed, sending moves back to Academorix at once, so nothing is lost":
-    "إذا أزيل سجل، يعود الإرسال فورا عبر Academorix فلا يضيع شيء",
+    "إذا أزيل سجل، يعود الإرسال فورا عبر أكاديموريكس فلا يضيع شيء",
   "{{price:addon.email_sender.starter}} a month on Starter and Pro, included on Business and Enterprise":
-    "{{price:addon.email_sender.starter}} في الشهر على خطتي المبتدئين والاحترافية، ومشمولة في خطتي الأعمال والمؤسسات",
+    "{{price:addon.email_sender.starter}} في الشهر على خطتي Starter وPro، ومشمولة في خطتي Business وEnterprise",
   "Own email sender in the console: mail.elitesports.example with two of four records found, and what families see before and after it is verified":
     "مرسل البريد الخاص في لوحة التحكم: mail.elitesports.example مع العثور على سجلين من أربعة، وما تراه العائلات قبل التوثيق وبعده",
   "Until every record is found, emails keep going via Academorix.":
-    "إلى أن توجد كل السجلات، تستمر الرسائل بالخروج عبر Academorix.",
+    "إلى أن توجد كل السجلات، تستمر الرسائل بالخروج عبر أكاديموريكس.",
 
   "On the phone": "على الهاتف",
   "One app that turns into yours": "تطبيق واحد يصبح تطبيقك",
   "Families install the Academorix app and find your academy by its address. From there it opens in your crest and colours, and a member of two academies switches between them.":
-    "تثبت العائلات تطبيق Academorix وتجد أكاديميتك بعنوانها. ومن هناك يفتح بشعارك وألوانك، ومن ينتمي إلى أكاديميتين ينتقل بينهما بسهولة.",
+    "تثبت العائلات تطبيق أكاديموريكس وتجد أكاديميتك بعنوانها. ومن هناك يفتح بشعارك وألوانك، ومن ينتمي إلى أكاديميتين ينتقل بينهما بسهولة.",
   "Your crest and name before anyone signs in": "شعارك واسمك قبل أن يسجل أحد دخوله",
   "Your colours on every screen once they are in": "ألوانك على كل شاشة بعد الدخول",
   "Your own app in the stores": "تطبيقك الخاص في المتاجر",
   "A separate build with your academy's name, icon and store page, under your own Apple and Google accounts. From Business: {{price:addon.branded_app.business}} a month billed yearly, plus {{price:addon.branded_app.business.setup}} to set up. {{price:addon.branded_app.enterprise}} a month on Enterprise.":
-    "نسخة مستقلة باسم أكاديميتك وأيقونتها وصفحتها في المتجر، تحت حسابي Apple وGoogle الخاصين بك. من خطة الأعمال: {{price:addon.branded_app.business}} في الشهر بفوترة سنوية، مع {{price:addon.branded_app.business.setup}} للإعداد. و{{price:addon.branded_app.enterprise}} في الشهر على خطة المؤسسات.",
+    "نسخة مستقلة باسم أكاديميتك وأيقونتها وصفحتها في المتجر، تحت حسابي Apple وGoogle الخاصين بك. من خطة Business: {{price:addon.branded_app.business}} في الشهر بفوترة سنوية، مع {{price:addon.branded_app.business.setup}} للإعداد. و{{price:addon.branded_app.enterprise}} في الشهر على خطة Enterprise.",
   "The Academorix app on a phone: Find your academy, with elite.academorix.com typed and Elite Sports Academy found, powered by Academorix":
-    "تطبيق Academorix على الهاتف: شاشة ابحث عن أكاديميتك، وقد كتب elite.academorix.com وعثر على Elite Sports Academy، بدعم من Academorix",
+    "تطبيق أكاديموريكس على الهاتف: شاشة ابحث عن أكاديميتك، وقد كتب elite.academorix.com وعثر على Elite Sports Academy، بدعم من أكاديموريكس",
   "Today: one Academorix app, branded at sign-in.":
-    "اليوم: تطبيق Academorix واحد، يتخذ علامتك عند تسجيل الدخول.",
+    "اليوم: تطبيق أكاديموريكس واحد، يتخذ علامتك عند تسجيل الدخول.",
   E: "E",
   "Found at elite.academorix.com": "عثر عليها في elite.academorix.com",
   "Elite Sports Academy found, powered by Academorix":
-    "عثر على Elite Sports Academy، بدعم من Academorix",
+    "عثر على Elite Sports Academy، بدعم من أكاديموريكس",
 
   // Brand once
   "Set your brand once, use it everywhere": "حدد علامتك مرة واحدة واستخدمها في كل مكان",
   "Upload your crest, pick your colours and Academorix checks the contrast. The family app, the sign-in page, emails, invoices and your website all pick them up.":
-    "ارفع شعارك واختر ألوانك وتتحقق Academorix من التباين. يلتقطها تطبيق العائلة وصفحة الدخول والرسائل والفواتير وموقعك.",
+    "ارفع شعارك واختر ألوانك وتتحقق أكاديموريكس من التباين. يلتقطها تطبيق العائلة وصفحة الدخول والرسائل والفواتير وموقعك.",
   "Crest and academy name on every screen families see":
     "الشعار واسم الأكاديمية على كل شاشة تراها العائلات",
   "Your colours, checked for readable contrast": "ألوانك، مع فحص التباين لضمان وضوح القراءة",
@@ -135,16 +135,16 @@ export const STRINGS: Record<string, string> = {
   "Prices include VAT.": "الأسعار شاملة ضريبة القيمة المضافة.",
   "© 2026 Elite Sports Academy · Privacy · Terms":
     "© 2026 Elite Sports Academy · الخصوصية · الشروط",
-  "Powered by Academorix": "Powered by Academorix",
+  "Powered by Academorix": "Powered by أكاديموريكس",
 
   // White label
-  "No Powered by Academorix": "بلا عبارة Powered by Academorix",
+  "No Powered by Academorix": "بلا عبارة Powered by أكاديموريكس",
   "Your crest, colours and name show on every plan. White label also removes our name from the places families and staff see, and brings your own fonts.":
     "يظهر شعارك وألوانك واسمك في كل خطة. وتزيل العلامة البيضاء اسمنا من الأماكن التي تراها العائلات والموظفون، وتتيح خطوطك الخاصة.",
   "{{price:addon.white_label.pro}} a month from Pro. Included on Business and Enterprise.":
-    "{{price:addon.white_label.pro}} في الشهر من الخطة الاحترافية. ومشمولة في خطتي الأعمال والمؤسسات.",
+    "{{price:addon.white_label.pro}} في الشهر من خطة Pro. ومشمولة في خطتي Business وEnterprise.",
   "Where white label removes Powered by Academorix":
-    "أين تزيل العلامة البيضاء عبارة Powered by Academorix",
+    "أين تزيل العلامة البيضاء عبارة Powered by أكاديموريكس",
   "With white label": "مع العلامة البيضاء",
   "Your name only": "اسمك وحده",
   "Your academy website and widgets": "موقع أكاديميتك وأدواته",
@@ -156,7 +156,7 @@ export const STRINGS: Record<string, string> = {
 
   // What stays Academorix
   "Said plainly": "بوضوح تام",
-  "What stays Academorix, and why": "ما يبقى باسم Academorix، ولماذا",
+  "What stays Academorix, and why": "ما يبقى باسم أكاديموريكس، ولماذا",
   "A few things keep our name on purpose. Each one protects your families or keeps their money safe.":
     "بعض الأمور تحمل اسمنا عن قصد. وكل واحد منها يحمي عائلاتك أو يحفظ أموالها.",
   "Signing in": "تسجيل الدخول",
@@ -167,7 +167,7 @@ export const STRINGS: Record<string, string> = {
     "تكتب بيانات البطاقة في نموذج مزود الدفع الآمن نفسه. ويظهر بجانبه اسم أكاديميتك والفاتورة.",
   "The shared app": "التطبيق المشترك",
   "Without a branded store app, families install the Academorix app from the stores. It turns into yours as soon as they find your academy.":
-    "من دون تطبيق متجر بعلامتك، تثبت العائلات تطبيق Academorix من المتاجر. ويصبح تطبيقك فور أن تجد أكاديميتك.",
+    "من دون تطبيق متجر بعلامتك، تثبت العائلات تطبيق أكاديموريكس من المتاجر. ويصبح تطبيقك فور أن تجد أكاديميتك.",
   "Texts before approval": "الرسائل النصية قبل الموافقة",
   "Until the regulator approves your SMS sender name, texts show your provider's shared sender.":
     "إلى أن توافق الجهة التنظيمية على اسم مرسل الرسائل النصية الخاص بك، تظهر الرسائل باسم المرسل المشترك لمزودك.",
@@ -175,8 +175,8 @@ export const STRINGS: Record<string, string> = {
   // Prices
   Prices: "الأسعار",
   "Your brand, by plan": "علامتك التجارية، حسب الخطة",
-  "A month, in {{currency}}, no VAT charged. Each add-on has one price, bought once in Apps.":
-    "في الشهر، بـ {{currency}}، دون ضريبة القيمة المضافة. لكل إضافة سعر واحد، وتشترى مرة واحدة من Apps.",
+  "A month, in {{currency}}, excluding VAT. Each add-on has one price, bought once in Apps.":
+    "في الشهر، بـ {{currency}}، غير شامل ضريبة القيمة المضافة. لكل إضافة سعر واحد، وتشترى مرة واحدة من Apps.",
   "See every add-on": "شاهد كل الإضافات",
   "Brand add-ons by plan": "إضافات العلامة التجارية حسب الخطة",
   "Crest, colours and name": "الشعار والألوان والاسم",

@@ -19,7 +19,10 @@ export interface ArrivalCountsWire {
 export interface ArrivalRowWire {
   athleteId: string;
   name: string;
-  /** Sent only while the child's Photos consent stands (`photoConsent`); null otherwise. */
+  /**
+   * Always null (ACA-3954, CTO ruling 3 Dec): a realistic photo of a child is never a list avatar;
+   * the board draws the character or initials. Kept on the wire for the client contract.
+   */
   photoUrl: string | null;
   /** The child's Photos consent stands (safety's consent record); false when safety did not answer. */
   photoConsent: boolean;
@@ -186,6 +189,8 @@ export interface DecideApprovalResultWire {
 export interface VerifyPickupResultWire {
   outcome: string;
   reason: string;
+  /** The catalogue code of a reason the apps translate (ACA-2769), or null. */
+  reasonCode?: string | null;
   athleteId: string | null;
   athleteName: string | null;
   collector: { name: string; relationship: string; photoRef: string | null } | null;

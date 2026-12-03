@@ -1,0 +1,9 @@
+{
+  "upload": {
+    "unavailable": "Uploads sind noch nicht verfügbar, daher kann das Video nicht gesendet werden. Versuchen Sie es später erneut."
+  },
+  "waiting": {
+    "title": "Wartet auf Verarbeitungskapazität",
+    "body": "Das Video ist gespeichert. Die Analyse beginnt, sobald Verarbeitungskapazität frei ist; Sie können diese Seite verlassen."
+  }
+}

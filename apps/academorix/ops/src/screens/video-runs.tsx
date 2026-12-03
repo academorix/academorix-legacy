@@ -10,7 +10,6 @@ import type {
   VideoRunsRates,
 } from "@academorix/api";
 import { useVideoOperatorRuns } from "@academorix/api/react";
-import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { Button, Chip, Link } from "@heroui/react";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { KPI } from "@heroui-pro/react/kpi";
@@ -18,6 +17,7 @@ import { useState } from "react";
 
 import { matchesAcademy } from "@/functions/filter.function";
 import { useI18n } from "@/components/i18n/i18n";
+import type { OpsMessageKey } from "@/components/i18n/namespaces";
 import { videoRunsCsv } from "@/functions/video-runs-csv.function";
 import {
   Choice,
@@ -59,7 +59,7 @@ const statusWord = (r: VideoRun) =>
       : r.status;
 
 /** What kind of work a run was, as words (a closed set, so every kind has its catalogue key). */
-const KIND_KEY: Record<VideoRunKind, AcademorixMessageKey> = {
+const KIND_KEY: Record<VideoRunKind, OpsMessageKey> = {
   match: "ops.video.runs.kind.match",
   highlights: "ops.video.runs.kind.highlights",
   skills: "ops.video.runs.kind.skills",
@@ -69,12 +69,14 @@ const KIND_KEY: Record<VideoRunKind, AcademorixMessageKey> = {
 };
 
 /** Which machine ran it, as words (a closed set, so every runner has its catalogue key). */
-const RUNNER_KEY: Record<VideoRun["runner"], AcademorixMessageKey> = {
+const RUNNER_KEY: Record<VideoRun["runner"], OpsMessageKey> = {
   batch: "ops.video.runs.runner.batch",
   cloudrun: "ops.video.runs.runner.cloudrun",
   "cloudrun-gpu": "ops.video.runs.runner.cloudrunGpu",
   fake: "ops.video.runs.runner.fake",
   rfdetr: "ops.video.runs.runner.rfdetr",
+  // A request queued with no video worker target (ACA-3996): "Milan, waiting for capacity".
+  waiting: "ops.video.runs.runner.waiting",
 };
 
 /** The newest runs as a CSV file in this browser (counts and an estimate; nothing from a video). */
@@ -123,6 +125,8 @@ export function VideoRunsScreen() {
         />
         <SearchBox label={t("ops.tenants.search")} value={search} onChange={setSearch} />
       </Toolbar>
+      {/* ACA-3996: where video work runs now; requests queue, nothing is dispatched. */}
+      <p className="text-xs text-muted">{t("ops.video.runs.workerNote")}</p>
       {q.isPending ? (
         <Loading />
       ) : q.isError ? (
@@ -351,7 +355,7 @@ function RunsBody({
     },
     {
       id: "gpu",
-      // GPU seconds, or CPU seconds for the Doha job (the runner column says which).
+      // GPU seconds, or CPU seconds for the CPU job (the runner column says which).
       header: t("ops.video.runs.col.computeSeconds"),
       align: "end",
       cell: (r) => <span className="tabular-nums">{format.number(r.gpuSeconds)}</span>,

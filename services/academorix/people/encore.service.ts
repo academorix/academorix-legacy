@@ -1,5 +1,7 @@
 import { Service } from "encore.dev/service";
 
+import { assertSelfhostBoot } from "#lib/selfhost-boot";
+
 import { impersonationGuard } from "#lib/impersonation";
 import { registerEdgeProof, retryAfterHeader } from "#lib/rate-limit";
 import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "#lib/read-only";
@@ -7,6 +9,8 @@ import { supportRecorder } from "./src/modules/people/functions/support-recorder
 import { readAppSecret } from "#lib/secrets";
 import { principalGuard } from "#lib/principal-guard";
 import { edgeWorkerSharedSecret } from "./src/infra/secrets";
+
+assertSelfhostBoot("people");
 
 registerEdgeProof(() => readAppSecret(edgeWorkerSharedSecret));
 

@@ -230,9 +230,11 @@ export const ADD_ON_DELIVERY: Readonly<Record<AddOnId, AddOnDelivery>> = {
   identity_checks: OWN,
   background_checks: OWN,
   wearables: { by: "connector", integrations: ["footbar"] },
+  // ACA-1334: Academorix's own service, included on every plan from Starter up.
+  planner: OWN,
   sms_sender_ae: OWN,
   sms_sender_sa: OWN,
-  // ACA-754: Coming (`soon`) until the owner confirms the amounts; each is Academorix's own module.
+  // ACA-754 / ACA-3030: Shop, Showcase and Workforce on sale (`live`, owner 2 Dec); video analysis Coming. Each is Academorix's own module.
   shop: OWN,
   showcase: OWN,
   operations: OWN,

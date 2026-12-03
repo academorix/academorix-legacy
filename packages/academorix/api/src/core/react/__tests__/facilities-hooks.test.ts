@@ -51,7 +51,10 @@ describe("generated facilities hooks", () => {
 
   it("the hand file keeps the previews, the imagery and the live poll, each with a reason", () => {
     expect(src).toContain("Stays here, with its reason");
-    expect(src.match(/useQuery\(/g)?.length).toBe(4);
+    // + the venue tour and the camera plan: no endpoint registry entry yet (G7 in
+    // hand-written-hooks.registry.ts);
+    // stale since the structure transplant b7bd9e3c13 merged development's hooks
+    expect(src.match(/useQuery\(/g)?.length).toBe(6);
     expect(src).not.toContain("useMutation(");
   });
 

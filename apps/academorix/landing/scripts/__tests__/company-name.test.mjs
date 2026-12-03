@@ -77,7 +77,7 @@ import {
 
 import "../../../../../packages/academorix/cli/src/core/scripts/structure/ts-resolve.script.mjs";
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..");
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "..");
 const CHANGE_SET = resolve(ROOT, "apps/academorix/cms/seed/change-legal-v1.ndjson");
 const I18N = resolve(ROOT, "apps/academorix/landing/public/i18n");
 const SKIP = new Set([
@@ -356,14 +356,14 @@ test("in Sanity, only the terms, privacy and DPA documents may hold legal text v
   assert.equal(documentViolations(cookies, LEGAL).length, 1);
 });
 
-test("the legal text we serve (v1.0.2, and the archived v1.0.1) holds no company form: only its governing-law emirate is left", () => {
+test("the legal text we serve (v1.0.4, and the archived v1.0.1, v1.0.2 and v1.0.3) holds no company form: only its governing-law emirate is left", () => {
   assert.ok(LEGAL.size > 500, "the legal modules are read");
   const formed = [...LEGAL].filter((s) => COMPANY_FORMS.test(s));
   assert.deepEqual(formed, [], "a served legal string names a former company form");
   const mentionsCompany = [...LEGAL].filter((s) => s.includes(COMPANY_NAME));
   assert.ok(mentionsCompany.length >= 10, `the text names ${COMPANY_NAME}`);
   // Its sources, in both languages, hold no company form on any line (the emirate may stay).
-  for (const version of ["v1.0.1", "v1.0.2"]) {
+  for (const version of ["v1.0.1", "v1.0.2", "v1.0.3", "v1.0.4"]) {
     const dir = resolve(ROOT, `apps/academorix/docs/src/internal/policies/legal/${version}`);
     for (const f of readdirSync(dir).filter((n) => n.endsWith(".md"))) {
       const text = readFileSync(resolve(dir, f), "utf8");
@@ -470,6 +470,22 @@ test("the allowlists give a reason for every path and keep legal v1.0 and the pi
     true,
   );
   assert.equal(
+    isEmirateOnly("apps/academorix/docs/src/internal/policies/legal/v1.0.3/terms.ar.md"),
+    true,
+  );
+  assert.equal(
+    isAllowlisted("apps/academorix/docs/src/internal/policies/legal/v1.0.3/terms.en.md"),
+    false,
+  );
+  assert.equal(
+    isEmirateOnly("apps/academorix/docs/src/internal/policies/legal/v1.0.4/terms.ar.md"),
+    true,
+  );
+  assert.equal(
+    isAllowlisted("apps/academorix/docs/src/internal/policies/legal/v1.0.4/terms.en.md"),
+    false,
+  );
+  assert.equal(
     isAllowlisted("apps/academorix/docs/src/internal/policies/legal/pilot-agreement.md"),
     false,
   );
@@ -519,7 +535,8 @@ test("the allowlists give a reason for every path and keep legal v1.0 and the pi
     assert.match(f, TEXT, f);
 });
 
-const { legalWordsOf } = await import("../../src/constants/marketing/content/legal-text.ts");
+const { legalWordsOf } =
+  await import("../../src/constants/marketing/content/legal-text.constant.ts");
 
 test("the /legal hub's cards and llms.txt name no former form, in all 15 languages", () => {
   const pages = readFileSync(
@@ -812,7 +829,7 @@ test("ACA-2547: the unregistered name fails in served copy, and only dated docs 
     "apps/academorix/landing/src/constants/marketing/content/docs/site.constant.ts",
     "apps/academorix/landing/public/i18n/de.json",
     "apps/academorix/landing/src/constants/marketing/content/ar/site.constant.ts",
-    "apps/academorix/mobile/src/content/store.config.json",
+    "apps/academorix/mobile/store.config.json",
     "packages/academorix/domain/src/core/company-facts.ts",
     "services/comms/notifications/email/footer.ts",
     "apps/academorix/docs/src/internal/policies/legal/company-facts.md",
@@ -820,6 +837,10 @@ test("ACA-2547: the unregistered name fails in served copy, and only dated docs 
     "apps/academorix/docs/src/internal/policies/legal/v1.0.1/CHANGES.md",
     "apps/academorix/docs/src/internal/policies/legal/v1.0.2/terms.en.md",
     "apps/academorix/docs/src/internal/policies/legal/v1.0.2/CHANGES.md",
+    "apps/academorix/docs/src/internal/policies/legal/v1.0.3/terms.en.md",
+    "apps/academorix/docs/src/internal/policies/legal/v1.0.3/CHANGES.md",
+    "apps/academorix/docs/src/internal/policies/legal/v1.0.4/terms.en.md",
+    "apps/academorix/docs/src/internal/policies/legal/v1.0.4/CHANGES.md",
     "apps/academorix/docs/src/internal/policies/legal/pilot-agreement.md",
     // Living documents are not history (CTO ruling, option a: exact paths only).
     "apps/academorix/docs/src/internal/runbooks/mobile-release.md",
@@ -1184,8 +1205,8 @@ test("r2a: a name split over two lines is read as one", () => {
  * b22's names or through `violations`. What a b22 ruling contradicts is left out, named in place.
  */
 const UNREGISTERED = UNREGISTERED_NAME;
-/** The served legal text (v1.0.2) and the frozen one production served (v1.0). */
-const SERVED = "apps/academorix/docs/src/internal/policies/legal/v1.0.2";
+/** The served legal text (v1.0.4) and the frozen one production served (v1.0). */
+const SERVED = "apps/academorix/docs/src/internal/policies/legal/v1.0.4";
 const FROZEN = "apps/academorix/docs/src/internal/policies/legal/v1.0";
 /** The rule's own two files: skipped whole because they hold the patterns. */
 const RULE_FILES = [
@@ -1503,7 +1524,7 @@ test("ACA-2547: served copy passes with the legal name and fails with the unregi
     "apps/academorix/landing/src/constants/marketing/content/ru/site.constant.ts",
     "apps/academorix/landing/public/i18n/de.json",
     "apps/academorix/landing/public/i18n/ar.json",
-    "apps/academorix/mobile/src/content/store.config.json",
+    "apps/academorix/mobile/store.config.json",
     "LICENSE",
     `${SERVED}/terms.en.md`,
     `${SERVED}/privacy.ar.md`,
@@ -1694,7 +1715,12 @@ test("English content reads the company name from LEGAL_ENTITY, never types it",
   const planted = `      body: "Academorix is a brand of ${COMPANY_NAME}.",`;
   assert.equal(!comment(planted) && planted.includes(COMPANY_NAME), true);
   // The pages that name it build the sentence from LEGAL_ENTITY.
-  for (const f of ["about.ts", "land/company.ts", "land/pricing.ts", "land/trust.ts"])
+  for (const f of [
+    "about.constant.ts",
+    "land/company.constant.ts",
+    "land/pricing.constant.ts",
+    "land/trust.constant.ts",
+  ])
     assert.match(readFileSync(resolve(ROOT, DOCS, f), "utf8"), /\$\{LEGAL_ENTITY\.legalName\}/, f);
 });
 
@@ -1745,8 +1771,8 @@ test(`the change set names the company only as ${COMPANY_NAME}`, (t) => {
 const C = "../../src/constants/marketing/content";
 const { LEGAL_FOOTER_FIELDS, withLegalFooter } =
   await import("../../src/functions/marketing/legal-footer.function.ts");
-const { LOCAL_SITE_SETTINGS } = await import(`${C}/local.ts`);
-const { translate } = await import(`${C}/translate.ts`);
+const { LOCAL_SITE_SETTINGS } = await import(`${C}/local.constant.ts`);
+const { translate } = await import(`${C}/translate.constant.ts`);
 const { COMPANY_FACTS } = await import("@academorix/domain/company-facts");
 
 /** Every language's dictionary as the loader reads it (`public/i18n/<locale>.json`); English has none. */

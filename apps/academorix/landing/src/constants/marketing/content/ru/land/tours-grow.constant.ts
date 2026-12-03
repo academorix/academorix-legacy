@@ -182,8 +182,8 @@ export const STRINGS: Record<string, string> = {
   "See your academy online": "Посмотрите свою академию в сети",
   "We show you your own site, built from a practice academy set up with your sports and branches.":
     "Мы покажем ваш сайт, собранный в учебной академии с вашими видами спорта и филиалами.",
-  "The trial needs no card. No VAT on Academorix prices.":
-    "Для пробного периода карта не нужна. НДС с цен Academorix не взимается.",
+  "The trial needs no card. Prices exclude VAT; VAT is added where the law requires it.":
+    "Для пробного периода карта не нужна. Цены указаны без НДС; НДС добавляется там, где этого требует закон.",
   "Stop messaging families who never said yes": "Хватит писать семьям, которые не соглашались",
   "Campaigns by email, push, text and in-app only to guardians and adult athletes who opted in, never to a child, with every yes and no kept on the record and consent checked twice.":
     "Рассылки по почте, push, СМС и в приложении только опекунам и взрослым спортсменам, которые согласились, и никогда детям: каждое «да» и «нет» хранится в журнале, а согласие проверяется дважды.",
@@ -691,8 +691,8 @@ export const STRINGS: Record<string, string> = {
   "Never metered, never counted against a plan": "Никогда не измеряются и не учитываются в тарифе",
   Free: "Бесплатно",
   "Your provider bills you for its own service": "Поставщик выставляет вам счёт за свой сервис",
-  "Prices are a month in AED unless a row says otherwise. No VAT is charged on Academorix prices. Own domain is {{price:addon.own_domain.starter}} a month on Starter, included on Pro, Business and Enterprise.":
-    "Цены указаны в месяц в дирхамах, если в строке не сказано иначе. НДС на цены Academorix не начисляется. Свой домен стоит {{price:addon.own_domain.starter}} в месяц на Starter и входит в Pro, Business и Enterprise.",
+  "Prices are a month in AED unless a row says otherwise. Prices exclude VAT; VAT is added where the law requires it. Own domain is {{price:addon.own_domain.starter}} a month on Starter, included on Pro, Business and Enterprise.":
+    "Цены указаны в месяц в дирхамах, если в строке не сказано иначе. Цены указаны без НДС; НДС добавляется там, где этого требует закон. Свой домен стоит {{price:addon.own_domain.starter}} в месяц на Starter и входит в Pro, Business и Enterprise.",
   "Included means it is part of the plan. Coming means it is designed and priced, and switches on in Apps when it ships.":
     "«Входит» значит, что это часть тарифа. «Скоро» значит, что оно спроектировано и оценено и включится в Apps, когда выйдет.",
   "Included means it is part of the plan.": "«Входит» значит, что это часть тарифа.",
@@ -907,7 +907,8 @@ export const STRINGS: Record<string, string> = {
   "Read-only if you stop paying, with all data kept":
     "Только чтение, если вы перестали платить, все данные сохраняются",
   "Academy close, with an erasure certificate": "Закрытие академии с сертификатом об удалении",
-  "Delete your account whenever you decide": "Удалите аккаунт, когда решите",
+  "Delete your account whenever you decide, and it is erased within 30 days":
+    "Удалите аккаунт, когда решите, и он будет стёрт в течение 30 дней",
   "The Assistant": "Ассистент",
   "Old exports tidied by a draft you confirm":
     "Старые выгрузки приводятся в порядок черновиком, который вы подтверждаете",
@@ -1075,8 +1076,8 @@ export const STRINGS: Record<string, string> = {
     "Тарифы, дополнения и {{plan:trial.days}}-дневный пробный период",
   "Import fixes, and the Assistant everywhere": "Исправления импорта и Ассистент везде",
   "Start with the file you already have": "Начните с файла, который у вас уже есть",
-  "Sell kit and equipment in the family app, on your academy's website and at the front desk, from one catalogue and one stock. Families collect at the academy or from the coach at training.":
-    "Продавайте форму и инвентарь в приложении для семей, на сайте академии и на ресепшене, из одного каталога и с одним складом. Семьи забирают заказ в академии или у тренера на тренировке.",
+  "Coming: kit and equipment sold in the family app, on your academy's website and at the front desk, from one catalogue and one stock. Families will collect at the academy or get it from the coach at training.":
+    "Скоро: продажа формы и инвентаря в приложении для семей, на сайте академии и на ресепшене, из одного каталога и с одним складом. Семьи будут забирать заказ в академии или получать у тренера на тренировке.",
   "Kit sorted before the first session": "Форма готова до первого занятия",
   "Sell kit and equipment in the family app, on your academy's website and at the front desk, from one catalogue and one stock. Families collect at the academy or get it from the coach at training.":
     "Продавайте форму и инвентарь в приложении для семей, на сайте академии и на ресепшене, из одного каталога и с одним складом. Семьи забирают заказ в академии или получают у тренера на тренировке.",
@@ -1165,8 +1166,8 @@ export const STRINGS: Record<string, string> = {
   "The family app home after a registration is approved: Lina needs the U12 Girls volleyball kit, added in one press":
     "Главная приложения для семей после одобрения регистрации: Lina нужна форма для волейбола U12 Girls, добавляется одним нажатием",
   "In the app, on your website and at the desk": "В приложении, на сайте и на ресепшене",
-  "Families shop in the Academorix app and pay with wallet credit first, then card, or add it to their next invoice. Visitors buy on your academy's website. The desk sells from the till. One catalogue and one stock behind all three.":
-    "Семьи покупают в приложении Academorix и платят сначала бонусами кошелька, затем картой, или добавляют покупку в следующий счёт. Посетители покупают на сайте вашей академии. Ресепшен продаёт с кассы. Один каталог и один склад за всеми тремя.",
+  "Families will shop in the Academorix app and pay with wallet credit first, then card, or add it to their next invoice. Visitors will order on your academy's website, and the desk will sell from the till. One catalogue and one stock behind all three.":
+    "Семьи будут покупать в приложении Academorix и платить сначала бонусами кошелька, затем картой, или добавлять покупку в следующий счёт. Посетители будут заказывать на сайте вашей академии, а ресепшен — продавать с кассы. Один каталог и один склад за всеми тремя.",
   "In the family app": "В приложении для семей",
   "What each child needs comes first, then the collections.":
     "Сначала то, что нужно каждому ребёнку, затем коллекции.",
@@ -1184,10 +1185,10 @@ export const STRINGS: Record<string, string> = {
     "Новая продажа на кассе Downtown: матчевые шорты и бутылка для воды по цене для участников, через терминал или в следующий счёт",
   "Price and first version": "Цена и первая версия",
   "An add-on, priced plainly": "Дополнение с понятной ценой",
-  "Shop comes after launch as an add-on in the Apps marketplace. No VAT on Academorix prices. Family payments run through Academorix Pay, as they do for fees.":
-    "Shop появится после запуска как дополнение в магазине Apps. НДС на цены Academorix не начисляется. Платежи семей идут через Academorix Pay, как и оплата занятий.",
-  "Shop is an add-on in the Apps marketplace. No VAT on Academorix prices. Family payments run through Academorix Pay, as they do for fees.":
-    "Shop — дополнение в магазине Apps. НДС на цены Academorix не начисляется. Платежи семей идут через Academorix Pay, как и оплата занятий.",
+  "Shop comes after launch as an add-on in the Apps marketplace. Prices exclude VAT; VAT is added where the law requires it. Family payments run through Academorix Pay, as they do for fees.":
+    "Shop появится после запуска как дополнение в магазине Apps. Цены указаны без НДС; НДС добавляется там, где этого требует закон. Платежи семей идут через Academorix Pay, как и оплата занятий.",
+  "Shop is an add-on in the Apps marketplace. Prices exclude VAT; VAT is added where the law requires it. Family payments run through Academorix Pay, as they do for fees.":
+    "Shop — дополнение в магазине Apps. Цены указаны без НДС; НДС добавляется там, где этого требует закон. Платежи семей идут через Academorix Pay, как и оплата занятий.",
   "An add-on.": "Дополнение.",
   "No extra charge": "Без доплаты",
   "No courier in the first version": "В первой версии нет курьера",

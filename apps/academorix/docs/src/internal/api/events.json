@@ -3,9 +3,9 @@
  "version": 1,
  "totals": {
   "topics": 138,
-  "subscriptions": 328,
-  "cronJobs": 162,
-  "services": 50
+  "subscriptions": 337,
+  "cronJobs": 168,
+  "services": 52
  },
  "topics": [
   {
@@ -147,6 +147,11 @@
      "source": "services/platform/support/src/modules/support/actions/app-requests.ts"
     },
     {
+     "name": "support-tickets-account-erased",
+     "service": "support",
+     "source": "services/platform/support/src/modules/support/listeners/account-erasure.listener.ts"
+    },
+    {
      "name": "tenancy-domain-account-erased",
      "service": "tenancy",
      "source": "services/platform/tenancy/src/modules/domain/listeners/domain-erasure.listener.ts"
@@ -165,6 +170,11 @@
      "name": "verification-register-account-erased",
      "service": "verification",
      "source": "services/platform/verification/src/modules/verification/actions/register.ts"
+    },
+    {
+     "name": "video-allowance-account-erased",
+     "service": "video-allowance",
+     "source": "services/vision/video-allowance/src/modules/video_allowance/listeners/account-erased.listener.ts"
     },
     {
      "name": "workforce-account-erased",
@@ -241,9 +251,24 @@
      "source": "services/care/safety/src/modules/safety/listeners/account-merge.ts"
     },
     {
+     "name": "support-account-merged",
+     "service": "support",
+     "source": "services/platform/support/src/modules/support/listeners/account-merged.listener.ts"
+    },
+    {
      "name": "tenancy-account-merged",
      "service": "tenancy",
      "source": "services/platform/tenancy/src/modules/tenancy/actions/account-merge.ts"
+    },
+    {
+     "name": "verification-account-merged",
+     "service": "verification",
+     "source": "services/platform/verification/src/modules/verification/listeners/account-merged.listener.ts"
+    },
+    {
+     "name": "video-allowance-account-merged",
+     "service": "video-allowance",
+     "source": "services/vision/video-allowance/src/modules/video_allowance/listeners/account-merged.listener.ts"
     },
     {
      "name": "workforce-account-merged",
@@ -358,7 +383,13 @@
    "supersedes": null,
    "webhookEvents": [],
    "source": "services/platform/notifications/src/infra/topics.ts",
-   "subscriptions": []
+   "subscriptions": [
+    {
+     "name": "assistant-whatsapp-channel",
+     "service": "assistant",
+     "source": "services/academorix/assistant/src/modules/ai_consent/functions/channels/whatsapp.ts"
+    }
+   ]
   },
   {
    "topic": "athlete-handed-over",
@@ -2789,6 +2820,11 @@
      "source": "services/platform/support/src/modules/support_chat/services/settings-read.service.ts"
     },
     {
+     "name": "video-allowance-settings-cache",
+     "service": "video-allowance",
+     "source": "services/vision/video-allowance/src/modules/video_allowance/listeners/settings-cache.listener.ts"
+    },
+    {
      "name": "video-skills-settings-cache",
      "service": "video-analysis",
      "source": "services/vision/video-analysis/src/modules/skills_challenges/listeners/skills-settings.listener.ts"
@@ -3206,6 +3242,11 @@
      "source": "services/academorix/onboarding/src/modules/onboarding/listeners/erasure.listener.ts"
     },
     {
+     "name": "payroll-tenant-erasure",
+     "service": "payroll",
+     "source": "services/workforce/payroll/src/modules/payroll/listeners/erasure.listener.ts"
+    },
+    {
      "name": "people-tenant-erasure",
      "service": "people",
      "source": "services/academorix/people/src/modules/people/listeners/erasure.listener.ts"
@@ -3269,6 +3310,11 @@
      "name": "verification-tenant-erasure",
      "service": "verification",
      "source": "services/platform/verification/src/modules/verification/listeners/erasure.listener.ts"
+    },
+    {
+     "name": "video-allowance-tenant-erasure",
+     "service": "video-allowance",
+     "source": "services/vision/video-allowance/src/modules/video_allowance/listeners/erasure.listener.ts"
     },
     {
      "name": "video-analysis-tenant-erasure",
@@ -4270,6 +4316,20 @@
    "source": "services/oversight/oversight/src/infra/cron.ts"
   },
   {
+   "name": "payroll-deliver",
+   "service": "payroll",
+   "schedule": null,
+   "every": "5m",
+   "source": "services/workforce/payroll/src/infra/cron.ts"
+  },
+  {
+   "name": "payroll-retention-sweep",
+   "service": "payroll",
+   "schedule": null,
+   "every": "24h",
+   "source": "services/workforce/payroll/src/infra/cron.ts"
+  },
+  {
    "name": "people-athlete-handover",
    "service": "people",
    "schedule": null,
@@ -4310,6 +4370,13 @@
    "schedule": null,
    "every": "1m",
    "source": "services/academorix/people/src/infra/cron.ts"
+  },
+  {
+   "name": "people-return-hold-address-key-purge",
+   "service": "people",
+   "schedule": "40 2 * * *",
+   "every": null,
+   "source": "services/academorix/people/src/modules/athletes/actions/return-hold-address-key-purge.ts"
   },
   {
    "name": "people-website-leads-purge",
@@ -4391,7 +4458,7 @@
   {
    "name": "safety-no-lead-reminder",
    "service": "safety",
-   "schedule": "0 7 * * *",
+   "schedule": "0 * * * *",
    "every": null,
    "source": "services/care/safety/src/infra/cron.ts"
   },
@@ -4641,6 +4708,20 @@
    "source": "services/platform/verification/src/infra/cron.ts"
   },
   {
+   "name": "video-allowance-reservation-expiry",
+   "service": "video-allowance",
+   "schedule": null,
+   "every": "1h",
+   "source": "services/vision/video-allowance/src/infra/cron.ts"
+  },
+  {
+   "name": "video-allowance-usage-retention",
+   "service": "video-allowance",
+   "schedule": "10 4 * * *",
+   "every": null,
+   "source": "services/vision/video-allowance/src/infra/cron.ts"
+  },
+  {
    "name": "video-batch-poll",
    "service": "video-analysis",
    "schedule": null,
@@ -4681,6 +4762,13 @@
    "schedule": "55 3 * * *",
    "every": null,
    "source": "services/vision/video-analysis/src/infra/cron.ts"
+  },
+  {
+   "name": "wearables-webhook-reconcile",
+   "service": "wearables",
+   "schedule": "40 3 * * *",
+   "every": null,
+   "source": "services/academorix/wearables/src/infra/cron.ts"
   },
   {
    "name": "webhooks-purge-deliveries",

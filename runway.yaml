@@ -87,8 +87,16 @@ environments:
 regions:
   default: me-central-1
   data:
-    personal: [me-central-1, me-central1]
-    special: [me-central-1]
+    # eu-south-1 is INTERIM: owner-signed 3 Dec 2026, FIG-88 (production-selfhost, RUNBOOK-PROD.md section 1a).
+    # eu-west-3 is NOT listed: it needs a new owner signature before any use.
+    # me-central1 (GCP Doha) stays a personal-data region for Figentra's ops project only (ACA-3083).
+    personal:
+      - me-central-1
+      - me-central1
+      - eu-south-1 # interim, owner-signed 3 Dec 2026, FIG-88
+    special:
+      - me-central-1
+      - eu-south-1 # interim, owner-signed 3 Dec 2026, FIG-88
     none: [any]
   exceptions:
     - id: ai-processing

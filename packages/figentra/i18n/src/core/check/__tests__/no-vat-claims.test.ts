@@ -20,9 +20,16 @@
  * level in any language (AGENTS.md rule 10).
  *
  * Two lists are not walked, each entry with its reason: `HISTORICAL` (records kept as written) and
- * `LANDING` (the marketing site and what is made from it: their VAT words are rewritten on the
- * landing chain, not on development, and some still carry the old claim there too; each entry says
- * what is left and `LANDING_OWNER` clears it).
+ * `LANDING` (the pitch deck, the landing's own tests and the generated Assistant corpus; each entry
+ * says what is left).
+ *
+ * The marketing site is walked (ACA-3112): its web content, its catalogues (`public/i18n`), its
+ * constants and README, the content studio and the end-to-end tests of the landing. Its page words
+ * say one thing about VAT: "Prices exclude VAT; VAT is added where the law requires it." (short
+ * forms "Prices exclude VAT", "..., excluding VAT"); a family price only where it belongs to a
+ * family: "set by your academy, includes any VAT it charges". Any "No VAT" style claim fails the
+ * walk there in every language (`LANDING_NO_VAT_CLAIM_BY_LANGUAGE`: the old forms of every
+ * catalogue, and the English "no VAT" itself, not "No VAT number yet").
  */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -107,6 +114,100 @@ const NO_VAT_CLAIM_BY_LANGUAGE: Readonly<Record<string, readonly RegExp[]>> = {
 
 const NO_VAT_CLAIM: readonly RegExp[] = Object.values(NO_VAT_CLAIM_BY_LANGUAGE).flat();
 
+/**
+ * The marketing site's own claims (ACA-3112): the forms its catalogues carried, per language (the
+ * catalogue file names in `apps/academorix/landing/public/i18n`), and the English "no VAT" itself.
+ * Matched on `bare` text, only in the landing's sources (`landingPath`). Not claims: "No VAT number
+ * yet" (the console's setup screen), "Prices exclude VAT" and each language's "excluding VAT"
+ * ("zzgl. MwSt", "hors TVA", "KDV hariç", "без НДС", "不含增值税", "غير شامل ضريبة القيمة المضافة").
+ */
+const LANDING_NO_VAT_CLAIM_BY_LANGUAGE: Readonly<Record<string, readonly RegExp[]>> = {
+  en: [
+    /\bno VAT\b(?! number)/i,
+    /\bVAT[- ]free\b/i,
+    /\bfree of VAT\b/i,
+    /\bVAT (?:is )?not (?:currently )?(?:charged|added)\b/i,
+    /\bVAT not currently charged\b/i,
+  ],
+  ar: [
+    /(?:لا|لن) (?:تفرض|تحتسب|نحتسب) ضريبة/,
+    /دون (?:احتساب )?ضريبة القيمة المضافة/,
+    /لا تتضمن ضريبة القيمة المضافة/,
+  ],
+  ru: [
+    /НДС не (?:взимается|начисляется|включают)/i,
+    /НДС (?:на|с) (?:цены?|цен|тарифы) Academorix/i,
+    /Academorix НДС нет/i,
+  ],
+  es: [/\bSin IVA\b/, /\bsin cobrar IVA\b/i, /\bno (?:llevan|cobramos|se cobra) (?:el )?IVA\b/i],
+  fr: [
+    /\b(?:aucune|pas de|sans) TVA\b/i,
+    /\bTVA non facturée\b/i,
+    /\bne comporte(?:nt)? (?:pas )?de TVA\b/i,
+  ],
+  "pt-BR": [
+    /\bSem IVA\b/,
+    /\bsem (?:cobrança de IVA|IVA cobrado)\b/i,
+    /\bnão (?:cobramos|é cobrado|há|têm|tem) (?:cobrança de )?IVA\b/i,
+    /\bnenhum IVA é cobrado\b/i,
+  ],
+  de: [
+    /\bkeine (?:MwSt|Mehrwertsteuer|Umsatzsteuer|USt)\b/i,
+    /\bohne (?:berechnete )?(?:MwSt|Mehrwertsteuer)\b/i,
+  ],
+  tr: [/\bKDV (?:alınmaz|uygulanmaz|eklenmez|yok|içermez)\b/i],
+  fa: [nfc("بدون دریافت مالیات بر ارزش افزوده"), nfc("مالیات بر ارزش افزوده (?:ندارد|نیست)")],
+  fil: [/\bwalang (?:sinisingil na )?VAT\b/i],
+  hi: [nfc("(?:VAT|वैट) नहीं")],
+  ur: [nfc("(?:VAT|ویٹ) (?:نہیں|چارج نہیں|وصول نہیں)")],
+  bn: [nfc("(?:ভ্যাট|VAT) (?:নেওয়া|নেয়া|ধরা|ধার্য করা|যুক্ত থাকে) (?:হয় )?না"), nfc("(?:ভ্যাট|VAT) নেই")],
+  ml: [nfc("(?:വാറ്റ്|VAT) (?:ഈടാക്കുന്നില്ല|ഇല്ല)")],
+  "zh-Hans": [nfc("不(?:收取?|征收|加收)增值税")],
+};
+
+/** The landing's catalogues (one flat file per language, `{ strings, marks }`). */
+const LANDING_I18N = "apps/academorix/landing/public/i18n";
+const LANDING_FILES: readonly string[] = [
+  "ar",
+  "bn",
+  "de",
+  "es",
+  "fa",
+  "fil",
+  "fr",
+  "hi",
+  "ml",
+  "pt-br",
+  "ru",
+  "tr",
+  "ur",
+  "zh-hans",
+];
+/** The one sentence every landing catalogue carries for the VAT rule (its English text is the key). */
+const LANDING_VAT_RULE = "Prices exclude VAT; VAT is added where the law requires it";
+
+const LANDING_NO_VAT_CLAIM: readonly RegExp[] = Object.values(
+  LANDING_NO_VAT_CLAIM_BY_LANGUAGE,
+).flat();
+
+/** The sources of the marketing site that the walk holds to `LANDING_NO_VAT_CLAIM` as well. */
+const LANDING_TREES: readonly string[] = [
+  "apps/academorix/landing/",
+  "apps/academorix/cms/",
+  "apps/e2e/src/__tests__/landing/",
+];
+
+const landingPath = (rel: string): boolean => LANDING_TREES.some((p) => rel.startsWith(p));
+
+const landingClaims = (text: string): boolean => {
+  const t = bare(text);
+  return LANDING_NO_VAT_CLAIM.some((re) => re.test(t));
+};
+
+/** A claim in `text` read as the file at `rel` is held to: the product's forms, plus the landing's. */
+const claimsIn = (rel: string, text: string): boolean =>
+  claims(text) || (landingPath(rel) && landingClaims(text));
+
 const claims = (text: string): boolean => {
   const t = bare(text);
   return NO_VAT_CLAIM.some((re) => re.test(t));
@@ -124,7 +225,9 @@ const OPERATIONAL_LABELS: Readonly<Record<string, string>> = {
 };
 
 const I18N_DIR = "packages/figentra/i18n";
-const LOCALES_DIR = `${I18N_DIR}/locales`;
+/** The catalogue folder as check.config.json names it (relative to `I18N_DIR`). */
+const CATALOGUE_DIR = "assets/lang";
+const LOCALES_DIR = `${I18N_DIR}/${CATALOGUE_DIR}`;
 
 /**
  * Records kept as written, not walked (path prefix -> reason). A wording change in one of them is a
@@ -133,7 +236,9 @@ const LOCALES_DIR = `${I18N_DIR}/locales`;
 const HISTORICAL: Readonly<Record<string, string>> = {
   "apps/academorix/docs/src/internal/adr/":
     "architecture decision records: what was decided, as it was written then",
-  "apps/academorix/docs/src/internal/product/":
+  "apps/academorix/docs/src/internal/standards/reviews/":
+    "dated translation-review sheets: the words as they were reviewed",
+  "apps/academorix/docs/src/internal/product/community-word-lists/":
     "dated translation-review sheets: the words as they were reviewed",
   "apps/academorix/docs/src/internal/policies/legal/v1.0/":
     "a published legal version: a change is a new version",
@@ -141,6 +246,8 @@ const HISTORICAL: Readonly<Record<string, string>> = {
     "a published legal version: a change is a new version",
   "apps/academorix/docs/src/internal/policies/legal/v2.2/":
     "a published legal version: a change is a new version",
+  "apps/academorix/docs/src/internal/policies/legal/v2.2.1/":
+    "a published legal version (v2.2 as corrected, ACA-3058): a change is a new version",
   "apps/academorix/docs/src/internal/policies/legal/pilot-agreement.md":
     "the pilot agreement v1.7, a contract text for signature: its VAT clause (4.5) changes only in a new version through the legal lane",
   "apps/academorix/docs/src/internal/runbooks/owner-decisions-": "the owner's dated decision logs",
@@ -149,32 +256,19 @@ const HISTORICAL: Readonly<Record<string, string>> = {
 /** File names that are records wherever they sit: change logs and decision logs. */
 const HISTORICAL_NAMES: readonly RegExp[] = [
   /(?:^|\/)(?:CHANGES|CHANGELOG)[^/]*\.md$/i,
-  /^docs\/.*decisions?[^/]*\.md$/i,
+  /^(?:docs|apps\/academorix\/docs\/src\/internal)\/.*decisions?[^/]*\.md$/i,
 ];
 
 /**
- * Who clears what `LANDING` leaves (ACA-2812 follow-up): the landing chain's lane, on its own branch,
- * before or as the chain lands on development. Editing these paths on development would conflict
- * with the chain, whose rounds rewrite the same files.
- */
-const LANDING_OWNER =
-  "owner: the landing chain lane (recut/landing-chain-22d-r3 and its r4 rounds), ACA-2812 follow-up";
-
-/**
- * The marketing site and what is made from it, not walked here (path prefix -> reason). On
- * development they still carry the old no-VAT words. The landing chain (recut/landing-chain-22d-r3,
- * dc4cc26583, and its r4 rounds) rewrites the page words to the ruling and walks them with its own
- * checks: apps/academorix/landing `lib/marketing/always-wrong.ts` (`vat`) and `scripts/landing-truth-d6.test.mjs`,
- * apps/academorix/cms `scripts/seed-claims.test.ts`, apps/academorix/pitch `scripts/deck-values.test.mjs`. Those
- * checks do not reach everything: each reason names what still carries the claim on the chain's
- * tips, and `LANDING_OWNER` fixes it there.
+ * Not walked, besides `HISTORICAL` (path prefix -> reason). The marketing site's page words are
+ * walked since ACA-3112 (`apps/academorix/landing/src`, `public`, the README, the content studio and
+ * the end-to-end tests of the landing); what stays out is a record of the old words, a test that
+ * plants them, or a file generated elsewhere.
  */
 const LANDING: Readonly<Record<string, string>> = {
-  "apps/academorix/landing/": `the marketing site: the landing chain rewrites its page words and walks them, but on its tips two comments (components/land/sections/types.ts:35, components/land/util/pricing-data.ts:35), the raw live shot lib/marketing/live-shots/generated/pricing/apps-add-ons.ts (swapped only at render by components/land/kit/live-shot-claims.ts) and the old source keys in public/i18n/*.json still say no VAT is charged; ${LANDING_OWNER}`,
-  "apps/academorix/cms/": `the landing's content studio: the landing chain's seed-claims test walks its seed; ${LANDING_OWNER}`,
-  "apps/academorix/pitch/": `the pitch deck: the landing chain's deck-values test walks its content; ${LANDING_OWNER}`,
-  "apps/e2e/src/__tests__/landing/": `end-to-end tests of the marketing site: NOT yet rewritten; on development and on every landing tip pricing.spec.ts:553 still expects "No VAT charged on Academorix prices" (its test title at line 319 says "no VAT"); ${LANDING_OWNER}, together with the page words`,
-  "services/academorix/assistant/src/modules/assistant/generated/public-help-corpus.ts": `generated by services/scripts/public-help-corpus-gen.ts from the marketing site's product, AI, pricing and safety pages, and NOT yet regenerated: on development and on every landing tip it still carries about 20 "No VAT charged" lines that the public Assistant answers with ("Is VAT included? No VAT charged: ..."); ${LANDING_OWNER}: run 'pnpm --filter @academorix/backend public-help-corpus:gen' once the landing words land and commit the file`,
+  "apps/academorix/landing/scripts/": `the landing's own tests and capture sources: they assert and plant the words (an old offer in founding-offer-copy.test.mjs, patterns in live-claims.test.mjs, compare-column-sources.test.mjs) to prove their checks, and the compare-column test walks the column's VAT line itself`,
+  "apps/academorix/pitch/": `the pitch deck: its VAT note ("Academorix's own fees carry no VAT", the pricing slide's "VAT not currently charged") is rewritten with the deck, by the deck's lane, with its own deck-values test; not part of the landing words of ACA-3112`,
+  "services/academorix/assistant/src/modules/assistant/generated/public-help-corpus.ts": `generated by services/scripts/public-help-corpus-gen.ts from the marketing site's product, AI, pricing and safety pages (ACA-3112 rewrote its VAT lines to the page words by the same text rules; the generator confirms it: 'pnpm --filter @academorix/backend public-help-corpus:gen --check'); it is walked again once the generator has run on the landing words, because 'public-help.test.ts' checks it is current`,
 };
 
 const startsWithAny = (rel: string, prefixes: Readonly<Record<string, string>>): boolean =>
@@ -246,11 +340,11 @@ const operationalLine = (rel: string, line: string): boolean =>
 
 /** The lines of `text` that carry a claim, as "path:line". */
 function claimLines(rel: string, text: string): string[] {
-  if (!claims(text)) return [];
+  if (!claimsIn(rel, text)) return [];
   return text
     .split("\n")
     .flatMap((line, i) =>
-      claims(line) && !operationalLine(rel, line) ? [`${rel}:${String(i + 1)}`] : [],
+      claimsIn(rel, line) && !operationalLine(rel, line) ? [`${rel}:${String(i + 1)}`] : [],
     );
 }
 
@@ -260,6 +354,20 @@ function stringValues(path: string): Record<string, string> {
   const out: Record<string, string> = {};
   if (parsed && typeof parsed === "object")
     for (const [key, value] of Object.entries(parsed))
+      if (typeof value === "string") out[key] = value;
+  return out;
+}
+
+/** The `strings` of a landing catalogue (`{ strings, marks }`): its string values by English key. */
+function stringsOf(path: string): Record<string, string> {
+  const parsed: unknown = JSON.parse(readFileSync(join(ROOT, path), "utf8"));
+  const strings =
+    parsed && typeof parsed === "object"
+      ? Object.entries(parsed).find(([k]) => k === "strings")?.[1]
+      : undefined;
+  const out: Record<string, string> = {};
+  if (strings && typeof strings === "object")
+    for (const [key, value] of Object.entries(strings))
       if (typeof value === "string") out[key] = value;
   return out;
 }
@@ -275,7 +383,10 @@ function checkConfigList(field: "source" | "targets" | "partialTargets"): string
   if (!parsed || typeof parsed !== "object") return [];
   const value: unknown = Object.entries(parsed).find(([k]) => k === field)?.[1];
   const list: unknown[] = Array.isArray(value) ? value : [value];
-  return list.flatMap((v) => (typeof v === "string" ? [v.replace(/^locales\//, "")] : []));
+  const prefix = `${CATALOGUE_DIR}/`;
+  return list.flatMap((v) =>
+    typeof v === "string" ? [v.startsWith(prefix) ? v.slice(prefix.length) : v] : [],
+  );
 }
 
 /** The 15 language catalogues: the source, the full targets and the partial targets. */
@@ -819,6 +930,10 @@ describe("no no-VAT claim in code, content or docs (ACA-2812)", () => {
     expect(files).toContain(`${LOCALES_DIR}/en.json`);
     expect(files).toContain(`${LOCALES_DIR}/tr.json`);
     expect(files).toContain(SEED);
+    for (const lang of LANDING_FILES) expect(files, lang).toContain(`${LANDING_I18N}/${lang}.json`);
+    expect(files).toContain(
+      "apps/academorix/landing/src/constants/marketing/content/docs/land/pricing.constant.ts",
+    );
     const offenders = files.flatMap((rel) => {
       const path = join(ROOT, rel);
       if (statSync(path).size > MAX_BYTES) return [];
@@ -849,6 +964,11 @@ describe("no no-VAT claim in code, content or docs (ACA-2812)", () => {
       "services/academorix/assistant/src/modules/assistant/generated/help-corpus.ts",
       "apps/academorix/docs/src/internal/product/sales/pricing-sheet.md",
       "apps/academorix/docs/src/internal/policies/legal/company-facts.md",
+      "apps/academorix/landing/public/i18n/de.json",
+      "apps/academorix/landing/src/components/land/README.md",
+      "apps/academorix/landing/src/constants/marketing/content/docs/land/pricing.constant.ts",
+      "apps/academorix/cms/src/constants/schema-types/sections/land/pricing.constant.ts",
+      "apps/e2e/src/__tests__/landing/pricing.test.ts",
     ])
       expect(notWalked(rel), rel).toBe(false);
     expect(notWalked("apps/academorix/docs/src/internal/policies/legal/v2.2/CHANGES.md")).toBe(
@@ -857,7 +977,10 @@ describe("no no-VAT claim in code, content or docs (ACA-2812)", () => {
     expect(
       notWalked("apps/academorix/docs/src/internal/specs/055-academy-community/decisions.md"),
     ).toBe(true);
-    expect(notWalked("apps/web/lib/marketing/vat.ts")).toBe(true);
+    expect(notWalked("apps/academorix/landing/scripts/__tests__/live-claims.test.mjs")).toBe(true);
+    expect(
+      notWalked("apps/academorix/docs/src/internal/product/community-word-lists/pack-ar.md"),
+    ).toBe(true);
   });
 
   it("a claim planted in a walked file's text is reported with its line", () => {
@@ -881,5 +1004,179 @@ describe("no no-VAT claim in code, content or docs (ACA-2812)", () => {
       "apps/academorix/docs/src/internal/product/sales/pricing-sheet.md:2",
       "apps/academorix/docs/src/internal/product/sales/pricing-sheet.md:3",
     ]);
+  });
+});
+
+describe("the landing's VAT words (ACA-3112)", () => {
+  /** What each catalogue said before the VAT rule: every one must now fail the walk. */
+  const OLD_LANDING: Readonly<Record<string, readonly string[]>> = {
+    en: [
+      "No VAT charged on Academorix prices.",
+      "{{price:plan.pro.month}} a month · no VAT",
+      "Academorix prices carry no VAT.",
+      "Four plans by capacity, no VAT charged, and a card fee that falls as you grow.",
+      "VAT is not currently charged.",
+    ],
+    ar: [
+      "لا تُحتسب ضريبة القيمة المضافة على أسعار Academorix.",
+      "في الشهر، دون ضريبة القيمة المضافة",
+      "لا نحتسب ضريبة القيمة المضافة على خطط Academorix",
+      "حسب السعة، دون احتساب ضريبة القيمة المضافة",
+      "أسعار Academorix لا تتضمن ضريبة القيمة المضافة.",
+    ],
+    ru: [
+      "НДС не взимается.",
+      "В месяц, НДС не взимается",
+      "цены Academorix НДС не включают",
+      "в дополнении Academorix НДС нет",
+    ],
+    es: [
+      "Sin IVA en los precios de Academorix",
+      "No se cobra IVA sobre los precios de Academorix",
+      "en {{currency}}, sin cobrar IVA.",
+      "los precios de Academorix no llevan IVA",
+    ],
+    fr: [
+      "Aucune TVA facturée",
+      "Pas de TVA sur les prix d'Academorix",
+      "Sans TVA",
+      "TVA non facturée",
+      "ne comporte de TVA",
+    ],
+    "pt-BR": [
+      "Sem cobrança de IVA",
+      "Sem IVA nos preços da Academorix",
+      "por mês, sem IVA cobrado",
+      "Não cobramos IVA nos preços da Academorix",
+      "Nenhum IVA é cobrado nos preços",
+    ],
+    de: [
+      "Keine MwSt. berechnet",
+      "Auf Academorix-Preise wird keine MwSt. erhoben.",
+      "keine Mehrwertsteuer berechnet",
+      "{{price:plan.pro.month}} pro Monat · ohne MwSt.",
+      "ohne berechnete Mehrwertsteuer",
+    ],
+    tr: [
+      "KDV alınmaz",
+      "Academorix fiyatlarına KDV uygulanmaz.",
+      "Academorix fiyatlarına KDV eklenmez.",
+      "{{price:plan.pro.month}} · KDV yok",
+      "Add-on KDV içermez.",
+    ],
+    fa: [
+      "بدون دریافت مالیات بر ارزش افزوده",
+      "مالیات بر ارزش افزوده دریافت نمی‌شود.",
+      "قیمت‌های Academorix مالیات بر ارزش افزوده ندارد.",
+    ],
+    fil: [
+      "Walang sinisingil na VAT",
+      "Walang VAT sa mga presyo ng Academorix",
+      "Walang VAT na sinisingil",
+    ],
+    hi: ["कोई वैट नहीं लगता।", "Academorix की कीमतों पर कोई VAT नहीं।", "कोई वैट नहीं लिया जाता"],
+    ur: ["کوئی VAT نہیں لیا جاتا", "VAT چارج نہیں کیا", "VAT وصول نہیں کیا جاتا"],
+    bn: ["ভ্যাট নেওয়া হয় না", "Academorix-এর মূল্যে কোনো ভ্যাট নেই।", "কোনো ভ্যাট ধরা হয় না।"],
+    ml: ["VAT ഈടാക്കുന്നില്ല.", "Academorix വിലകളിൽ VAT ഇല്ല."],
+    "zh-Hans": ["不收取增值税", "Academorix 的价格不收增值税。", "不加收增值税"],
+  };
+
+  /** The words the landing says now: the rule, "excluding VAT" and the family sentence. */
+  const NEW_LANDING: Readonly<Record<string, readonly string[]>> = {
+    en: [
+      "Prices exclude VAT; VAT is added where the law requires it.",
+      "Prices exclude VAT",
+      "{{price:plan.pro.month}} a month · excluding VAT",
+      "What families pay is set by your academy and includes any VAT it charges.",
+      "No VAT number yet. Invoices go out without VAT.",
+    ],
+    ar: [
+      "الأسعار لا تشمل ضريبة القيمة المضافة؛ تُضاف الضريبة حيث يفرضها القانون",
+      "في الشهر، غير شامل ضريبة القيمة المضافة",
+      "ما تدفعه الأسر تحدده أكاديميتك ويشمل أي ضريبة قيمة مضافة تفرضها",
+    ],
+    ru: ["Цены указаны без НДС; НДС добавляется там, где этого требует закон", "В месяц, без НДС"],
+    es: [
+      "Los precios no incluyen IVA; el IVA se añade donde la ley lo exige",
+      "al mes · IVA no incluido",
+    ],
+    fr: [
+      "Les prix s'entendent hors TVA ; la TVA s'ajoute là où la loi l'exige",
+      "par mois · hors TVA",
+    ],
+    "pt-BR": [
+      "Os preços não incluem IVA; o IVA é acrescentado onde a lei exige",
+      "por mês · IVA não incluído",
+    ],
+    de: [
+      "Preise exklusive Mehrwertsteuer; die Mehrwertsteuer kommt hinzu, wo das Gesetz es verlangt",
+      "pro Monat · zzgl. MwSt.",
+    ],
+    tr: [
+      "Fiyatlara KDV dahil değildir; yasanın gerektirdiği yerlerde KDV eklenir",
+      "ayda · KDV hariç",
+    ],
+    fa: [
+      "قیمت‌ها بدون مالیات بر ارزش افزوده هستند؛ هر جا قانون لازم بداند، مالیات بر ارزش افزوده اضافه می‌شود",
+      "در ماه · بدون مالیات بر ارزش افزوده",
+    ],
+    fil: [
+      "Hindi kasama ang VAT sa mga presyo; may idinadagdag na VAT kung saan ito hinihingi ng batas",
+      "kada buwan · labas ang VAT",
+    ],
+    hi: ["कीमतों में वैट शामिल नहीं है; जहाँ क़ानून की ज़रूरत हो, वहाँ वैट जोड़ा जाता है", "प्रति माह · वैट अलग"],
+    ur: [
+      "قیمتوں میں VAT شامل نہیں ہے؛ جہاں قانون تقاضا کرے وہاں VAT شامل کیا جاتا ہے",
+      "ماہانہ · VAT کے بغیر",
+    ],
+    bn: ["মূল্যে ভ্যাট অন্তর্ভুক্ত নয়; আইন যেখানে চায়, সেখানে ভ্যাট যোগ হয়", "মাসে · ভ্যাট ছাড়া"],
+    ml: ["വിലകളിൽ VAT ഉൾപ്പെടുന്നില്ല; നിയമം ആവശ്യപ്പെടുന്നിടത്ത് VAT ചേർക്കുന്നു", "പ്രതിമാസം · VAT ഒഴികെ"],
+    "zh-Hans": ["价格不含增值税；法律要求时加收增值税", "每月 · 不含增值税"],
+  };
+
+  const SOURCE =
+    "apps/academorix/landing/src/constants/marketing/content/docs/land/pricing.constant.ts";
+
+  it("every language's old landing claim fails the walk, and its new words pass", () => {
+    expect(Object.keys(OLD_LANDING).sort()).toEqual(
+      Object.keys(LANDING_NO_VAT_CLAIM_BY_LANGUAGE).sort(),
+    );
+    expect(Object.keys(NEW_LANDING).sort()).toEqual(Object.keys(OLD_LANDING).sort());
+    for (const [language, words] of Object.entries(OLD_LANDING))
+      for (const word of words)
+        expect(claimLines(SOURCE, word), `${language}: ${word}`).toEqual([`${SOURCE}:1`]);
+    for (const [language, words] of Object.entries(NEW_LANDING))
+      for (const word of words)
+        expect(claimLines(SOURCE, word), `${language}: ${word}`).toEqual([]);
+  });
+
+  it("the stricter landing patterns hold only in the landing's sources", () => {
+    expect(landingPath(SOURCE)).toBe(true);
+    expect(
+      landingPath(
+        "apps/academorix/cms/src/constants/schema-types/sections/land/pricing.constant.ts",
+      ),
+    ).toBe(true);
+    expect(landingPath("apps/academorix/console/src/components/website/policies-drawer.tsx")).toBe(
+      false,
+    );
+    // The product's "No VAT" tax regime label is a fact, not a price claim: only the landing is held to "no VAT".
+    expect(
+      claimLines("packages/academorix/domain/src/core/commerce/tax.ts", 'name: "No VAT",'),
+    ).toEqual([]);
+    expect(claimLines(SOURCE, 'name: "No VAT",')).toEqual([`${SOURCE}:1`]);
+  });
+
+  it("every landing catalogue says the VAT rule in its own language and carries no old claim", () => {
+    for (const lang of LANDING_FILES) {
+      const strings = stringsOf(`${LANDING_I18N}/${lang}.json`);
+      const rule = strings[LANDING_VAT_RULE];
+      expect(rule, `${lang}: the rule sentence`).toBeDefined();
+      expect(rule, `${lang}: translated`).not.toBe(LANDING_VAT_RULE);
+      const offenders = Object.entries(strings).flatMap(([key, value]) =>
+        claimsIn(`${LANDING_I18N}/${lang}.json`, `${key}\n${value}`) ? [key.slice(0, 80)] : [],
+      );
+      expect(offenders, lang).toEqual([]);
+    }
   });
 });

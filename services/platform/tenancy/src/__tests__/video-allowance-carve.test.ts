@@ -10,6 +10,7 @@ import { config, tenancy, video_allowance } from "~encore/clients";
 import type { AuthData } from "#lib/auth-data";
 import { VIDEO_ALLOWANCE_CARVE_FLAG } from "#lib/carve-flags";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
+import { liftCarveGuardForTest } from "../../../config/src/modules/flags/services/store.service";
 
 const urls = {
   successUrl: "https://app.academorix.test/settings/ai?topup=done",
@@ -72,6 +73,8 @@ let A: Academy;
 let B: Academy;
 
 beforeAll(async () => {
+  // ACA-3161: the carve rule is lifted for this file only, so it can switch the carve flag.
+  liftCarveGuardForTest(true);
   await setCarve(false);
   A = await academy("cva");
   B = await academy("cvb");
@@ -79,6 +82,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await setCarve(null);
+  liftCarveGuardForTest(false);
 });
 
 describe("carve off (the default everywhere)", () => {

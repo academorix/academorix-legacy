@@ -23,9 +23,9 @@ import { ArrowDownToLine } from "@gravity-ui/icons";
 import { Button, Description, Input, Label, Link, TextField } from "@heroui/react";
 import { useState } from "react";
 
-import { DataRegionHostingLabel } from "@/components/platform/data-region";
+import { DataRegionHostingLabel, useHostedRegion } from "@/components/platform/data-region";
 import { notify } from "@/components/platform/notify";
-import { useI18n } from "@/components/i18n/i18n";
+import { useI18n, useTn } from "@/components/i18n/i18n";
 
 import { formatDate } from "../format";
 import { EntityCombobox } from "../pickers";
@@ -50,19 +50,22 @@ import { SettingsRow, SettingsRows } from "./kit";
  */
 export function DataRegionRows() {
   const { t, locale } = useI18n();
+  const tn = useTn();
   const { tenant } = useTenant();
   const lead = usePublicWebsitePrivacyLead().data?.contact ?? null;
   const region = tenant?.dataRegion ? dataRegion(tenant.dataRegion) : undefined;
+  // ACA-3137: on interim EU hosting the cell's own region reads the running place (Milan, Paris).
+  const hosted = useHostedRegion(region);
   if (!region && !lead) return null;
   // ACA-2125: where the data is hosted today (DPA §8), never the region's name.
-  const hosting = region ? dataRegionHosting(region, locale) : null;
+  const hosting = hosted ? dataRegionHosting(hosted, locale) : null;
   return (
     <SettingsRows>
       {region ? (
         <SettingsRow
           description={
             <>
-              {t("console.settings.privacy.regionRowBody")}
+              {tn("console.settings.privacy.regionRowBody")}
               {hosting ? ` ${hosting.note}` : ""}{" "}
               <ExternalLink href={DATA_REGION_HELP_URL}>{t("dataRegion.helpLink")}</ExternalLink>
             </>
@@ -75,7 +78,7 @@ export function DataRegionRows() {
         // Owner decision 17 (C), ACA-2014: the platform's Privacy Lead where a DPO's contact would
         // be. The server's answer only (`GET /website/public/privacy-lead`); hidden while none is set.
         <SettingsRow
-          description={t("console.settings.privacy.privacyLeadBody", { role: lead.name })}
+          description={tn("console.settings.privacy.privacyLeadBody", { role: lead.name })}
           label={t("console.settings.privacy.privacyLead")}
           value={
             <Link

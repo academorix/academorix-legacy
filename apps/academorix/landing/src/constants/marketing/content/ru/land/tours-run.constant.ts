@@ -78,8 +78,8 @@ export const STRINGS: Record<string, string> = {
     "Возврат, отправленный на одобрение, и запись частичной оплаты",
   Fees: "Комиссии",
   "What a card payment costs you": "Сколько вам стоит платёж картой",
-  "A small fee on each family card payment, lower on larger plans. It appears on your payout statement line by line, next to Stripe's own processing fee. No VAT is charged on Academorix prices.":
-    "Небольшая комиссия с каждого платежа семьи картой, ниже на больших тарифах. Она видна в выписке по выплатам построчно, рядом с комиссией Stripe за обработку. НДС с цен Academorix не взимается.",
+  "A small fee on each family card payment, lower on larger plans. It appears on your payout statement line by line, next to Stripe's own processing fee. Prices exclude VAT; VAT is added where the law requires it.":
+    "Небольшая комиссия с каждого платежа семьи картой, ниже на больших тарифах. Она видна в выписке по выплатам построчно, рядом с комиссией Stripe за обработку. Цены указаны без НДС; НДС добавляется там, где этого требует закон.",
   "of each family card payment": "с каждого платежа семьи картой",
   "Balance and payouts": "Баланс и выплаты",
   "See what reaches your bank, and why": "Видно, что дойдёт до вашего банка и почему",
@@ -148,8 +148,8 @@ export const STRINGS: Record<string, string> = {
   "Send the invoice, skip the chasing": "Отправьте счёт, не напоминая",
   "Academorix Pay is on every plan, with card payments switched on for your academy once Stripe approves it. Book a demo and we will walk through one month of fees with you.":
     "Academorix Pay есть на каждом тарифе, а оплата картой включается для вашей академии после одобрения Stripe. Запишитесь на демо, и мы вместе разберём комиссии за один месяц.",
-  "The trial needs no card. No VAT on Academorix prices.":
-    "Для пробного периода карта не нужна. НДС с цен Academorix не взимается.",
+  "The trial needs no card. Prices exclude VAT; VAT is added where the law requires it.":
+    "Для пробного периода карта не нужна. Цены указаны без НДС; НДС добавляется там, где этого требует закон.",
   "The ledger, expenses, pay runs and exports in one place, worked out from the same invoices and registers you run the academy on, with a WPS salary file for the UAE.":
     "Бухгалтерская книга, расходы, зарплатные ведомости и выгрузки в одном месте, рассчитанные по тем же счетам и журналам, на которых вы ведёте академию, и файл зарплатного проекта WPS для ОАЭ.",
   "The books, without the spreadsheet": "Учёт без таблиц",

@@ -52,10 +52,16 @@ import {
 import { getOrm } from "../../../database/orm";
 import { isReusable, reuseFingerprint, reuseSince, sha256Of } from "../functions/reuse.function";
 import {
+  ownedFilesFilter,
+  OwnedFilesTimeError,
+  type OwnedFilesFilter,
+} from "../functions/owned-files-filter.function";
+import {
   dequeueScan,
   enqueueScan,
-  SCANNING_UNAVAILABLE_MESSAGE,
-  scanAvailable,
+  assertCareUploadsOpen,
+  careUploadsOpen,
+  careUploadsRefused,
 } from "./scan.action";
 import {
   isSanitizedSvg,
@@ -64,6 +70,14 @@ import {
 } from "../../images/functions/svg-sanitize.function";
 import { issueUploadUrl } from "./upload.action";
 import { DOWNLOAD_TTL_S, downloadTtlSeconds } from "./voice-link";
+import {
+  documentNeedsItsRecord,
+  DOCUMENTS_OPEN_WITH_REASON_FLAG,
+  readsWithoutPermission,
+  DOCUMENT_PURPOSE,
+  type DocumentOpenFlagRead,
+} from "../functions/document-open-gate.function";
+import { signedOnlyByItsOwner } from "../functions/owner-signed.function";
 import {
   hasPdfMagic,
   needsPdfMagic,
@@ -576,10 +590,10 @@ export const requestUpload = api(
           "files_invalid_argument",
           "The share image must be a picture (JPEG, PNG, WebP or HEIC)",
         );
-      // No scanner in this environment (ACA-2192): refuse before any row, link or object exists;
-      // an upload stored here would sit in `scanning` forever and never be served.
-      if (!scanAvailable())
-        throw coded.failedPrecondition("files_scanning_unavailable", SCANNING_UNAVAILABLE_MESSAGE);
+      // No scanner in this environment (ACA-2192), or care-files writes refused by the flag
+      // (ACA-3142): refuse before any row, link or object exists; an upload stored here would sit
+      // in `scanning` forever and never be served.
+      await assertCareUploadsOpen();
       // The stored outcome carries no link (a replay would hand back an expired one): the upload
       // URL is signed after the helper returns, for the caller who is asking.
       const out = await idempotent(
@@ -712,15 +726,18 @@ export const completeUpload = api(
         mime: string;
         sizeBytes: number;
       } | null;
+      // The care-files write gate (ACA-3142), read before the transaction (it may ask config).
+      const writesOpen = await careUploadsOpen();
       const out = await withTenant(await getOrm(), a, async (em) => {
         const f = await em.findOne(FileRow, { id: req.fileId as never });
         if (!f || f.uploadedBy !== a.userID)
           throw coded.notFound("files_file_not_found", "file not found");
         if (f.status !== "pending") return fileWire(f);
-        // A link issued before the scanner went away (ACA-2192): nothing is kept to sit unscanned.
-        // The pending row goes too (ACA-2224), or it would count against storage for good; it is
-        // removed in this transaction and the refusal is thrown after it commits.
-        if (!scanAvailable()) {
+        // A link issued before the scanner went away (ACA-2192), or before the care-files flag
+        // went on (ACA-3142): nothing is kept to sit unscanned. The pending row goes too
+        // (ACA-2224), or it would count against storage for good; it is removed in this
+        // transaction and the refusal is thrown after it commits.
+        if (!writesOpen) {
           refusedKey = f.objectKey;
           await em.nativeDelete(FileRow, { id: f.id });
           return null;
@@ -803,7 +820,7 @@ export const completeUpload = api(
       });
       if (refusedKey !== null) {
         await careFiles.remove(refusedKey).catch(() => undefined);
-        throw coded.failedPrecondition("files_scanning_unavailable", SCANNING_UNAVAILABLE_MESSAGE);
+        throw careUploadsRefused();
       }
       // ACA-683 #8d: compared with the academy's staff photos on the stored bytes, which can no
       // longer change (the row left `pending`, so no upload link stores into it again). Refused:
@@ -865,9 +882,6 @@ function mayRead(a: AuthData, f: FileEntity): boolean {
     // category: the safety service grants no wider reader).
     ((f.purpose === "staff_credential" || f.purpose === "incident_attachment") &&
       can(a, "safety.manage", null)) ||
-    // An injury scan / photo, once medical attached it to a timeline entry: medical staff
-    // only (restricted `medical.profile.read`, never implied by owner / admin).
-    (f.purpose === "medical_media" && f.ownerId !== null && can(a, "medical.profile.read", null)) ||
     // Activity attachments, once on a comment, are read by whoever reads the activity
     // (`console.workspace` at the academy root, as services/platform/activity requires).
     (f.purpose === "activity_attachment" &&
@@ -895,6 +909,11 @@ function mayRead(a: AuthData, f: FileEntity): boolean {
     // A Showcase output (spec 059) is signed only through Showcase, after it checks again that
     // every picture is still listed and every athlete shown still consents; never by this route.
     f.purpose === SHOWCASE_OUTPUT_PURPOSE ||
+    // A player card photo or its cut-out (ACA-3979), once development attached it to the athlete,
+    // is signed only through development (`ownedFileUrl`), which serves it to the athlete
+    // themself, their guardians and assigned coaches while photo consent stands; never by this
+    // route, not even for its uploader (an owner / admin who set it, a coach who left the team).
+    (f.purpose === "card_photo" && f.ownerId !== null) ||
     // A skills challenge clip is sealed the same way (only the worker reads it).
     f.purpose === SKILL_CLIP_PURPOSE ||
     // A match's tracking file (ADR 0080): only the Doha CPU job reads it, through its own link.
@@ -905,12 +924,26 @@ function mayRead(a: AuthData, f: FileEntity): boolean {
     // (`ownedFileUrl`), after it checked the coach and the match; never by the generic route, not
     // even for its uploader. A coach may say a child's name in it.
     f.purpose === MATCH_NOTE_PURPOSE ||
+    // An injury scan / photo, once medical attached it to a timeline entry (ACA-3992): signed
+    // only inside medical's profile read (read reason, `record.viewed`, the family's Who viewed),
+    // never here, not even for medical staff or its uploader.
+    signedOnlyByItsOwner(f) ||
     // A media item taken down (ACA-893: staff with media.manage, or a consent withdrawal) is
     // signed for nobody, its uploader included, from the moment it is hidden.
     f.hiddenAt != null ||
     // A copy held for a staff photo notice (ACA-683 #8c) is signed for nobody until released.
     f.noticeHeldAt != null;
   return allowed && !sealed;
+}
+
+/** `documents.openWithReason` as files read it; a read that fails is `{ ok: false }` (refuses). */
+async function readDocumentOpenFlag(): Promise<DocumentOpenFlagRead> {
+  try {
+    const r = await config.platformCapabilityFlag({ key: DOCUMENTS_OPEN_WITH_REASON_FLAG });
+    return { ok: true, on: r.on, source: r.source };
+  } catch {
+    return { ok: false };
+  }
 }
 
 export const downloadUrl = api(
@@ -938,6 +971,19 @@ export const downloadUrl = api(
       );
       if (!f || !mayRead(a, f) || f.status === REMOVING_STATUS)
         throw coded.notFound("files_file_not_found", "file not found");
+      // ACA-3225: staff open a child's document from its record (documents' `openDocument`),
+      // reason first; this route answers only its granted readers, and its uploader until it is
+      // attached (a staff uploader too goes through the record once it is). The flag is read only
+      // for a reader the gate could refuse.
+      if (
+        f.purpose === DOCUMENT_PURPOSE &&
+        !readsWithoutPermission(f, a.userID) &&
+        documentNeedsItsRecord(f, a.userID, await readDocumentOpenFlag())
+      )
+        throw coded.failedPrecondition(
+          "files_document_opens_from_its_record",
+          "Open this document from the athlete's record; it asks why first",
+        );
       if (f.status !== "clean")
         throw coded.failedPrecondition(
           "files_failed_precondition",
@@ -1018,6 +1064,10 @@ const ONE_OWNER_PURPOSES: ReadonlySet<string> = new Set([
   // A spoken note belongs to the one match it was kept with (ACA-1430): attached to another match
   // it would stop signing for the first.
   MATCH_NOTE_PURPOSE,
+  // A player card photo or cut-out belongs to the one athlete it was set for (ACA-3979): moved to
+  // another athlete it would be signed again for that card's readers, so a coach who left the
+  // first child's team could show that child's photo on a card they still coach.
+  "card_photo",
 ]);
 
 /**
@@ -1209,7 +1259,11 @@ export const grantReaders = api(
  * Remove the files a record owned (an Activity comment deleted, a document dropped from a
  * business entity): the objects leave the bucket and the rows go, so no reader can download them
  * afterwards. Bounded to one purpose so an owner can only remove its own kind of file; `fileIds`
- * narrows it to some of them (absent = all).
+ * narrows it to some of them (absent = all). `keepFileIds` leaves the named ones out and
+ * `createdBefore` (ISO 8601) takes only files uploaded no later than that moment, so an owed purge
+ * can remove everything a record had at a withdrawal except what was set after it (a player card
+ * photo, ACA-3979). Both are AND-only filters (`ownedFilesFilter`): absent, null or empty, the
+ * query is exactly the one every other caller had before them.
  *
  * No storage call runs inside an open transaction (F34, ACA-1700): (1) a short transaction reads
  * the rows and marks them `removing`, so from then on no URL is signed for them, they can't be
@@ -1233,19 +1287,28 @@ export const removeOwnedFiles = api(
     ownerId: string;
     purpose: string;
     fileIds?: string[];
+    keepFileIds?: string[];
+    createdBefore?: string;
   }): Promise<{ removed: number }> =>
     guard(async () => {
       const a = tenantCaller();
       if (req.fileIds?.length === 0) return { removed: 0 };
-      for (const id of req.fileIds ?? []) fromPublicId("file", id);
+      for (const id of [...(req.fileIds ?? []), ...(req.keepFileIds ?? [])])
+        fromPublicId("file", id);
+      // Without `keepFileIds` / `createdBefore` this is the filter every caller always had; the
+      // two only AND onto it (ACA-3979 p6: existing callers unchanged, null counts as absent).
+      let where: OwnedFilesFilter;
+      try {
+        where = ownedFilesFilter(req);
+      } catch (e) {
+        if (e instanceof OwnedFilesTimeError)
+          throw coded.invalidArgument("files_invalid_argument", "createdBefore must be a time");
+        throw e;
+      }
       const orm = await getOrm();
       // (1) Read and mark, in one short transaction.
       const rows = await withTenant(orm, a, async (em) => {
-        const found = await em.find(FileRow, {
-          ownerId: req.ownerId,
-          purpose: req.purpose,
-          ...(req.fileIds ? { id: { $in: req.fileIds as never[] } } : {}),
-        });
+        const found = await em.find(FileRow, where as never);
         if (found.length)
           await em.nativeUpdate(
             FileRow,
@@ -1413,11 +1476,11 @@ export const storeGenerated = api(
   }): Promise<{ file: StoredFileWire }> =>
     guard(async () => {
       const a = tenantCaller();
-      // No scanner in this environment (ACA-2223, the same gate as an upload, ACA-2192): a
-      // generated file takes the scan queue too, so refuse first (before the kind check), before any object or row exists. It
+      // No scanner in this environment (ACA-2223, the same gate as an upload, ACA-2192), or
+      // care-files writes refused by the flag (ACA-3142): a generated file takes the scan queue
+      // too, so refuse first (before the kind check), before any object or row exists. It
       // would sit in `scanning` forever, never served; the owning service shows its own failure.
-      if (!scanAvailable())
-        throw coded.failedPrecondition("files_scanning_unavailable", SCANNING_UNAVAILABLE_MESSAGE);
+      await assertCareUploadsOpen();
       assertGeneratedKind(req.purpose, req.mime);
       return storeGeneratedBytes(a, req, Buffer.from(req.base64, "base64"));
     }),
@@ -1442,8 +1505,8 @@ async function storeGeneratedBytes(
   // No scanner in this environment (ACA-2223, the same gate as an upload, ACA-2192): a
   // generated file takes the scan queue too, so refuse before any object or row exists. It
   // would sit in `scanning` forever, never served; the owning service shows its own failure.
-  if (!scanAvailable())
-    throw coded.failedPrecondition("files_scanning_unavailable", SCANNING_UNAVAILABLE_MESSAGE);
+  // The care-files flag (ACA-3142) refuses here too.
+  await assertCareUploadsOpen();
   const isExport = req.purpose === EXPORT_PURPOSE;
   const unattached = req.purpose === "brand_logo";
   const max = isExport

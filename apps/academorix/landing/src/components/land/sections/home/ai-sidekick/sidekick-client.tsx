@@ -11,7 +11,7 @@
  * the pointer or keyboard focus on the stage, a hidden tab and leaving the view hold it. The waits
  * are one timer made and cleared inside an effect keyed on the wait and its clock, and the hold
  * after an answer is the tab's progress line (`TabProgress`), so the line and the move to the next
- * role never drift apart. Under reduced motion (and on the server) the tip and the role cards show
+ * role never drift apart. The tip and the four role cards are the stage's resting frame (ACA-2815): they are in the markup shown, before the stage is ever in view, while the mark wakes, and under reduced motion and on the server, so a stage that never meets the in-view rule is a readable intro, never an empty box; only the mark's wake is motion. Under reduced motion (and on the server) the tip and the role cards show
  * at once, each demo shows its finished answer, and nothing advances on its own; the cards, tabs and
  * Replay still work.
  *
@@ -56,7 +56,6 @@ import {
   demoPlaying,
   sidekickReducer,
   timerFor,
-  tipShown,
   type SidekickState,
 } from "./machine";
 import { SIDEKICK_ROLES, type DemoProps, type SidekickRole } from "./types";
@@ -146,7 +145,6 @@ export function SidekickStage({
   const pick = (role: SidekickRole) => dispatch({ type: "pick", role });
   const tabKey: SidekickRole = state.view === "intro" ? "owner" : state.view;
   const markState = reduced ? "still" : state.phase === "idle" ? "armed" : "wake";
-  const tip = tipShown(state, reduced);
 
   return (
     <div
@@ -223,12 +221,12 @@ export function SidekickStage({
                 <span className="aisk-ring" />
                 <AiMark className="aisk-mark-svg" />
               </span>
-              <p className="aisk-tip" data-in={tip ? "" : undefined}>
+              <p className="aisk-tip" data-in="">
                 <span className="aisk-tip-t">{copy.tip.title}</span>
                 <span className="aisk-tip-s">{copy.tip.sub}</span>
               </p>
             </div>
-            <ul aria-label={copy.rolesLabel} className="aisk-roles" data-in={tip ? "" : undefined}>
+            <ul aria-label={copy.rolesLabel} className="aisk-roles" data-in="">
               {SIDEKICK_ROLES.map((role, i) => {
                 const Icon = ROLE_ICONS[role];
                 const words = copy.roles[role];

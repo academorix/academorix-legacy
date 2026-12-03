@@ -3,7 +3,8 @@
  * they build a public snapshot of one achievement (player card, award, goal, match result).
  *
  * The snapshot is what a stranger sees on the landing's `/s/<token>` page, so it names a minor
- * by first name + last initial only, never carries a location (branch, venue, group, school),
+ * by first name + last initial only (a shared player card by the first name alone,
+ * `cardShareName`), never carries a location (branch, venue, group, school),
  * and carries the academy's name only on an adult's own share (an academy name can carry a
  * place). The consent rule itself is the player card's (`cardShareDecision`); this module
  * only covers naming, words, accent, lifetime and the URL.
@@ -42,6 +43,23 @@ export function publicShareName(firstName: string, lastName: string, minor: bool
   if (!minor) return `${firstName.trim()} ${lastName.trim()}`.trim();
   const initial = lastName.trim().charAt(0);
   return initial ? `${first} ${initial.toLocaleUpperCase()}.` : first;
+}
+
+/**
+ * The public name on a shared player card (ACA-3607): the first given name alone ("Omar"), with no
+ * last name or initial, whenever the name is shortened (`short`: a minor, or someone else's card).
+ * An adult's own card may carry the full name. The phone's card share sheet promises "First name
+ * only", so the link's snapshot (the `development` service), the caption and the picture all use
+ * this one rule.
+ *
+ * @param firstName - the athlete's first name(s); only the first given name is kept.
+ * @param lastName - the athlete's last name; used only for an adult's own share.
+ * @param short - true unless an adult shares their own card.
+ * @returns the name the shared card shows.
+ */
+export function cardShareName(firstName: string, lastName: string, short: boolean): string {
+  if (!short) return publicShareName(firstName, lastName, false);
+  return firstName.trim().split(/\s+/)[0] ?? "";
 }
 
 /**
@@ -132,7 +150,7 @@ const WORDS: Readonly<Record<ShareLocaleKey, ShareWords>> = {
     playerCard: "بطاقة اللاعب",
     overall: (n) => `التقييم العام ${n}`,
     goalAchieved: "تم تحقيق الهدف",
-    madeWith: "صُنع مع Academorix",
+    madeWith: "صُنع مع أكاديموريكس",
   },
   ru: {
     playerCard: "Карточка игрока",

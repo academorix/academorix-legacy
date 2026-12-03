@@ -113,6 +113,39 @@ describe("dispatchChat", () => {
     expect(signal?.aborted).toBe(true);
   });
 
+  it("the frames ending (the client went away) stops the running turn", async () => {
+    // ACA-3128: a socket that closes while a question runs stops its step.
+    let signal: AbortSignal | undefined;
+    const { s } = session(true, {
+      startTurn: (_f, sig) => {
+        signal = sig;
+        return new Promise<void>((done) => sig.addEventListener("abort", () => done()));
+      },
+    });
+    await dispatchChat(frames([v2("first")]), async () => undefined, s);
+    expect(signal?.aborted).toBe(true);
+  });
+
+  it("a turn that ends while the socket is still open is never stopped", async () => {
+    let signal: AbortSignal | undefined;
+    let finished!: () => void;
+    const ended = new Promise<void>((r) => (finished = r));
+    const { s } = session(true, {
+      startTurn: async (_f, sig) => {
+        signal = sig;
+        finished();
+      },
+    });
+    // The client closes only after the turn has ended (a later task, as a real socket would).
+    async function* open() {
+      yield v2("first");
+      await ended;
+      await new Promise((r) => setTimeout(r, 0));
+    }
+    await dispatchChat(open(), async () => undefined, s);
+    expect(signal?.aborted).toBe(false);
+  });
+
   it("flag off: a uiResult does nothing (no turn, no resume)", async () => {
     const { s, calls } = session(false);
     await dispatchChat(

@@ -22,5 +22,16 @@ in _logo.rules.json_.
 
 The Arabic wordmark reads **أكاديموريكس** (confirmed by the owner, 2026-09-29). It is the brand kit's
 outlined artwork (`brand-kits/academorix/assets/logos/wordmark-ar-{light,dark}.svg`), rendered on
-`/ar` by `apps/academorix/landing/src/components/marketing/wordmark.tsx`. Arabic running text keeps the Latin name
-"Academorix"; when the name must be written in Arabic, use this spelling and no other.
+`/ar` by `apps/academorix/landing/src/components/marketing/wordmark.tsx`. Arabic running text writes the name in
+this spelling and no other (owner, 30 Nov 2026, ACA-2947); Latin "Academorix" stays in addresses, domains and
+handles, the legal company name, code identifiers, the app's store listing, and in logos and product lockups,
+which are artwork.
+
+The AI and the Assistant in Arabic (owner, 2 Dec 2026, FIG-88; replaces the CTO's 2 Dec «ذكاء أكاديموريكس» row;
+the same table is in ui.md 5g.9 "The product names in Arabic" and the Arabic glossary):
+
+| English | Arabic | Example |
+| --- | --- | --- |
+| "Academorix AI" (the AI's name) | «أكاديموريكس AI» | «كتبه أكاديموريكس AI» |
+| "Assistant" / "Academorix Assistant" | «مساعد أكاديموريكس» | |
+| the brand alone, "Academorix" | «أكاديموريكس» | |

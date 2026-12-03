@@ -37,6 +37,7 @@ import {
 } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import { credentialsOf } from "../../read_model/functions/views.function";
+import { staffReach } from "../../safety_admin/services/staff-reach.service";
 
 /*
  * ACA-1507, training hours against a staff credential (server only: the staff app's Training hours
@@ -46,14 +47,22 @@ import { credentialsOf } from "../../read_model/functions/views.function";
  *
  *   GET  /safety/my-training                             the caller's own current credentials with
  *                                                        hours this cycle (workforce.self, own staff record)
- *   GET  /safety/training-hours                          every staff member's current credentials and
- *                                                        hours (safety.manage)
- *   GET  /safety/credentials/:credentialId/training      one credential's entries (its holder or
- *                                                        safety.manage; anyone else: not_found)
+ *   GET  /safety/training-hours                          the current credentials and hours of every
+ *                                                        staff member in the caller's safety.manage reach
+ *   GET  /safety/credentials/:credentialId/training      one credential's entries (its holder, or
+ *                                                        safety.manage reaching its holder; anyone else:
+ *                                                        not_found)
  *   POST /safety/credentials/:credentialId/training      log minutes, a course title, the day, a
  *                                                        certificate file (its holder with workforce.self,
- *                                                        or safety.manage)
- *   PUT  /safety/credentials/:credentialId/training-target  minutes the credential needs (safety.manage)
+ *                                                        or safety.manage reaching its holder)
+ *   PUT  /safety/credentials/:credentialId/training-target  minutes the credential needs (safety.manage
+ *                                                        reaching its holder)
+ *
+ * Reach (ACA-3192 wave f7, the credential board's rule): safety.manage counts by node, never
+ * "anywhere". A branch manager reaches staff on their branch's teams only, a root holder (owner,
+ * admin) every staff member, and staff on no team are root holders' only (`staffReach`, shared with
+ * GET /safety/credentials). A credential whose holder is outside the reach answers not_found, as
+ * one in another academy does.
  *
  * Rules (@academorix/domain `safety/training-hours.ts`): whole minutes 1 to 6,000; a title of at most
  * 120 characters; a day from the credential's issue date to today; only the newest credential of its
@@ -213,7 +222,10 @@ async function currentWires(em: Em, staff: readonly Staff[]): Promise<TrainingCr
   return rows.map((c) => credentialWire(c, byId.get(c.staffId), all, entries));
 }
 
-/** The credential and its holder, with whether the caller may see it: its holder or safety.manage. */
+/**
+ * The credential and its holder, with whether the caller may see it: its holder (workforce.self),
+ * or safety.manage reaching the holder by node (`staffReach`). Anyone else: not_found.
+ */
 async function credentialFor(
   em: Em,
   a: Caller,
@@ -225,7 +237,8 @@ async function credentialFor(
   const staff = await em.findOne(StaffRow, { id: c.staffId });
   if (!staff) throw notFound();
   const own = staff.userId === a.userID && can(a, "workforce.self", null);
-  const manage = can(a, "safety.manage", null);
+  const manage =
+    can(a, "safety.manage", null) && (await staffReach(em, a, ["safety.manage"]))(staff);
   if (!own && !manage) throw notFound();
   return { c, staff, own, manage };
 }
@@ -233,7 +246,7 @@ async function credentialFor(
 // --- reads -------------------------------------------------------------------------------------
 
 export const myTraining = api(
-  { expose: true, auth: true, method: "GET", path: "/safety/my-training" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/safety/my-training" },
   async (): Promise<MyTrainingWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -247,14 +260,16 @@ export const myTraining = api(
 );
 
 export const trainingHoursBoard = api(
-  { expose: true, auth: true, method: "GET", path: "/safety/training-hours" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/safety/training-hours" },
   async (): Promise<TrainingBoardWire> =>
     guard(async () => {
       const a = tenantCaller();
       await requireTrainingOn(a);
       requirePermission(a, "safety.manage", null);
       return read(a, async (em) => {
-        const staff = await em.find(StaffRow, {}, { orderBy: { name: "asc" } });
+        // ACA-3192 wave f7: only staff in the caller's safety.manage reach (by node).
+        const inReach = await staffReach(em, a, ["safety.manage"]);
+        const staff = (await em.find(StaffRow, {}, { orderBy: { name: "asc" } })).filter(inReach);
         const rows = (await currentWires(em, staff)).sort(
           (x, y) => x.staffName.localeCompare(y.staffName) || byKind(x, y),
         );
@@ -271,7 +286,13 @@ export const trainingHoursBoard = api(
 );
 
 export const credentialTraining = api(
-  { expose: true, auth: true, method: "GET", path: "/safety/credentials/:credentialId/training" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/safety/credentials/:credentialId/training",
+  },
   async (req: { credentialId: string }): Promise<CredentialTrainingWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -319,7 +340,13 @@ const PROBLEM: Record<string, string> = {
 };
 
 export const logTraining = api(
-  { expose: true, auth: true, method: "POST", path: "/safety/credentials/:credentialId/training" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/safety/credentials/:credentialId/training",
+  },
   async (req: LogTrainingRequest): Promise<CredentialTrainingWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -345,7 +372,7 @@ export const logTraining = api(
           );
       }
       const out = await write(a, "logTraining", req.idempotencyKey, async (em) => {
-        const { c, staff } = await credentialFor(em, a, req.credentialId);
+        const { c, staff, manage } = await credentialFor(em, a, req.credentialId);
         const all = await credentialsOf(em, [staff.id]);
         if (!isCurrentCredential(all, domainCredential(c)))
           throw coded.failedPrecondition(
@@ -393,14 +420,14 @@ export const logTraining = api(
           { credentialId: c.id },
           { orderBy: [{ doneOn: "desc" }, { createdAt: "desc" }] },
         );
-        return { c, staff, all, entries };
+        return { c, staff, all, entries, manage };
       });
       const credential = credentialWire(out.c, out.staff, out.all, out.entries);
       return {
         credential,
         entries: out.entries.map(entryWire),
         canLog: credential.current,
-        canSetTarget: can(a, "safety.manage", null),
+        canSetTarget: out.manage,
       };
     }),
 );
@@ -415,6 +442,7 @@ interface SetTrainingTargetRequest {
 export const setTrainingTarget = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/safety/credentials/:credentialId/training-target",
@@ -431,7 +459,10 @@ export const setTrainingTarget = api(
           "the hours needed are whole minutes from 0 to 60,000, or none",
         );
       const out = await write(a, "setTrainingTarget", req.idempotencyKey, async (em) => {
-        const { c, staff } = await credentialFor(em, a, req.credentialId);
+        const { c, staff, manage } = await credentialFor(em, a, req.credentialId);
+        // ACA-3192 wave f7: the target is safety.manage's within its reach; holding the credential
+        // is not enough (a manager elsewhere does not set their own), and outside it is not_found.
+        if (!manage) throw notFound();
         const before = c.trainingMinutesRequired ?? null;
         c.trainingMinutesRequired = target;
         await em.flush();

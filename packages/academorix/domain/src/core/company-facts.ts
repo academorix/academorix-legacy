@@ -56,9 +56,11 @@ export const COMPANY_FACTS: CompanyFacts = Object.freeze({
 });
 
 /**
- * Whether the company is registered for VAT: no (owner, 15 Nov 2026: "No VAT charged"; the pricing
- * page's VAT line reads the same fact). While false, nothing on the landing may promise VAT or tax
- * invoices (ACA-2946, CTO 1 Dec 2026; the guard is apps/academorix/landing `scripts/live-claims.test.mjs`). Set it
+ * Whether the company is registered for VAT: no (owner, 15 Nov 2026). The price words follow the
+ * owner's VAT ruling of 29 Nov 2026 and the CTO's one-rule wording of 2 Dec 2026 (ACA-2812,
+ * ACA-3112): "Prices exclude VAT; VAT is added where the law requires it.", and no "No VAT" claim
+ * anywhere. While false, nothing on the landing may promise VAT or tax invoices (ACA-2946, CTO
+ * 1 Dec 2026; the guard is apps/academorix/landing `scripts/live-claims.test.mjs`). Set it
  * only when the registration is issued.
  */
 export const VAT_REGISTERED: boolean = false;

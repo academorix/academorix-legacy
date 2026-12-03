@@ -1,0 +1,9 @@
+{
+  "upload": {
+    "unavailable": "Os envios ainda não estão disponíveis, então não é possível enviar o vídeo. Tente novamente mais tarde."
+  },
+  "waiting": {
+    "title": "Aguardando capacidade de processamento",
+    "body": "O vídeo está guardado. A análise começa quando houver capacidade de processamento livre; você pode sair desta página."
+  }
+}

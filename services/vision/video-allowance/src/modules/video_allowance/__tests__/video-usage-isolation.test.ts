@@ -12,6 +12,7 @@ import type { AuthData } from "#lib/auth-data";
 import { VIDEO_USAGE_CARVE_FLAG } from "#lib/carve-flags";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { getOrm } from "../../../database/orm";
+import { liftCarveGuardForTest } from "../../../../../../platform/config/src/modules/flags/services/store.service";
 
 /*
  * security-tenancy-isolation-test for the usage ledger. A reserves a job; B cannot settle or
@@ -59,6 +60,8 @@ let B: Academy;
 const refA = `vjb_use_${idem().slice(0, 8)}`;
 
 beforeAll(async () => {
+  // ACA-3161: the carve rule is lifted for this file only, so it can switch the carve flag.
+  liftCarveGuardForTest(true);
   await setFlag(VIDEO_USAGE_CARVE_FLAG, true);
   await setFlag("ai.video.allowance", true);
   A = await academy("vua");
@@ -70,6 +73,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await setFlag("ai.video.allowance", null);
   await setFlag(VIDEO_USAGE_CARVE_FLAG, null);
+  liftCarveGuardForTest(false);
 });
 
 describe("video usage tenant isolation", () => {

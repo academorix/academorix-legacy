@@ -2,11 +2,12 @@ import { cn } from "@heroui/styles";
 import type { CSSProperties } from "react";
 
 import { LIVE_SHOTS } from "@/src/constants/marketing/live-shots";
-import { liveScreenTheme } from "@/src/functions/marketing/frame-theme";
+import { liveScreenTheme } from "@/src/functions/marketing/frame-theme.function";
 
 import { realFlags } from "./live-shot-flags";
 import { hostedHere } from "./live-shot-hosting";
 import { LIVE_SHOT_FIT } from "./live-shot-fit";
+import { withDirection } from "./live-shot-direction";
 import { FitBox } from "./fit-scale";
 import { LIVE_SHOT_VARIANTS } from "./live-shot-variants";
 import { characterHeads } from "./live-shot-heads";
@@ -38,9 +39,9 @@ export function hasLiveShot(name: string): boolean {
   return Object.hasOwn(LIVE_SHOTS, name) || Object.hasOwn(LIVE_SHOT_VARIANTS, name);
 }
 
-/** A screen made from a capture (./live-shot-variants, "<name>-en") fits and is styled as it. */
+/** A screen made from a capture (./live-shot-variants, "<name>-en" or "-ar") fits and is styled as it. */
 const baseOf = (name: string) =>
-  Object.hasOwn(LIVE_SHOT_VARIANTS, name) ? name.replace(/-en$/, "") : name;
+  Object.hasOwn(LIVE_SHOT_VARIANTS, name) ? name.replace(/-(?:en|ar)$/, "") : name;
 
 /** The live-shot key of a shipped picture: "/shots/<area>/<name>.webp" -> "<area>/<name>". */
 export function liveShotKey(src: string): string | null {
@@ -70,7 +71,8 @@ export async function LiveShot({
       ? LIVE_SHOT_VARIANTS[name]
       : undefined;
   if (!load) return null;
-  const shot = (await load()).default;
+  // a capture that lost its language's direction gets it back (./live-shot-direction, ACA-2822)
+  const shot = withDirection(name, (await load()).default);
   // Follow the page unless pinned with a reason, or captured on a dark band (ACA-2939).
   const mode = liveScreenTheme(theme, shot.theme);
   let html = SAFE_HTML.get(name);

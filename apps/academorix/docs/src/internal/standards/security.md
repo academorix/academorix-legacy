@@ -136,6 +136,75 @@ access can read. `sensitive` only redacts traces: the endpoint, its clients and 
 same. This covers what a link-creating endpoint returns too (a pay link, a live scoreboard link, a share
 token): the link is the credential.
 
+### Sensitive by default (ACA-2952 trace leak lane 1, CTO 1 Dec 2026)
+
+**Every exposed endpoint says `sensitive: true`.** Encore's TypeScript runtime records every request
+header of an endpoint that is not sensitive, raw, so the `Authorization` bearer and the session `Cookie`
+of every sampled request sat in traces, with every `Set-Cookie` response header and the payload. Browsers
+send the session cookie to every endpoint on the API host, `auth: false` ones too. So:
+
+- **Hand-written endpoints** carry `sensitive: true` in their `api()` / `api.raw()` / stream options.
+- **Declared services** get it from the generator: `packages/academorix/cli/src/core/scripts/gen/gen-service.script.mjs` writes `sensitive: true`
+  on every exposed endpoint (always `auth: true`); an internal one only when it declares
+  `http.sensitive`.
+- **The allow-list** `packages/academorix/cli/src/core/scripts/check/sensitive-by-default.json` `public` is **empty** (CTO 1 Dec 2026, trace
+  leak f1c). The machine probes and static metadata it used to list (`/health`, `/health/deep`,
+  `/health/pubsub`, `/health/payments-webhook`, `/oauth/jwks`, `/oauth/metadata`,
+  `/.well-known/oauth-protected-resource` and its `/mcp`) are sensitive too: they return public data, so
+  only trace detail is lost, and a signed-in browser that opens one no longer leaves its session cookie
+  in a trace. A new entry needs a `proof`, `{ "host": "<hostname>", "evidence": "<where the host is
+  configured and why no browser cookie reaches it>" }`: the endpoint is served only on a host no browser
+  cookie is scoped to. A bare reason is not proof, and a host under `academorix.com`,
+  `academorix.online` or `localhost` (the session cookie's domains) is refused. An `auth: true` endpoint
+  is never listed: the check refuses it, and one with a credential-shaped field or a token in its path.
+- **The check** (T1): `node packages/academorix/cli/src/core/scripts/check/check-sensitive-credential-fields.mjs --only exposed` fails on any
+  exposed endpoint (typed, raw or streaming) of the inventory that is neither sensitive nor listed, and
+  cross-checks the inventory against the source with the TypeScript parser: a file that declares more
+  `expose: true` endpoints than the inventory holds from it (an alias of `api`) fails.
+- **Tools**: `sensitive` no longer says anything about an endpoint's data, so the action catalogue reads
+  the endpoints that are never an AI or MCP tool for their data from
+  `.generated/tool-sensitive-endpoints.json` (the set that was sensitive before the switch; a
+  declared endpoint can say `meta.sensitive: true`). An endpoint whose data keeps it off tools is added
+  there by hand. The list is committed (`.gitignore` un-ignores it) and no command writes it (ACA-3145).
+
+**AuthData carries ids only.** Encore writes the authHandler's answer whole into the auth span of every
+sampled request, sensitive or not, and into the `x-encore-meta-authdata` header of every
+service-to-service hop. So AuthData holds ids and authorization state (`AUTH_DATA_KEYS` in
+`packages/figentra/backend-kit/src/core/auth-data.ts`, pinned by its test; the authHandler passes its
+answer through `slimAuthData`): no display name, no email, no session row id. A service that names
+the person who acted fetches the name per request from identity (`services/platform/service-kit/caller-name.ts`, each
+service's `caller-name.ts`; identity's internal `callerNames` is sensitive). The session travels as
+`sessionRef`, an opaque per-session handle only identity opens (`identity/session-ref.ts`). AuthData
+the server builds for itself names its actor in `actorLabel` ("Calendar sync"), never a person.
+
+`sensitive` keeps the URL path in the trace. **A token in a path is recorded anyway**, so (T2)
+`--only token-paths` fails on any path parameter, exposed or internal, named like a token: one word is
+`token`, `secret`, `signature`, `sig`, `otp`, `password`, `passcode`, `credential`, `jwt`, `bearer`,
+`nonce`, `cookie` or `authorization`, or the last word is `code`, `key`, `pin` or `ticket` (`:codeId`,
+`:keyId` and any name ending in `Id` do not fire). The name is read without regard to case and inside
+one run-together word too (`:apikey`, `:accesstoken`, `:urlsig`); the short names `t`, `tok`, `pwd`,
+`passwd` and `hmac` fire as a whole word (`:t`, `:resetTok`; never reviewed); and every wildcard
+(`*path`) counts whatever it is named (trace leak f2, f2v). `tokenPaths.baseline` (the F3 paths of 1 Dec 2026) is **empty**
+since trace-leak lane 2 (f2) and stays empty. A `:key` or `:code` that names a thing (a setting, a form,
+a sport, a public short link) or a wildcard mount is `tokenPaths.reviewed` with its reason; a `:token`,
+`:secret` or `:signature` never is. An old path form kept for a dated window (old app builds, sent
+emails, a provider's registered URL, a calendar subscription) is `tokenPaths.legacy`: it names its
+`window` (`services/platform/service-kit/legacy-window.ts`), `removeAfter` (no later than 2027-01-31), `replacedBy` and
+what it still `answers` (a hint, 410, its one write, or, with the CTO's `ruling`, its data); past
+`removeAfter` the check fails until the route and the entry are deleted. While a legacy row is still
+called, its path is recorded: each row's trace sampling is 0% in the Encore Platform dashboard for its
+window (`apps/academorix/docs/src/internal/runbooks/trace-leak-legacy-rows.md`).
+
+Where a token goes instead: the request **body** (an API call), the **fragment** of a page link with a
+POST exchange (an emailed link: `services/platform/service-kit/fragment-link.ts`), or, for a consumer that can only send
+a bare URL (a calendar app, an uploader holding a presigned-style URL, a provider webhook, the RFC 8058
+`List-Unsubscribe` one-click), the **query of a sensitive endpoint**: Encore 1.58.8 records
+`rpc.path = uri.path()` (no query, `runtimes/core/src/api/endpoint.rs:724`) and writes `<redacted>` for
+the whole payload of a sensitive endpoint (`trace/protocol.rs:228`, `:262`); `path_and_query` is never
+written to a trace. A short-link code that only redirects to a public page and grants nothing is a
+name; a code whose target carries a secret is a capability (`shortTargetCarriesSecret` in
+`@academorix/domain`) and rides the fragment (`go.<apex>/#c=<code>`).
+
 ### The check
 
 `node packages/academorix/cli/src/core/scripts/check/check-sensitive-credential-fields.mjs` (also `pnpm academorix check sensitive-credentials`) reads
@@ -154,8 +223,10 @@ such a field, is not `sensitive`, and is not covered by
 When the check fails:
 
 - **It is a credential**: add `sensitive: true` to the endpoint's options and run `pnpm api:inventory`
-  (and `pnpm api:catalogue`). Never list it. A `sensitive` row is never an AI or MCP tool (the
-  assistant's safety lines refuse it), so regenerate `pnpm academorix gen mcp-manifest` and `pnpm academorix gen ai-tool-table`.
+  (and `pnpm api:catalogue`). Never list it. A credential keeps the endpoint off AI and MCP tools: add
+  its key to `.generated/tool-sensitive-endpoints.json` (the assistant's safety lines refuse a
+  catalogue row marked `sensitive`: a `sensitive` row is never an AI or MCP tool), then regenerate
+  `pnpm academorix gen mcp-manifest` and `pnpm academorix gen ai-tool-table`.
 - **It is not a credential**: add the field to the allow-list with its reason. `fields` holds a name or
   path suffix that is never a credential anywhere in the API (`idempotencyKey`, `sportKey`,
   `errors[].code`); `endpoints` holds one field of one endpoint (`GET /me/referral`
@@ -272,8 +343,9 @@ does not mark, and fails on any registry row that has a `sensitive` key (`regist
 ### Reviewed, not sensitive
 
 The allow-list's `reviewed` list names an endpoint read by hand and left non-sensitive because
-nothing on its wire is a credential, with the reason: the step-up code sender (the code goes by email
-only), the OAuth write step-up rule and the operator step-up trail. An entry goes stale when its
+nothing on its wire is a credential, with the reason: the OAuth write step-up rule and the operator
+step-up trail (both internal; the exposed step-up code sender is sensitive by default since trace leak
+lane 1). An entry goes stale when its
 endpoint is gone or turns sensitive. The step-up starts that hand out a one-time state (single
 sign-on) or a WebAuthn challenge (passkey) are sensitive.
 

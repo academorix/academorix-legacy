@@ -1,6 +1,7 @@
 import { consoleRolesWith } from "@academorix/iam";
 import type {
   AgeingBucket,
+  ReportExportReason,
   AthleteReportDefinition,
   ArrearsAgeing,
   AttendanceDimension,
@@ -179,6 +180,23 @@ export interface ReportRun {
   highlights: readonly { label: string; value: string; tone?: "danger" | "warning" }[];
   table: ReportTable;
   data: ReportData;
+  /**
+   * ACA-3966: set when the rows name people and come a page at a time (at most 200): `table.rows`
+   * and the person lists in `data` hold this page only. Absent: the whole run.
+   */
+  page?: ReportPage;
+}
+
+/** One page of a run whose rows name people (ACA-3966); the cursors are opaque. */
+export interface ReportPage {
+  /** The first row of this page, counted from 0. */
+  offset: number;
+  /** The most rows a page holds. */
+  size: number;
+  /** The rows of the whole run. */
+  total: number;
+  nextCursor: string | null;
+  previousCursor: string | null;
 }
 
 export interface RunReportInput {
@@ -186,6 +204,29 @@ export interface RunReportInput {
   filters: ReportFilters;
   /** attendance: the breakdown. */
   groupBy?: AttendanceDimension;
+  /**
+   * ACA-3966: a page of rows that name people, as the last run's `page.nextCursor` or
+   * `page.previousCursor`; none for the first page. The server counts such pages per member.
+   */
+  cursor?: string;
+}
+
+/**
+ * An export (ACA-3228): the run, and why the member needs the file when its rows name people
+ * (`reportNamesPeople` in `@academorix/domain`). The server decides whether the reason is needed
+ * and refuses without one while the flag `reports.exportGuard` is on.
+ */
+export interface ExportReportInput extends RunReportInput {
+  reason?: ReportExportReason;
+}
+
+/**
+ * A recorded Print / save as PDF (ACA-3228): the server wrote the `report.exported` record (format
+ * `print`) after the reason step, and the console opens the print window.
+ */
+export interface ReportPrintRecord {
+  /** The rows of the printed run. */
+  rows: number;
 }
 
 export interface ReportExport {
@@ -337,16 +378,34 @@ export interface ReportsApi extends AnalyticsApi {
   /**
    * Needs `reports.export`; audited as `report.exported`. A background job (row 20.14): answers
    * the job at once; the finished job carries the CSV as a file only the caller can download.
+   * ACA-3228: rows that name people need `reason` and a fresh passkey or app code
+   * (`step_up_required`); past 10,000 rows it refuses with `reports_too_many_rows`.
    */
-  exportReport(input: Idempotent & RunReportInput): Promise<QueuedJob>;
+  exportReport(input: Idempotent & ExportReportInput): Promise<QueuedJob>;
+  /**
+   * `POST /reports/print` (ACA-3228): records Print / save as PDF before the console opens the
+   * print window. `reports.export`; the same guard as the CSV (reason and a fresh passkey or app
+   * code when the rows name people, the 10,000-row stop); audited as `report.exported`, format
+   * `print`.
+   */
+  recordReportPrint(input: Idempotent & ExportReportInput): Promise<ReportPrintRecord>;
 
   /** Athletes on the teams the caller's grants cover, by name. `reports.view`. */
   termReviewAthletes(): Promise<readonly TermReviewAthlete[]>;
   /** One athlete's term: attendance, card change, goals, awards, shared coach notes. */
   termReview(athleteId: Id<"athlete">, q: TermReviewQuery): Promise<TermReview>;
-  /** CSV, or the review to print as PDF. Needs `reports.export`; audited as `report.exported`. */
+  /**
+   * CSV, or the review to print as PDF. Needs `reports.export`; audited as `report.exported`.
+   * ACA-3228: the review names its athlete, so both formats need `reason` and a fresh passkey or
+   * app code (`step_up_required`) while the flag `reports.exportGuard` is on.
+   */
   exportTermReview(
-    input: Idempotent & TermReviewQuery & { athleteId: Id<"athlete">; format: TermReviewFormat },
+    input: Idempotent &
+      TermReviewQuery & {
+        athleteId: Id<"athlete">;
+        format: TermReviewFormat;
+        reason?: ReportExportReason;
+      },
   ): Promise<TermReviewExport>;
 
   savedReports(): Promise<readonly SavedReportView[]>;

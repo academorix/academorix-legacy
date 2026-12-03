@@ -761,8 +761,8 @@ What §4.1–§4.4 proposed is now built as an integer credits ledger, off by de
 - **Order of checks.** Member cap → academy cap → plan allowance → top-ups, at the start of a
   question (≥ 1 credit left at every level that applies), under a per-(tenant, month) advisory lock
   with a 1-credit hold per turn; settled per step. Top-ups never lift a cap.
-- **Allowances.** Plan allowance `aiTokenCreditAllowance` (working default 1,000 on every plan until
-  the owner sets per-plan values); member cap `ai.credits.memberCap` (academy setting, default 150, 0
+- **Allowances.** Plan allowance `aiTokenCreditAllowance` (trial 300, Starter 500, Pro 1,000, Business
+  2,000, Enterprise 6,000: owner decision D3, `AI_TOKEN_CREDITS_PER_MONTH`); member cap `ai.credits.memberCap` (academy setting, default 150, 0
   = none) with per-member overrides (`PUT /ai/credits/member-caps/:userId`); the academy's own
   monthly cap (Settings → AI, now in credits). Reset at 00:00 UTC on the 1st.
 - **Pause.** `resource_exhausted` with who can add credits and the reset date.

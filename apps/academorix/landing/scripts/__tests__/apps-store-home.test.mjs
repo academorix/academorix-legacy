@@ -31,10 +31,10 @@ const {
   slugOfAddOn,
   storeEnv,
   storeShelves,
-} = await import("../../src/constants/marketing/content/apps-store.ts");
-const appsStore = await import("../../src/constants/marketing/content/apps-store.ts");
+} = await import("../../src/constants/marketing/content/apps-store.constant.ts");
+const appsStore = await import("../../src/constants/marketing/content/apps-store.constant.ts");
 const { storeAvailabilityIn, storePageApps } =
-  await import("../../src/functions/apps-store/catalogue.ts");
+  await import("../../src/functions/apps-store/catalogue.function.ts");
 const { PHOTOS } = await import("../../src/functions/marketing/photos.function.ts");
 const { INTEGRATION_DIRECTORY } =
   await import("../../src/components/land/sections/integrations/catalogue.ts");
@@ -46,9 +46,10 @@ const { APP_STORE_CATEGORY_IDS, STORE_CATEGORY_OF_ADD_ON } =
   await import("../../../../../packages/academorix/domain/src/core/site/app-store.ts");
 const { addOnChipKey, statusOf } =
   await import("../../src/constants/marketing/content/docs/land/addons-prices.constant.ts");
-const { DOCS } = await import("../../src/constants/marketing/content/docs/land/apps-store.ts");
+const { DOCS } =
+  await import("../../src/constants/marketing/content/docs/land/apps-store.constant.ts");
 const { codePriceTable } = await import("../../src/constants/marketing/prices/book.constant.ts");
-const { fillSearchLine } = await import("../../src/functions/apps-store/search.ts");
+const { fillSearchLine } = await import("../../src/functions/apps-store/search.function.ts");
 
 const doc = DOCS[0];
 const home = doc.sections.find((s) => s._type === "appsStoreHome");
@@ -150,7 +151,6 @@ describe("in production, an app its pilot switch holds back is Coming on the hom
   const HELD = [
     ["connection", "stripe", "apps.payments.live"],
     ["connection", "footbar", "wearables"],
-    ["addOn", "payroll", "apps.payrollWps.live"],
     ["addOn", "live_streaming", "apps.liveStreaming.live"],
     ["addOn", "branded_app", "apps.brandedStoreApp.live"],
     ["addOn", "ads_connector", "apps.adsConnector.live"],
@@ -178,11 +178,17 @@ describe("in production, an app its pilot switch holds back is Coming on the hom
   });
 
   it("an Ops chip cannot lift an app over its switch", () => {
-    const slug = slugOfAddOn("payroll");
+    const slug = slugOfAddOn("live_streaming");
     assert.ok(slug);
     const record = new Map([[addOnChipKey(slug), "live"]]);
-    assert.equal(addOnStatus("payroll", record, PROD), "coming");
-    assert.ok(on(storeShelves(record, PROD).coming, "addOn", "payroll"));
+    assert.equal(addOnStatus("live_streaming", record, PROD), "coming");
+    assert.ok(on(storeShelves(record, PROD).coming, "addOn", "live_streaming"));
+  });
+
+  it("Payroll and WPS is no longer held: its switch is on in production (CTO ruling 2 Dec 2026, FIG-88)", () => {
+    assert.ok(on(shelves.addOns, "addOn", "payroll"));
+    assert.ok(!on(shelves.coming, "addOn", "payroll"));
+    assert.ok(pricedOn(shelves.addOns, "pro").some((p) => p.addOn.id === "payroll"));
   });
 
   it("each comes back with its switch, and with nothing else", () => {
@@ -308,11 +314,20 @@ describe("no ratings, no popularity, no install counts", () => {
 
   it("no source of the store names one", () => {
     const files = [
-      join(WEB, "src", "constants", "marketing", "content", "apps-store.ts"),
-      join(WEB, "src", "functions", "apps-store", "hosts.mjs"),
-      join(WEB, "src", "constants", "marketing", "content", "schema", "land", "apps-store.ts"),
+      join(WEB, "src", "constants", "marketing", "content", "apps-store.constant.ts"),
+      join(WEB, "src", "functions", "apps-store", "hosts.function.mjs"),
+      join(
+        WEB,
+        "src",
+        "constants",
+        "marketing",
+        "content",
+        "schema",
+        "land",
+        "apps-store.constant.ts",
+      ),
       ...readdirSync(join(WEB, "src", "components", "land", "sections", "apps-store")).map((f) =>
-        join(WEB, "components", "land", "sections", "apps-store", f),
+        join(WEB, "src", "components", "land", "sections", "apps-store", f),
       ),
     ];
     for (const f of files) {
@@ -535,7 +550,16 @@ describe("the visual wave: the home's facts (ACA-2603 a5, boards AppsStoreHome v
     );
     assert.match(studio, /str\("category", \{ required: true, list: CATEGORIES \}\)/);
     const schema = readFileSync(
-      join(WEB, "src", "constants", "marketing", "content", "schema", "land", "apps-store.ts"),
+      join(
+        WEB,
+        "src",
+        "constants",
+        "marketing",
+        "content",
+        "schema",
+        "land",
+        "apps-store.constant.ts",
+      ),
       "utf8",
     );
     // the content type is the shared list itself, never a copy

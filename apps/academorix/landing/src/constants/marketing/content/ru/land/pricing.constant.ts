@@ -10,7 +10,7 @@ export const STRINGS: Record<string, string> = {
     "Оплата за место превращает каждого нового тренера и каждый загруженный месяц в сюрприз. Тарифы Academorix отличаются только размером: подвигайте ползунок, посмотрите счёт и начните {{plan:trial.days}} дней со всеми функциями Pro. В каждый тариф входят приложения для тренеров, семей и спортсменов, безопасность детей и сайт академии.",
   "No card needed": "Карта не нужна",
   "No setup fee": "Без платы за подключение",
-  "No VAT charged": "НДС не взимается",
+  "Prices exclude VAT": "Цены указаны без НДС",
   "The trial": "Пробный период",
   "Plan picker": "Выбор тарифа",
   "The plan picker: move the slider to your athletes and see the bill.":
@@ -18,7 +18,7 @@ export const STRINGS: Record<string, string> = {
   "Athletes on your busiest day": "Спортсмены в самый загруженный день",
   "{plan} fits": "Подходит {plan}",
   "Bill preview": "Предпросмотр счёта",
-  "{billing}, {currency}, no VAT charged": "{billing}, {currency}, НДС не взимается",
+  "{billing}, {currency}, excluding VAT": "{billing}, {currency}, без НДС",
   "Athletes, {athletes} of {included}": "Спортсмены: {athletes} из {included}",
   "Total a month": "Итого в месяц",
   "Fits {plan}": "Подходит {plan}",
@@ -46,8 +46,8 @@ export const STRINGS: Record<string, string> = {
   "{price} a month if billed monthly": "{price} в месяц при помесячной оплате",
   "{{plan:enterprise.term_months}} months minimum, yearly price agreed":
     "Минимум {{plan:enterprise.term_months}} месяцев, годовая цена по договорённости",
-  "No VAT charged. Also priced in SAR, QAR, KWD, BHD and OMR, each in its own currency.":
-    "НДС не взимается. Цены есть также в SAR, QAR, KWD, BHD и OMR, каждая в своей валюте.",
+  "Prices exclude VAT. Also priced in SAR, QAR, KWD, BHD and OMR, each in its own currency.":
+    "Цены указаны без НДС. Цены есть также в SAR, QAR, KWD, BHD и OMR, каждая в своей валюте.",
 
   // Currencies
   "{code}, {name}": "{code}, {name}",
@@ -136,8 +136,8 @@ export const STRINGS: Record<string, string> = {
     "Комиссия за карты {{plan:enterprise.fee_pct}}% на платежи семей",
   "A {{plan:enterprise.term_months}}-month minimum term":
     "Минимальный срок {{plan:enterprise.term_months}} месяцев",
-  "No VAT charged. The yearly price is agreed with you.":
-    "НДС не взимается. Годовая цена согласуется с вами.",
+  "Prices exclude VAT. The yearly price is agreed with you.":
+    "Цены указаны без НДС. Годовая цена согласуется с вами.",
   "Compare every plan": "Сравнить все тарифы",
 
   // Add-ons
@@ -187,15 +187,16 @@ export const STRINGS: Record<string, string> = {
   "yearly price agreed": "годовая цена по договорённости",
   "Monthly prices; yearly billing charges {{plan:plans.annual_months|word}} months for twelve":
     "Цены за месяц; при оплате за год вы платите за {{plan:plans.annual_months|word}} месяцев из двенадцати",
-  "No VAT charged on Academorix plans": "НДС на тарифы Academorix не взимается",
+  "Prices exclude VAT; VAT is added where the law requires it":
+    "Цены указаны без НДС; НДС добавляется там, где этого требует закон",
   "Dinar and rial prices show three decimals, as they are charged":
     "Цены в динарах и риалах показаны с тремя знаками после запятой, как и списываются",
 
   // Founding offer
   "{months} months free on {plan} for founding academies":
     "{months} месяцев {plan} бесплатно для академий-основателей",
-  "The first {places} academies to sign up are founding academies, with {months} months of {plan} free and no card. Then the list price of {{price:founding.founding_2026.list}} a month: we ask for a card {noticeDays} days before the first charge. No VAT charged.":
-    "Первые {places} академий, которые зарегистрируются, становятся академиями-основателями: {months} месяцев {plan} бесплатно и без карты. Затем по прайсу {{price:founding.founding_2026.list}} в месяц: карту мы попросим за {noticeDays} дней до первого списания. НДС не взимается.",
+  "The first {places} academies to sign up are founding academies, with {months} months of {plan} free and no card. Then the list price of {{price:founding.founding_2026.list}} a month: we ask for a card {noticeDays} days before the first charge. Prices exclude VAT.":
+    "Первые {places} академий, которые зарегистрируются, становятся академиями-основателями: {months} месяцев {plan} бесплатно и без карты. Затем по прайсу {{price:founding.founding_2026.list}} в месяц: карту мы попросим за {noticeDays} дней до первого списания. Цены указаны без НДС.",
   "Free for {months} months from the day you create your academy":
     "Бесплатно {months} месяцев со дня создания академии",
   "No card to start, and none until the first charge": "Без карты на старте и до первого списания",
@@ -205,15 +206,15 @@ export const STRINGS: Record<string, string> = {
   "Read the plain terms": "Прочитать условия простыми словами",
   "{months}": "{months}",
   "months free": "месяцев бесплатно",
-  "Then {{price:founding.founding_2026.list}} a month, with {noticeDays} days' notice. No VAT charged.":
-    "Затем {{price:founding.founding_2026.list}} в месяц, с уведомлением за {noticeDays} дней. НДС не взимается.",
+  "Then {{price:founding.founding_2026.list}} a month, with {noticeDays} days' notice. Prices exclude VAT.":
+    "Затем {{price:founding.founding_2026.list}} в месяц, с уведомлением за {noticeDays} дней. Цены указаны без НДС.",
   Joining: "Вступление",
   "Sign up, no card": "Регистрация, без карты",
 
   // Questions
   "Before you choose": "Прежде чем выбрать",
-  "No VAT is charged on Academorix plans. What families pay you shows VAT where it applies, in the app and on every invoice.":
-    "НДС на тарифы Academorix не взимается. В том, что семьи платят вам, НДС указывается там, где он применяется, в приложении и в каждом счёте.",
+  "Prices exclude VAT; VAT is added where the law requires it. What families pay is set by your academy and includes any VAT it charges.":
+    "Цены указаны без НДС; НДС добавляется там, где этого требует закон. Сумму, которую платят семьи, устанавливает ваша академия, и она включает любой НДС, который академия взимает.",
   "What happens after the free trial?": "Что будет после бесплатного периода?",
   "The trial runs for {{plan:trial.days}} days on Pro, with no card. We remind you on day {{plan:trial.reminder_1}} and day {{plan:trial.reminder_2}}. If you don't choose a plan, the academy turns read-only: nothing is deleted, and safety features keep working.":
     "Пробный период длится {{plan:trial.days}} дней на Pro, без карты. Мы напомним на {{plan:trial.reminder_1}}-й и {{plan:trial.reminder_2}}-й день. Если вы не выберете тариф, академия станет доступной только для чтения: ничего не удаляется, а функции безопасности продолжают работать.",
@@ -221,8 +222,6 @@ export const STRINGS: Record<string, string> = {
   "The academy keeps working. Athletes are counted on the busiest day of the month, and up to {{plan:plans.tolerance_pct}}% above your plan's athletes is free. Past that, each athlete costs {{price:plan.starter.overage}}, {{amount:plan.pro.overage}}, {{amount:plan.business.overage}} or {{amount:plan.enterprise.overage}} a month, by plan. The free trial stops at {{plan:pro.athletes}} athletes, so you choose a plan to add more.":
     "Академия продолжает работать. Спортсменов считают в самый загруженный день месяца, а до {{plan:plans.tolerance_pct}}% сверх числа в вашем тарифе бесплатно. Дальше каждый спортсмен стоит {{price:plan.starter.overage}}, {{amount:plan.pro.overage}}, {{amount:plan.business.overage}} или {{amount:plan.enterprise.overage}} в месяц, в зависимости от тарифа. Пробный период ограничен {{plan:pro.athletes}} спортсменами, поэтому для большего числа нужно выбрать тариф.",
   "Is VAT included?": "НДС включён?",
-  "No VAT charged: Figentra Technologies FZ-LLC is not registered for VAT, so no Academorix price, plan or add-on carries VAT. What families pay your academy follows your academy's own VAT status, shown in the app and on every invoice.":
-    "НДС не взимается: Figentra Technologies FZ-LLC не зарегистрирована как плательщик НДС, поэтому ни в одной цене, тарифе или дополнении Academorix НДС нет. То, что семьи платят вашей академии, зависит от налогового статуса вашей академии и показано в приложении и в каждом счёте.",
   "Can we change plan later?": "Можно ли сменить тариф позже?",
   "What is the card fee on family payments?": "Какая комиссия за карты при платежах семей?",
   "Which currencies can we pay in?": "В каких валютах можно платить?",
@@ -230,19 +229,19 @@ export const STRINGS: Record<string, string> = {
     "Академии платят в местной валюте: в ОАЭ (AED), Саудовской Аравии (SAR), Катаре (QAR), Кувейте (KWD), Бахрейне (BHD) и Омане (OMR), в остальных странах в долларах США (USD). У каждой валюты свои цены, заданные заранее и не пересчитываемые в день платежа.",
   "Tell us your sports, branches and size. We set up a practice academy with them and show you what you would pay.":
     "Расскажите о своих видах спорта, филиалах и размере. Мы настроим учебную академию под них и покажем, сколько вы будете платить.",
-  "Own domain {{price:addon.own_domain.starter}} a month, on every plan. No VAT on Academorix prices.":
-    "Собственный домен {{price:addon.own_domain.starter}} в месяц, на любом тарифе. НДС на цены Academorix не начисляется.",
+  "Own domain {{price:addon.own_domain.starter}} a month, on every plan. Prices exclude VAT; VAT is added where the law requires it.":
+    "Собственный домен {{price:addon.own_domain.starter}} в месяц, на любом тарифе. Цены указаны без НДС; НДС добавляется там, где этого требует закон.",
 
   // Add-ons and plans compared
   "Add-ons and plans compared": "Дополнения и тарифы в сравнении",
-  "Every Academorix add-on with one price, the same on this page, in the console and on your invoice. Estimate your month and compare every plan. No VAT charged.":
-    "Каждое дополнение Academorix с одной ценой: на этой странице, в панели управления и в вашем счёте она одинаковая. Оцените свой месяц и сравните все тарифы. НДС не взимается.",
+  "Every Academorix add-on with one price, the same on this page, in the console and on your invoice. Estimate your month and compare every plan. Prices exclude VAT.":
+    "Каждое дополнение Academorix с одной ценой: на этой странице, в панели управления и в вашем счёте она одинаковая. Оцените свой месяц и сравните все тарифы. Цены указаны без НДС.",
   Breadcrumb: "Навигационная цепочка",
   "Every extra, one honest price": "Каждое дополнение: одна честная цена",
   "Hidden extras are how a cheap plan gets expensive. Plans differ by size. Everything else is an add-on with a single price, the same on this page, in the console and on your invoice, and higher plans include more of them.":
     "Скрытые доплаты делают дешёвый тариф дорогим. Тарифы отличаются только размером. Всё остальное — дополнения с одной ценой, одинаковой на этой странице, в панели управления и в счёте, а старшие тарифы включают их больше.",
   "Bought in Apps, in the console": "Подключаются в разделе «Приложения» панели управления",
-  "{{currency}}, no VAT charged": "{{currency}}, НДС не взимается",
+  "{{currency}}, excluding VAT": "{{currency}}, без НДС",
   "How add-ons are bought": "Как подключаются дополнения",
   "The Apps shelf in the console: add-on tiles with switches, own domain, payroll and video analysis on, and a price line of the add-ons on Pro a month.":
     "Раздел «Приложения» в панели управления: плитки дополнений с переключателями, включены собственный домен, зарплаты и видеоанализ, строка с ценой дополнений на Pro в месяц.",
@@ -256,8 +255,8 @@ export const STRINGS: Record<string, string> = {
   "SMS sender name": "Имя отправителя СМС",
   "Texts show your academy's name instead of a number, through your own provider account.":
     "Вместо номера в СМС видно название вашей академии, через ваш аккаунт у провайдера.",
-  "Match and training footage turned into numbers your coaches approve.":
-    "Записи матчей и тренировок превращаются в цифры, которые подтверждают ваши тренеры.",
+  "Coming: match and training footage turned into numbers your coaches approve.":
+    "Скоро: записи матчей и тренировок превращаются в цифры, которые подтверждают ваши тренеры.",
   "Payslips and the WPS salary file each month, with bank details masked.":
     "Расчётные листки и файл зарплат WPS каждый месяц, банковские реквизиты скрыты.",
   "Consents, pickup permissions and forms signed in the family app.":
@@ -270,15 +269,15 @@ export const STRINGS: Record<string, string> = {
     "Записи на пробное занятие передаются в ваши рекламные кабинеты, только для взрослых, которые согласились.",
   "Order a check for a coach or staff member from their profile and keep the outcome with their credentials.":
     "Закажите проверку тренера или сотрудника из его профиля и храните результат рядом с его документами.",
-  "Stylised player portraits and props for cards and posts, made only from a photo a guardian has agreed to share.":
-    "Стилизованные портреты игроков и реквизит для карточек и публикаций, создаются только по фото, которым родитель согласился поделиться.",
-  "A kit and equipment shop for your families: products, sizes and orders, paid in the app.":
-    "Магазин формы и экипировки для ваших семей: товары, размеры и заказы, оплата в приложении.",
+  "Coming: stylised player portraits and props for cards and posts, made only from a photo a guardian has agreed to share.":
+    "Скоро: стилизованные портреты игроков и реквизит для карточек и публикаций, только по фото, которым родитель согласился поделиться.",
+  "Coming: a kit and equipment shop for your families, with products, sizes and orders paid in the app.":
+    "Скоро: магазин формы и экипировки для ваших семей — товары, размеры и заказы с оплатой в приложении.",
   Workforce: "Персонал",
-  "Staff tasks and checklists and the duty rota, in one place for your team.":
-    "Задачи и чек-листы сотрудников и график дежурств в одном месте для вашей команды.",
-  "Add-ons are bought in Apps, in the console. Prices in {{currency}}, no VAT charged.":
-    "Дополнения подключаются в разделе «Приложения» панели управления. Цены в {{currency}}, НДС не взимается.",
+  "Coming: staff tasks and checklists and the duty rota, in one place for your team.":
+    "Скоро: задачи и чек-листы сотрудников и график дежурств в одном месте для вашей команды.",
+  "Add-ons are bought in Apps, in the console. Prices in {{currency}}, excluding VAT.":
+    "Дополнения подключаются в разделе «Приложения» панели управления. Цены в {{currency}}, без НДС.",
   "{{price:addon.email_sender.starter}} a month": "{{price:addon.email_sender.starter}} в месяц",
   "{{price:addon.whatsapp_number.starter}} on Starter, {{amount:addon.whatsapp_number.pro}} on Pro":
     "{{price:addon.whatsapp_number.starter}} на Starter, {{amount:addon.whatsapp_number.pro}} на Pro",
@@ -349,7 +348,7 @@ export const STRINGS: Record<string, string> = {
     "Больше {{plan:business.branches}} филиалов — это тариф Enterprise. Цену мы рассчитываем вместе с вами по филиалам, программам и срокам запуска.",
   Fewer: "Меньше",
   "Best fit": "Лучший выбор",
-  "a month, no VAT charged": "в месяц, НДС не взимается",
+  "a month, excluding VAT": "в месяц, без НДС",
   "{plan} plan, {athletes} of {included} athletes":
     "Тариф {plan}, спортсменов: {athletes} из {included}",
   "About {price} an athlete.": "Около {price} за спортсмена.",
@@ -362,16 +361,16 @@ export const STRINGS: Record<string, string> = {
   // Comparison table
   VAT: "НДС",
   "None charged": "Не взимается",
-  "A month, no VAT charged": "В месяц, НДС не взимается",
+  "A month, excluding VAT": "В месяц, без НДС",
   Compare: "Сравнить",
-  "Price, no VAT charged": "Цена, НДС не взимается",
+  "Price, excluding VAT": "Цена, без НДС",
   "A month": "В месяц",
   "A month, billed yearly": "В месяц, оплата за год",
   "Minimum term": "Минимальный срок",
   "Agreed with you": "По договорённости",
   "{count} months": "{count} мес.",
-  "No VAT charged. Open a group to see its rows.":
-    "НДС не взимается. Откройте группу, чтобы увидеть её строки.",
+  "Prices exclude VAT. Open a group to see its rows.":
+    "Цены указаны без НДС. Откройте группу, чтобы увидеть её строки.",
   "Branded store app, billed yearly": "Приложение в магазине под вашим брендом, оплата за год",
   "Never counted": "Не считается никогда",
   "Included for {{plan:addon.payroll.business.included}}":
@@ -427,8 +426,8 @@ export const STRINGS: Record<string, string> = {
   "Email, 2 working days": "Почта, 2 рабочих дня",
   "Chat, 1 working day": "Чат, 1 рабочий день",
   "Priority, same day": "Приоритетная, в тот же день",
-  "No VAT is charged on Academorix prices. Usage above an allowance is billed monthly at the price shown in the console. The card fee is on top of the card provider's own fee.":
-    "НДС на цены Academorix не взимается. Расход сверх лимита оплачивается ежемесячно по цене, указанной в панели управления. Комиссия за карты берётся сверх комиссии самого платёжного провайдера.",
+  "Prices exclude VAT; VAT is added where the law requires it. Usage above an allowance is billed monthly at the price shown in the console. The card fee is on top of the card provider's own fee.":
+    "Цены указаны без НДС; НДС добавляется там, где этого требует закон. Расход сверх лимита оплачивается ежемесячно по цене, указанной в панели управления. Комиссия за карты берётся сверх комиссии самого платёжного провайдера.",
   "Not sure which plan fits?": "Не уверены, какой тариф подойдёт?",
   "Tell us your sports, branches and size. We set up a practice academy and show you the plan and add-ons you would pay for.":
     "Расскажите о своих видах спорта, филиалах и размере. Мы настроим учебную академию и покажем тариф и дополнения, за которые вы будете платить.",
@@ -480,8 +479,8 @@ export const STRINGS: Record<string, string> = {
     "Небольшой кадр ролика с полосой подписи и кнопкой «Экспорт»",
   "Week 6 reel": "Ролик 6-й недели",
   "Portrait, 0:12": "Вертикальный, 0:12",
-  "A product tile for a training top at AED 120.00 and a basket with a count of 2":
-    "Плитка товара — тренировочная футболка за AED 120.00 — и корзина с 2 позициями",
+  "A product tile for a training top in sizes 6 to 13 and a basket with a count of 2":
+    "Плитка товара — тренировочная футболка размеров от 6 до 13 — и корзина с 2 позициями",
   "Basket, 2 items": "Корзина, 2 товара",
   "A staff checklist with two tasks done and one waiting, and the person on duty":
     "Чек-лист сотрудников: две задачи выполнены, одна ждёт, и указан дежурный",

@@ -9,11 +9,11 @@ import { DEMO_HREF } from "../../../../functions/marketing/site.function";
 import type { AiSidekickShellCopy } from "../ai-sidekick-shell.constant";
 
 export const AI_SIDEKICK_SHELL_AR: AiSidekickShellCopy = {
-  eyebrow: "Academorix AI",
+  eyebrow: "أكاديموريكس AI",
   title: "مساعد أكاديميتك الذكي",
   titleMark: "الذكي",
   lede: "اسأل عن الحضور أو المال أو لاعب. يقرأ ما يسمح به دورك، ويُعِدّ العمل، وينتظر موافقتك.",
-  stageLabel: "Academorix AI، معروضاً لكل دور",
+  stageLabel: "أكاديموريكس AI، معروضاً لكل دور",
   tip: { title: "اختر من أنت", sub: "لكل دور مساعد مختلف." },
   rolesLabel: "من أنت",
   tabsLabel: "اختر من أنت",
@@ -43,12 +43,12 @@ export const AI_SIDEKICK_SHELL_AR: AiSidekickShellCopy = {
   replay: "إعادة",
   skip: "انتقل إلى الإجابة",
   controlsLabel: "التحكم في العرض",
-  trustLabel: "كيف يعمل Academorix AI",
+  trustLabel: "كيف يعمل أكاديموريكس AI",
   trust: [
     "مسودات، وأنت توافق",
     "لا يرى السجلات الطبية ولا سجلات حماية الأطفال",
     "إجابات الذكاء الاصطناعي من نماذج Anthropic في الولايات المتحدة",
   ],
-  more: { label: "استكشف Academorix AI", href: "/ai" },
+  more: { label: "استكشف أكاديموريكس AI", href: "/ai" },
   demo: { label: "احجز عرضاً توضيحياً", href: DEMO_HREF },
 };

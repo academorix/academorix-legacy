@@ -1299,6 +1299,16 @@
     gap: 12px;
   }
 }
+/* ── the page navigation stays the stack's pill, outside any layer (ACA-2816) ──────────────────── */
+/* The bar is a child of its hero (shared/hero.tsx) and takes its place from `.lk-pbar.is-stuck`
+   (a layered `position: fixed`). A page's own unlayered rule about "every child of the hero" would
+   beat that layer, as the e-signatures hero's did, and leave the bar in the hero's flow over the back
+   link and the add-on chip. Unlayered and one class stronger than any such child rule, so no hero
+   can take the bar out of the stack. */
+.ao-hero > .ao-subnav.lk-pbar {
+  position: fixed;
+  z-index: 39;
+}
 /* ── motion: outside any layer ───────────────────────────────────────────────────────────────── */
 :root[data-motion-ready] .ao-pw-hero:not([data-in]) .ao-pw-slip {
   opacity: 0;

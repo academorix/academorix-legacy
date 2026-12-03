@@ -1,0 +1,63 @@
+{
+  "dialog": {
+    "title": {
+      "athlete": "Exporter {count, plural, one {# ligne d'athlète} other {# lignes d'athlètes}} ?",
+      "coach": "Exporter {count, plural, one {# ligne d'entraîneur} other {# lignes d'entraîneurs}} ?",
+      "payer": "Exporter {count, plural, one {# ligne de payeur} other {# lignes de payeurs}} ?"
+    },
+    "titleNoCount": "Exporter un fichier qui nomme des personnes ?",
+    "titlePrint": "Imprimer une page qui nomme des personnes ?",
+    "names": {
+      "athlete": "Ce fichier nomme des athlètes.",
+      "coach": "Ce fichier nomme des entraîneurs.",
+      "payer": "Ce fichier nomme des payeurs et leurs athlètes."
+    },
+    "namesPage": {
+      "athlete": "Cette page nomme des athlètes.",
+      "coach": "Cette page nomme des entraîneurs.",
+      "payer": "Cette page nomme des payeurs et leurs athlètes."
+    },
+    "what": "{report}, {scope}, en fichier CSV.",
+    "whatNoScope": "{report}, en fichier CSV.",
+    "whatPrint": "{report}, {scope}, à imprimer ou enregistrer en PDF.",
+    "whatPrintNoScope": "{report}, à imprimer ou enregistrer en PDF.",
+    "why": "Pourquoi en avez-vous besoin ?",
+    "noteLabel": "Avec vos mots",
+    "noteRequired": "Dites en quelques mots pourquoi vous en avez besoin",
+    "noteTooLong": "Le motif doit faire moins de {max} caractères",
+    "chooseReason": "Choisissez pourquoi vous en avez besoin",
+    "kept": "Conservé avec l'enregistrement de l'export. Les propriétaires et les administrateurs le voient dans l'historique des exports.",
+    "passkey": "Votre clé d'accès vous sera demandée ensuite. Le fichier est conservé un jour et vous seul pouvez l'ouvrir.",
+    "passkeyPrint": "Votre clé d'accès vous sera demandée ensuite. Puis la fenêtre d'impression s'ouvre, où vous pouvez aussi enregistrer en PDF.",
+    "passkeyDownload": "Votre clé d'accès vous sera demandée ensuite. Puis le fichier se télécharge sur cet appareil.",
+    "printLocked": "Cette page nomme des personnes. Pour l'imprimer ou l'enregistrer en PDF, utilisez Imprimer sur la page, qui demande d'abord pourquoi.",
+    "confirm": "Exporter {count, plural, one {# ligne} other {# lignes}}",
+    "confirmNoCount": "Exporter",
+    "confirmPrint": "Continuer vers l'impression",
+    "cancel": "Annuler"
+  },
+  "reason": {
+    "family_letters": "Lettres de fin de trimestre aux familles",
+    "coach_planning": "La planification d'un entraîneur pour son équipe",
+    "guardian_request": "Demandé par le parent d'un athlète",
+    "other": "Autre chose"
+  },
+  "tooMuch": {
+    "title": "Cela ferait {rows} lignes",
+    "titleNoCount": "Trop de données",
+    "why": "Un rapport affiche jusqu'à {limit} lignes. Réduisez la période, choisissez un site ou une équipe, ou regroupez par équipe.",
+    "groupByTeam": "Regrouper par équipe"
+  },
+  "history": {
+    "rows": "Lignes",
+    "reason": "Motif",
+    "noReason": "Totaux seulement, aucun motif demandé"
+  },
+  "page": {
+    "label": "Pages de lignes",
+    "showing": "Lignes {from} à {to} sur {total}",
+    "why": "Les lignes qui nomment des personnes s'affichent par {size}.",
+    "previous": "Lignes précédentes",
+    "next": "Lignes suivantes"
+  }
+}

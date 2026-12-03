@@ -541,6 +541,20 @@ export function cardPortrait(input: {
   return { kind: "silhouette", reason: "no_photo" };
 }
 
+/**
+ * The portrait a SHARED card may carry (ACA-3607): the drawn character only, never a photo. The
+ * stylised avatar stays (a drawn render, never a photo likeness: `checkAvatarResult`); a cut-out or
+ * a photo (both are the child's real picture) becomes the drawn silhouette. The card on screen keeps
+ * its portrait; only what leaves the phone is narrowed.
+ *
+ * @param portrait - the consent-checked portrait the card shows on screen.
+ * @returns the portrait the share picture draws.
+ */
+export function sharePortrait(portrait: CardPortrait): CardPortrait {
+  if (portrait.kind === "avatar" || portrait.kind === "silhouette") return portrait;
+  return { kind: "silhouette", reason: "no_photo" };
+}
+
 // --- evolution ---------------------------------------------------------------------------
 
 export interface CardEvolution {
@@ -661,18 +675,22 @@ export function cardShareDecision(input: ShareCheckInput): ShareDecision {
 }
 
 /**
- * The card as it may leave the app. For a minor: first name only and no group (team names
- * can carry a school or place). The view model never holds a school or location at all.
- * Throws when sharing isn't allowed, so a caller can't skip the check.
+ * The card as it may leave the app. For a minor: first name only, no group (team names can carry
+ * a school or place) and no `ratedAgainst` (its age group, "vs U10", says how old the child is;
+ * ACA-3607). The view model never holds a school or location at all. `firstNameOnly` applies the
+ * same stripping to an adult's card (the phone's shared picture always carries the first name
+ * alone): one rule for every share path, the console's and the phone's. Throws when sharing isn't
+ * allowed, so a caller can't skip the check.
  */
 export function shareableCard<C extends PlayerCardView>(
   card: C,
   athlete: { firstName: string },
   decision: ShareDecision,
+  options: { firstNameOnly?: boolean } = {},
 ): C {
   if (!decision.allowed) throw new Error(decision.reason);
-  if (!decision.minor) return card;
+  if (!decision.minor && !options.firstNameOnly) return card;
   const firstName = athlete.firstName.trim().split(/\s+/)[0] ?? athlete.firstName;
   const summary = card.summary.split(card.athleteName).join(firstName);
-  return { ...card, athleteName: firstName, group: null, summary };
+  return { ...card, athleteName: firstName, group: null, ratedAgainst: null, summary };
 }

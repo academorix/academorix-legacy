@@ -51,7 +51,13 @@ export interface RecoveryRequestView {
 
 /** `GET /support/operator/recovery-requests` — open and recent requests, newest first. */
 export const operatorRecoveryRequests = api(
-  { expose: true, auth: true, method: "GET", path: "/support/operator/recovery-requests" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/support/operator/recovery-requests",
+  },
   async (): Promise<{ requests: RecoveryRequestView[] }> =>
     guard(async () => {
       const a = await operatorWith("platform_config");
@@ -86,6 +92,7 @@ export const operatorRecoveryRequests = api(
 export const decideOperatorRecovery = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/support/operator/recovery-requests/:id/decision",
@@ -148,7 +155,7 @@ export const decideOperatorRecovery = api(
 export function approverNotice(locale: string | null): { subject: string; body: string } {
   return locale === "ar"
     ? {
-        subject: "طلب استعادة عامل تحقق ثانٍ في Academorix Ops",
+        subject: "طلب استعادة عامل تحقق ثانٍ في أكاديموريكس Ops",
         body: "طلب أحد المشغّلين استعادة الوصول لأنه لا يستطيع استخدام أي من عوامل التحقق الثاني. تحقّق منه بطريقة أخرى قبل الموافقة. يمكن الموافقة بعد انتهاء فترة الانتظار من صفحة طلبات الاستعادة في Ops.",
       }
     : {

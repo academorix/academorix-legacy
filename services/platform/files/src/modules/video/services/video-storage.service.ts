@@ -12,6 +12,7 @@ import { config } from "~encore/clients";
 import { careFiles } from "../../../infra/buckets";
 import { uploadSlots } from "../../../infra/cache";
 import { coded } from "#lib/errors";
+import { uploadUrlFor } from "../../files/actions/upload-url";
 import {
   GcsResumableVideoStorage,
   metadataIdentity,
@@ -35,14 +36,14 @@ import {
   type S3Env,
 } from "../../files/functions/s3-multipart.function";
 import type { S3Target } from "../../files/functions/s3.function";
-import { gcsVideoBucketFor, videoBucketFor, videoTarget } from "./video-bucket.service";
+import { gcsVideoBucketFor, resolveVideoTarget, videoBucketFor } from "./video-bucket.service";
 
 /*
  * Storage seam for the `match_video` and `skill_clip` file slots (video analysis phase 5a,
  * ADR 0041; endpoints in video-upload.ts and skill-clip.ts). Three implementations:
  *
  *  - `LocalFakeVideoStorage`, the one that runs everywhere today: one single-use part URL per part
- *    on our own API (`PUT /file-uploads/:token`, the same 15-minute token scheme as every other
+ *    on our own API (`PUT /file-uploads?t=<token>`, the same 15-minute token scheme as every other
  *    upload), parts kept under `<object key>/p/<n>` in the private `care-files` bucket.
  *  - `S3MultipartVideoStorage`, the real private bucket in me-central-1 for 3 GB browser uploads:
  *    S3 multipart upload with presigned UploadPart links (60 minutes), resumable without a database
@@ -70,7 +71,7 @@ import { gcsVideoBucketFor, videoBucketFor, videoTarget } from "./video-bucket.s
  */
 
 export const MATCH_VIDEO_PURPOSE = "match_video";
-/** Part size for the local fake (under the 10 MB body cap of `PUT /file-uploads/:token`). */
+/** Part size for the local fake (under the 10 MB body cap of `PUT /file-uploads`). */
 export const FAKE_PART_BYTES = 8 * 1024 * 1024;
 export const VIDEO_STORAGE_NOT_CONFIGURED =
   "Match video storage is not configured until the video DPIA is signed";
@@ -242,7 +243,7 @@ export class LocalFakeVideoStorage implements MatchVideoStorage {
       );
       parts.push({
         partNumber: i,
-        url: `${appMeta().apiBaseUrl.replace(/\/$/, "")}/file-uploads/${token}`,
+        url: uploadUrlFor(appMeta().apiBaseUrl, token),
         sizeBytes: size,
       });
     }
@@ -397,7 +398,7 @@ export function isVideoStorageRefusal(e: unknown): boolean {
 export interface VideoS3Source {
   /** `video.privacy.assessmentSigned`. */
   privacySigned: boolean;
-  /** The bucket and keys (video-bucket.ts `videoTarget`); null while either is missing. */
+  /** The bucket and its credentials (video-bucket.ts `resolveVideoTarget`); null while either is missing. */
   target: S3Target | null;
   /**
    * This environment has a bucket in the map. With no target, a mapped bucket means the keys are
@@ -420,7 +421,8 @@ async function privacyAssessmentSigned(): Promise<boolean> {
 
 const defaultSource = async (): Promise<VideoS3Source> => ({
   privacySigned: await privacyAssessmentSigned(),
-  target: videoTarget(),
+  // Keyless on a self-host (the instance role); a key pair only where one is set elsewhere.
+  target: await resolveVideoTarget().catch(() => null),
   bucketMapped: videoBucketFor(appMeta().environment.name) !== null,
 });
 

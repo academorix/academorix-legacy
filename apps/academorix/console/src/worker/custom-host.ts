@@ -16,13 +16,19 @@
 
 import { APEX, authHost } from "./hosts.ts";
 
-/** Hosts that are ours (or local), never an academy's custom domain. */
+/**
+ * Hosts that are ours (or local), never an academy's custom domain. A COPY of `PLATFORM_SUFFIXES` in
+ * `@academorix/domain` (platform-hosts.ts, ACA-3137 FLAG 9), the one source of truth: this Worker's bundle
+ * imports no workspace package. src/functions/__tests__/custom-host-list.test.ts fails when they differ.
+ */
 export const PLATFORM_SUFFIXES: readonly string[] = [
   "academorix.com",
   "academorix.app",
   "academorix.dev",
-  // Staging's host map (owner direction 2026-11-13): app., auth., <slug>. on academorix.online.
+  // staging-aws's platform domain (console., auth., <slug>.) and its academy websites.
   "academorix.online",
+  // production academy websites (<slug>.academorix.site).
+  "academorix.site",
   "workers.dev",
   "localhost",
 ];

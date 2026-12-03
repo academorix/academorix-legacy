@@ -1,13 +1,19 @@
 import {
   ATHLETE_REPORTS,
+  checkReportExportReason,
   checkReportSchedule,
   describeSchedule,
   isReportKey,
   nextReportRun,
+  overReportRowLimit,
+  REPORT_EXPORT_NOTE_MAX,
+  REPORT_VIEW_PAGE_RATE,
   REPORTS,
   reportDefinition,
+  reportNamesPeople,
   sport,
   type QueuedJob,
+  type ReportExportReasonKind,
   type ReportKey,
 } from "@academorix/domain";
 import { newPublicId, withTenant } from "@academorix/db";
@@ -16,7 +22,7 @@ import { api, type Header, type Query } from "encore.dev/api";
 import { Subscription } from "encore.dev/pubsub";
 import { iam, identity, reports } from "~encore/clients";
 
-import { consoleRoleOf } from "#lib/audit";
+import { consoleRoleOf, type AuditInput } from "#lib/audit";
 import type { AuthData } from "#lib/auth-data";
 import {
   academyRootOf,
@@ -41,9 +47,22 @@ import {
 import { backgroundJobResume } from "../../../../../../platform/notifications/src/infra/topics";
 import { exportFiles, jobs } from "../../reports/functions/job-ports.function";
 import { coversPath } from "#lib/relations";
-import { requireEnrolledSecondFactor } from "#lib/step-up";
+import { requireEnrolledSecondFactor, requireFresh } from "#lib/step-up";
+import {
+  digestMayAttachCsv,
+  exportGuardOn,
+  refuseCsvScheduleNamingPeople,
+  stopPastRowLimit,
+  tooManyRows,
+} from "../../reports/functions/export-guard-flag.function";
 import { recordAudit } from "../../reports/functions/audit-publish.function";
-import { idempotencyStore } from "../../../infra/cache";
+import {
+  cursorOffset,
+  viewPage,
+  type ViewPage,
+} from "../../reports/functions/view-paging.function";
+import { hit, rateLimitNow, type RateLimitRule } from "#lib/rate-limit";
+import { idempotencyStore, reportViewPages } from "../../../infra/cache";
 import { jobInputs } from "./job-inputs.action";
 import { reportsJobRequested } from "../../../infra/topics";
 import {
@@ -55,6 +74,7 @@ import {
   loadStore,
   ownerSnapshot as snapshot,
   runReport as run,
+  scopeLabel,
   type Store,
 } from "../../reports/services/engine.service";
 import {
@@ -73,13 +93,22 @@ import type {
   ReportCatalogWire,
   ReportDigestWire,
   ReportFiltersWire,
+  ReportExportReasonWire,
+  ReportPrintWire,
   ReportRecipientWire,
   ReportRunWire,
   ReportScheduleViewWire,
   SavedReportViewWire,
 } from "../../reports/functions/wire.function";
 import type { ActionContext } from "#lib/kit/action";
+import { readStoredAuthData } from "#lib/stored-auth-data";
 import { gate } from "../../reports/functions/gate.function";
+import { callerName } from "./caller-name";
+import {
+  digestBranchWord,
+  digestCarriesCsv,
+  digestCovers,
+} from "../functions/digest-scope.function";
 
 /*
  * Reports & analytics. `reports.view` for every report; revenue + arrears also need
@@ -141,13 +170,13 @@ async function rememberCaller(em: Em, a: Caller) {
   const row = await em.findOne(RptPersonRow, { userId: a.userID as never });
   if (row?.erasedAt) return; // an erased member stays masked (ACA-2104)
   if (row) {
-    row.name = a.displayName;
+    row.name = await callerName(a);
     row.updatedAt = new Date();
   } else
     em.create(RptPersonRow, {
       userId: a.userID as never,
       tenantId: a.tenantID as never,
-      name: a.displayName,
+      name: await callerName(a),
       email: "",
       updatedAt: new Date(),
     });
@@ -156,7 +185,7 @@ async function rememberCaller(em: Em, a: Caller) {
 // --- catalog + reports ----------------------------------------------------------------------------
 
 export const reportCatalog = api(
-  { expose: true, auth: true, method: "GET", path: "/reports/catalog" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/reports/catalog" },
   async (): Promise<ReportCatalogWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -239,14 +268,14 @@ const filtersOf = (q: AthleteAttendanceQuery | AnalyticsQuery): ReportFiltersWir
 });
 
 export const attendanceAnalytics = api(
-  { expose: true, auth: true, method: "GET", path: "/reports/attendance" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/reports/attendance" },
   async (q: AnalyticsQuery): Promise<AttendanceAnalyticsWire> =>
     guard(async () => {
       const a = tenantCaller();
       await gate.requireModule("attendanceAnalytics", a.tenantID);
       needView(a);
       const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
+      const out = await withTenant(orm, a, async (em) => {
         const s = await storeFor(em, a);
         return analytics(
           s,
@@ -256,11 +285,19 @@ export const attendanceAnalytics = api(
           new Date(),
         );
       });
+      await stopPastRowLimit(out.table.rows.length);
+      return out;
     }),
 );
 
 export const athleteAttendance = api(
-  { expose: true, auth: true, method: "GET", path: "/reports/athletes/:athleteId/attendance" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/reports/athletes/:athleteId/attendance",
+  },
   async (q: AthleteAttendanceQuery): Promise<AthleteAttendanceWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -280,17 +317,209 @@ interface RunReportRequest {
   groupBy?: string;
 }
 
+/**
+ * An on-screen run: the report, and which page of the rows that name people (ACA-3966). Written
+ * out (an Encore request type), the run's own fields as `RunReportRequest` has them.
+ */
+interface ViewReportRequest {
+  key: string;
+  filters: ReportFiltersWire;
+  groupBy?: string;
+  /** The last run's `page.nextCursor` or `page.previousCursor`; none for the first page. */
+  cursor?: string;
+}
+
+/**
+ * ACA-3966: the on-screen runs that return a page of person-naming rows a member may make, per
+ * member and academy (`REPORT_VIEW_PAGE_RATE`, a sliding window). Exported for tests.
+ */
+export const REPORT_VIEW_PAGE_LIMIT: RateLimitRule = {
+  bucket: "report-view-pages",
+  max: REPORT_VIEW_PAGE_RATE.max,
+  windowMs: REPORT_VIEW_PAGE_RATE.windowMinutes * 60_000,
+  sliding: true,
+};
+
+/**
+ * One page of person-naming rows counted against the member (ACA-3966). Fails closed: while the
+ * cache can't count, the page is refused rather than served unmetered.
+ */
+async function countViewPage(a: Caller): Promise<void> {
+  await hit(
+    reportViewPages,
+    REPORT_VIEW_PAGE_LIMIT,
+    `${a.tenantID}:${a.userID}`,
+    rateLimitNow(),
+    true,
+  );
+}
+
+/**
+ * ACA-3966: every on-screen run that returns rows naming people is audited as `report.viewed`:
+ * who (the actor), which report and range, the filters (ids), and how many rows came back. Never a
+ * row's values.
+ */
+async function auditView(a: Caller, view: ViewPage, total: number, groupBy: string | undefined) {
+  const r = view.run;
+  await recordAudit(a, a.tenantID, {
+    action: "report.viewed",
+    scopePath: rootOf(a),
+    target: { type: "report", id: `${r.key}:${r.range.from}:${r.range.to}`, label: r.title },
+    changes: [
+      { field: "filters", after: r.filters, class: "internal" },
+      { field: "groupBy", after: groupBy ?? null, class: "internal" },
+      { field: "rows", after: view.personRows, class: "internal" },
+      { field: "riskRows", after: view.riskRows, class: "internal" },
+      { field: "totalRows", after: total, class: "internal" },
+      { field: "offset", after: r.page?.offset ?? 0, class: "internal" },
+    ],
+  });
+}
+
+/**
+ * Run a report on screen (`reports.view`). ACA-3966: rows that name people (arrears payers, coaches,
+ * attendance by athlete or coach) come at most 200 a page (`cursor` picks the page), each such page
+ * is counted per member (`REPORT_VIEW_PAGE_LIMIT`, then `rate_limited`), and every run that returns
+ * person rows (a page, or attendance's drop-out risk list) is audited as `report.viewed` with the
+ * row counts only. The paging and its count follow `reports.exportGuard` (on unless a stored OFF);
+ * the audit is always written.
+ */
 export const runReport = api(
-  { expose: true, auth: true, method: "POST", path: "/reports/run" },
-  async (req: RunReportRequest): Promise<ReportRunWire> =>
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/reports/run" },
+  async (req: ViewReportRequest): Promise<ReportRunWire> =>
     guard(async () => {
       const a = tenantCaller();
       await gate.requireModule("reports", a.tenantID);
       needReport(a, req.key);
+      const offset = cursorOffset(req.cursor);
+      if (offset === null)
+        throw coded.invalidArgument(
+          "reports_page_cursor_unknown",
+          "That page of the report is gone: open the report again",
+        );
       const orm = await getOrm();
-      return withTenant(orm, a, async (em) => run(await storeFor(em, a), req, new Date()));
+      const out = await withTenant(orm, a, async (em) =>
+        run(
+          await storeFor(em, a),
+          { key: req.key, filters: req.filters, groupBy: req.groupBy },
+          new Date(),
+        ),
+      );
+      await stopPastRowLimit(out.table.rows.length);
+      const paged = viewPage(out, offset);
+      if (!paged.names && !paged.riskRows) return paged.run;
+      // Fail closed (exportGuardOn): only a stored OFF serves the whole table again.
+      const view = paged.paged && !(await exportGuardOn()) ? viewPage(out, 0, false) : paged;
+      if (view.paged) await countViewPage(a);
+      await auditView(a, view, out.table.rows.length, req.groupBy);
+      return view.run;
     }),
 );
+
+/** A reason the export guard checked: its kind and the words the audit record keeps. */
+export interface CheckedReason {
+  kind: ReportExportReasonKind;
+  text: string;
+}
+
+/** The minutes a passkey or app code counts for an export that names people. */
+const EXPORT_STEP_UP_MINUTES = 10;
+
+function reasonOrRefuse(reason: ReportExportReasonWire | undefined): CheckedReason {
+  const c = checkReportExportReason(reason);
+  if (c.ok) return { kind: c.kind, text: c.text };
+  switch (c.problem) {
+    case "missing":
+      throw coded.invalidArgument(
+        "reports_export_reason_required",
+        "This file names people: say why you need it",
+      );
+    case "unknown_kind":
+      throw coded.invalidArgument(
+        "reports_export_reason_unknown",
+        "Choose one of the listed reasons",
+      );
+    case "note_needed":
+      throw coded.invalidArgument(
+        "reports_export_reason_needs_words",
+        "Say in a few words why you need it",
+      );
+    case "note_too_long":
+      throw coded.invalidArgument(
+        "reports_export_reason_too_long",
+        `Keep the reason under ${REPORT_EXPORT_NOTE_MAX} characters`,
+      );
+  }
+}
+
+/** A reason the member gave although none was asked (kept when it is a valid one). */
+function givenReason(reason: ReportExportReasonWire | undefined): CheckedReason | null {
+  const c = reason ? checkReportExportReason(reason) : null;
+  return c?.ok ? { kind: c.kind, text: c.text } : null;
+}
+
+/**
+ * ACA-3228 (flag `reports.exportGuard`), before an export is queued: a run past the stop refuses;
+ * one whose rows name people (arrears, coach utilisation, attendance by athlete or coach) needs a
+ * reason and a passkey or app code proved in the last 10 minutes (never the emailed code, never
+ * inside an Impersonation Session). The rows are the server's own run of the same report and
+ * filters, never a client's word. Answers the reason the audit record keeps (null: none).
+ * Flag off (or for a run that names nobody): today's export, and a valid reason given is kept.
+ * A print is judged the same way: the attendance analytics page's drop-out risk list (named in
+ * every grouping) is not printed while the flag is on, so its print by team names nobody.
+ */
+async function guardExport(a: Caller, req: ExportReportRequest): Promise<CheckedReason | null> {
+  if (!(await exportGuardOn())) return givenReason(req.reason);
+  const rows = await withTenant(
+    await getOrm(),
+    a,
+    async (em) => run(await storeFor(em, a), req, new Date()).table.rows.length,
+  );
+  if (overReportRowLimit(rows)) throw tooManyRows(rows);
+  if (!(isReportKey(req.key) && reportNamesPeople(req.key, req.groupBy)))
+    return givenReason(req.reason);
+  return reasonAndStepUp(a, req.reason);
+}
+
+/** The reason step itself: a checked reason, then a passkey or app code proved in 10 minutes. */
+async function reasonAndStepUp(
+  a: Caller,
+  reason: ReportExportReasonWire | undefined,
+): Promise<CheckedReason> {
+  const checked = reasonOrRefuse(reason);
+  await requireFresh(a, "strong", {
+    windowMinutes: EXPORT_STEP_UP_MINUTES,
+    enrolled: () => identity.secondFactorEnrolled(),
+  });
+  return checked;
+}
+
+/**
+ * ACA-3228 (flag `reports.exportGuard`) for an output that always names a person: the term
+ * review's CSV and its PDF copy (one athlete by name, with their goals and coach notes). While the
+ * flag is on it needs a reason and a fresh passkey or app code, like an export whose rows name
+ * people; off, a valid reason given is kept. Answers the reason the audit record keeps (null: none).
+ */
+export async function guardNamedOutput(
+  a: Caller,
+  reason: ReportExportReasonWire | undefined,
+): Promise<CheckedReason | null> {
+  if (!(await exportGuardOn())) return givenReason(reason);
+  return reasonAndStepUp(a, reason);
+}
+
+/** An export request: the run, and why the member needs the file when its rows name people. */
+type ExportReportRequest = RunReportRequest & { reason?: ReportExportReasonWire };
+
+/** The audit line of a kept reason's kind (its words ride as the record's `reason`). */
+export function reasonChanges(
+  reason: CheckedReason | undefined,
+): NonNullable<AuditInput["changes"]> {
+  return reason ? [{ field: "reasonKind", after: reason.kind, class: "internal" }] : [];
+}
+
+/** A queued export's stored input (written by `exportReport` only). */
+type ExportJobInput = RunReportRequest & { idempotencyKey: string; reason?: CheckedReason };
 
 function needExport(a: Caller, key: string) {
   needReport(a, key);
@@ -306,11 +535,13 @@ function needExport(a: Caller, key: string) {
  * Row 20.14: the export is a background job — the request answers the job at once; the worker
  * below builds the file as the same member, stores it (platform/files, theirs alone, one day)
  * and finishes the job with it. The notification centre shows it running, then the download.
+ * ACA-3228 (flag `reports.exportGuard`): rows that name people need `reason` (kept on the audit
+ * record) and a fresh passkey or app code; past 10,000 rows the export refuses.
  */
 export const exportReport = api(
-  { expose: true, auth: true, method: "POST", path: "/reports/export" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/reports/export" },
   async (
-    req: RunReportRequest & { idempotencyKey: Header<"Idempotency-Key"> },
+    req: ExportReportRequest & { idempotencyKey: Header<"Idempotency-Key"> },
   ): Promise<QueuedJob> =>
     guard(async () => {
       const a = tenantCaller();
@@ -318,6 +549,7 @@ export const exportReport = api(
       needExport(a, req.key);
       // Row 20.7: an export needs a passkey or two-step verification on the account.
       await requireEnrolledSecondFactor(a, () => identity.secondFactorEnrolled());
+      const reason = await guardExport(a, req);
       return idempotent(
         idempotencyStore,
         {
@@ -344,10 +576,65 @@ export const exportReport = api(
               filters: req.filters,
               groupBy: req.groupBy,
               idempotencyKey: req.idempotencyKey,
-            },
+              ...(reason ? { reason } : {}),
+            } satisfies ExportJobInput,
             publish: (m) => reportsJobRequested.publish(m),
           }),
         }),
+      );
+    }),
+);
+
+/**
+ * Print / save as PDF of a report (ACA-3228): the browser prints the page, so the console records
+ * the print here first and opens the print window only on success. `reports.export`, like the CSV;
+ * the same guard (flag `reports.exportGuard`): past 10,000 rows it refuses, and a page whose rows
+ * name people needs a reason and a passkey or app code proved in the last 10 minutes. Audited as
+ * `report.exported` with format `print`, the rows and the reason (owners and admins read it in the
+ * export history). The rows are the server's own run of the same report and filters.
+ */
+export const recordReportPrint = api(
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/reports/print" },
+  async (
+    req: ExportReportRequest & { idempotencyKey: Header<"Idempotency-Key"> },
+  ): Promise<ReportPrintWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      await gate.requireModule("reports", a.tenantID);
+      needExport(a, req.key);
+      const reason = await guardExport(a, req);
+      return idempotent(
+        idempotencyStore,
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "recordReportPrint",
+          key: req.idempotencyKey,
+        },
+        async () => {
+          const r = await withTenant(await getOrm(), a, async (em) =>
+            run(await storeFor(em, a), req, new Date()),
+          );
+          const rows = r.table.rows.length;
+          await recordAudit(a, a.tenantID, {
+            action: "report.exported",
+            scopePath: rootOf(a),
+            target: {
+              type: "report",
+              id: `${r.key}:${r.range.from}:${r.range.to}`,
+              label: r.title,
+            },
+            changes: [
+              { field: "format", after: "print", class: "internal" },
+              { field: "filters", after: r.filters, class: "internal" },
+              { field: "rows", after: rows, class: "internal" },
+              ...reasonChanges(reason ?? undefined),
+            ],
+            reason: reason?.text ?? null,
+            idempotencyKey: req.idempotencyKey,
+          });
+          return { rows };
+        },
       );
     }),
 );
@@ -356,7 +643,7 @@ export const exportReport = api(
 async function runReportExport(
   a: Caller,
   jobId: string,
-  input: RunReportRequest & { idempotencyKey: string },
+  input: ExportJobInput,
   progress: JobProgress,
 ): Promise<JobOutcome> {
   // Checked again: the member's role may have changed since the request.
@@ -366,6 +653,20 @@ async function runReportExport(
     const report = run(s, input, new Date());
     return { r: report, out: exportOf(s, report) };
   });
+  // ACA-3228: the data may have grown since the request, and a job queued before the guard (or a
+  // stored input without its reason) never writes a file that names people unasked.
+  if (await exportGuardOn()) {
+    if (overReportRowLimit(out.rows)) throw tooManyRows(out.rows);
+    if (
+      isReportKey(input.key) &&
+      reportNamesPeople(input.key, input.groupBy) &&
+      !input.reason?.text
+    )
+      throw coded.invalidArgument(
+        "reports_export_reason_required",
+        "This file names people: say why you need it",
+      );
+  }
   // V2: a resumed export finishes with the file an earlier attempt already stored.
   const fileId = await storeExportFile(
     exportFiles,
@@ -384,7 +685,11 @@ async function runReportExport(
     changes: [
       { field: "filters", after: r.filters, class: "internal" },
       { field: "rows", after: out.rows, class: "internal" },
+      ...reasonChanges(input.reason),
     ],
+    // ACA-3228: why the member needed a file that names people (owners and admins read it in the
+    // export history); null for totals.
+    reason: input.reason?.text ?? null,
     idempotencyKey: input.idempotencyKey,
   });
   return { fileId };
@@ -412,7 +717,7 @@ export const runReportsJob = api(
 
 export const _jobWorker = new Subscription(reportsJobRequested, "reports-jobs", {
   handler: async (msg) => {
-    await reports.runReportsJob({ jobId: msg.jobId }, { authData: msg.actor });
+    await reports.runReportsJob({ jobId: msg.jobId }, { authData: readStoredAuthData(msg.actor) });
   },
   // Never retried blindly: a redelivery finds the attempt already leased and returns; a lost
   // worker is resumed below (V2).
@@ -434,7 +739,7 @@ export const _jobResume = new Subscription(backgroundJobResume, "reports-job-res
 });
 
 export const ownerSnapshot = api(
-  { expose: true, auth: true, method: "GET", path: "/reports/snapshot" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/reports/snapshot" },
   async (): Promise<OwnerSnapshotWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -477,7 +782,7 @@ async function savedView(em: Em, a: AuthData, x: SavedReportRec): Promise<SavedR
 }
 
 export const savedReports = api(
-  { expose: true, auth: true, method: "GET", path: "/reports/saved" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/reports/saved" },
   async (): Promise<{ reports: SavedReportViewWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -506,7 +811,7 @@ interface SaveReportRequest {
 }
 
 export const saveReport = api(
-  { expose: true, auth: true, method: "POST", path: "/reports/saved" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/reports/saved" },
   async (req: SaveReportRequest): Promise<SavedReportViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -557,7 +862,7 @@ export const saveReport = api(
                 filters: req.filters as never,
                 groupBy: req.groupBy ?? null,
                 ownerUserId: a.userID as never,
-                ownerName: a.displayName,
+                ownerName: await callerName(a),
                 shared: req.shared,
                 createdAt: new Date(),
               });
@@ -578,7 +883,7 @@ export const saveReport = api(
 
 /** The owner (or an owner / admin) removes a saved report; its schedules go with it. */
 export const removeSavedReport = api(
-  { expose: true, auth: true, method: "DELETE", path: "/reports/saved/:id" },
+  { expose: true, sensitive: true, auth: true, method: "DELETE", path: "/reports/saved/:id" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;
@@ -646,7 +951,7 @@ const mayReceive = (acc: Awaited<ReturnType<typeof recipientAccess>>, key: strin
   acc.view && (!reportDefinition(key as ReportKey).financeSensitive || acc.finance);
 
 export const reportRecipients = api(
-  { expose: true, auth: true, method: "GET", path: "/reports/recipients" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/reports/recipients" },
   async (): Promise<{ recipients: ReportRecipientWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
@@ -742,9 +1047,12 @@ interface SaveScheduleRequest {
   active: boolean;
 }
 
-/** Recipients must be able to open the report (and export, for a CSV) — checked in iam now. */
+/**
+ * Recipients must be able to open the report (and export, for a CSV) — checked in iam now.
+ * ACA-3228: a report that names people takes no CSV (flag `reports.exportGuard`).
+ */
 export const saveReportSchedule = api(
-  { expose: true, auth: true, method: "POST", path: "/reports/schedules" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/reports/schedules" },
   async (req: SaveScheduleRequest): Promise<ReportScheduleViewWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -772,6 +1080,9 @@ export const saveReportSchedule = api(
           if (why) throw coded.invalidArgument("reports_api_invalid_input", why);
           const orm = await getOrm();
           const rep = await withTenant(orm, a, (em) => savedOr404(em, a, req.savedReportId));
+          // ACA-3228 (flag `reports.exportGuard`): a report that names people is never emailed as
+          // a file; the export, with its reason and passkey, is the only way to it.
+          await refuseCsvScheduleNamingPeople(req.attachCsv, rep);
           const tz = await withTenant(
             orm,
             a,
@@ -870,8 +1181,20 @@ export async function withIndex(
 }
 
 /**
+ * Who previews a digest (ACA-3963): their session grants and whether they may export. A preview
+ * never shows more than the viewer could run themself.
+ */
+export interface DigestViewer {
+  grantedPaths: readonly string[];
+  exports: boolean;
+}
+
+/**
  * The digest one recipient would get, re-checking their permissions and computing the report
- * over THEIR grants (a branch manager's digest only covers their branch).
+ * over THEIR grants (a branch manager's digest only covers their branch). With a `viewer` (a
+ * preview, ACA-3963) the report is narrowed to the paths the viewer's grants cover too, and the
+ * CSV needs the viewer's export permission as well, so a view-only member previewing a wider
+ * recipient's digest sees only their own scope.
  */
 export async function buildDigest(
   em: Em,
@@ -880,6 +1203,7 @@ export async function buildDigest(
   rep: SavedReportRec,
   recipientUserId: string,
   now: Date,
+  viewer: DigestViewer | null = null,
 ): Promise<ReportDigestWire & { recipient: { name: string; email: string } }> {
   const acc = await recipientAccess(recipientUserId, tenantId);
   if (!mayReceive(acc, rep.reportKey))
@@ -887,7 +1211,13 @@ export async function buildDigest(
       "reports_this_recipient_can_no_longer_open_this",
       "This recipient can no longer open this report — it won't be sent to them",
     );
-  const store = await loadStore(em, (path) => coversPath({ grantedPaths: acc.grantedPaths }, path));
+  const store = await loadStore(
+    em,
+    digestCovers(
+      { grantedPaths: acc.grantedPaths },
+      viewer && { grantedPaths: viewer.grantedPaths },
+    ),
+  );
   const r = run(
     store,
     {
@@ -898,11 +1228,23 @@ export async function buildDigest(
     now,
   );
   const person = await em.findOne(RptPersonRow, { userId: recipientUserId as never });
+  // ACA-3228 (flag `reports.exportGuard`): no CSV for a report that names people (link only, also
+  // for a schedule saved before the guard) or past the 10,000-row stop. The CSV also needs the
+  // recipient's export permission and, in a preview, the viewer's too (ACA-3963).
+  const attach =
+    digestCarriesCsv(s.attachCsv, acc.export, viewer && viewer.exports) &&
+    (await digestMayAttachCsv(rep, r.table.rows.length));
+  // "All branches" only when the digest's grants reach every team; a branch-only recipient's (or
+  // a narrower caller's preview) label names only the branches it covers (ACA-3963).
+  const branchWord = digestBranchWord(store.whole, store.teams.values());
   return {
     scheduleId: s.id,
     recipientUserId,
     reportTitle: rep.name,
-    scopeLabel: r.scopeLabel,
+    scopeLabel:
+      branchWord === null
+        ? r.scopeLabel
+        : scopeLabel(store, cleanFilters(store, r.filters), r.range, branchWord),
     periodLabel: `${r.range.from} – ${r.range.to}`,
     highlights: r.highlights,
     preview: {
@@ -913,14 +1255,20 @@ export async function buildDigest(
     },
     totalRows: r.table.rows.length,
     reportUrl: `${CONSOLE}/reports/${rep.reportKey}?saved=${rep.id}`,
-    csv: s.attachCsv && acc.export ? exportOf(store, r) : null,
+    csv: attach ? exportOf(store, r) : null,
     delivery: "waiting_on_provider",
     recipient: { name: person?.name ?? "Unknown", email: person?.email ?? "" },
   };
 }
 
 export const previewReportDigest = api(
-  { expose: true, auth: true, method: "GET", path: "/reports/schedules/:scheduleId/digest" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/reports/schedules/:scheduleId/digest",
+  },
   async (q: {
     scheduleId: string;
     recipientUserId?: Query<"recipientUserId">;
@@ -941,6 +1289,9 @@ export const previewReportDigest = api(
             "reports_not_recipient_of_this_schedule",
             "Not a recipient of this schedule",
           );
+        // The caller must be able to run this report themself (finance on their node), and the
+        // preview runs over THEIR grants as well as the recipient's (ACA-3963).
+        needReport(a, rep.reportKey);
         const { recipient: _r, ...digest } = await buildDigest(
           em,
           a.tenantID,
@@ -948,6 +1299,10 @@ export const previewReportDigest = api(
           rep,
           recipient,
           new Date(),
+          {
+            grantedPaths: a.grantedPaths,
+            exports: can(a, "reports.export", reportNode(a, "reports.export")),
+          },
         );
         return digest;
       });

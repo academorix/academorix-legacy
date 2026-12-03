@@ -76,3 +76,9 @@ notes:
   - The token is named SANITY_DEPLOY_TOKEN in packages/academorix/cli/src/core/scripts/ci/README.md and apps/academorix/docs/src/internal/runbooks/staging.md (the latter also names a staging studio, academorix-staging.sanity.studio, which no file declares). No workflow uses it.
   - No workflow, script, EAS or Cloudflare config deploys the studio.
   - "Shadow mode (17 Nov): paths.extra gained what the schema types import from outside the folder (apps/academorix/landing/src/constants/marketing/content/schema/**, packages/academorix/brand/src/core/pictograms.ts and illustrations.ts): `sanity build` compiles them. The seed scripts read apps/academorix/landing content and apps/academorix/console help registries too; they run by hand and build nothing, so they are not listed. The check reports the extra globs as a T1 difference against the old trigger list on purpose."
+
+# What watches this unit (ADR 0084 section 12, ACA-3026). Literals only; secret NAMES only, never a value. `pnpm academorix gen monitoring`
+# turns every unit's block into .generated/monitoring/; `academorix check runway` fails on an unwatched endpoint or cron (O1, O2).
+monitoring:
+  optOut:
+    health: The hosted Sanity Studio runs on Sanity's own platform and status page (status.sanity.io); it serves editors only, never a family or an academy.

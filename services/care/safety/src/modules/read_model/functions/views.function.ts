@@ -18,6 +18,7 @@ import {
   rtpStatus,
   LEGACY_UNATTRIBUTED_ATTESTATION,
   adultCountedEntries,
+  consentKindsShownTo,
   countedDecisions,
   guardianDecides,
   legacyRecordedAfterAdult,
@@ -43,6 +44,7 @@ import {
 } from "@academorix/domain";
 
 import { toPublicId } from "@academorix/db";
+import { guardianDecidesConsent } from "../../../../../../platform/service-kit/adult-consent";
 import { cancelPending, cancelRunning } from "../../emergency/services/emergency-cancel.service";
 import {
   ageOf,
@@ -113,12 +115,18 @@ export function toDomainAuth(a: Authorisation): PickupAuthorisation {
     addedBy: a.addedBy as never,
     addedAt: iso(a.addedAt)!,
     revokedAt: iso(a.revokedAt),
+    suspendedAt: iso(a.suspendedAt ?? null),
   };
 }
 
 export function personView(a: Authorisation): PickupPersonWire {
   const d = toDomainAuth(a);
-  return { ...d, days: d.days ? [...d.days] : null, state: authorisationState(d, new Date()) };
+  return {
+    ...d,
+    days: d.days ? [...d.days] : null,
+    suspendedAt: d.suspendedAt ?? null,
+    state: authorisationState(d, new Date()),
+  };
 }
 
 /** A code row as the domain sees it (`code` is the entered / issued digits when known). */
@@ -362,7 +370,8 @@ export function photoInForce(
 /**
  * The Consent Centre for one athlete. `asSelf`: the caller is the adult athlete reading their own
  * (R6: they decide every kind); otherwise a guardian, who may decide only while the athlete is a
- * child (`canDecide`, the server's answer the apps follow).
+ * child by a readable birth date (`canDecide`, the server's answer the apps follow; an unknown or
+ * unreadable birth date fails closed, `guardianDecidesConsent`, as the write path does).
  */
 export async function consentView(
   em: Em,
@@ -373,16 +382,19 @@ export async function consentView(
 ): Promise<ConsentCenterWire> {
   const athleteId = x.id as string;
   const entries = await consentEntries(em, [athleteId]);
+  // ACA-3163: an adult athlete reading their own never sees a kind whose only signed words are a
+  // guardian's (community video), in the list or the history; a guardian sees every visible kind.
+  const shown = consentKindsShownTo(visible, asSelf ? "self" : "guardian");
   return {
     athleteId,
     athleteName: fullName(x),
     current: consentSet(entries, athleteId, x, photo),
-    visibleKinds: [...visible],
+    visibleKinds: shown,
     history: entries
-      .filter((e) => CONSENT_CENTER_KINDS.includes(e.kind) && visible.includes(e.kind))
+      .filter((e) => CONSENT_CENTER_KINDS.includes(e.kind) && shown.includes(e.kind))
       .sort((a, b) => b.at.localeCompare(a.at)),
     viewer: asSelf ? "self" : "guardian",
-    canDecide: asSelf || guardianDecides(ageOf(x)),
+    canDecide: asSelf || guardianDecidesConsent(x.dateOfBirth),
   };
 }
 
@@ -760,13 +772,22 @@ export async function ratioFor(
   return { ratio: { ...r, rule: r.rule ? { ...r.rule } : null }, staff, creds };
 }
 
-/** The Consent Centre kinds community and the academy's website follow. */
-const MEDIA_KINDS: readonly ConsentCenterKind[] = ["photo", "video", "marketing"];
+/**
+ * The Consent Centre kinds community and the academy's website follow. ACA-3163: community live,
+ * clips and replays follow `community_video` (in force, its own wording version); `video` stays for
+ * the consumers that still read the coaching video answer.
+ */
+const MEDIA_KINDS: readonly ConsentCenterKind[] = [
+  "photo",
+  "video",
+  "marketing",
+  "community_video",
+];
 
 /** Athletes resolved per read of their decisions (`latestMediaConsents`). */
 const MEDIA_PAGE = 500;
 
-/** One athlete's resolved photo, video or marketing answer, as `mediaConsents` answers it. */
+/** One athlete's resolved photo, video, marketing or community video answer (`mediaConsents`). */
 export interface MediaConsentDecision {
   athleteId: string;
   kind: string;
@@ -801,7 +822,7 @@ export async function latestMediaConsents(
     await em.execute<{ athlete_id: string }[]>(
       `SELECT DISTINCT athlete_id::text AS athlete_id
          FROM consents
-        WHERE kind IN ('photo', 'video', 'marketing')
+        WHERE kind IN ('photo', 'video', 'marketing', 'community_video')
           AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
         ORDER BY 1`,
     )

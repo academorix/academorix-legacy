@@ -11,7 +11,7 @@ export const STRINGS: Record<string, string> = {
   // (NATIVE-READ-AI-AR-RU-2026-11-12) and are DRAFT: they still need Qossai's native read.
   // The old entries below are no longer used by the page.
   "AI in the Academorix console and apps that turns what your academy already records into briefs, summaries and suggestions a person checks. Editable drafts that name the record they used; people decide.":
-    "ذكاء اصطناعي في لوحة التحكم وتطبيقات Academorix يحوّل ما تسجّله أكاديميتك أصلاً إلى موجزات وملخّصات واقتراحات يراجعها شخص. مسوّدات قابلة للتعديل تذكر السجل الذي استُخدم، والقرار للبشر.",
+    "ذكاء اصطناعي في لوحة التحكم وتطبيقات أكاديموريكس يحوّل ما تسجّله أكاديميتك أصلاً إلى موجزات وملخّصات واقتراحات يراجعها شخص. مسوّدات قابلة للتعديل تذكر السجل الذي استُخدم، والقرار للبشر.",
   // Re-reviewed 2026-11-12 by model. DRAFT for Qossai's native read.
   "Only data your academy already holds: sessions, attendance, assessments and, for billing questions, balances and invoices, plus what you type":
     "البيانات التي تملكها أكاديميتك فقط: الحصص والحضور والتقييمات، والأرصدة والفواتير عند الأسئلة المتعلقة بالفوترة، إضافةً إلى ما تكتبه",
@@ -19,7 +19,7 @@ export const STRINGS: Record<string, string> = {
   "Remove contact details": "إزالة بيانات التواصل",
   "Strip contact details and ID numbers": "حذف بيانات التواصل وأرقام الهوية",
   "Before anything leaves Academorix, email addresses and long numbers (phone, card, ID, IBAN) are replaced with placeholders. Children appear by first name; their age, teams, attendance and assessment values are sent. Only a count of what was removed is kept.":
-    "قبل أن يغادر أي شيء Academorix، تُستبدل عناوين البريد الإلكتروني والأرقام الطويلة (الهاتف والبطاقة والهوية والآيبان) برموز بديلة. يظهر الأطفال بأسمائهم الأولى، وتُرسَل أعمارهم وفرقهم وحضورهم وقيم تقييماتهم. لا يُحفظ إلا عدد ما أُزيل.",
+    "قبل أن يغادر أي شيء أكاديموريكس، تُستبدل عناوين البريد الإلكتروني والأرقام الطويلة (الهاتف والبطاقة والهوية والآيبان) برموز بديلة. يظهر الأطفال بأسمائهم الأولى، وتُرسَل أعمارهم وفرقهم وحضورهم وقيم تقييماتهم. لا يُحفظ إلا عدد ما أُزيل.",
   "Draft something useful": "صياغة شيء مفيد",
   "The record it is about named beside it": "السجل الذي يتناوله مذكور بجانبه",
   // Re-reviewed 2026-11-12 by model. DRAFT for Qossai's native read.
@@ -27,24 +27,24 @@ export const STRINGS: Record<string, string> = {
     "لا. لا يختار طفلاً أو يقيّمه أو يمنحه درجة من تلقاء نفسه أبداً. يصوغ ويقترح ويذكر الشاشة التي سُئل عنها، والقرار للمدرّب أو المالك.",
   // Re-reviewed 2026-11-12 by model. DRAFT for Qossai's native read.
   "Only what your academy already records in Academorix, and only a fixed list of facts for each kind of request: sessions, attendance, assessments and, for billing questions, session balances and invoices. Whatever you type is sent too. Message text is never sent. It never reads safeguarding or medical records.":
-    "فقط ما تسجّله أكاديميتك في Academorix، وفقط قائمة ثابتة من الحقائق لكل نوع من الطلبات: الحصص والحضور والتقييمات، وأرصدة الحصص والفواتير عند الأسئلة المتعلقة بالفوترة. ويُرسَل أيضاً كل ما تكتبه. لا يُرسَل نص الرسائل أبداً، ولا يقرأ سجلات الحماية أو السجلات الطبية أبداً.",
+    "فقط ما تسجّله أكاديميتك في أكاديموريكس، وفقط قائمة ثابتة من الحقائق لكل نوع من الطلبات: الحصص والحضور والتقييمات، وأرصدة الحصص والفواتير عند الأسئلة المتعلقة بالفوترة. ويُرسَل أيضاً كل ما تكتبه. لا يُرسَل نص الرسائل أبداً، ولا يقرأ سجلات الحماية أو السجلات الطبية أبداً.",
   "Six kinds of output, each an editable draft, labelled as AI-generated, that a person checks.":
     "ستة أنواع من المخرجات، كلٌّ منها مسوّدة قابلة للتعديل، موسومة بأنها من إنتاج الذكاء الاصطناعي، يراجعها شخص.",
   "For athletes aged 18 and over: an encouraging progress note, and three simple drills aimed at what they're working on.":
     "للرياضيين في سن ١٨ عاماً فما فوق: ملاحظة تقدّم مشجّعة، وثلاثة تمارين بسيطة تستهدف ما يعملون على تحسينه.",
 
-  "The Academorix Engine": "محرّك Academorix",
+  "The Academorix Engine": "محرّك أكاديموريكس",
   "The Academorix Engine: AI for sports academies (coming soon)":
-    "محرّك Academorix: ذكاء اصطناعي للأكاديميات الرياضية (قريباً)",
+    "محرّك أكاديموريكس: ذكاء اصطناعي للأكاديميات الرياضية (قريباً)",
   "Coming soon: AI that turns what your academy already records into briefs, summaries and suggestions a coach checks. Sources shown, people decide.":
     "قريباً: ذكاء اصطناعي يحوّل ما تسجّله أكاديميتك أصلاً إلى موجزات وملخّصات واقتراحات يراجعها المدرّب. المصادر ظاهرة، والقرار للبشر.",
 
   // Hero
-  "Academorix Engine": "محرّك Academorix",
+  "Academorix Engine": "محرّك أكاديموريكس",
   "AI built for the people who coach kids": "ذكاء اصطناعي صُمّم لمن يدرّبون الأطفال",
   "The Academorix Engine reads what your academy already records and turns it into briefs, summaries and suggestions a coach can check. It shows its sources, it never decides for you, and it isn't live yet.":
-    "يقرأ محرّك Academorix ما تسجّله أكاديميتك أصلاً، ويحوّله إلى موجزات وملخّصات واقتراحات يستطيع المدرّب التحقق منها. يعرض مصادره، ولا يقرّر عنك أبداً، ولم يُطلق بعد.",
-  "Academorix Engine · Coming soon": "محرّك Academorix · قريباً",
+    "يقرأ محرّك أكاديموريكس ما تسجّله أكاديميتك أصلاً، ويحوّله إلى موجزات وملخّصات واقتراحات يستطيع المدرّب التحقق منها. يعرض مصادره، ولا يقرّر عنك أبداً، ولم يُطلق بعد.",
+  "Academorix Engine · Coming soon": "محرّك أكاديموريكس · قريباً",
   "See how it works": "شاهد كيف يعمل",
 
   // Engine
@@ -59,12 +59,12 @@ export const STRINGS: Record<string, string> = {
   "Data in": "البيانات الداخلة",
   "Data out": "البيانات الخارجة",
   "Diagram of the Academorix Engine: a stack of layers, from the signals it reads at the top to the checked output at the bottom. The layer for the current phase is highlighted.":
-    "مخطط لمحرّك Academorix: طبقات متراصّة، من الإشارات التي يقرؤها في الأعلى إلى المخرجات المُراجَعة في الأسفل. الطبقة الخاصة بالمرحلة الحالية مُبرَزة.",
+    "مخطط لمحرّك أكاديموريكس: طبقات متراصّة، من الإشارات التي يقرؤها في الأعلى إلى المخرجات المُراجَعة في الأسفل. الطبقة الخاصة بالمرحلة الحالية مُبرَزة.",
 
   "Collect the signals": "جمع الإشارات",
   "Start from records your academy already keeps": "البداية من سجلات تحتفظ بها أكاديميتك أصلاً",
   "The engine has no data of its own. Every answer starts from what coaches and staff have already entered in Academorix, and only from what the person asking may see.":
-    "ليس للمحرّك بيانات خاصة به. كل إجابة تبدأ مما أدخله المدرّبون والطاقم في Academorix أصلاً، ومما يحق للسائل رؤيته فقط.",
+    "ليس للمحرّك بيانات خاصة به. كل إجابة تبدأ مما أدخله المدرّبون والطاقم في أكاديموريكس أصلاً، ومما يحق للسائل رؤيته فقط.",
   "Only data your academy already holds: attendance, assessments, sessions, match events and Footbar":
     "فقط البيانات الموجودة لدى أكاديميتك: الحضور، والتقييمات، والحصص، وأحداث المباريات، وFootbar",
   "Consent checked for every athlete": "التحقق من الموافقة لكل رياضي",
@@ -128,7 +128,7 @@ export const STRINGS: Record<string, string> = {
   "Questions, answered": "أسئلة وأجوبة",
   "What owners, coaches and families ask us most about the engine.":
     "أكثر ما يسألنا عنه المالكون والمدرّبون والعائلات بشأن المحرّك.",
-  "Is the Academorix Engine live?": "هل محرّك Academorix متاح الآن؟",
+  "Is the Academorix Engine live?": "هل محرّك أكاديموريكس متاح الآن؟",
   "No. It's coming soon, and nothing on this page is live yet. Join the waitlist to hear first and to try early previews.":
     "لا. سيأتي قريباً، ولا شيء في هذه الصفحة متاح بعد. انضم إلى قائمة الانتظار لتسمع أولاً وتجرّب المعاينات المبكرة.",
   "Will it make decisions about my athletes?": "هل سيتخذ قرارات بشأن رياضييّ؟",
@@ -136,10 +136,10 @@ export const STRINGS: Record<string, string> = {
     "لا. لا يختار طفلاً ولا يقيّمه ولا يصنّفه من تلقاء نفسه أبداً. يملأ مسبقاً ويقترح، ويعرض مصادره، والمدرّب أو المالك يقرّر.",
   "What data does it read?": "ما البيانات التي يقرؤها؟",
   "Only what your academy already records in Academorix: attendance, assessments, sessions, match events and Footbar data, for athletes whose consent is on file. It never reads safeguarding or medical records.":
-    "فقط ما تسجّله أكاديميتك أصلاً في Academorix: الحضور، والتقييمات، والحصص، وأحداث المباريات، وبيانات Footbar، للرياضيين الذين لديهم موافقة مسجّلة. ولا يقرأ سجلات الحماية أو السجلات الطبية أبداً.",
+    "فقط ما تسجّله أكاديميتك أصلاً في أكاديموريكس: الحضور، والتقييمات، والحصص، وأحداث المباريات، وبيانات Footbar، للرياضيين الذين لديهم موافقة مسجّلة. ولا يقرأ سجلات الحماية أو السجلات الطبية أبداً.",
   "Who can see what it produces?": "من يستطيع رؤية ما ينتجه؟",
   "Only people who could already see the records behind it. The engine uses the same permissions as the rest of Academorix, so a coach's brief covers their own teams.":
-    "فقط من يستطيع أصلاً رؤية السجلات التي بُني عليها. يستخدم المحرّك الصلاحيات نفسها المطبّقة في بقية Academorix، فموجز المدرّب يغطي فرقه هو.",
+    "فقط من يستطيع أصلاً رؤية السجلات التي بُني عليها. يستخدم المحرّك الصلاحيات نفسها المطبّقة في بقية أكاديموريكس، فموجز المدرّب يغطي فرقه هو.",
   "Is our data used to train AI models?": "هل تُستخدم بياناتنا لتدريب نماذج الذكاء الاصطناعي؟",
   "Child data is never used to train third-party models. Lessons from your coaches' edits tune suggestions for your academy only.":
     "لا تُستخدم بيانات الأطفال أبداً لتدريب نماذج جهات خارجية. والدروس المستفادة من تعديلات مدرّبيك تضبط الاقتراحات لأكاديميتك وحدها.",
@@ -148,10 +148,10 @@ export const STRINGS: Record<string, string> = {
     "نعم. يمكن كتابة كل المخرجات بالعربية أو الإنجليزية، وتقرأ العائلات ملخّصها باللغة التي اختارتها.",
   "Can my academy switch it off?": "هل تستطيع أكاديميتي إيقافه؟",
   "Yes. An academy can turn the engine off entirely, and every other part of Academorix keeps working as before.":
-    "نعم. يمكن للأكاديمية إيقاف المحرّك بالكامل، ويستمر كل جزء آخر من Academorix في العمل كما كان.",
+    "نعم. يمكن للأكاديمية إيقاف المحرّك بالكامل، ويستمر كل جزء آخر من أكاديموريكس في العمل كما كان.",
   "How much will it cost?": "كم ستكون التكلفة؟",
   "AI assistants will be included in the Pro, Business and Enterprise plans when they launch. Waitlist members hear first.":
-    "ستكون المساعدات الذكية مشمولة في خطط الاحترافية والأعمال والمؤسسات عند إطلاقها. وأعضاء قائمة الانتظار يعلمون أولاً.",
+    "ستكون المساعدات الذكية مشمولة في خطط Pro وBusiness وEnterprise عند إطلاقها. وأعضاء قائمة الانتظار يعلمون أولاً.",
 
   // Data out
   "What comes out the other end": "ما يخرج من الطرف الآخر",
@@ -182,10 +182,10 @@ export const STRINGS: Record<string, string> = {
   "No newsletters unless you ask": "لا نشرات بريدية إلا إذا طلبت",
   "Guardian or family member": "وليّ أمر أو فرد من العائلة",
   "Academorix may email me about the Academorix Engine. I can leave the waitlist at any time.":
-    "أوافق على أن تراسلني Academorix بخصوص محرّك Academorix. ويمكنني مغادرة قائمة الانتظار في أي وقت.",
+    "أوافق على أن تراسلني أكاديموريكس بخصوص محرّك أكاديموريكس. ويمكنني مغادرة قائمة الانتظار في أي وقت.",
 
   // Home page teaser (AI_HOME_SECTION)
-  "Academorix Intelligence": "ذكاء Academorix",
+  "Academorix Intelligence": "أكاديموريكس AI",
   "An assistant for everyone at the academy": "مساعد للجميع في الأكاديمية",
   "Your records in, explainable suggestions out, and a person makes every call.":
     "سجلاتك دخلاً، واقتراحات مُفسَّرة خروجاً، والقرار للشخص دائماً.",
@@ -197,23 +197,23 @@ export const STRINGS: Record<string, string> = {
   "One thing to work on next": "أمر واحد للعمل عليه لاحقاً",
   Families: "العائلات",
   "A weekly digest, EN or AR": "ملخّص أسبوعي، بالعربية أو الإنجليزية",
-  "Explore Academorix AI": "استكشف ذكاء Academorix",
+  "Explore Academorix AI": "استكشف أكاديموريكس AI",
 
   // Live AI page content
-  "Academorix AI: assistants for sports academies": "Academorix AI: مساعدات للأكاديميات الرياضية",
+  "Academorix AI: assistants for sports academies": "أكاديموريكس AI: مساعدات للأكاديميات الرياضية",
   "AI in the Academorix console and apps that turns what your academy already records into briefs, summaries and suggestions a person checks. Editable drafts, sources shown, people decide.":
-    "ذكاء اصطناعي في لوحة التحكم وتطبيقات Academorix يحوّل ما تسجّله أكاديميتك أصلاً إلى موجزات وملخّصات واقتراحات يراجعها شخص. مسوّدات قابلة للتعديل، المصادر ظاهرة، والقرار للبشر.",
+    "ذكاء اصطناعي في لوحة التحكم وتطبيقات أكاديموريكس يحوّل ما تسجّله أكاديميتك أصلاً إلى موجزات وملخّصات واقتراحات يراجعها شخص. مسوّدات قابلة للتعديل، المصادر ظاهرة، والقرار للبشر.",
   // Re-reviewed 2026-11-12 by model. DRAFT for Qossai's native read.
   "Academorix AI reads what your academy already records and turns it into briefs, summaries and suggestions. Every answer is an editable draft, labelled as AI-generated, and a person decides what happens next.":
-    "يقرأ Academorix AI ما تسجّله أكاديميتك أصلاً ويحوّله إلى موجزات وملخّصات واقتراحات. كل إجابة مسوّدة قابلة للتعديل وموسومة بأنها من إنتاج الذكاء الاصطناعي، ويقرّر شخصٌ ما يحدث بعد ذلك.",
-  "Academorix AI · Beta · On every plan": "Academorix AI · نسخة تجريبية · على كل خطة",
+    "يقرأ أكاديموريكس AI ما تسجّله أكاديميتك أصلاً ويحوّله إلى موجزات وملخّصات واقتراحات. كل إجابة مسوّدة قابلة للتعديل وموسومة بأنها من إنتاج الذكاء الاصطناعي، ويقرّر شخصٌ ما يحدث بعد ذلك.",
+  "Academorix AI · Beta · On every plan": "أكاديموريكس AI · نسخة تجريبية · على كل خطة",
   "Follow one request through the engine: what it may read, what is removed before anything leaves Academorix, and the checks that run before a draft reaches a person.":
-    "تابع طلباً واحداً عبر المحرّك: ما يحق له قراءته، وما يُزال قبل أن يغادر Academorix، والفحوص التي تجري قبل أن تصل مسوّدة إلى شخص.",
+    "تابع طلباً واحداً عبر المحرّك: ما يحق له قراءته، وما يُزال قبل أن يغادر أكاديموريكس، والفحوص التي تجري قبل أن تصل مسوّدة إلى شخص.",
   "Diagram of the Academorix AI engine: a stack of layers, from the records it reads at the top to the checked draft at the bottom. The layer for the current phase is highlighted.":
-    "مخطط لمحرّك Academorix AI: طبقات متراصّة، من السجلات التي يقرؤها في الأعلى إلى المسوّدة المُراجَعة في الأسفل. الطبقة الخاصة بالمرحلة الحالية مُبرَزة.",
+    "مخطط لمحرّك أكاديموريكس AI: طبقات متراصّة، من السجلات التي يقرؤها في الأعلى إلى المسوّدة المُراجَعة في الأسفل. الطبقة الخاصة بالمرحلة الحالية مُبرَزة.",
   "Collect the records": "جمع السجلات",
   "The engine has no data of its own. Every answer starts from what coaches and staff have already entered in Academorix, and only from a short, fixed list of facts for each kind of request.":
-    "ليس للمحرّك بيانات خاصة به. كل إجابة تبدأ مما أدخله المدرّبون والطاقم في Academorix أصلاً، وفقط من قائمة حقائق قصيرة وثابتة لكل نوع من الطلبات.",
+    "ليس للمحرّك بيانات خاصة به. كل إجابة تبدأ مما أدخله المدرّبون والطاقم في أكاديموريكس أصلاً، وفقط من قائمة حقائق قصيرة وثابتة لكل نوع من الطلبات.",
   "Only data your academy already holds: sessions, attendance, assessments and messages":
     "فقط البيانات الموجودة لدى أكاديميتك: الحصص، والحضور، والتقييمات، والرسائل",
   "A fixed list of facts for each kind of request": "قائمة حقائق ثابتة لكل نوع من الطلبات",
@@ -231,7 +231,7 @@ export const STRINGS: Record<string, string> = {
   "Remove personal details": "إزالة التفاصيل الشخصية",
   "Strip what a model never needs": "إزالة ما لا يحتاجه النموذج أبداً",
   "Before anything leaves Academorix, contact details and numbers that identify a person are replaced with placeholders. Only a count of what was removed is kept.":
-    "قبل أن يغادر أي شيء Academorix، تُستبدل تفاصيل الاتصال والأرقام التي تحدد هوية شخص بحوامل. ويُحتفظ فقط بعدد ما أُزيل.",
+    "قبل أن يغادر أي شيء أكاديموريكس، تُستبدل تفاصيل الاتصال والأرقام التي تحدد هوية شخص بحوامل. ويُحتفظ فقط بعدد ما أُزيل.",
   "Email addresses removed": "عناوين البريد الإلكتروني أُزيلت",
   "Phone, card and ID numbers removed": "أرقام الهواتف والبطاقات والهويات أُزيلت",
   "Bank account numbers (IBANs) removed": "أرقام الحسابات البنكية (IBANs) أُزيلت",
@@ -254,7 +254,7 @@ export const STRINGS: Record<string, string> = {
   "Your academy's controls": "ضوابط أكاديميتك",
   "Your academy decides when it runs": "أكاديميتك تقرر متى يعمل",
   "Academorix AI stays off until an owner or admin turns it on, and they can set a monthly allowance. Limits per person and per academy keep usage predictable.":
-    "يبقى Academorix AI متوقفاً حتى يفعّله المالك أو المدير، ويمكنهم تحديد بدل شهري. الحدود لكل شخص ولكل أكاديمية تجعل الاستخدام متوقعاً.",
+    "يبقى أكاديموريكس AI متوقفاً حتى يفعّله المالك أو المدير، ويمكنهم تحديد بدل شهري. الحدود لكل شخص ولكل أكاديمية تجعل الاستخدام متوقعاً.",
   "Off until an owner or admin switches it on": "متوقف حتى يفعّله مالك أو مدير",
   "Monthly AI credits by plan, and an optional lower cap per academy":
     "رصيد شهري من نقاط الذكاء الاصطناعي حسب الخطة، وحدّ أدنى اختياري لكل أكاديمية",
@@ -265,24 +265,24 @@ export const STRINGS: Record<string, string> = {
   "Every use recorded in the audit log, with counts and never the text":
     "كل استخدام يُسجَّل في سجل التدقيق، بعدد واستخدامات وليس بالنص أبداً",
   "What owners, coaches and families ask us most about Academorix AI.":
-    "أكثر ما يسألنا عنه المالكون والمدرّبون والعائلات بشأن Academorix AI.",
-  "Is Academorix AI available now?": "هل Academorix AI متاح الآن؟",
+    "أكثر ما يسألنا عنه المالكون والمدرّبون والعائلات بشأن أكاديموريكس AI.",
+  "Is Academorix AI available now?": "هل أكاديموريكس AI متاح الآن؟",
   "Yes, as a beta. It is in the console and the apps today, and we are still improving it. An owner or admin turns it on in the academy's settings, and it stays off until they do.":
     "نعم، كنسخة تجريبية. موجود في لوحة التحكم والتطبيقات اليوم، وما زلنا نطوّره. المالك أو المدير يفعّله في إعدادات الأكاديمية، ويبقى متوقفاً حتى يفعلوه.",
   "No. It never selects, rates or grades a child on its own. It drafts and suggests, shows its source, and a coach or owner decides.":
     "لا. لا يختار طفلاً ولا يقيّمه ولا يصنّفه من تلقاء نفسه أبداً. يصوّت مسوّدات ويقترح، ويعرض مصادره، والمدرّب أو المالك يقرّر.",
   "Only what your academy already records in Academorix, and only a fixed list of facts for each kind of request: sessions, attendance, assessments and messages. It never reads safeguarding or medical records.":
-    "فقط ما تسجّله أكاديميتك أصلاً في Academorix، وفقط قائمة حقائق ثابتة لكل نوع من الطلبات: الحصص، والحضور، والتقييمات، والرسائل. ولا يقرأ سجلات الحماية أو السجلات الطبية أبداً.",
+    "فقط ما تسجّله أكاديميتك أصلاً في أكاديموريكس، وفقط قائمة حقائق ثابتة لكل نوع من الطلبات: الحصص، والحضور، والتقييمات، والرسائل. ولا يقرأ سجلات الحماية أو السجلات الطبية أبداً.",
   "Only the person who asked. The engine uses the same permissions as the rest of Academorix, so a coach's brief covers their own teams.":
-    "فقط الشخص الذي سأل. يستخدم المحرّك الصلاحيات نفسها المطبّقة في بقية Academorix، فموجز المدرّب يغطي فرقه هو.",
+    "فقط الشخص الذي سأل. يستخدم المحرّك الصلاحيات نفسها المطبّقة في بقية أكاديموريكس، فموجز المدرّب يغطي فرقه هو.",
   "Which languages does it write in?": "ما اللغات التي يكتب بها؟",
   "English, Arabic and Russian. Each person gets their drafts in the language they use Academorix in.":
-    "العربية والإنجليزية والروسية. كل شخص يحصل على مسوّداته باللغة التي يستخدم Academorix بها.",
+    "العربية والإنجليزية والروسية. كل شخص يحصل على مسوّداته باللغة التي يستخدم أكاديموريكس بها.",
   "Yes. An owner or admin can turn it off at any time, and every other part of Academorix keeps working as before.":
-    "نعم. يستطيع المالك أو المدير إيقافه في أي وقت، وكل جزء آخر من Academorix يستمر في العمل كما كان.",
+    "نعم. يستطيع المالك أو المدير إيقافه في أي وقت، وكل جزء آخر من أكاديموريكس يستمر في العمل كما كان.",
   "Which plans include it?": "ما الخطط التي تشمله؟",
   "Every plan includes two monthly AI allowances. Sidekick credits: Starter 500, Pro 1,000, Business 2,000 and Enterprise 6,000 or more, and 300 during the free trial; a typical answer uses 2 or 3 credits. Video Analytics: Starter 2, Pro 4, Business 8 and Enterprise 24 or more hours of match footage a month, and 2 hours during the trial. Unused allowance doesn't roll over, extra AI packs can be bought (video packs are coming soon), and an academy can set a lower monthly cap.":
-    "كل خطة تشمل رصيدين شهريين للذكاء الاصطناعي. نقاط Sidekick: المبتدئة 500، والاحترافية 1,000، والأعمال 2,000، والمؤسسات 6,000 أو أكثر، و300 خلال التجربة المجانية؛ وتستهلك الإجابة المعتادة نقطتين أو ثلاثًا. تحليل الفيديو: المبتدئة 2، والاحترافية 4، والأعمال 8، والمؤسسات 24 ساعة أو أكثر من تصوير المباريات شهريًا، وساعتان خلال التجربة. الرصيد غير المستخدم لا يُرحَّل إلى الشهر التالي، ويمكن شراء باقات ذكاء اصطناعي إضافية (باقات الفيديو قريباً)، ويمكن للأكاديمية تحديد سقف شهري أقل.",
+    "كل خطة تشمل رصيدين شهريين للذكاء الاصطناعي. نقاط Sidekick: Starter 500، وPro 1,000، وBusiness 2,000، وEnterprise 6,000 أو أكثر، و300 خلال التجربة المجانية؛ وتستهلك الإجابة المعتادة نقطتين أو ثلاثًا. تحليل الفيديو: Starter 2، وPro 4، وBusiness 8، وEnterprise 24 ساعة أو أكثر من تصوير المباريات شهريًا، وساعتان خلال التجربة. الرصيد غير المستخدم لا يُرحَّل إلى الشهر التالي، ويمكن شراء باقات ذكاء اصطناعي إضافية (باقات الفيديو قريباً)، ويمكن للأكاديمية تحديد سقف شهري أقل.",
   "Seven kinds of output, each an editable draft that shows its source and that a person checks.":
     "سبعة أنواع من المخرجات، كلٌّ منها مسوّدة قابلة للتعديل تظهر مصدرها ويراجعها شخص.",
   "Before the day's sessions: what's on, where, which replies are still pending and one thing to plan for this week.":

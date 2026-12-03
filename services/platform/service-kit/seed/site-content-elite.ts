@@ -261,7 +261,7 @@ export const ELITE_SITE: SeedSiteContent = {
               },
               body: {
                 en: "Families follow attendance and progress in the Academorix app.",
-                ar: "تتابع العائلات الحضور والتقدّم في تطبيق Academorix.",
+                ar: "تتابع العائلات الحضور والتقدّم في تطبيق أكاديموريكس.",
                 ru: "Семьи следят за посещаемостью и прогрессом в приложении Academorix.",
               },
             },
@@ -345,7 +345,7 @@ export const ELITE_SITE: SeedSiteContent = {
               },
               answer: {
                 en: "By card in the Academorix app, monthly or by term.",
-                ar: "بالبطاقة عبر تطبيق Academorix، شهريًا أو لكل فصل.",
+                ar: "بالبطاقة عبر تطبيق أكاديموريكس، شهريًا أو لكل فصل.",
                 ru: "Картой в приложении Academorix, помесячно или за четверть.",
               },
             },
@@ -1450,7 +1450,7 @@ export const ELITE_SITE: SeedSiteContent = {
           },
           body: {
             en: "This website sets no cookies and runs no advertising or tracking scripts.\n\nWhen you book a trial or register, your details go to the academy through Academorix and are stored in Qatar (Doha).",
-            ar: "لا يضع هذا الموقع ملفات تعريف ارتباط ولا يشغّل إعلانات أو أدوات تتبّع.\n\nعند حجز تجربة أو التسجيل، تصل بياناتكم إلى الأكاديمية عبر Academorix وتُحفظ في قطر (الدوحة).",
+            ar: "لا يضع هذا الموقع ملفات تعريف ارتباط ولا يشغّل إعلانات أو أدوات تتبّع.\n\nعند حجز تجربة أو التسجيل، تصل بياناتكم إلى الأكاديمية عبر أكاديموريكس وتُحفظ في قطر (الدوحة).",
             ru: "Сайт не использует cookie и не запускает рекламу или трекеры.\n\nДанные хранятся в Катаре (Доха).",
           },
         },

@@ -41,6 +41,7 @@ export const SERVICE_CLIENTS = {
     ai: () => import("./ai").then((m) => m.ai.ServiceClient),
     audit: () => import("./audit").then((m) => m.audit.ServiceClient),
     config: () => Promise.resolve(config.ServiceClient),
+    cron_gateway: () => import("./cron_gateway").then((m) => m.cron_gateway.ServiceClient),
     files: () => import("./files").then((m) => m.files.ServiceClient),
     forms: () => import("./forms").then((m) => m.forms.ServiceClient),
     iam: () => import("./iam").then((m) => m.iam.ServiceClient),

@@ -60,10 +60,12 @@ import {
   matchSample,
   matchWire,
   metricWire,
+  queueWaitingJob,
   RAW_RETENTION_MS,
   startWorkflow,
 } from "../services/pipeline.service";
-import { runnerFor } from "../services/runner.service";
+import { matchWaitsForCapacity, runnerFor } from "../services/runner.service";
+import { WAITING_RUNNER } from "../../cloudrun/functions/worker-target.function";
 import { choiceGates } from "../functions/runner-choice.function";
 import { mayLeaveVideoAnalysis } from "../../sample/functions/sample-result.function";
 import { cameraIdOf, copyUnderWay } from "../../video_analysis/functions/session-video";
@@ -122,7 +124,7 @@ export const once = <T>(a: Caller, op: string, key: string, fn: () => Promise<T>
 
 /** A coach starts the analysis of one fixture for their team (one per fixture and team). */
 export const createVideoMatch = api(
-  { expose: true, auth: true, method: "POST", path: "/video/matches" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/video/matches" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     fixtureId: string;
@@ -181,7 +183,7 @@ export const createVideoMatch = api(
 
 /** The coach's matches for a fixture (none or one per team they coach). */
 export const videoMatches = api(
-  { expose: true, auth: true, method: "GET", path: "/video/matches" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/video/matches" },
   async (req: { fixtureId: Query<string> }): Promise<{ matches: VideoMatchWire[] }> =>
     guard(async () => {
       const a = await caller();
@@ -198,7 +200,7 @@ export const videoMatches = api(
 );
 
 export const videoMatch = api(
-  { expose: true, auth: true, method: "GET", path: "/video/matches/:id" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/video/matches/:id" },
   async ({ id }: { id: string }): Promise<VideoMatchWire> =>
     guard(async () => {
       const a = await caller();
@@ -247,14 +249,22 @@ export const requestMatchUpload = api(
 
 /** Every part is up: the video is stored (30 days) and the per-match workflow starts. */
 export const matchUploaded = api(
-  { expose: true, auth: true, method: "POST", path: "/video/matches/:id/uploaded" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/video/matches/:id/uploaded",
+  },
   async (req: { idempotencyKey: Header<"Idempotency-Key">; id: string }): Promise<VideoMatchWire> =>
     guard(async () => {
       const a = await caller();
       const { m, fixture } = await coachedMatch(a, req.id);
-      // The runner first: anything but the local fake is refused before anything changes.
+      // The runner first: anything but the local fake is refused before anything changes. A Cloud
+      // Run choice whose gates passed, with no worker target to dispatch to, waits (ACA-3996).
       const choice = await runnerChoice(a, "match");
-      const runner = runnerFor(choice.value, choiceGates(choice));
+      const waiting = matchWaitsForCapacity(choice);
+      const runner = waiting ? null : runnerFor(choice.value, choiceGates(choice));
       return once(a, "matchUploaded", req.idempotencyKey, async () => {
         if (m.videoState === "stored" && m.status !== "awaiting_upload") return view(a, m.id);
         if (!m.fileId) throw APIError.failedPrecondition("Upload the video first");
@@ -276,13 +286,14 @@ export const matchUploaded = api(
             target: { type: "video_match", id: row.id, label: "match video" },
             changes: [
               { field: "sizeBytes", after: done.file.sizeBytes, class: "internal" },
-              { field: "runner", after: runner.name, class: "internal" },
+              { field: "runner", after: runner ? runner.name : WAITING_RUNNER, class: "internal" },
             ],
             idempotencyKey: req.idempotencyKey,
           });
         });
         // Two upload calls at once (two keys): only one creates the job, the other is aborted.
-        await startWorkflow(a, m.id, fixture, runner, { firstJob: true });
+        if (runner) await startWorkflow(a, m.id, fixture, runner, { firstJob: true });
+        else await queueWaitingJob(a, m.id, { firstJob: true });
         return view(a, m.id);
       });
     }),
@@ -296,13 +307,14 @@ export const matchUploaded = api(
  */
 export const MAX_ANALYSIS_ATTEMPTS = 3;
 export const retryMatchAnalysis = api(
-  { expose: true, auth: true, method: "POST", path: "/video/matches/:id/retry" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/video/matches/:id/retry" },
   async (req: { idempotencyKey: Header<"Idempotency-Key">; id: string }): Promise<VideoMatchWire> =>
     guard(async () => {
       const a = await caller();
       const { m, fixture } = await coachedMatch(a, req.id);
       const choice = await runnerChoice(a, "match");
-      const runner = runnerFor(choice.value, choiceGates(choice));
+      const waiting = matchWaitsForCapacity(choice);
+      const runner = waiting ? null : runnerFor(choice.value, choiceGates(choice));
       return once(a, "retryMatchAnalysis", req.idempotencyKey, async () => {
         if (m.status !== "failed")
           throw APIError.failedPrecondition("Only a failed analysis can be tried again");
@@ -329,7 +341,8 @@ export const retryMatchAnalysis = api(
         if (claimed !== 1)
           throw APIError.failedPrecondition("Only a failed analysis can be tried again");
         try {
-          await startWorkflow(a, m.id, fixture, runner);
+          if (runner) await startWorkflow(a, m.id, fixture, runner);
+          else await queueWaitingJob(a, m.id);
         } catch (e) {
           // Refused before a job existed (budget, allowance, runner): the match is failed again,
           // so the coach can try later. A job that was created settles the match itself.
@@ -355,7 +368,7 @@ export const retryMatchAnalysis = api(
           target: { type: "video_match", id: m.id, label: "match video" },
           changes: [
             { field: "attempt", after: attempts + 1, class: "internal" },
-            { field: "runner", after: runner.name, class: "internal" },
+            { field: "runner", after: runner ? runner.name : WAITING_RUNNER, class: "internal" },
           ],
           idempotencyKey: req.idempotencyKey,
         });
@@ -370,7 +383,7 @@ export const retryMatchAnalysis = api(
  * deleted. Nothing is told to the coach (they did it). Only a match that is processing.
  */
 export const cancelMatchAnalysis = api(
-  { expose: true, auth: true, method: "POST", path: "/video/matches/:id/cancel" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/video/matches/:id/cancel" },
   async (req: { idempotencyKey: Header<"Idempotency-Key">; id: string }): Promise<VideoMatchWire> =>
     guard(async () => {
       const a = await caller();
@@ -387,7 +400,8 @@ export const cancelMatchAnalysis = api(
             matchId: m.id as never,
             kind: "match",
             status: { $in: ["queued", "running"] },
-            runner: { $nin: [...REMOTE_RUNNERS] },
+            // A waiting request (ACA-3996) reserved nothing: there is nothing to give back.
+            runner: { $nin: [...REMOTE_RUNNERS, WAITING_RUNNER] },
           }),
         );
         for (const j of local)
@@ -424,7 +438,13 @@ export const cancelMatchAnalysis = api(
 );
 
 export const matchIdentities = api(
-  { expose: true, auth: true, method: "GET", path: "/video/matches/:id/identities" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/video/matches/:id/identities",
+  },
   async ({ id }: { id: string }): Promise<VideoIdentitiesWire> =>
     guard(async () => {
       const a = await caller();
@@ -445,7 +465,13 @@ export const matchIdentities = api(
  * current video analysis consent can be assigned, to one track of our side at a time.
  */
 export const setTrackIdentity = api(
-  { expose: true, auth: true, method: "PUT", path: "/video/matches/:id/identities/:trackId" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/video/matches/:id/identities/:trackId",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;
@@ -514,7 +540,7 @@ export const setTrackIdentity = api(
  * no reading, no PlayerCard suggestion (the console says so on share).
  */
 export const approveMatch = api(
-  { expose: true, auth: true, method: "POST", path: "/video/matches/:id/approve" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/video/matches/:id/approve" },
   async (req: { idempotencyKey: Header<"Idempotency-Key">; id: string }): Promise<VideoMatchWire> =>
     guard(async () => {
       const a = await caller();
@@ -655,7 +681,7 @@ export const approveMatch = api(
 
 /** Delete the analysis and its raw video (approved readings stay in development). */
 export const deleteVideoMatch = api(
-  { expose: true, auth: true, method: "DELETE", path: "/video/matches/:id" },
+  { expose: true, sensitive: true, auth: true, method: "DELETE", path: "/video/matches/:id" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;
@@ -769,7 +795,13 @@ export async function summaryFor(a: Caller, fixtureId: string): Promise<VideoSum
 }
 
 export const videoSummary = api(
-  { expose: true, auth: true, method: "GET", path: "/video/fixtures/:fixtureId/summary" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/video/fixtures/:fixtureId/summary",
+  },
   async ({ fixtureId }: { fixtureId: string }): Promise<VideoSummaryWire> =>
     guard(async () => {
       const a = await caller();
@@ -809,7 +841,13 @@ async function calibrationView(a: Caller, m: { id: string; sportKey: string }, v
 
 /** The match venue's pitch calibration and the landmarks a coach can mark. */
 export const matchCalibration = api(
-  { expose: true, auth: true, method: "GET", path: "/video/matches/:id/calibration" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/video/matches/:id/calibration",
+  },
   async ({ id }: { id: string }): Promise<VideoCalibrationWire> =>
     guard(async () => {
       const a = await caller();
@@ -825,7 +863,13 @@ export const matchCalibration = api(
  * pitch size when the venue's pitch is not the sport's standard one.
  */
 export const setMatchCalibration = api(
-  { expose: true, auth: true, method: "PUT", path: "/video/matches/:id/calibration" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/video/matches/:id/calibration",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;

@@ -3,6 +3,7 @@ import { effectiveSessionMaxAgeHours } from "@academorix/identity";
 import { resolvePermissions } from "@academorix/iam";
 import { isLtreePath, toPublicId, tryFromPublicId } from "@academorix/db";
 import { Gateway, type Header } from "encore.dev/api";
+import { AUTH_HANDLER_KEYS, slimAuthData } from "@academorix/backend-kit/auth-data";
 import { authHandler } from "encore.dev/auth";
 import { warn } from "encore.dev/log";
 import { iam, tenancy } from "~encore/clients";
@@ -24,6 +25,7 @@ import {
   type ApiKeyAccess,
   type ResolvedApiKey,
 } from "./api-key-lookup.service";
+import { accountClosed } from "../actions/account-closed";
 import { getAuth } from "./better-auth.service";
 import { factorEnrolmentDue } from "./factor-enforcement.service";
 import { consoleRoleOf } from "../../console/functions/console-role.function";
@@ -35,6 +37,7 @@ import {
   operatorSessionInfo,
 } from "../../operator/services/operator-session.service";
 import { memberSessionLocked } from "../../session_lock/services/session-lock.service";
+import { sealSessionRef } from "../actions/session-ref";
 import { opsAccessGranted } from "./ops-claim.service";
 import { authorityPrincipalOf } from "./authority-principal-store.service";
 import {
@@ -355,10 +358,9 @@ export async function authDataFor(
       );
     return {
       userID,
-      displayName: id.name,
       personID: id.personID,
       method: id.method,
-      sessionID: id.sessionID,
+      sessionRef: sealSessionRef(id.sessionID),
       tenantID: null,
       principal: "authority",
       authority,
@@ -476,10 +478,9 @@ export async function authDataFor(
     principal: "member" as const,
     ...(realm ? { realm } : {}),
     ...realmExtras(realmVerdict),
-    displayName: id.name,
     personID: id.personID,
     method: id.method,
-    sessionID: id.sessionID,
+    sessionRef: sealSessionRef(id.sessionID),
     tenantID,
     operator,
     // Never inside an Impersonation Session: the operator's own sign-in is not the member's.
@@ -648,7 +649,33 @@ async function supportAccessOf(
   const ctx = await impersonationContextCached(impersonationId);
   if (!ctx.active || !ctx.actingFor || ctx.memberUserId !== userID)
     throw coded.unauthenticated("identity_session_ended", SESSION_ENDED);
+  // ACA-3117: a support session ends with either account. Once the operator's or the member's
+  // account is closed (merged away, erased, deletion asked), the session is refused from that
+  // commit on, before support's own end of the row reaches it. Closed when it can't be read.
+  if (await sessionPartyClosed([ctx.actingFor.operatorUserID, userID]))
+    throw coded.unauthenticated("identity_session_ended", SESSION_ENDED);
   return { operator: false, actingFor: ctx.actingFor, pinnedTenantId: ctx.tenantId };
+}
+
+/** Whether any of a support session's accounts (public ids) is closed; an unreadable id counts. */
+async function sessionPartyClosed(userIds: readonly string[]): Promise<boolean> {
+  for (const id of userIds) {
+    const uuid = tryFromPublicId("user", id);
+    if (!uuid || (await closedAccount(uuid))) return true;
+  }
+  return false;
+}
+
+/** account-closed.ts `accountClosed`, where a failed read counts as closed (logged, never open). */
+async function closedAccount(userUuid: string): Promise<boolean> {
+  try {
+    return await accountClosed(userUuid);
+  } catch (e) {
+    warn("account state unreadable; the credential is refused", {
+      error: e instanceof Error ? e.name : "error",
+    });
+    return true;
+  }
 }
 
 /** The authHandler's body, exported for tests (which cannot send HTTP headers through clients). */
@@ -682,6 +709,12 @@ export async function resolveAuth(p: AuthParams): Promise<AuthData> {
   // ended, is refused here, within 5 s of the end and closed when it can't be read. An
   // Impersonation Session follows support access's own rule (supportAccessOf).
   const stamps = await checkCredentialLive(id);
+  // ACA-2769: an account that asked for deletion, was erased or was merged away answers to no
+  // credential, whatever the switch above says (account-closed.ts): a JWT minted before the request,
+  // or a session that raced it. An API key is refused by its own lookup (api-key-lookup.ts); an
+  // Impersonation Session follows support access's rule. Closed when it can't be read.
+  if (id.method !== "api_key" && !id.impersonationId && (await closedAccount(id.userUuid)))
+    throw coded.unauthenticated("identity_session_ended", "the session ended; sign in again");
   const a = await authDataFor(
     id,
     p.scopePath?.trim() || null,
@@ -691,7 +724,9 @@ export async function resolveAuth(p: AuthParams): Promise<AuthData> {
   // An academy's stamp (removal, leaving, deprovisioning): the academy the credential names and
   // the one the request resolved to. The member's other academies are never touched.
   assertLiveInAcademy(stamps, id.issuedAt, [id.activeTenantId, a.tenantID]);
-  return a;
+  // Ids only (ACA-2952 trace leak lane 1): Encore writes this answer into every auth span and every
+  // x-encore-meta-authdata header, so nothing beyond AUTH_DATA_KEYS ever leaves the handler.
+  return slimAuthData(a, AUTH_HANDLER_KEYS);
 }
 
 export const auth = authHandler<AuthParams, AuthData>(resolveAuth);

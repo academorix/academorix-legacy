@@ -7,6 +7,7 @@ import { Platform, Text, View } from "react-native";
 
 import { toastFailure, toastSuccess } from "@/src/components/commerce/feedback";
 import type { DeskReceiptData } from "@/src/components/front-desk/desk-receipt";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { ButtonSpinner } from "@/src/components/ui/button-spinner";
 import { Icon } from "@/src/components/ui/icon";
 import { Notice } from "@/src/components/ui/notice";
@@ -332,18 +333,18 @@ export function DeskTapToPay({
               {t("mobile.desk.tapToPay.cash")}
             </Button.Label>
           </Button>
-          <Button
+          <BusyButton
+            busy={busy}
             className="flex-1"
             isDisabled={busy || !online || supported === false}
             accessibilityLabel={t("mobile.desk.tapToPay.setUp")}
             testID="desk.tapToPay.setUp"
             onPress={() => void setUp()}
           >
-            {busy ? <ButtonSpinner /> : null}
             <Button.Label className="font-body-semibold">
               {t("mobile.desk.tapToPay.setUp")}
             </Button.Label>
-          </Button>
+          </BusyButton>
         </View>
       </View>
     );

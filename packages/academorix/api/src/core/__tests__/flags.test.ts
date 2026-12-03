@@ -129,11 +129,12 @@ const STAGING_ONLY = new Set([
 /**
  * The modules off by default in production. The owner's ruling of 28 Nov 2026 ("all on now",
  * FIG-88) changes this expected set: the seventeen modules D2 (ACA-2011, 21 Nov 2026) cut for the
- * Oryx pilot are on again, and only community, globalIds, wearables and workforce stay off, with
- * mediaday (AI portraits of children: waits for its privacy assessment) and showcase (new pictures
- * of children: waits for its video renderer and DPIA addendum, spec 059).
+ * Oryx pilot are on again, and only community, globalIds and wearables stay off, with mediaday (AI
+ * portraits of children: waits for its privacy assessment) and showcase (new pictures of children:
+ * waits for its video renderer and DPIA addendum, spec 059). The CTO's ruling of 2 Dec 2026
+ * (FIG-88, all features ON for 14 Dec) took workforce out of the set.
  */
-const PILOT_OFF_SET = ["community", "globalIds", "mediaday", "showcase", "wearables", "workforce"];
+const PILOT_OFF_SET = ["community", "globalIds", "mediaday", "showcase", "wearables"];
 /** The seventeen modules the owner switched on on 28 Nov 2026 ("all on now", FIG-88). */
 const ALL_ON_2026_11_28: readonly ModuleKey[] = [
   "awards",
@@ -156,9 +157,12 @@ const ALL_ON_2026_11_28: readonly ModuleKey[] = [
 ];
 /** The pilot-off list as plain keys (read by a module key below). */
 const PILOT_OFF: readonly string[] = PILOT_OFF_MODULES;
-/** What stays off in production after the owner's "all on now" (28 Nov 2026, FIG-88). */
+/**
+ * What stays off in production after the owner's "all on now" (28 Nov 2026, FIG-88). Workforce
+ * was in this list until the CTO's ruling of 2 Dec 2026 (FIG-88, all features ON for 14 Dec).
+ */
 const STAY_OFF_2026_11_28: { modules: readonly ModuleKey[]; capabilities: readonly FlagKey[] } = {
-  modules: ["community", "globalIds", "mediaday", "wearables", "workforce"],
+  modules: ["community", "globalIds", "mediaday", "wearables"],
   capabilities: ["video.analysis", "billing.packs.video"],
 };
 /** Every app environment, for the public help chat's defaults. */
@@ -194,9 +198,10 @@ describe("module flags", () => {
 
   it("every module is on in production but the pilot-off set (owner decision 28 Nov 2026, all on, FIG-88)", () => {
     // Switched on 2026-11-14, cut back for the Oryx pilot by D2 (ACA-2011) and switched on again by
-    // the owner's "all on now": only community, globalIds, wearables and workforce stay off, with
-    // mediaday (AI portraits of children) until its privacy assessment is signed. What protects
-    // each module is code, not this default.
+    // the owner's "all on now": only community, globalIds and wearables stay off, with mediaday (AI
+    // portraits of children) until its privacy assessment is signed and showcase until its renderer
+    // and DPIA addendum exist; workforce came on with the CTO's ruling of 2 Dec 2026 (FIG-88). What
+    // protects each module is code, not this default.
     expect([...PILOT_OFF_MODULES].sort()).toEqual(PILOT_OFF_SET);
     expect(MODULE_KEYS.filter((k) => !MODULE_FLAGS[k].pilot).sort()).toEqual(PILOT_OFF_SET);
     // Each carries a note saying why (the next reader of flags.ts).
@@ -283,7 +288,7 @@ describe('owner decision 28 Nov 2026 ("all on now", FIG-88)', () => {
     }
   });
 
-  it("keeps community, globalIds, mediaday, wearables, workforce, the video analysis family and the video packs off", () => {
+  it("keeps community, globalIds, mediaday, wearables, the video analysis family and the video packs off", () => {
     const prod = defaultFlags("production");
     for (const k of STAY_OFF_2026_11_28.modules) {
       expect([k, prod[k]]).toEqual([k, false]);
@@ -406,10 +411,10 @@ describe("Bedrock provider flag (owner ruling 30 Nov 2026: always on in staging 
     expect(layerFlags(FLAG_CATALOGUE, "development", { global: { [KEY]: true } })[KEY]).toBe(true);
   });
 
-  it("defaults to Amazon Bedrock (ACA-2892), the tier defaults in eu-north-1, and no per-capability override (safe)", () => {
+  it("defaults to the Claude API (ACA-2554, owner 2 Dec), Bedrock tier defaults in eu-north-1, and no per-capability override (safe)", () => {
     for (const env of ["development", "staging", "production"] as const) {
       const f = defaultFlags(env);
-      expect(f["ai.provider.default"], env).toBe("bedrock");
+      expect(f["ai.provider.default"], env).toBe("anthropic");
       expect(f["ai.provider.byCapability"], env).toBe("");
       expect(f["ai.model.deep"], env).toBe("moonshotai.kimi-k2.5");
       expect(f["ai.model.main"], env).toBe("zai.glm-5");
@@ -429,6 +434,16 @@ describe("Bedrock provider flag (owner ruling 30 Nov 2026: always on in staging 
       expect(overrideRefusal(FLAG_CATALOGUE, key, "tenant", "bedrock"), key).toBe(
         "not_overridable",
       );
+  });
+
+  it("the athlete-data gate (the master over the academy's choice) is off in production until the CTO switches it on (ACA-2554, HIGH)", () => {
+    const G = "ai.provider.anthropicAthleteData";
+    expect(defaultFlags("development")[G]).toBe(true);
+    expect(defaultFlags("staging")[G]).toBe(true);
+    expect(defaultFlags("production")[G]).toBe(false);
+    expect(overrideRefusal(FLAG_CATALOGUE, G, "tenant", true)).toBe("not_overridable");
+    expect(overrideRefusal(FLAG_CATALOGUE, G, "user", true)).toBe("not_overridable");
+    expect(overrideRefusal(FLAG_CATALOGUE, G, "global", true)).toBeNull();
   });
 });
 
@@ -998,8 +1013,9 @@ describe("launch scope defaults (owner decision 2026-11-14: everything in launch
     expect(ENVS.map((e) => at(e, "pay.requireBusinessVerification"))).toEqual([false, true, false]);
     for (const env of ENVS) {
       expect(at(env, "video.analysis.runner")).toBe("fake");
-      // ACA-2892 (CTO, 30 Nov 2026): Amazon Bedrock is the platform default everywhere.
-      expect(at(env, "ai.provider.default")).toBe("bedrock");
+      // ACA-2554 (owner, 2 Dec 2026): the Claude API is the platform default everywhere;
+      // Bedrock stays a mapped fallback route.
+      expect(at(env, "ai.provider.default")).toBe("anthropic");
     }
   });
 });
@@ -1020,12 +1036,12 @@ describe('AI on from day 1 in production (owner decision 2026-11-25, "enable all
     expect(prod["video.analysis.runner"]).toBe("fake");
   });
 
-  it("keeps routing, caching, the US inference location and the Claude models in production; Bedrock is the default (ACA-2892)", () => {
+  it("keeps routing, caching, the US inference location and the Claude models in production; the Claude API is the default (ACA-2554)", () => {
     const prod = defaultFlags("production") as Record<string, unknown>;
     expect(prod["ai.routing.smallModel"]).toBe(true);
     expect(prod["ai.promptCaching"]).toBe(true);
     expect(prod["ai.anthropic.inferenceGeo"]).toBe("us");
-    expect(prod["ai.provider.default"]).toBe("bedrock");
+    expect(prod["ai.provider.default"]).toBe("anthropic");
     expect(prod["ai.anthropic.model"]).toBe("claude-sonnet-5-5");
     expect(prod["ai.anthropic.smallModel"]).toBe("claude-haiku-5-5");
     // Web search domains are the seeded list (ACA-1423); web search itself is off in production.
@@ -1206,6 +1222,39 @@ describe("care.consentDataMinimum (ACA-3017, HIGH)", () => {
   });
 });
 
+describe("care.medicalReadReason (ACA-3500, HIGH)", () => {
+  // ACA-4005 (CTO 3 Dec): an access gate is guarded by default in every environment, production
+  // included; a stored global OFF is the only kill switch.
+  it("is guarded by default in every environment; a stored global OFF is the only kill switch", () => {
+    for (const env of APP_ENVS)
+      expect([env, defaultFlags(env)["care.medicalReadReason"]]).toEqual([env, true]);
+    expect(overrideRefusal(FLAG_CATALOGUE, "care.medicalReadReason", "global", false)).toBeNull();
+    expect(overrideRefusal(FLAG_CATALOGUE, "care.medicalReadReason", "global", true)).toBeNull();
+    expect(overrideRefusal(FLAG_CATALOGUE, "care.medicalReadReason", "tenant", true)).toBe(
+      "not_overridable",
+    );
+    expect(overrideRefusal(FLAG_CATALOGUE, "care.medicalReadReason", "user", true)).toBe(
+      "not_overridable",
+    );
+    expect(FLAG_META["care.medicalReadReason"]?.owner).toBe("safety");
+  });
+
+  it("per environment: no stored row is guarded, a stored OFF row turns it off, no academy can", () => {
+    const KEY = "care.medicalReadReason";
+    for (const env of APP_ENVS) {
+      expect([env, layerFlags(FLAG_CATALOGUE, env)[KEY]]).toEqual([env, true]);
+      expect([env, layerFlags(FLAG_CATALOGUE, env, { global: { [KEY]: false } })[KEY]]).toEqual([
+        env,
+        false,
+      ]);
+      expect([env, layerFlags(FLAG_CATALOGUE, env, { tenant: { [KEY]: false } })[KEY]]).toEqual([
+        env,
+        true,
+      ]);
+    }
+  });
+});
+
 describe("support.ai.redaction (ACA-2896, HIGH)", () => {
   const KEY = "support.ai.redaction";
 
@@ -1239,5 +1288,74 @@ describe("pass map and spoken note flags (ACA-1430)", () => {
       expect(overrideRefusal(FLAG_CATALOGUE, key, "tenant", true)).toBeNull();
       expect(overrideRefusal(FLAG_CATALOGUE, key, "user", true)).toBe("not_overridable");
     }
+  });
+});
+
+describe('CTO ruling 2 Dec 2026 (FIG-88, "all features ON" for 14 Dec): workforce, shift handover, Payroll and WPS', () => {
+  const valueAt = (env: AppEnv, key: string) =>
+    Object.fromEntries(Object.entries(defaultFlags(env)))[key];
+
+  it("switches the workforce module on in every environment, and its gate opens in production", () => {
+    expect(MODULE_FLAGS.workforce.pilot).toBe(true);
+    expect(PILOT_OFF.includes("workforce")).toBe(false);
+    for (const env of APP_ENVS) {
+      expect([env, valueAt(env, "workforce")]).toEqual([env, true]);
+      expect([env, moduleEnabled("workforce", env)]).toEqual([env, true]);
+      expect([env, moduleFlags(env)("workforce")]).toEqual([env, true]);
+    }
+    // The server reads the same layered answer: on with no override at all.
+    expect(layerFlags(FLAG_CATALOGUE, "production").workforce).toBe(true);
+    // An operator can still pull it for one academy, and the build's kill switch still wins.
+    expect(overrideRefusal(FLAG_CATALOGUE, "workforce", "tenant", false)).toBeNull();
+    expect(
+      layerFlags(FLAG_CATALOGUE, "production", { tenant: { workforce: false } }).workforce,
+    ).toBe(false);
+    expect(moduleEnabled("workforce", "production", { off: "workforce" })).toBe(false);
+    expect(FLAG_META.workforce).toMatchObject({ owner: "platform", permanent: true });
+    expect(FLAG_META.workforce?.reason).toMatch(/FIG-88/);
+  });
+
+  it("turns the shift handover on in every environment, per academy still", () => {
+    for (const env of APP_ENVS)
+      expect([env, valueAt(env, "workforce.handover")]).toEqual([env, true]);
+    expect(layerFlags(FLAG_CATALOGUE, "production")["workforce.handover"]).toBe(true);
+    expect(FLAG_CATALOGUE["workforce.handover"]).toMatchObject({
+      kind: "capability",
+      type: "boolean",
+      tenantOverridable: true,
+      userOverridable: false,
+    });
+    expect(overrideRefusal(FLAG_CATALOGUE, "workforce.handover", "tenant", false)).toBeNull();
+    expect(
+      layerFlags(FLAG_CATALOGUE, "production", { tenant: { "workforce.handover": false } })[
+        "workforce.handover"
+      ],
+    ).toBe(false);
+    expect(FLAG_META["workforce.handover"]?.reason).toMatch(/FIG-88/);
+  });
+
+  it("puts Payroll and WPS live in the Apps store in production, global only", () => {
+    for (const env of APP_ENVS)
+      expect([env, valueAt(env, "apps.payrollWps.live")]).toEqual([env, true]);
+    expect(layerFlags(FLAG_CATALOGUE, "production")["apps.payrollWps.live"]).toBe(true);
+    expect(overrideRefusal(FLAG_CATALOGUE, "apps.payrollWps.live", "tenant", false)).toBe(
+      "not_overridable",
+    );
+    expect(FLAG_META["apps.payrollWps.live"]?.reason).toMatch(/FIG-88/);
+    // The other store switches are not part of this ruling: still off in production.
+    for (const key of [
+      "apps.payments.live",
+      "apps.adsConnector.live",
+      "apps.liveStreaming.live",
+      "apps.brandedStoreApp.live",
+    ])
+      expect([key, valueAt("production", key)]).toEqual([key, false]);
+  });
+
+  it("leaves the staff status word, showcase and mediaday as they were", () => {
+    for (const env of APP_ENVS)
+      expect([env, valueAt(env, "workforce.staffStatus")]).toEqual([env, false]);
+    expect(valueAt("production", "showcase")).toBe(false);
+    expect(valueAt("production", "mediaday")).toBe(false);
   });
 });

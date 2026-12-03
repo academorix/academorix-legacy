@@ -1,15 +1,17 @@
 import { newPublicId, withTenant } from "@academorix/db";
 import {
   AI_CONSENT_TEXT_VERSION,
+  AI_NOTICE_VERSION,
   CONSENT_CENTER_KINDS,
   PHOTO_CONSENT_TEXT_VERSION,
   SKILLS_CHALLENGES_CONSENT_TEXT_VERSION,
   VIDEO_ANALYSIS_CONSENT_TEXT_VERSION,
 } from "@academorix/domain";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { config, safety } from "~encore/clients";
+import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from "vitest";
+import { ai, config, safety } from "~encore/clients";
 
 import { auditRecorded } from "../../../../platform/audit/src/infra/topics";
+import { CONSENT_AGE_UNREADABLE } from "#lib/adult-consent";
 import { authAs, grant, idem } from "#lib/testing";
 import { forgetConsentFeatures } from "../modules/safety/listeners/consent-features.listener";
 import {
@@ -31,6 +33,7 @@ import {
   onMedicalAccessed,
   runCredentialsFor,
 } from "../modules/read_model/actions/internal.action";
+import { athleteOwnLoginGate } from "../modules/safety/services/own-login-flag";
 import { consentEntries } from "../modules/read_model/functions/views.function";
 import { getOrm } from "../database/orm";
 import {
@@ -82,6 +85,44 @@ afterAll(async () => {
   await tenantFlag("video.analysis", null);
   await tenantFlag("video.skillsChallenges", null);
 });
+
+/**
+ * Turns the academy's own AI switch (Settings → AI) on for the running test and off when it
+ * finishes. The "ai" kind shows in the consent centre only while that switch is on: rule from
+ * 4726bc54a0 "fix(safety): family ai consent follows the academy's ai switch, not ai.engine"
+ * (CTO ruling ACA-2588 / D3), as consent-features.test.ts `academyAi` does.
+ */
+const academyAiForThisTest = async () => {
+  const academyAi = (enabled: boolean) =>
+    ai.updateAiSettings(
+      {
+        idempotencyKey: idem(),
+        enabled,
+        acceptedNotice: enabled ? AI_NOTICE_VERSION : null,
+        monthlyCap: null,
+      },
+      { authData: w.owner },
+    );
+  await academyAi(true);
+  onTestFinished(async () => {
+    await academyAi(false);
+  });
+};
+
+/**
+ * Reads `identity.athleteOwnLogin` as off for the running test and restores the reader when it
+ * finishes. R6 (CTO ruling 28 Nov, fd13927cae, ACA-2584) is the rule with the flag off, the
+ * production default; with it on (ACA-2775, aff2857eca, on in development) a guardian is refused
+ * every kind with the stricter ADULT_DECIDES_CONSENTS and no longer reads, which
+ * adult-consent-owner.test.ts covers.
+ */
+const ownLoginOffForThisTest = () => {
+  const was = athleteOwnLoginGate.flag;
+  athleteOwnLoginGate.flag = async () => false;
+  onTestFinished(() => {
+    athleteOwnLoginGate.flag = was;
+  });
+};
 
 describe("safe pickup", () => {
   it("a one-time code is shown once, stored only as a hash, released once, then refused", async () => {
@@ -631,6 +672,8 @@ describe("consent center + access log", () => {
   });
 
   it("each AI decision records the wording it was given against (A9); other kinds none", async () => {
+    // Drift (A9): "ai" history shows only while the academy's AI is on (4726bc54a0, ACA-2588).
+    await academyAiForThisTest();
     const g = { authData: w.guardian };
     const id = newPublicId("athlete");
     await safety.syncAthlete(
@@ -701,6 +744,8 @@ describe("consent center + access log", () => {
   });
 
   it("AI consent from 18: the athlete decides, not the guardian; under 18 the guardian (review F12)", async () => {
+    // Drift (F12): R6's message (fd13927cae) is the flag-off rule; flag on is aff2857eca, ACA-2775.
+    ownLoginOffForThisTest();
     const adultUser = authAs({
       tenantID: w.tenantId,
       grants: [grant("athlete", w.rootPath)],
@@ -843,6 +888,8 @@ describe("consent center + access log", () => {
   });
 
   it("R6 (CTO ruling, 28 Nov): from 18 a guardian decides nothing new on any kind; their childhood answer stands until the adult answers, who is asked", async () => {
+    // Drift (R6): fd13927cae is the flag-off rule; flag on is aff2857eca (ACA-2775), tested apart.
+    ownLoginOffForThisTest();
     const athleteUser = authAs({
       tenantID: w.tenantId,
       grants: [grant("athlete", w.rootPath)],
@@ -940,6 +987,52 @@ describe("consent center + access log", () => {
     expect(await code(decide(w.guardian, "photo", true))).toBe("failed_precondition");
   });
 
+  it("R6, unknown birth date (ACA-2584): canDecide is false and every new guardian decision is refused (fails closed); a child's guardian decides", async () => {
+    ownLoginOffForThisTest();
+    const id = newPublicId("athlete");
+    const sync = (dateOfBirth: string) =>
+      safety.syncAthlete(
+        {
+          athleteId: id,
+          scopePath: w.u10.path,
+          firstName: "Noor",
+          lastName: "Unknown",
+          dateOfBirth,
+          guardians: [{ userId: w.guardian.userID, name: "Sara Parent", isPrimary: true }],
+          teams: [],
+        },
+        { authData: w.owner },
+      );
+    const decide = (kind: string, granted: boolean) =>
+      safety.setConsent(
+        { idempotencyKey: idem(), athleteId: id, kind, granted },
+        { authData: w.guardian },
+      );
+    const history = async () =>
+      withTenant(await getOrm(), w.owner, (em) => consentEntries(em, [id]));
+
+    // No birth date, then an unreadable one: the guardian reads but decides nothing, on any kind.
+    for (const dateOfBirth of ["", "15/01/2015"]) {
+      await sync(dateOfBirth);
+      const centre = await safety.consentCenter({ athleteId: id }, { authData: w.guardian });
+      expect(centre, dateOfBirth).toMatchObject({ viewer: "guardian", canDecide: false });
+      for (const kind of CONSENT_CENTER_KINDS)
+        await expect(decide(kind, true), `${dateOfBirth} ${kind}`).rejects.toMatchObject({
+          code: "failed_precondition",
+          message: CONSENT_AGE_UNREADABLE,
+        });
+      expect(await history()).toEqual([]);
+    }
+
+    // Under 18 by a readable birth date: the guardian decides, and the view says so.
+    await sync(inYears(-10));
+    expect(await safety.consentCenter({ athleteId: id }, { authData: w.guardian })).toMatchObject({
+      viewer: "guardian",
+      canDecide: true,
+    });
+    expect(await code(decide("photo", true))).toBe("ok");
+  });
+
   it("medical reads reach the family's log; safeguarding reads never do", async () => {
     await onMedicalAccessed({
       version: 1,
@@ -958,6 +1051,33 @@ describe("consent center + access log", () => {
       log.entries.some((e) => e.resource === "medical_card" && e.actorName === "Omar Head"),
     ).toBe(true);
     expect(log.summary[0]?.actorName).toBeDefined();
+  });
+
+  it("each medical opening is a line; the same line again is not (ACA-3500 f7)", async () => {
+    const line = (dedupeKey: string, reason: string) =>
+      onMedicalAccessed({
+        version: 1,
+        dedupeKey,
+        tenantId: w.tenantId,
+        athleteId: adam,
+        actorUserId: w.medic.userID,
+        actorName: "Noor Medic",
+        actorRole: "medical",
+        reason,
+        eventId: null,
+        occurredAt: new Date().toISOString(),
+      });
+    const lines = async (reason: string) =>
+      (await safety.accessLog({ athleteId: adam }, { authData: w.guardian })).entries.filter(
+        (e) => e.actorUserId === w.medic.userID && e.reason === reason,
+      ).length;
+    await line("f7-1", "Medical staff · Pre-session check (f7)");
+    // Another reason minutes later is another opening: the family sees why, both times.
+    await line("f7-2", "Medical staff · Emergency (f7)");
+    // A redelivery (or the same reason again inside 10 minutes) is the same line.
+    await line("f7-2", "Medical staff · Emergency (f7)");
+    expect(await lines("Medical staff · Pre-session check (f7)")).toBe(1);
+    expect(await lines("Medical staff · Emergency (f7)")).toBe(1);
   });
 });
 

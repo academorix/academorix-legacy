@@ -23,13 +23,16 @@
  * (2026-11-28, FIG-88) switched the seventeen D2 modules back on: messages, payments, financeOps,
  * expenses, payroll, bookings, privateSessions, goals, performance, pathways, awards, studio,
  * competition, trials, enrollment, marketing and identityDocuments (config migration 3 also
- * stores them as global overrides, so the decision is in the override history). Still off in
- * production: community (waits for the owner's signature), globalIds (the person registry is
- * not set up) and wearables (Footbar is configured, off until an operator turns it on),
- * workforce (server only) and mediaday (AI portraits of children: waits for its privacy
- * assessment). Staging stays on for all but globalIds, wearables and mediaday so testers still
- * see them. What still protects each module is code, not this default: restrictive RLS and the
- * DSL rota for safeguarding cases, the medical read rules, the community's moderation-contact and
+ * stores them as global overrides, so the decision is in the override history). The CTO's ruling
+ * of 2026-12-02 (FIG-88, the owner's "all features ON" for 14 Dec) switched workforce on in
+ * production too (its service, the console's /workforce pages and the staff app's clock and work
+ * phone are built). Still off in production: community (waits for the owner's signature),
+ * globalIds (the person registry is not set up), wearables (Footbar is configured, off until an
+ * operator turns it on), mediaday (AI portraits of children: waits for its privacy assessment)
+ * and showcase (new pictures of children: waits for its video renderer and DPIA addendum). Staging
+ * stays on for all but globalIds, wearables and mediaday so testers still see them. What still
+ * protects each module is code, not this default: restrictive RLS and the DSL rota for
+ * safeguarding cases, the medical read rules, the community's moderation-contact and
  * safeguarding-lead readiness gate, marketing's consent ledger, the AI academy switch (off until
  * the academy turns it on, `services/platform/ai`).
  *
@@ -284,8 +287,8 @@ export const MODULE_FLAGS = {
   },
   workforce: {
     label: "Workforce (duty rota, swaps, leave, clocking)",
-    pilot: false,
-    note: "services/workforce/workforce and the console's /workforce pages (People on the rail, for workforce.view / workforce.manage): off for the pilot. An operator turns it on for one academy with a tenant override; the endpoints answer failed_precondition workforce_module_off while it is off, and the console lists no Workforce page.",
+    pilot: true,
+    note: "services/workforce/workforce, the console's /workforce pages (People on the rail, for workforce.view / workforce.manage) and the staff app's clock and work phone: on in production (CTO ruling 2 Dec 2026, FIG-88, the owner's all features ON for 14 Dec; off for the pilot before). An operator can still turn it off for one academy with a tenant override; the endpoints then answer failed_precondition workforce_module_off and the console lists no Workforce page.",
   },
   mediaday: {
     label: "Media day (AI studio portraits)",
@@ -307,18 +310,19 @@ export type ModuleKey = keyof typeof MODULE_FLAGS;
  * the 2026-11-14 launch-scope decision switched those on; decision D2 (2026-11-21, ACA-2011) cut the
  * Oryx pilot back to a smaller set; the owner's "all on now" (2026-11-28, FIG-88) switched the
  * seventeen D2 modules on again (messaging and the money, booking, development, competition,
- * enrolment, marketing and identity document modules). Left off: `community` (waits for the
- * owner's signature on its DPIA), `globalIds` (the person registry is not set up) and `wearables`
- * (Footbar is configured, off until an operator turns it on), `workforce` (server only for now)
- * and `mediaday` (AI portraits of children: waits for its privacy assessment). Staging keeps them
- * on (bar `globalIds` / `wearables` / `mediaday`) so testers still see them. Each entry here must
- * be `pilot: false` above, so a change to either is a test failure until both agree.
+ * enrolment, marketing and identity document modules); the CTO's ruling of 2026-12-02 (FIG-88,
+ * all features ON for 14 Dec) took `workforce` off this list. Left off: `community` (waits for the
+ * owner's signature on its DPIA), `globalIds` (the person registry is not set up), `wearables`
+ * (Footbar is configured, off until an operator turns it on), `mediaday` (AI portraits of
+ * children: waits for its privacy assessment) and `showcase` (new pictures of children: waits for
+ * its video renderer, SC-1, and its DPIA addendum, SC-9). Staging keeps them on (bar `globalIds` /
+ * `wearables` / `mediaday`) so testers still see them. Each entry here must be `pilot: false`
+ * above, so a change to either is a test failure until both agree.
  */
 export const PILOT_OFF_MODULES = [
   "wearables",
   "community",
   "globalIds",
-  "workforce",
   "mediaday",
   "showcase",
 ] as const satisfies readonly ModuleKey[];
@@ -725,6 +729,21 @@ export const CAPABILITY_FLAGS = {
     userOverridable: true,
   },
   /**
+   * Interim EU hosting (ACA-3137, owner via the CTO, FIG-88, 3 Dec 2026): ON while a cell runs in an
+   * interim EU place (AWS Milan eu-south-1, the owner's choice, or Paris eu-west-3, the fallback;
+   * `INTERIM_REGION_REGISTRY` in @academorix/domain). OFF by default everywhere. Env rule: config
+   * forces it ON wherever the self-hosted host says it runs in eu-south-1 or eu-west-3
+   * (`ACADEMORIX_SELFHOST_REGION`, services/platform/service-kit/residency-interim.ts
+   * `withResidencyRule`), and a stored OFF does not turn it off there; an operator can also switch it
+   * ON anywhere. While it is on the backend logs one neutral startup line and Ops shows a banner,
+   * both naming the running region, and /trust shows the owner's region display. It refuses nothing:
+   * the owner signed the interim EU package (3 Dec), so imports run and medical stays on. Global only.
+   */
+  "residency.interimEu": offEverywhere(
+    "Interim EU hosting (Milan eu-south-1 or Paris eu-west-3)",
+    false,
+  ),
+  /**
    * Website leads to the CRM: the landing's demo and DPA requests are sent to the
    * self-hosted Twenty CRM (crm.academorix.com, UAE) as a Person plus an Opportunity
    * (`services/academorix/marketing/src/modules/website_leads/actions/crm-twenty.action.ts`). Server-side only, off everywhere; it also needs
@@ -1085,6 +1104,24 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * Long-lived sockets re-check their credential (ACA-2769, CTO 1 Dec): `/website/sync`,
+   * `/studio/sync/:boardId` and `/assistant/chat` ask identity (`identity.connectionLive`) before
+   * each write batch and at most every 60 s whether the session or API key, the account and the
+   * membership still stand, and close with `signed_out` when they don't. Off: identity answers
+   * "live" without reading anything (the 30-minute lifetime cap applies either way). On in
+   * development and staging; OFF in production until the test track's adversarial verify (owner
+   * law, FIG-88 30 Nov: HIGH items ship with their flag off), then a Platform Operator turns it on.
+   * Global only.
+   */
+  "identity.socketRevocationCheck": {
+    label: "Open sync sockets stop when access ends",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
    * Owner rank (ACA-2894, `services/platform/iam/src/modules/grants/actions/owner-rank.ts`): only an owner gives owner rank (the
    * owner role, an owner-only permission, or a custom role holding one), at any node and in their own
    * session, never an admin; and an owner made in the last 90 days by someone in a safeguarding lead
@@ -1102,6 +1139,28 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * Report export guard (ACA-3228, `services/academorix/reports/src/modules/reports/functions/export-guard-flag.function.ts`,
+   * the rule in `@academorix/domain` reports/export-guard.ts): an export whose rows name people
+   * (arrears, coach utilisation, attendance by athlete or coach) needs a reason, kept on its
+   * `report.exported` audit record, and a passkey or app code proved in the last 10 minutes; a
+   * report run or export past 10,000 rows stops with "narrow the filters". Read per request and fail
+   * closed: only an OFF the flag store answers turns it off; an unreadable store or a failed read
+   * applies the guard. Off: today's export (enrolment only, no reason, no row stop).
+   * An access gate (CTO ruling 3 Dec, ACA-4005): GUARDED by default in every environment,
+   * production and every self-hosted environment included (each maps to one of the three columns
+   * below). No stored row means guarded; a stored global OFF, written by a Platform Operator, is the
+   * only kill switch. Pinned per environment in __tests__/report-export-guard-flag.test.ts. Global
+   * only.
+   */
+  "reports.exportGuard": {
+    label: "Report exports that name people ask why, and reports stop at 10,000 rows",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: true },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
    * Idempotent refusal replay (ACA-2911, `services/platform/iam/src/modules/grants/actions/dsl-refusal-flag.ts`):
    * a refused safeguarding lead grant whose confirmation request is already waiting for an owner
    * (the same request retried, same Idempotency-Key or not) does not send the owners a second
@@ -1115,6 +1174,27 @@ export const CAPABILITY_FLAGS = {
     kind: "capability",
     type: "boolean",
     default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * Care-files writes refused where no malware scanner runs (ACA-3142, CTO ruling 2 Dec;
+   * `services/platform/files/src/modules/files/actions/scan.action.ts`, `careUploadGate`). ON refuses
+   * every write of new content into the private `care-files` bucket (an upload link, the bytes, a
+   * completed upload, a generated file, a reuse or media copy, a staff photo copy) with
+   * `files_scanning_unavailable`, before any row, link or object exists. Read per request by files.
+   * OFF by default everywhere, so Encore Cloud is unchanged (a read that fails is open there, whose
+   * scanner gate already fails closed). On a self-hosted environment the files service's self-host
+   * guard behaves as if it were ON whatever it says (OFF or unreadable refuses too, and the boot
+   * check logs an error naming this key), so a production self-host never depends on a runbook step
+   * to turn it on; a staging self-host follows it only with
+   * `ACADEMORIX_ALLOW_CARE_UPLOADS_WITHOUT_SCANNER=staging` in its `.env`. Global only.
+   */
+  "files.careFiles.requireScanner": {
+    label: "Refuse care-file uploads where no malware scanner runs (self-host)",
+    kind: "capability",
+    type: "boolean",
+    default: { development: false, staging: false, production: false },
     tenantOverridable: false,
     userOverridable: false,
   },
@@ -1157,6 +1237,26 @@ export const CAPABILITY_FLAGS = {
     kind: "capability",
     type: "boolean",
     default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * Medical read reason (ACA-3500, HIGH: medical data; `services/care/medical/src/modules/medical/services/read-reason-flag.service.ts`,
+   * `@academorix/domain` read-reason.ts). With it on, a medical staff read of someone else's child
+   * (`GET /medical/profiles/:athleteId`) is refused with `medical_read_reason_required` until the reader
+   * picks a listed reason (`reasonCode`); the audit log and the family's Who viewed then carry the
+   * server's words for it after the basis ("Medical staff · Pre-session check"). The phone asks on that
+   * refusal (board MobileSafetyMedical frame 10), the console on its reason prompt (ACA-3465). An access
+   * gate (ACA-4005, CTO 3 Dec): GUARDED by default in every environment, production included. No stored
+   * row asks for the reason, and so does a store that cannot be read (fail closed); a stored global OFF
+   * is the only kill switch (a read without a reason is then answered as before, and a picked reason is
+   * still logged). Global only.
+   */
+  "care.medicalReadReason": {
+    label: "Medical read reason: staff pick why they open a child's medical profile",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: true },
     tenantOverridable: false,
     userOverridable: false,
   },
@@ -1411,18 +1511,24 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
-   * The platform's AI provider: "bedrock" (Amazon Bedrock, the default in every environment since
-   * ACA-2892, 30 Nov 2026: Anthropic declined zero data retention) or "anthropic" (the Claude API).
-   * Used by academies whose Settings → AI says "Platform default", and only while
-   * `ai.provider.bedrock` is on; while it is off, a call with athlete data is refused unless the
-   * academy chose the Claude API itself (services/platform/ai/src/modules/provider/functions/provider-policy.function.ts). Read per call, so
-   * switching needs no deploy. Global only.
+   * The platform's AI provider: "anthropic" (the Claude API, in the United States) or "bedrock"
+   * (Amazon Bedrock, eu-north-1). Owner decision, 2 Dec 2026 (ACA-2554, FIG-88): Claude models are
+   * not available to us on Bedrock, so the Claude API is the default in every environment and
+   * Bedrock stays a mapped fallback route (the tier map applies to both providers, routing.ts;
+   * the cross-provider fallback, `ai.fallback.crossProvider`). Before it, Bedrock was the default
+   * (ACA-2892, 30 Nov 2026). Used by academies whose Settings → AI says "Platform default", and
+   * only while `ai.provider.bedrock` is on. A call with athlete data never follows this route to
+   * the Claude API: it runs on Bedrock (or is refused while Bedrock is off), and only an academy
+   * that chose the Claude API itself has it run there, and only while
+   * `ai.provider.anthropicAthleteData` is on
+   * (services/platform/ai/src/modules/provider/functions/provider-policy.function.ts). Read per
+   * call, so switching needs no deploy. Global only.
    */
   "ai.provider.default": {
     label: "Academorix AI: platform provider (anthropic | bedrock)",
     kind: "capability",
     type: "string",
-    default: { development: "bedrock", staging: "bedrock", production: "bedrock" },
+    default: { development: "anthropic", staging: "anthropic", production: "anthropic" },
     format: { kind: "enum", values: ["anthropic", "bedrock"] },
     tenantOverridable: false,
     userOverridable: false,
@@ -1446,6 +1552,30 @@ export const CAPABILITY_FLAGS = {
       maxLength: 4000,
       example: '{"assistant.web":"anthropic"}',
     },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * The master gate for athlete data on the Claude API (ACA-2554; CTO ruling 2 Dec 2026, FIG-88).
+   * Off: a call with athlete data never goes to the Claude API, whatever the academy picked in
+   * Settings → AI and whatever an operator route says: it runs on the Bedrock (non-Claude) models
+   * of the model map, or is refused while Bedrock is off, with no retry and no fallback to the
+   * Claude API. On: an academy that chose the Claude API itself has its athlete-data calls run
+   * there (and Bedrock is their fallback); an academy on the platform default or on Amazon Bedrock
+   * still never has athlete data sent there. The academy's choice always steers calls without
+   * athlete data. HIGH (athlete data, children): off in production until the CTO switches it on
+   * (counsel's written approval of Anthropic's standard retention and no-training terms for athlete
+   * data, ACA-2554); on in staging; on in development and `encore test`, where it keeps the
+   * academy's own Claude API choice working as before the gate (fake providers in tests). Read
+   * from the flag store only (an unreadable store reads as off, provider-policy.ts
+   * `flagOnFromStore`). Console Settings → AI reads it to say athlete data stays on the in-region
+   * models while it is off. Global only.
+   */
+  "ai.provider.anthropicAthleteData": {
+    label: "Academorix AI: athlete data may use the Claude API (academy's own choice)",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
     tenantOverridable: false,
     userOverridable: false,
   },
@@ -2188,7 +2318,9 @@ export const CAPABILITY_FLAGS = {
    * tenancy serves them from its own tables, as before. Global only (where an academy's data
    * lives is not the academy's switch); read by tenancy, ai and video-allowance through
    * `config.platformCapabilityFlag` (`VIDEO_ALLOWANCE_CARVE_FLAG`, platform/service-kit/carve-flags.ts).
-   * Off everywhere until the copy is checked on staging.
+   * Off everywhere until the copy is checked on staging. FAILS CLOSED (ACA-3161,
+   * `CARVE_FLAGS_FAIL_CLOSED` in ./flags.carves.ts): no copy-back yet, so config refuses to turn it
+   * on and reads it off whatever a default or override says; once on, an OFF write is refused.
    */
   "carve.video_allowance.enabled": offEverywhere(
     "Carve: Video Analytics packs served by video-allowance",
@@ -2202,7 +2334,9 @@ export const CAPABILITY_FLAGS = {
    * serves them from its own tables, as before. Global only (where an academy's payroll lives is
    * not the academy's switch); read by finance and payroll through `config.platformCapabilityFlag`
    * (`PAYROLL_CARVE_FLAG`, platform/service-kit/carve-flags.ts). Off in every environment,
-   * production included, until the copy is checked on staging.
+   * production included, until the copy is checked on staging. FAILS CLOSED (ACA-3161,
+   * `CARVE_FLAGS_FAIL_CLOSED` in ./flags.carves.ts): no copy-back yet, so config refuses to turn it
+   * on and reads it off whatever a default or override says; once on, an OFF write is refused.
    */
   "carve.payroll.enabled": offEverywhere("Carve: payroll served by the payroll service", false),
   /**
@@ -2213,7 +2347,9 @@ export const CAPABILITY_FLAGS = {
    * its own table, as before. Global only; read by ai and video-allowance through
    * `config.platformCapabilityFlag` (`VIDEO_USAGE_CARVE_FLAG`, platform/service-kit/carve-flags.ts).
    * Off everywhere until the copy is checked on staging; best switched after
-   * `carve.video_allowance.enabled`, so a pack spend stays in one service.
+   * `carve.video_allowance.enabled`, so a pack spend stays in one service. FAILS CLOSED (ACA-3161,
+   * `CARVE_FLAGS_FAIL_CLOSED` in ./flags.carves.ts): no copy-back yet, so config refuses to turn it
+   * on and reads it off whatever a default or override says; once on, an OFF write is refused.
    */
   "carve.ai_video_usage.enabled": offEverywhere(
     "Carve: Video Analytics usage ledger served by video-allowance",
@@ -2316,11 +2452,19 @@ export const CAPABILITY_FLAGS = {
   /**
    * F2 (ACA-1507): the shift handover note a staff member leaves at clock-out for the next person
    * (four checks and a short note, no child's health), read in the staff app and on the console's
-   * Handover notes widget, kept 90 days. Needs the `workforce` module. Off everywhere until an
-   * operator turns it on for one academy: every handover endpoint answers
+   * Handover notes widget, kept 90 days. Needs the `workforce` module. On in every environment
+   * (CTO ruling 2 Dec 2026, FIG-88, the owner's all features ON for 14 Dec; off everywhere before).
+   * An operator can still turn it off for one academy: every handover endpoint then answers
    * `workforce_handover_off` and nothing is stored.
    */
-  "workforce.handover": offEverywhere("Workforce: shift handover note at clock-out", true),
+  "workforce.handover": {
+    label: "Workforce: shift handover note at clock-out",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: true },
+    tenantOverridable: true,
+    userOverridable: false,
+  },
   /**
    * F2 (ACA-1507): training hours logged against a staff credential (counting toward the hours its
    * renewal needs), by the staff member for their own credential or by `safety.manage`. Off
@@ -2328,6 +2472,31 @@ export const CAPABILITY_FLAGS = {
    * `safety_training_hours_off` and nothing is stored. Screens wait for their board.
    */
   "safety.trainingHours": offEverywhere("Safety: training hours against staff credentials", true),
+  /**
+   * ACA-1372 (CTO ruling 27 Nov, final 2 Dec): recording a staff member as under 18 or a volunteer
+   * (`PUT /safety/staff/:staffId/standing`, `safety.manage`). Safeguarding, so off in production
+   * until the staging run. It gates the WRITE only: a standing already recorded keeps limiting
+   * after the flag is turned off (fails closed): the same credential gate as staff, never the only
+   * adult in charge of a session, never medical, safeguarding or payroll data. While it is off the
+   * endpoint answers `safety_staff_standing_off` and nothing is stored.
+   */
+  "safety.staffStanding": onInStagingOnly("Safety: staff under 18 and volunteers", true),
+  /**
+   * ACA-3482 (owner decision 2026-11-14: a suspended academy keeps its children safe): the
+   * register's reads outside the safety services (the session `GET /events/:id`, the session list
+   * `GET /events` kept to the register window, the team, its roster and the coach's teams) answer a
+   * SUSPENDED academy. Off, unreadable or a catalogue default: refused with `academy_suspended`, as
+   * before (fails closed; services/platform/service-kit/suspended-register-reads-rule.ts). Child
+   * safety, so off in production until the staging run. Global only.
+   */
+  "safety.suspendedRegisterReads": {
+    label: "Safety: a suspended academy's register still opens",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
   /**
    * F2 (ACA-1507): mileage claims from the staff app: venue to venue (or a named place) and back,
    * at the academy's rate a km, worked out by the server in integer minor units; a claim is an
@@ -2536,6 +2705,27 @@ export const CAPABILITY_FLAGS = {
     kind: "capability",
     type: "boolean",
     default: { development: false, staging: false, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * A child's document opens only from its record, reason first (ACA-3225, HIGH: child data;
+   * `services/platform/files/src/modules/files/functions/document-open-gate.function.ts`). Staff open a
+   * document through documents' `openDocument`, which asks why, writes the reason to the child's access
+   * log (which the guardians read) and the audit chain, then signs a five-minute private link; that route
+   * is always on. This switch closes the old way round it: with it ON, the generic signed download
+   * (`GET /files/:fileId/download`) refuses a `document` file to a reader whose only right is the
+   * `documents.manage` permission (`files_document_opens_from_its_record`); the uploader and the readers
+   * the documents service granted (the child's guardians) still open it there. Read per request by files.
+   * Only a flag store that answers OFF keeps the old route; ON, or a store that cannot be read, refuses
+   * (fails closed). On in development and staging; OFF in production (FIG-88 ship-first rule) until its
+   * staging run, then a Platform Operator turns it on. Global only.
+   */
+  "documents.openWithReason": {
+    label: "Documents: a child's document opens only from its record, with a reason",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: false },
     tenantOverridable: false,
     userOverridable: false,
   },
@@ -2790,10 +2980,10 @@ export const CAPABILITY_FLAGS = {
     label: "Apps store: Payroll and WPS is live",
     kind: "capability",
     type: "boolean",
-    default: { development: true, staging: true, production: false },
+    default: { development: true, staging: true, production: true },
     tenantOverridable: false,
     userOverridable: false,
-    note: "Payroll and WPS (pay runs and WPS salary files) shows Coming in the Apps store while this is off.",
+    note: "Payroll and WPS (pay runs and WPS salary files) is live in the Apps store in production (CTO ruling 2 Dec 2026, FIG-88, the owner's all features ON for 14 Dec); it shows Coming while this is off.",
   },
   "apps.brandedStoreApp.live": {
     label: "Apps store: The Branded store app is live",

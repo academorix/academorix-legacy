@@ -118,7 +118,7 @@ describe("POST /signup/academy", () => {
       dpaVersionAccepted: DPA_VERSION,
       dpaAcceptedBy: founder.userId,
     });
-    expect(DPA_VERSION).toBe("v1.0.2");
+    expect(DPA_VERSION).toBe("v1.0.4");
     expect(
       Math.abs((tenant.dpaAcceptedAt?.getTime() ?? 0) - tenant.createdAt.getTime()),
     ).toBeLessThan(1000);

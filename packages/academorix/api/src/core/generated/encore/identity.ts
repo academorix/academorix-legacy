@@ -242,8 +242,11 @@ export namespace identity {
         }
 
         /**
-         * `GET /public/authority/invitations/:token` — LEGACY (ACA-2952 u5) for an Oversight build from before
-         * the body form, during the deploy window only. Remove after 2026-12-15 (allow-list `removeAfter`).
+         * `GET /public/authority/invitations/:token` — LEGACY (ACA-2952 u5, trace leak f2). The Oversight web
+         * app is deployed with this release, so the row answers ONLY `unknown` (never the authority, the
+         * role or the domain) until it is deleted after 2026-12-15 (lib/legacy-window.ts
+         * `authorityInvitation`, policy `tokenPaths.legacy`). The path it is called on is recorded by
+         * Encore: its trace sampling is 0% for the window (apps/academorix/docs/src/internal/runbooks/trace-leak-legacy-rows.md).
          */
         public async authorityInvitationByPath(token: string): Promise<InvitationLookupWire> {
             // Now make the actual call to the API
@@ -2572,9 +2575,9 @@ export namespace identity {
     }
 
     /**
-     * Why a membership ended; also the `memberships.end_cause` column (migration 47).
+     * Why a membership ended; also the `memberships.end_cause` column (migrations 47 and 59).
      */
-    export type EndCause = "removed" | "left" | "deprovisioned"
+    export type EndCause = "removed" | "left" | "deprovisioned" | "account_deleted"
 
     export interface ExchangeRequest {
         host: string
@@ -2918,6 +2921,15 @@ export namespace identity {
         aliasDays: number
         membershipsMoved: number
         passkeysMoved: number
+        /**
+         * ACA-3117: an operator seat is never carried over (account-merge-rule.ts). Always false.
+         */
+        operatorSeatCarried: boolean
+
+        /**
+         * The statement the screen shows with the result (`OPERATOR_SEAT_NOT_CARRIED`).
+         */
+        notice: string
     }
 
     export interface MergeProveRequest {
@@ -3004,6 +3016,11 @@ export namespace identity {
          * Presentation only (the server decides again): the caller may stop it now.
          */
         canCancel: boolean
+
+        /**
+         * ACA-3117: what the merge never carries over, shown before it runs (`OPERATOR_SEAT_NOT_CARRIED`).
+         */
+        notice: string
     }
 
     export interface MyOperatorRecoveryResponse {

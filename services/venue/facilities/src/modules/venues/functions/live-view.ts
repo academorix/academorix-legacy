@@ -73,7 +73,7 @@ const wire = (
  * coach's list). Only cameras whose running session is one the caller coaches.
  */
 export const liveViewCameras = api(
-  { expose: true, auth: true, method: "GET", path: "/facilities/live-views" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/facilities/live-views" },
   async (): Promise<LiveViewCamerasWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -299,7 +299,13 @@ export const renewLiveView = api(
 
 /** End a live view (the coach closed the player). Ending one that already ended answers `ended: false`. */
 export const endLiveView = api(
-  { expose: true, auth: true, method: "POST", path: "/facilities/live-views/:viewId/end" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/facilities/live-views/:viewId/end",
+  },
   async (req: { viewId: string; idempotencyKey: string }): Promise<LiveViewEndWire> =>
     guard(async () => {
       const a = tenantCaller();

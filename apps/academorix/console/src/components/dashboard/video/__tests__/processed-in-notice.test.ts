@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
-import { createI18n, isolateAs, unwrapIsolate } from "@academorix/i18n";
+import { createI18n } from "@academorix/i18n";
 import {
   ACADEMORIX_LOCALES,
   type AcademorixLocale,
@@ -60,8 +60,15 @@ describe("ProcessedInNotice", () => {
       /rtl:|-scale-x-|\bmirror/,
       "the pin points down; it is never flipped",
     );
-    // `Notice` draws the icon it is given decorative, so the words carry the place.
-    const shared = read("../../../platform/notice.tsx");
+    // `Notice` draws the icon it is given decorative, so the words carry the place. The console's
+    // platform/notice.tsx is a re-export of the shared feedback Notice (ACA-3124), so read that.
+    assert.match(
+      read("../../../platform/notice.tsx"),
+      /^export \* from "@academorix\/web-ui\/feedback";\s*$/,
+    );
+    const shared = read(
+      "../../../../../../../../packages/platform/web-ui/src/core/feedback/notice.tsx",
+    );
     assert.match(shared, /<IconCmp aria-hidden className="size-5" \/>/);
   });
 
@@ -157,10 +164,29 @@ describe("processedAbroad (the place a screen discloses)", () => {
 });
 
 describe("the disclosure's words", () => {
-  const catalogue = (lang: string) =>
-    JSON.parse(
+  /**
+   * The metering text moved to the ops console's `settings.video` namespace (ACA-3996: an operator-only
+   * setting, drawn only on the ops platform settings screen), read back under its old dotted key the
+   * way the ops catalogue loader does; a language without the file has none.
+   */
+  const settingsVideo = (lang: string): Record<string, string> => {
+    const file = new URL(
+      `../../../../../../ops/assets/lang/${lang}/settings.video.json`,
+      import.meta.url,
+    );
+    if (!existsSync(file)) return {};
+    const words = JSON.parse(readFileSync(file, "utf8")) as {
+      cloudRunMicrosPerHour?: { description?: string };
+    };
+    const d = words.cloudRunMicrosPerHour?.description;
+    return d ? { "setting.video.metering.cloudRunMicrosPerHour.description": d } : {};
+  };
+  const catalogue = (lang: string) => ({
+    ...(JSON.parse(
       read(`../../../../../../../../packages/figentra/i18n/assets/lang/${lang}.json`),
-    ) as Record<string, string>;
+    ) as Record<string, string>),
+    ...settingsVideo(lang),
+  });
   const keys = [
     "console.video.processedIn.eu",
     "console.video.processedIn.us",
@@ -198,10 +224,11 @@ describe("the disclosure's words", () => {
       locale: lang,
     }).t(key);
   /**
-   * The words the reader sees. An English fallback inside a right-to-left page comes back isolated
-   * left-to-right (LRI … PDI); the words are the text inside.
+   * The words the reader sees. An English fallback comes back as plain text in every language: the
+   * screen marks it `lang="en" dir="ltr"` where it draws it (`<T>` / `useTn`), and the translator
+   * never adds a bidi control character (CTO, ACA-3020).
    */
-  const shown = (lang: AcademorixLocale, key: string) => unwrapIsolate(translate(lang, key));
+  const shown = (lang: AcademorixLocale, key: string) => translate(lang, key);
 
   it("name Qatar (Doha) in en and ar, never a vague region word (CTO 28 Nov)", () => {
     for (const lang of ["en", ...REVIEWED]) {
@@ -219,10 +246,18 @@ describe("the disclosure's words", () => {
         assert.ok(c[k], `${lang}: ${k}`);
         assert.notEqual(c[k], en[k], `${lang}: ${k} is translated`);
       }
-      if (lang === "ar")
-        assert.match(c[METERING] ?? "", /الدوحة/, `${lang}: the metering text names Doha`);
+      // ACA-3996: no CPU job runs in Doha; the operator line says "Milan, waiting for capacity".
+      if (lang === "ar") {
+        assert.doesNotMatch(
+          c[METERING] ?? "",
+          /الدوحة/,
+          `${lang}: the metering text names no Doha`,
+        );
+        assert.match(c[METERING] ?? "", /ميلانو/, `${lang}: the metering text names Milan`);
+      }
     }
-    assert.match(en[METERING] ?? "", /\bDoha\b/);
+    assert.doesNotMatch(en[METERING] ?? "", /\bDoha\b|me-central1/);
+    assert.match(en[METERING] ?? "", /Milan, waiting for capacity/);
   });
 
   it("titles stay translated in the full newer catalogues (they name no place)", () => {
@@ -236,18 +271,17 @@ describe("the disclosure's words", () => {
     }
   });
 
-  it("the thirteen other catalogues carry no body or metering text: they fall back to English (ACA-2125)", () => {
+  it("the thirteen other catalogues carry no body text: they fall back to English (ACA-2125)", () => {
     const en = catalogue("en");
     for (const lang of NEWER) {
       const c = catalogue(lang);
       assert.equal(BODY in c, false, `${lang}: ${BODY} falls back to English`);
-      assert.equal(METERING in c, false, `${lang}: ${METERING} falls back to English`);
       assert.equal(shown(lang, BODY), en[BODY], `${lang}: reads the English body`);
-      // Inside a right-to-left page the English is isolated left-to-right.
-      const english = en[BODY] ?? "";
-      const rtl = ACADEMORIX_LOCALES.get(lang).dir === "rtl";
-      assert.equal(translate(lang, BODY), rtl ? isolateAs(english, "ltr") : english, lang);
-      assert.equal(shown(lang, METERING), en[METERING], `${lang}: reads the English metering text`);
+      // Plain text in every direction: the screen marks it (ACA-3020), never an isolate character.
+      assert.doesNotMatch(translate(lang, BODY), /[\u2066-\u2069]/, lang);
+      // ACA-3996: the metering text names no place any more, so it is ordinary operator words: a
+      // language reads its own text or, without one, the English line; never Doha either way.
+      assert.doesNotMatch(shown(lang, METERING), /\bDoha\b|me-central1/, lang);
     }
   });
 

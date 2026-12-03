@@ -234,9 +234,10 @@ before(() => {
     join(repo, "packages/academorix/cli/src/core/scripts/deploy/seed-env.sh"),
     `#!/usr/bin/env bash\nprintf 'seed-env.sh %s seedkey=%s url=%s token=%s encore=%s\\n' "$*" "\${SEED_KEY:+set}" "\${SEED_API_URL:-none}" "\${CLOUDFLARE_API_TOKEN:+set}" "\${ENCORE_CLIENT_SECRET:+set}" >> ${paths.calls}\n`,
   );
-  // the apps deploy-frontends.sh names, at their Window B homes (console, operator, oversight, web, docs, sites)
+  // the apps deploy-frontends.sh names, at their Window B homes (console, venue, operator, oversight, web, docs, sites)
   const APPS = {
     console: "apps/academorix/console",
+    venue: "apps/academorix/venue",
     operator: "apps/academorix/ops",
     oversight: "apps/oversight/oversight",
     web: "apps/academorix/landing",
@@ -479,6 +480,7 @@ const PLAN_ALL = [
   {
     target: "all",
     steps: [
+      "venue",
       "console",
       "operator",
       "oversight",

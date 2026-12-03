@@ -93,12 +93,14 @@ export namespace safety {
             this.savePickupPerson = this.savePickupPerson.bind(this)
             this.savePickupPolicy = this.savePickupPolicy.bind(this)
             this.saveRatioRules = this.saveRatioRules.bind(this)
+            this.saveStaffStanding = this.saveStaffStanding.bind(this)
             this.sendEmergencyBroadcast = this.sendEmergencyBroadcast.bind(this)
             this.sessionSafety = this.sessionSafety.bind(this)
             this.sessionTracker = this.sessionTracker.bind(this)
             this.setConsent = this.setConsent.bind(this)
             this.setTrainingTarget = this.setTrainingTarget.bind(this)
             this.signOffIncident = this.signOffIncident.bind(this)
+            this.staffStanding = this.staffStanding.bind(this)
             this.trainingHoursBoard = this.trainingHoursBoard.bind(this)
             this.updateSafeguardingCase = this.updateSafeguardingCase.bind(this)
             this.verifyPickup = this.verifyPickup.bind(this)
@@ -427,7 +429,7 @@ export namespace safety {
         /**
          * Every family's first-use consent state, read-only, for console staff whose grants cover the
          * child (the Consent Centre report's permission, `console.access`; no new permission). One row per
-         * guardian of a child under 18 in reach who is not archived (pending children included, the same
+         * guardian of a child under 18 (by a readable birth date) in reach who is not archived (pending children included, the same
          * children the guardian's own gate counts in `childrenOf`): their state, their latest current yes
          * (time, version, channel) and, per child, whether the gated features may run.
          */
@@ -468,7 +470,10 @@ export namespace safety {
          * shows the new words. The same yes to the same version is not recorded again (a retry, a second
          * device). Refused in a support session (`safety_consent_not_in_support_session`): consent is the
          * guardian's own act. Hotfix #6: never recorded by an athlete's own login for themself (linked as
-         * their own guardian). Idempotent per Idempotency-Key.
+         * their own guardian). Idempotent per Idempotency-Key. An athlete whose birth date is missing or
+         * unreadable gets no row (fails closed, ACA-2584); with no child by a readable birth date to record
+         * for, the answer is refused: `safety_consent_age_unreadable` (an athlete of unknown age) or
+         * `safety_adult_decides_consent` (adults only).
          */
         public async giveFamilyConsent(params: {
     idempotencyKey: string
@@ -783,7 +788,9 @@ export namespace safety {
          * incident) when it was opened for one child and not from a session: first name, last initial,
          * team. For the child's coaches (a coach of one of the child's teams, at any time: "Concerned"
          * and an incident report are open to them whenever), owners, admins and any other role with
-         * attendance.take on one of the child's teams, the DSL rota, or the child's guardians.
+         * attendance.take on one of the child's teams, a safeguarding lead who covers the child's node
+         * (ACA-3101: a branch lead only their branch's children, a root lead every child; the shared lead
+         * rule over the caller's session grants), or the child's guardians.
          * Anyone else, another academy and an unknown id get the same not_found. The team is the
          * caller's own team with the child where there is one, else the child's first team by name.
          * Safety read (it works while an academy is suspended, where people's profile does not).
@@ -920,6 +927,26 @@ export namespace safety {
             return await resp.json() as SafetySettingsWire
         }
 
+        /**
+         * `PUT /safety/staff/:staffId/standing`: record a volunteer and / or an under 18.
+         */
+        public async saveStaffStanding(staffId: string, params: SaveStandingRequest): Promise<StaffStandingWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                dateOfBirth: params.dateOfBirth,
+                volunteer:   params.volunteer,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/safety/staff/${encodeURIComponent(staffId)}/standing`, JSON.stringify(body), {headers})
+            return await resp.json() as StaffStandingWire
+        }
+
         public async sendEmergencyBroadcast(params: {
     idempotencyKey: string
     kind: string
@@ -1027,6 +1054,15 @@ export namespace safety {
             return await resp.json() as IncidentWire
         }
 
+        /**
+         * `GET /safety/staff/:staffId/standing`: the recorded standing (safety.manage).
+         */
+        public async staffStanding(staffId: string): Promise<StaffStandingWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/safety/staff/${encodeURIComponent(staffId)}/standing`)
+            return await resp.json() as StaffStandingWire
+        }
+
         public async trainingHoursBoard(): Promise<TrainingBoardWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/safety/training-hours`)
@@ -1082,7 +1118,9 @@ export namespace safety {
         }
 
         /**
-         * Withdraw the caller's first-use family consent for all their children here. The latest decision
+         * Withdraw the caller's first-use family consent for all their children here, and for any athlete
+         * of theirs whose birth date is missing or unreadable (a yes recorded before ACA-2584 can always be
+         * taken back; withdrawing never unlocks anything). The latest decision
          * stands for a child (as for every consent kind), so the gated features stop for those children,
          * and the caller's own app asks again. Announced as `consent-changed` (kind `data_processing`,
          * granted false), which fires the existing withdrawal purges: Academorix AI forgets its drafts
@@ -1211,12 +1249,45 @@ export namespace safety {
         days: number[] | null
     }
 
+    export interface SaveStandingRequest {
+        idempotencyKey: string
+        volunteer: boolean
+        /**
+         * `YYYY-MM-DD`, or null for an adult. Used once to work out the 18th birthday; never kept.
+         */
+        dateOfBirth: string | null
+    }
+
     export interface SetTrainingTargetRequest {
         idempotencyKey: string
         /**
          * Whole minutes, 0 to 60,000; null for no target.
          */
         minutesRequired: number | null
+    }
+
+    export interface StaffStandingWire {
+        staffId: string
+        volunteer: boolean
+        /**
+         * Under 18 today.
+         */
+        under18: boolean
+
+        /**
+         * The day they turn 18 while that is ahead; null for an adult. Never the date of birth.
+         */
+        adultOn: string | null
+
+        /**
+         * May be the adult in charge of a session (18 or over and not a volunteer).
+         */
+        canLead: boolean
+
+        /**
+         * Recorded by the academy (false = no record: an adult employee).
+         */
+        recorded: boolean
     }
 
     export interface TrainingBoardWire {
@@ -1466,6 +1537,7 @@ export namespace safety {
             "video_analysis": ConsentTotalWire
             "leaderboard_name": ConsentTotalWire
             "skills_challenges": ConsentTotalWire
+            "community_video": ConsentTotalWire
         }
     }
 
@@ -1504,6 +1576,13 @@ export namespace safety {
          * Skills challenges: may this athlete film attempts at home, be scored and ranked (opt-in).
          */
         "skills_challenges": ConsentStateWire
+
+        /**
+         * ACA-3163 (CTO ruling 2 Dec, FIG-88): may this athlete appear in community live, clips and
+         * replays shown to the academy's members (opt-in, its own wording version; the coaching `video`
+         * answer never stands in for it).
+         */
+        "community_video": ConsentStateWire
     }
 
     export interface ConsentStateWire {
@@ -1517,7 +1596,7 @@ export namespace safety {
 
         /**
          * ACA-2125: the latest decision is a yes to an older wording (ai, video_analysis,
-         * skills_challenges). The feature is paused for the athlete until it is answered again; the app
+         * skills_challenges, community_video). The feature is paused for the athlete until it is answered again; the app
          * asks again. Nothing is deleted. ACA-1883: also a photo yes with no wording version while the
          * academy asks it again (`consent.photo.reaskUnversioned`).
          */
@@ -1586,6 +1665,19 @@ export namespace safety {
             blocked: number
         }
         kinds: string[]
+        /**
+         * ACA-3192 wave f6: the level the rows are narrowed at, from the caller's own grants. `academy`:
+         * a root reader who sees every staff member (no line). `node`: a reader granted above teams (a
+         * branch), the console says "your {level} teams". `team`: a reader on teams only (a head coach),
+         * the console says "your teams".
+         */
+        scope: "academy" | "node" | "team"
+
+        /**
+         * For `node`: the shallowest node the caller holds a reader permission on (one of their own
+         * granted paths), so the console names its level in the academy's words. Null otherwise.
+         */
+        scopePath: string | null
     }
 
     export interface CredentialCellWire {
@@ -1977,6 +2069,11 @@ export namespace safety {
         addedBy: string
         addedAt: string
         revokedAt: string | null
+        /**
+         * ACA-2769: suspended because the guardian who added them lost their link; null = not.
+         */
+        suspendedAt?: string | null
+
         state: string
     }
 
@@ -2241,6 +2338,12 @@ export namespace safety {
     export interface VerifyPickupResultWire {
         outcome: string
         reason: string
+        /**
+         * The catalogue code for a reason the apps translate (`error.code.<reasonCode>`), or null to
+         * show `reason` as it is (ACA-2769: "code no longer valid", "can't be checked right now").
+         */
+        reasonCode?: string | null
+
         athleteId: string | null
         athleteName: string | null
         collector: {

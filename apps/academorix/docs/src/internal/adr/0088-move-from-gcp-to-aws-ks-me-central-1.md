@@ -1,6 +1,11 @@
-# 0088 — Move from GCP to AWS (KS, me-central-1), with GCP Doha kept ready: AWS in the UAE is the target, Google Cloud in Doha stays ready, and one residency profile per environment switches between them
+# 0088 — Move from GCP to AWS (KS, me-central-1): AWS me-central-1 only; GCP retired, no rolls (owner 1 Dec); empty start (owner 2 Dec)
 
-- Status: Proposed. The owner decided the move on 1 Dec 2026 (~11:45Z, through the CTO: "we will migrate all
+- Status: **AWS me-central-1 only; GCP retired, no rolls (owner 1 Dec); empty start (owner 2 Dec).** Dated
+  amendment of 2 Dec 2026 (CTO, ACA-3078, FIG-88); see "Amendment (2 Dec 2026)" below. Sections 3 and 4 are
+  rewritten for the empty start; the rest of the ADR stands as written on 1 Dec, read with the amendment.
+  Title until 2 Dec: "Move from GCP to AWS (KS, me-central-1), with GCP Doha kept ready: AWS in the UAE is the
+  target, Google Cloud in Doha stays ready, and one residency profile per environment switches between them".
+- Earlier status (revision a3, 1 Dec 2026): Proposed. The owner decided the move on 1 Dec 2026 (~11:45Z, through the CTO: "we will migrate all
   things from Google to AWS"). This ADR plans it; nothing is created, copied or switched by it. It lands after
   the Window B merge. Revised the same day (~15:00Z) with the CTO's rulings: the T3 trace check defined
   (section 4.3), the tracking issue FIG-92, the secrets appendix (appendix A) and the cutover preconditions
@@ -40,6 +45,37 @@
 - Runbooks: [gcp-to-aws-cutover.md](../runbooks/gcp-to-aws-cutover.md) (steps only; the first switch, GCP Doha
   to AWS UAE); `residency-switch.md` in the same folder, both directions (GCP Doha to AWS UAE and back), is
   written by FIG-92 r1 and does not exist yet.
+
+## Amendment (2 Dec 2026): AWS only, Google Cloud retired, an empty start
+
+Two owner decisions, relayed by the CTO, change this ADR. They are added here as a dated amendment; the
+text of revision a3 is kept, except sections 3 and 4, which are rewritten (each says so).
+
+- **AWS me-central-1 only; Google Cloud retired, no rolls** (owner, 1 Dec 2026 ~11:45Z, "we will migrate all
+  things from Google to AWS"). Nothing is deployed to `staging-gcp` or `production-gcp` again, even if Google
+  Cloud billing reopens; the only exception is a step the owner decides himself. Google Cloud is **not kept
+  ready**: section 0's "kept ready", the warm-or-cold question (Q15) and the switch back from AWS to Google
+  Cloud no longer apply. The residency profile (P10) still states where data is stored; no environment uses
+  the GCP profile any more.
+- **An empty start** (owner, 2 Dec 2026 ~11:10Z, export option A). There are no real academies on
+  production, so `production-aws` starts empty: no data is carried from Google Cloud into production. The
+  copy, its checksums, the write freeze and the replay journal are dropped (section 3), and so are the
+  restore and verify steps of the cutover (section 4).
+- **The release gate** (owner, 2 Dec 2026 ~10:45Z). `production-aws` is deployed only at a candidate commit
+  that passed the release gate on `staging-aws` (new precondition P12, section 4.1).
+
+Effects on the other sections, read with them:
+
+| Section | Effect |
+| --- | --- |
+| 0 | Google Cloud in Doha is retired, not kept ready. The residency-switch runbook needs no AWS-to-GCP direction |
+| 1 | The Google Cloud inventory is now the list of leftovers. They are deleted only on the owner's word, never by an agent: the Cloud SQL backup `1796202091452`, the `account-exports` bucket binding, the Doha copies (instances, buckets, backups), the Encore GCP environments and the KMS and Workload Identity items of section 1.3. The list is in [gcp-to-aws-cutover.md](../runbooks/gcp-to-aws-cutover.md) |
+| 2 | Unchanged. The production environment is named `production-aws` (backend.yml, [uae-environment-checklist.md](../runbooks/uae-environment-checklist.md)); where this ADR says `prod-aws`, it means `production-aws` |
+| 5 | B1 is closed: nothing is kept (Q12 answered, option A). B5: no rows are carried over, so the keys of section 3 need not have the same values as `production-gcp`; the owner decides. The physical AWS names (the scan bucket `academorix-scan-prod-aws`, the IAM user `academorix-files-scanner-prod-aws`) stay as they are |
+| 7 | The one-off migration row (DMS or an EC2 runner, GCS egress) drops |
+| 8 | Answered: Q12 (drop the GCP data), Q6 (`staging-aws` starts from seed data only), Q15 (retired). Not needed: Q4 and Q5 (no copy). Still open: Q14 (how long the old public `brand-assets` bucket stays readable before the owner deletes it) and Q16 (what the 14-day notice and the 90-day deletion promise mean with no real academy on production) |
+| Consequences | Production comes back on AWS only, empty, at a release-gate candidate. There is no rollback to Google Cloud: problems are fixed forward on AWS or restored from `production-aws`'s own RDS backups |
+| Revival trigger | If Encore cannot run in me-central-1 or AWS refuses the quotas, the answer is a new ADR, not a switch back to Google Cloud |
 
 ## Context
 
@@ -233,87 +269,50 @@ role with access to "assigned AWS resources like S3 buckets and SQS queues"; it 
 our own permissions to those roles (appendix A, class c). Encore is asked to confirm full support and the role
 question (Q1).
 
-### 3. Data plan
+### 3. Data plan (rewritten 2 Dec 2026: an empty start)
 
-**Principle: same commit, schema by Encore, data by us.** `production-aws` is first deployed at **the exact commit
-running on production-gcp** at the time of the window, with no data. Today that is `a69f0d87c1` (deployed
-28 Nov 20:01Z, Encore `env_list`), which has none of the preconditions of section 4.1. The write freeze (P2)
-must run on production-gcp to freeze it, so production-gcp is first deployed at a commit that carries P1 to
-P4, P9 and P10 (possible only once B1 brings the project back), and `production-aws` at that same commit. Encore
-creates every database, its roles and the full schema by running every migration, so ownership, grants, RLS
-policies and `schema_migrations` are Encore's own. Only rows are then copied. Encore records one version per
-database in `schema_migrations` and runs only higher numbers (`migration-order-lib.mjs` lines 4 and 423), so
-both sides must show **the same version and `dirty = false`** for every database before the copy, and again
-after it; `schema_migrations` itself is not copied.
+**Amended 2 Dec 2026 (owner, export option A; CTO, ACA-3078).** No data is carried from Google Cloud into
+production. There are no real academies on production, so `production-aws` starts empty. Revision a3's copy
+plan (a data-only `pg_dump` / `pg_restore` per database, the `BYPASSRLS` migration role, per-table counts and
+checksums, `rclone` for the buckets, the write-ahead replay journal and the stored-URL rewrite) is withdrawn.
+It is in this file's history on `development` at `a1fb875006`.
 
-**Postgres, per database:**
+**Schema by Encore, no rows from us.** `production-aws` is deployed at a release-gate candidate (P12). Encore
+creates every database, its roles and the full schema by running every migration, so ownership, grants,
+row-level security policies (`ENABLE` + `FORCE`) and `schema_migrations` are Encore's own. Before traffic,
+every database shows the deployed commit's migration version and `dirty = false`. The tables hold only what
+the migrations insert; no demo or seed data goes into production.
 
-1. Inventory: database list, size, largest tables (`pg_database_size`, `pg_total_relation_size`); extensions in
-   use (`btree_gin`, `ltree`, `pg_trgm`, `vector` in the migrations; all four are offered on RDS PostgreSQL).
-   The RDS major version must be the same as or newer than Cloud SQL's.
-2. Export **data only** with `pg_dump --data-only --format=directory --jobs=N`, excluding `schema_migrations`,
-   during the write freeze. Small and medium databases: `pg_dump` / `pg_restore`. A database too large for the
-   window (threshold set in the rehearsal, Q5): AWS DMS full load + change data capture from Cloud SQL, cut
-   over in the freeze.
-3. **Row-level security.** Tables use `FORCE`, so a plain role reads zero rows and `pg_dump` refuses
-   ("query would be affected by row-level security policy"); restoring with `COPY` into a table under RLS is
-   refused too. The copy needs a migration role with `BYPASSRLS` on both sides (the managed superusers on
-   Cloud SQL and RDS are not superusers; whether each lets us create such a role is checked in the rehearsal,
-   Q4). Fallback if one side refuses: inside the freeze, the table owner switches `FORCE` off, copies and
-   switches it on again, and a check proves `relforcerowsecurity` is back on for every table that had it.
-   Never `DISABLE ROW LEVEL SECURITY`.
-4. Load with `pg_restore --data-only --jobs=N` into the Encore-made schema, foreign keys deferred through
-   `session_replication_role = replica` for the load session (if RDS refuses it for the migration role,
-   load in the dump's table order). Sequences come with the data (`setval`).
-5. **Verify every table:** exact `count(*)` by the `BYPASSRLS` role on both sides, plus a checksum of the
-   rows in primary-key order (`md5(string_agg(t::text, '' ORDER BY pk))`, in chunks for big tables), with the
-   same `TimeZone`, `DateStyle` and `extra_float_digits` on both sides. Any difference stops the cutover for
-   that database. The existing restore check (`restore-check.script.mjs`) adds its catalogue counts and the
-   `schema_migrations` read.
-6. **Order:** platform first, so a failure stops early and the rest can wait: `identity`, `tenancy`, `iam`,
-   `settings`, `config`, `audit`, `files`, `notifications`; then the academy, pay and comms databases;
-   special-category last (`medical`, `safety`, `documents`), each verified before the next. There are no
-   foreign keys across databases (one database per service), so the order is for control, not correctness.
+**Buckets start empty.** Encore creates `care-files`, `account-exports` (both private) and `brand-assets`
+(public, behind CloudFront) in me-central-1. Nothing is copied from Google Cloud Storage, so no
+`storage.googleapis.com` URL can be stored in `production-aws`. New public URLs point at the S3 bucket behind
+CloudFront.
 
-**Encryption and signing keys stay the same.** Rows encrypted or hashed with `SettingsEnvelopeKey`,
-`ProviderCredentialKey`, `CalendarTokenEncryptionKey`, `FootbarTokenEncryptionKey`,
-`MetaAdsTokenEncryptionKey`, `OversightDeviceKeyEncryptionKey`, `ZatcaCredentialKey`, `PhoneHashKey`,
-`PickupCodePepper`, `SsoSecretKeyring`, `WebhookSecretKeyring`, and tokens signed with `BetterAuthSecret`,
-`OAuthSigningKey` / `OAuthSigningKeyPrevious` and the link signing keys, are readable on AWS only if `production-aws`
-gets **the same values**. Infisical is the source for both environments, so the sync copies them unchanged;
-the smoke test (section 4) reads one row per key.
+**Caches and Pub/Sub start empty.** Both caches are built as the app runs. The topics and queues start with
+no messages, so there is nothing to drain on Google Cloud.
 
-**Buckets.** `care-files`, `account-exports` and `brand-assets` are copied object for object into the buckets
-Encore creates (their names come from the new environment's infra listing):
+**Accounts start empty.** Nobody's account carries over. Academies, staff and families sign up or are
+invited on AWS; test accounts are made again. Sign-in sessions from Google Cloud are not valid on AWS.
 
-- `rclone copy` from GCS to S3 with `--checksum` (MD5; rclone keeps an MD5 for multipart uploads), run from a
-  task inside the KS account in me-central-1, so the copy goes straight from Doha to the UAE and is stored
-  nowhere else; then `rclone check --checksum` (`--download` for any object without a hash) and object counts
-  and total bytes per prefix. Google's Storage Transfer Service is not usable while billing is closed.
-- Keys, content types and cache headers are kept; signed URLs are made per request, so nothing in the
-  database names a bucket. Absolute public URLs on `storage.googleapis.com` that were stored or sent (emails,
-  cached site pages) are found and rewritten or kept reachable before any GCP deletion (precondition P7); the
-  GCS copy stays readable for the 7 days of section 4.
-- `account-exports` holds files that expire within days: copied anyway, then left to its purge cron.
-- Vision buckets: nothing to copy (never applied, section 1.2).
+**Encryption and signing keys.** No encrypted or hashed row is carried over, so `production-aws` does not
+need the same values as `production-gcp` for `SettingsEnvelopeKey`, `ProviderCredentialKey`,
+`PhoneHashKey`, `BetterAuthSecret`, the signing keyrings and the others named in revision a3. The owner
+decides whether they keep the old values or get new ones. Values go from Infisical to Encore by the sync, as
+before; no value is ever written in a file.
 
-**Redis and Pub/Sub are not copied.** Both caches are rebuilt (idempotency keys, rate limits, presence and
-sequence logs). The strict cluster holds rate windows and worker nonces only; losing them during a freeze is
-safe. Pub/Sub is drained before the freeze ends: every subscription's backlog must be zero on GCP before the
-copy starts (at-least-once handlers, so a redelivery after the cutover is harmless; a lost message is not).
+**Backups from day 1.** RDS automated backups and point-in-time restore cover `production-aws` from its first
+deploy. The runbook is [rds-backups-and-restore.md](../runbooks/rds-backups-and-restore.md) (P5). Its restore
+test, the RDS restore drill, runs on `staging-aws` before go-live, on `production-aws` within 7 days of the
+switch, then every quarter.
 
-**Writes allowed during the freeze.** The write freeze (precondition P2) still lets safeguarding and
-emergency writes through, and every one of them is also appended to an encrypted write-ahead replay journal.
-After the final copy, the journal is replayed into `production-aws` (idempotent, keyed by id, counts and checksums
-verified); the cutover is not complete until the journal shows 0 pending. Sign-ins stay possible during the
-freeze, but the session rows they write are not copied: everyone signs in again after the cutover.
+**What happens to the Google Cloud data.** It is not read and not copied. The leftovers (the Cloud SQL
+instances and the backup `1796202091452`, the buckets, the `account-exports` binding, the Doha copies) are
+deleted only on the owner's word, never by an agent. The list is in
+[gcp-to-aws-cutover.md](../runbooks/gcp-to-aws-cutover.md).
 
-**Rollback.** Until production traffic writes to `production-aws`, rollback is "point the domain back and lift the
-freeze": GCP has not been written to. After the switch, writes on AWS would be lost by a rollback, so the
-cutover has a decision point (section 4.2, step 5): no rollback after it without a reverse copy, which is a
-residency switch from AWS UAE back to GCP Doha with the residency-switch runbook (FIG-92 r1), run only on
-the owner's word. Cloud SQL backups and PITR (7 days) remain the source of truth for the
-pre-cutover state while the GCP project is kept.
+**Rollback.** There is no rollback to Google Cloud: it is retired. Before the domain moves, nothing has
+changed for users (production already answers 503). After it, a problem is fixed forward on AWS, or the data
+is restored from `production-aws`'s own backups with the RDS runbook.
 
 ### 4. Cutover
 
@@ -323,58 +322,67 @@ The cutover (step 1 of section 4.2 for `staging-aws` excepted) cannot start unti
 Each line names who builds or decides it and the issue that tracks it. FIG-92 lists them as its cutover
 preconditions.
 
+**Amended 2 Dec 2026 (empty start; CTO, ACA-3078).** The table below is revision a3's, kept as written, with
+P2 and P7 marked withdrawn in place. With no data copied, the preconditions read as follows:
+
+| # | After the amendment |
+| --- | --- |
+| P1 | Stays. "Running on production-gcp" no longer applies (no rolls): done when it runs on `staging-aws` and `production-aws` and a test alert from `staging-aws` is seen in Better Stack |
+| P2 | **Withdrawn.** There is no copy, so there is no freeze window and no replay journal. The edge maintenance switch (ACA-2928) still covers the console, Ops and Oversight hosts |
+| P3, P4, P6 | Stay as written |
+| P5 | Written: [rds-backups-and-restore.md](../runbooks/rds-backups-and-restore.md). Done when one RDS restore drill on `staging-aws` is recorded with its timings |
+| P7 | **Withdrawn.** Nothing is copied, so no `storage.googleapis.com` URL reaches `production-aws`. The old public `brand-assets` bucket is a Google Cloud leftover, deleted on the owner's word (Q14) |
+| P8 | Stays. Production's stated storage place changes from Doha to the UAE, so the UAE legal set and the new consent versions are live before `production-aws` serves traffic. With no real academy on production, the privacy lead records whether any 14-day notice is owed (Q16) |
+| P9, P10 | Stay. P10's GCP profile is used by no environment |
+| P11 | Stays, with the CTO's own dated amendment on its row |
+| P12 | **New: the release gate** (owner, 2 Dec ~10:45Z). `production-aws` is deployed only at a candidate commit that passed, on `staging-aws`, the full Encore suite with 0 new reds against the known list, STARTUP-SMOKE on the exact sha, and a click-through of sign-in and the main flows (console, mobile, family) by Lukas and the CTO. Who: Lukas and the CTO. Issue: FIG-88 |
+
 | # | Precondition | Done when | Who | Issue |
 | --- | --- | --- | --- | --- |
 | P1 | **A cloud-independent safeguarding backlog alert.** Today the alert is a Cloud Monitoring policy on the `safety-dsl-rota` subscription's oldest unacknowledged age (`infra/gcp-app/monitoring.tf` lines 22 to 31), and it went down with GCP. Its replacement is app-level: an Encore cron in the safety service measures the oldest waiting DSL-rota item, alerts Better Stack and notifies the DSL rota through the existing safeguarding path, with neutral text and no child or case detail; a healthy run pings a heartbeat, so a dead cron or a failed measurement alerts too | landed on `development`, running on production-gcp and on `staging-aws`, and a test alert seen in Better Stack from `staging-aws` | agent lane `fix/safeguarding-backlog-alert-2026-12-01` (CTO-promoted 1 Dec, HIGH); lands through Lukas; the threshold matches the GCP policy's `dsl_rota_backlog_threshold_seconds` | the safeguarding issue that lane names; FIG-92 |
-| P2 | **The API write-freeze switch.** A flag-guarded read-only mode: writes answer `503` with `Retry-After`, reads are served, health endpoints work. Webhooks answer `503` too (providers retry onto AWS after the cutover). Safeguarding and emergency writes are never refused, and each is also appended to an encrypted write-ahead replay journal that is replayed into `production-aws` after the final copy (section 3). Sign-in stays open; its session rows are dropped. Crons pause during the freeze except the safety crons, whose writes are journaled. Only the platform operator can switch it, and each switch is audited. The edge maintenance switch (ACA-2928) still covers the console, Ops and Oversight hosts | landed with its replay tool, deployed to production-gcp with the flag OFF, switched on and off once on `staging-aws` | agent lane `feat/api-write-freeze-2026-12-01` (HIGH; ships with its flag off in production; lands after Window B with the migration) | FIG-88, ACA-96; FIG-92 |
+| P2 | **Withdrawn 2 Dec 2026 (empty start; see the amendment above).** **The API write-freeze switch.** A flag-guarded read-only mode: writes answer `503` with `Retry-After`, reads are served, health endpoints work. Webhooks answer `503` too (providers retry onto AWS after the cutover). Safeguarding and emergency writes are never refused, and each is also appended to an encrypted write-ahead replay journal that is replayed into `production-aws` after the final copy (section 3). Sign-in stays open; its session rows are dropped. Crons pause during the freeze except the safety crons, whose writes are journaled. Only the platform operator can switch it, and each switch is audited. The edge maintenance switch (ACA-2928) still covers the console, Ops and Oversight hosts | landed with its replay tool, deployed to production-gcp with the flag OFF, switched on and off once on `staging-aws` | agent lane `feat/api-write-freeze-2026-12-01` (HIGH; ships with its flag off in production; lands after Window B with the migration) | FIG-88, ACA-96; FIG-92 |
 | P3 | **Image safety on AWS (ruling R2): Amazon Rekognition `DetectModerationLabels` in eu-west-1 (Ireland).** Rekognition is **not offered in me-central-1** (nor in me-south-1). AWS's [Rekognition endpoints page](https://docs.aws.amazon.com/general/latest/gr/rekognition.html), read 1 Dec 2026, lists no Middle East region except il-central-1 (moderation only). eu-west-1 keeps the check in the EU, where today's check runs (Google Vision's EU endpoint, `safesearch.ts` lines 13 to 22), and has the highest default rate (50 transactions per second). The code comment there calls the EU processing disclosed, but the legal v2.2 sub-processor lists (`privacy.en.md`, `dpa.en.md`) name no image-moderation processor (read 1 Dec), so the drafts below add it. **Transient only:** `DetectModerationLabels` on the photo's bytes in the request body; no face collections and nothing stored by us; the provider must not keep the image for its own use, which the KS account's AWS Organizations AI services opt-out policy must cover for Rekognition. No name, user id, academy id, caption or file key goes with the image, and only the moderation labels come back. A community photo can show identifiable people, children among them, so the image is personal data. **Gate:** the call is made only behind the **same US/EU-processing-with-consent gate** as the other processing outside the storage region. **Fail-closed:** wherever the gate is off, or until r1's adapter lands (ruling R6), the photo is held for a moderator. **Sub-processor list and DPIA:** Amazon Rekognition (eu-west-1, image moderation, transient) is named in the sub-processor list and the DPIA addendum as a **draft**, for the owner and the privacy lead (Q13). The hold policy (LIKELY or VERY_LIKELY adult, violence or racy content holds) maps to Rekognition's top-level categories and a confidence threshold, set in the rehearsal. Credentials: the service's role if Encore allows it (Q1), else a new secret pair through the normal secret process. **Later, in region:** an open moderation model on our own GPU in me-central-1 (section 6) would keep the check in the UAE | the adapter is built by FIG-92 r1 and selected by the AWS profile; on `staging-aws` a clean photo passes and a held test image is held with the gate on, and every photo is held with the gate off; the sub-processor and DPIA drafts are written; the opt-out policy is set | FIG-92 r1 builds it; the owner and the privacy lead sign off the drafts (Q13) | FIG-92 |
 | P4 | **The vision store and jobs move.** The video store moves from GCS (`gcs-video.function.ts`) to an S3 bucket in me-central-1, and the CPU job runner moves from the Cloud Run Admin API client (`cloudrun-client.function.ts`) to an ECS task on Fargate in me-central-1. The GPU runs on Modal until the AWS G and VT quota is granted (section 6); production's runner stays `fake` until then | S3 store and ECS runner landed, a synthetic clip analysed end to end on `staging-aws` | agent lane (to be started); the owner raises the quota (B3) | FIG-92 |
 | P5 | **A backups-and-restore runbook for RDS.** [backups-and-restore.md](../runbooks/backups-and-restore.md) covers Cloud SQL only. The RDS version covers automated backups and PITR retention (7 days or more, as on Cloud SQL), manual snapshots before the window, a restore into a NEW instance, and a restore drill on `staging-aws` with the restore check (`restore-check.script.mjs`) | runbook landed, one restore drill on `staging-aws` recorded with its timings | agent lane (docs) writes it; the owner runs the drill commands | FIG-92 |
 | P6 | **Rename the `video-batch-poll` cron title**, because the AWS Batch stack was retired on 27 Nov. It is **already done in code**: commit `d9bcf93051` (28 Nov) titles it "Video analysis: reconcile remote jobs (timeouts, lost callbacks, leftover outputs)" (`services/vision/video-analysis/src/infra/cron.ts` line 24, the Ops cron catalogue line 901). Production-gcp still runs `a69f0d87c1`, which has the old "reconcile AWS Batch jobs" title | the AWS environments run a commit that contains `d9bcf93051` (true of any commit carrying P1 and P2) | none left to build; checked in the `production-aws` cron listing | FIG-92 |
-| P7 | **A scan for stored `storage.googleapis.com` URLs before ANY GCP deletion.** The known source is public `brand-assets` URLs (`brand-assets.function.ts` lines 41 and 42: academy logos and site share images), which can sit in database columns, Sanity documents, cached site pages and sent emails. The scan is read-only: every text and JSON column of every database, read through the `BYPASSRLS` role, plus the Sanity datasets. **Plan:** stored URLs are rewritten in the freeze, after the copy, from the GCS prefix to the new public URL of the S3 bucket behind CloudFront, column by column, with a count of 0 left as the check. Sent emails cannot be rewritten, so the GCS `brand-assets` bucket stays publicly readable until the owner decides (Q14), and its deletion waits for that answer | scan result recorded (counts per column, no values), rewrite rehearsed on `staging-aws` | agent lane (script, read-only on production); the owner decides how long the old public bucket stays | FIG-92 |
+| P7 | **Withdrawn 2 Dec 2026 (empty start; see the amendment above).** **A scan for stored `storage.googleapis.com` URLs before ANY GCP deletion.** The known source is public `brand-assets` URLs (`brand-assets.function.ts` lines 41 and 42: academy logos and site share images), which can sit in database columns, Sanity documents, cached site pages and sent emails. The scan is read-only: every text and JSON column of every database, read through the `BYPASSRLS` role, plus the Sanity datasets. **Plan:** stored URLs are rewritten in the freeze, after the copy, from the GCS prefix to the new public URL of the S3 bucket behind CloudFront, column by column, with a count of 0 left as the check. Sent emails cannot be rewritten, so the GCS `brand-assets` bucket stays publicly readable until the owner decides (Q14), and its deletion waits for that answer | scan result recorded (counts per column, no values), rewrite rehearsed on `staging-aws` | agent lane (script, read-only on production); the owner decides how long the old public bucket stays | FIG-92 |
 | P8 | **A new legal and consent version for the UAE, and the 14-day notice (ruling R1).** The storage words of the family consent, the privacy policy, the DPA and the trust page do not follow the profile, so moving production's storage from Doha to the UAE needs the UAE legal set (`uae-draft`, written by r1 from v2.2 with only the storage facts changed, pending review) approved and made live as a new version, a new family consent version, and the academies' 14-day written notice sent before the move starts. Whether guardians re-consent or get notice is decided at switch time | the new versions are live, the notice was sent at least 14 days before the window, the re-consent or notice decision is recorded | the owner and the privacy lead (Qossai reviews the UAE diff list); r1 writes the draft set | FIG-92 |
 | P9 | **Hotfix #6 merged on `main`** (consent given by an athlete's own login; CTO cutover rule, ~15:25Z). Production does not restart on AWS or on Google Cloud before it | merged on `main` and in the commit deployed in step 3 | the hotfix lane; landed by Lukas | hotfix #6 |
 | P10 | **The residency profile (FIG-92 r1) landed.** `staging-aws` and `production-aws` carry the AWS profile (me-central-1, "United Arab Emirates" / "UAE", no city), `production-gcp` and `staging-gcp` the GCP profile ("Doha, Qatar"); every non-legal place that states where data is stored reads it; the planted test proves a wrong profile cannot state the wrong country; the residency-switch runbook (both directions) exists | landed on `development` and in the commit deployed in step 3 | FIG-92 r1 (HIGH; its flag is named by r1) | FIG-92 |
-| P11 | **The production AI provider matches legal v2.2.** Before production serves traffic again, read the production AI provider setting (ACA-2391: GLM-5 on Bedrock, set by a direct DB write on 26 Nov) and set it to a route that matches legal v2.2 (Bedrock in eu-west-1, Ireland), or switch AI off. The CTO runs that production read and change with the owner's word, at cutover (CTO 1 Dec ~21:20Z) | the production setting read and recorded (provider, model, region; no personal data), and either an eu-west-1 route or AI off | the CTO, owner's word | ACA-2391, FIG-92 |
+| P11 | Bedrock off at launch; P11 applies only if Bedrock is turned on (CTO, 2 Dec 2026, FIG-88). **The production AI provider matches legal v2.2.** Before production serves traffic again, read the production AI provider setting (ACA-2391: GLM-5 on Bedrock, set by a direct DB write on 26 Nov) and set it to a route that matches legal v2.2 (Bedrock in eu-west-1, Ireland), or switch AI off. The CTO runs that production read and change with the owner's word, at cutover (CTO 1 Dec ~21:20Z) | the production setting read and recorded (provider, model, region; no personal data), and either an eu-west-1 route or AI off | the CTO, owner's word | ACA-2391, FIG-92 |
 
 #### 4.2 Steps
 
+**Rewritten 2 Dec 2026 (empty start; CTO, ACA-3078).** Revision a3's steps (the copy rehearsal, the
+write-freeze window, Google Cloud read-only for 7 days, then kept ready) are withdrawn; they are in this
+file's history at `a1fb875006`. The runbook is [gcp-to-aws-cutover.md](../runbooks/gcp-to-aws-cutover.md).
+
 1. **`staging-aws` first.** Create, connect, size, sync secrets, deploy the current `development` commit,
-   load seed and synthetic data only (staging-gcp data is test data, so it is not migrated; Q6 asks whether
-   any of it is needed). Smoke: `/health`, sign-in, one write per service area, a file upload and signed
-   download, a Pub/Sub round trip (the pub/sub canary heartbeat), a cron tick (the Better Stack scheduler
-   heartbeat), the maintenance switch, the write freeze on and off (P2), the image-safety check with the
-   consent gate on and off (P3), the data-location line showing "United Arab Emirates" with no city (P10),
-   then **the T3 trace check** (section 4.3).
-2. **Rehearse the data plan on `staging-aws`** with a copy of staging-gcp (if readable) or a synthetic
-   dataset of production's shape: timings per database, the `BYPASSRLS` question, the checksum script, the
-   bucket copy, the journal replay (P2), the URL rewrite (P7). The rehearsal's timings set the production
-   window.
-3. **Production, in a write-freeze window** announced in advance (status page, academies; the academies'
-   14-day written notice of P8 sent first), once P1 to P11 are done:
-   - maintenance mode on for the console, Ops and Oversight hosts (the edge switch, ACA-2928), and the API
-     write freeze on for production-gcp (P2); the status page says that everyone signs in again afterwards;
-   - Pub/Sub backlogs at zero; crons paused except the safety crons (P2);
-   - Postgres and buckets copied and verified (section 3), stored URLs rewritten (P7), then the replay
-     journal replayed into `production-aws` until it shows 0 pending;
-   - `production-aws` already deployed at the same commit before the window, through backend.yml with
-     `PROD_ENCORE_ENV=production-aws` (from then on production-gcp takes no further deploys), secrets synced,
-     smoke-tested with no traffic, T3 passed.
-4. **Switch.** Encore: move the custom domain `api.academorix.com` from `production-gcp` to `production-aws`; the
-   Cloudflare record stays a DNS-only CNAME to `custom-domain.encr.app` unless Encore gives a new target, in
-   which case the record changes in Cloudflare (owner's DNS token). Web
-   apps call `api.academorix.com` (`API_ORIGIN` in the console's `wrangler.jsonc`), so no frontend deploys.
+   load seed and synthetic data only (no `staging-gcp` data is copied; Q6 answered). Smoke: `/health`,
+   sign-in, one write per service area, a file upload and signed download, a Pub/Sub round trip (the pub/sub
+   canary heartbeat), a cron tick (the Better Stack scheduler heartbeat), the maintenance switch, the
+   image-safety check with the consent gate on and off (P3), the data-location line showing "United Arab
+   Emirates" with no city (P10), then **the T3 trace check** (section 4.3). Then the first RDS restore drill
+   (P5).
+2. **The release gate on `staging-aws`** (P12): one candidate commit passes the full suite with 0 new reds,
+   STARTUP-SMOKE on its exact sha and the click-through.
+3. **`production-aws`, before traffic**, once P1, P3 to P6 and P8 to P12 are done: deployed empty at that
+   candidate through backend.yml with `PROD_ENCORE_ENV=production-aws` and the owner's production approval;
+   secrets synced; every database at the commit's migration version, not dirty; backups checked (the RDS
+   runbook, section 2); smoke-tested with no traffic; T3 passed.
+4. **Switch.** Encore: move the custom domain `api.academorix.com` to `production-aws`. The Cloudflare record
+   stays a DNS-only CNAME to `custom-domain.encr.app` unless Encore gives a new target, in which case the
+   record changes in Cloudflare (owner's DNS token). Web apps call `api.academorix.com` (`API_ORIGIN` in the
+   console's `wrangler.jsonc`), so no frontend deploys. The production AI provider is set at this point
+   (P11).
 5. Smoke on production (as step 1, read-mostly, a test academy for the writes), the T3 trace check, Better
-   Stack heartbeats green (the safeguarding backlog heartbeat of P1 included), then maintenance off. The
-   decision point: from here on, rollback loses writes.
-6. **GCP stays read-only for 7 days** (no writes reach it once the domain has moved; nobody deletes
-   anything). Then Google Cloud is **kept ready** (section 0): the Encore environments, the `infra/gcp-*`
-   code, the GCP profile and the Workload Identity providers of section 1.3 stay, so the residency-switch
-   runbook can move back. The academies' data copies in Doha, backups included, are deleted within the 90
-   days the hosting texts promise (section 0), **only on the owner's word** and after P7's answer; the
-   switch back then copies from AWS, not from old Doha data. Deleting the projects themselves (Encore: delete
-   the environments and approve the infrastructure deletion, which Encore never does by itself) happens only
-   if the owner drops Google Cloud as the ready cloud.
+   Stack heartbeats green (the safeguarding backlog heartbeat of P1 included), then maintenance off. Sign-up
+   is open on AWS. There is no rollback to Google Cloud; problems are fixed forward or restored from
+   `production-aws`'s own backups.
+6. **After.** The first automated backup is checked the next day, and the production restore drill runs
+   within 7 days. Google Cloud is retired: no rolls, and its leftovers are deleted only on the owner's word
+   (section 3; the list is in the runbook). `runway.yaml` and `services/runway.yaml` are updated to say AWS
+   me-central-1 is the only home.
 
 #### 4.3 The T3 trace check
 

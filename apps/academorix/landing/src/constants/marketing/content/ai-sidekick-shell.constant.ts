@@ -7,7 +7,7 @@
  * The third trust line names where the AI answers come from (Anthropic's models in the United
  * States, ACA-2253): never a claim that data stays in the UAE.
  */
-import type { SidekickRole } from "@/src/components/land/sections/home/ai-sidekick/types";
+import type { SidekickRole } from "../../../components/land/sections/home/ai-sidekick/types";
 
 import { DEMO_HREF } from "../../../functions/marketing/site.function";
 import { AI_SIDEKICK_SHELL_AR } from "./ar/ai-sidekick-shell.constant";

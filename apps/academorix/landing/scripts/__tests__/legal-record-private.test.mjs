@@ -141,14 +141,15 @@ test("2: no tracked file is a copy of the record", () => {
 test("3: the generator reads the nine public texts and nothing else", async () => {
   const { SLUGS, SRC } =
     await import("../../../../../packages/academorix/cli/src/core/scripts/gen/legal-v22.script.mjs");
-  assert.equal(SRC, resolve(ROOT, "apps/academorix/docs/src/internal/policies/legal/v2.2"));
+  // v2.2 as corrected by v2.2.1 (ACA-3058); the v2.2 folder stays a frozen record.
+  assert.equal(SRC, resolve(ROOT, "apps/academorix/docs/src/internal/policies/legal/v2.2.1"));
   const src = readFileSync(
     resolve(ROOT, "packages/academorix/cli/src/core/scripts/gen/legal-v22.script.mjs"),
     "utf8",
   );
   assert.doesNotMatch(src, /readdirSync|\.html/, "the generator lists or reads other files");
   const sums = readFileSync(
-    resolve(ROOT, "apps/academorix/docs/src/internal/policies/legal/v2.2/SHA256SUMS"),
+    resolve(ROOT, "apps/academorix/docs/src/internal/policies/legal/v2.2.1/SHA256SUMS"),
     "utf8",
   );
   for (const line of sums.trim().split("\n")) {

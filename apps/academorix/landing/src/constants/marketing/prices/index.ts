@@ -38,5 +38,5 @@ export {
   type PlanTokenFormat,
   type PlanValueContext,
   type PlanValueTable,
-} from "./plan-tokens";
-export { codePlanValues, overlayPlanCatalogue, planValueTable } from "./plan-values";
+} from "./plan-tokens.constant";
+export { codePlanValues, overlayPlanCatalogue, planValueTable } from "./plan-values.constant";

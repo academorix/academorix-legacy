@@ -267,6 +267,41 @@ export function listAws({ id, region, run = runCommand }) {
   }
 }
 
+// ---- AWS SSM Parameter Store (the Plan B self-host SecureStrings, ACA-3137) ----
+
+/**
+ * describe-parameters under one folder (`/academorix/selfhost/<stage>/secrets`): metadata only, so a value is never
+ * asked for. Names map to LastModifiedDate, keyed by the full parameter name (the manifest row's `at`).
+ */
+export function listSsm({ path, region, run = runCommand }) {
+  const r = run("aws", [
+    "ssm",
+    "describe-parameters",
+    "--region",
+    region,
+    "--parameter-filters",
+    `Key=Path,Option=OneLevel,Values=${path}`,
+    "--query",
+    "Parameters[].{n:Name,t:LastModifiedDate}",
+    "--output",
+    "json",
+  ]);
+  if (!r.ok) return { ok: false, reason: r.error };
+  try {
+    return {
+      ok: true,
+      names: new Map(
+        JSON.parse(r.stdout).map(({ n, t }) => [
+          n,
+          t ? new Date(typeof t === "number" ? t * 1000 : t).toISOString() : null,
+        ]),
+      ),
+    };
+  } catch {
+    return { ok: false, reason: "unrecognised aws ssm output" };
+  }
+}
+
 // ---- Expo EAS ----
 
 /** `eas env:list <env> --format short`: NAME=value lines; only the names are kept. */

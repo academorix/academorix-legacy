@@ -92,7 +92,8 @@
   `ai_public_help_daily_cap_reached`. Never lift either from a request.
 - Two allowances (owner decision 2026-11-12): Sidekick credits (the token-priced credits above;
   the plan's figure from `aiTokenCreditAllowance(plan, status)` — trial 300, Starter 500, Pro
-  1,000, Business 3,000, Enterprise 10,000 — raised only by `ai.credits.contractAllowance`) and
+  1,000, Business 2,000, Enterprise 6,000, owner decision D3; a subscription pinned before price-book
+  version 4 keeps 3,000 / 10,000 — raised only by `ai.credits.contractAllowance`) and
   Video Analytics, metered in VIDEOS (`video-allowance.ts`, `video-pool.ts`; one video = up to 120
   minutes): `reserveVideo` / `settleVideo` / `releaseVideo` (internal, tenant from AuthData,
   idempotent per job id) under a (tenant, month, video) lock: the academy's own

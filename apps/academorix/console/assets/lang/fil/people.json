@@ -1,0 +1,36 @@
+{
+  "guardianReturn": {
+    "category": {
+      "removed": "Inalis sa akademya",
+      "left": "Umalis sa akademya",
+      "deprovisioned": "Inalis ng organisasyon ang access",
+      "account_deleted": "Na-delete ang account"
+    },
+    "tier": {
+      "safeguardingLead": "Kailangan ng pagbabalik na ito ang inyong safeguarding lead",
+      "noSafeguardingLead": "Magtalaga muna ng safeguarding lead sa Settings → Safeguarding",
+      "noSafeguardingLead.action": "Buksan ang settings ng Safeguarding"
+    }
+  },
+  "athleteCharacter": {
+    "column": "Karakter",
+    "chosen": "Napili na",
+    "notChosen": "Hindi pa napipili",
+    "chosenBy": "Pinili ni {name} ang karakter, {date}",
+    "chosenByFamily": "Pinili ng pamilya ang karakter",
+    "chosenByFamilyOn": "Pinili ng pamilya ang karakter, {date}",
+    "noneYet": "Wala pang karakter. Ang default nilang karakter ang ipinapakita.",
+    "title": "Karakter",
+    "staffNote": "Ang mga tagapag-alaga lang ng bata at ang atleta mismo ang pumipili ng karakter, sa family app. Ipinapakita ito ng record at walang Edit para dito. Para hilingin sa pamilya na pumili, padalhan ng mensahe ang mga tagapag-alaga.",
+    "who": "Sino",
+    "change": "Palitan ang karakter",
+    "whoGuardians": "Mga tagapag-alaga ng bata",
+    "whoAthlete": "Ang atleta",
+    "whoCoaches": "Mga coach",
+    "whoStaff": "Staff ng console",
+    "whoOwners": "May-ari at mga admin",
+    "canChange": "Puwedeng magpalit",
+    "cannotChange": "Hindi puwedeng magpalit",
+    "askHint": "Puwedeng humiling ang staff. Hindi sila puwedeng pumili para sa pamilya."
+  }
+}

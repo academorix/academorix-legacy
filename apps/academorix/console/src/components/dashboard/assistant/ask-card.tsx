@@ -14,7 +14,7 @@ import {
 } from "@heroui/react";
 import { useId, useState } from "react";
 
-import { useT } from "@/components/i18n/i18n";
+import { useT, useTn } from "@/components/i18n/i18n";
 
 /*
  * The question picker (apps/academorix/docs/src/internal/standards/ui.md "Assistant answers"): the agent asks one question and
@@ -40,6 +40,7 @@ export function AskCard({
   onAnswer: (answer: AskAnswer, label: string) => void;
 }) {
   const t = useT();
+  const tn = useTn();
   const id = useId();
   const sending = ask.pending !== null;
   const [values, setValues] = useState<string[]>(() => [...ask.defaultValues]);
@@ -154,7 +155,7 @@ export function AskCard({
           />
           {/* Free text goes to the model: say what must stay out (the server refuses it too). */}
           <Description className="font-medium text-foreground">
-            {t("console.assistant.freeTextGuard")}
+            {tn("console.assistant.freeTextGuard")}
           </Description>
           {ask.error ? <FieldError>{ask.error}</FieldError> : null}
         </TextField>

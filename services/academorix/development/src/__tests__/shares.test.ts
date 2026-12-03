@@ -98,10 +98,11 @@ describe("share links: create", () => {
     expect(days).toBeLessThanOrEqual(30);
   });
 
-  it("a guardian shares a minor: first name + last initial, no academy, no team", async () => {
+  it("a guardian shares a minor's card: first name only, no academy, no team", async () => {
     const link = await share(w.otherGuardian, { ...card(w.u10.athletes[1]!), locale: "ar" });
     expect(link.url).toBe(`${envConfig().siteUrl}/ar/s/${link.token}`);
-    expect(link.snapshot.displayName).toBe("Kid1 F.");
+    // ACA-3607: a card share carries the first name alone (no last initial).
+    expect(link.snapshot.displayName).toBe("Kid1");
     expect(link.snapshot.academyName).toBeNull();
     expect(link.snapshot.sportName).toBe("كرة القدم");
     const all = `${JSON.stringify(link.snapshot)}\n${link.text}`;

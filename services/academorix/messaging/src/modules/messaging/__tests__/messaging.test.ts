@@ -25,7 +25,13 @@ describe("threads under the safeguarding rules", () => {
   it("a coach messaging a minor copies the guardian automatically", async () => {
     const c = await messaging.messageContacts({}, { authData: w.headCoach });
     const teen = c.contacts.find((x) => x.userId === w.teen.userID)!;
-    expect(teen).toMatchObject({ kind: "athlete", minor: true });
+    expect(teen).toMatchObject({
+      kind: "athlete",
+      minor: true,
+      noGuardianOnRecord: false,
+      blockedReason: null,
+    });
+    expect(teen.detail).toMatch(/a guardian is copied/);
     expect(c.contacts.some((x) => x.name === "Sara Parent")).toBe(true);
     expect(c.contacts.some((x) => x.detail.startsWith("Girl"))).toBe(false); // not the U12 families
     const preview = await messaging.previewThread(
@@ -50,6 +56,74 @@ describe("threads under the safeguarding rules", () => {
     expect(t.members.some((m) => m.copied && m.name === "Teen Parent")).toBe(true);
     expect(t.notice).toMatch(/copied/);
     expect(new Date(t.retainUntil).getUTCFullYear()).toBe(new Date().getUTCFullYear() + 7);
+  });
+
+  it("a minor with no guardian on record is marked in contacts and staff can't message them (ACA-3649)", async () => {
+    const orphan = authAs({
+      tenantID: w.tenantId,
+      grants: [grant("athlete", w.rootPath)],
+      name: "Solo Minor",
+    });
+    await safety.syncAthlete(
+      {
+        athleteId: newPublicId("athlete"),
+        scopePath: w.u10.path,
+        firstName: "Solo",
+        lastName: "Minor",
+        dateOfBirth: `${new Date().getUTCFullYear() - 15}-01-15`,
+        athleteUserId: orphan.userID,
+        guardians: [],
+        teams: [{ teamId: w.u10.id, teamName: "U10 Boys", teamPath: w.u10.path }],
+      },
+      { authData: w.owner },
+    );
+    await safety.syncPerson(
+      { userId: orphan.userID, name: "Solo Minor", kind: "athlete" },
+      { authData: w.owner },
+    );
+    const c = await messaging.messageContacts({}, { authData: w.headCoach });
+    const solo = c.contacts.find((x) => x.userId === orphan.userID)!;
+    expect(solo).toMatchObject({ kind: "athlete", minor: true, noGuardianOnRecord: true });
+    expect(solo.detail).toMatch(/no guardian on record/);
+    expect(solo.blockedReason).toMatch(/no guardian on record/);
+    // The rest of the list is unaffected: the guarded teen can still be messaged.
+    expect(c.contacts.find((x) => x.userId === w.teen.userID)?.blockedReason).toBeNull();
+    const preview = await messaging.previewThread(
+      { userIds: [orphan.userID] },
+      { authData: w.headCoach },
+    );
+    expect(preview).toMatchObject({ ok: false, members: [] });
+    expect(preview.reason).toBe(solo.blockedReason);
+    expect(
+      await code(
+        messaging.startThread(
+          {
+            idempotencyKey: idem(),
+            subject: "Training",
+            userIds: [orphan.userID],
+            body: "See you Saturday.",
+          },
+          { authData: w.headCoach },
+        ),
+      ),
+    ).toBe("failed_precondition");
+    // The minor themself can't open a private channel with staff either.
+    const own = await messaging.messageContacts({}, { authData: orphan });
+    const coach = own.contacts.find((x) => x.userId === w.headCoach.userID);
+    expect(coach?.blockedReason).toMatch(/no guardian on record/);
+    expect(
+      await code(
+        messaging.startThread(
+          {
+            idempotencyKey: idem(),
+            subject: "Question",
+            userIds: [w.headCoach.userID],
+            body: "Hi coach",
+          },
+          { authData: orphan },
+        ),
+      ),
+    ).toBe("failed_precondition");
   });
 
   it("families message staff, never each other", async () => {

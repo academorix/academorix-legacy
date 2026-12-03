@@ -48,9 +48,15 @@ const bedrockIn = (region: string | null) => routeOf("bedrock", region, "");
 const claudeOn = (geo: string) => routeOf("anthropic", null, geo);
 
 describe("the legal version table", () => {
-  it("holds legal v1.0, v1.0.1 and v1.0.2 only, each naming Bedrock in eu-north-1 and the Claude API in the US", () => {
-    expect(Object.keys(LEGAL_AI_ROUTES).sort()).toEqual(["1.0.0", "1.0.1", "1.0.2"]);
-    for (const v of ["1.0", "1.0.0", "1.0.1", "1.0.2"])
+  it("holds legal v1.0, v1.0.1, v1.0.2, v1.0.3 and v1.0.4 only, each naming Bedrock in eu-north-1 and the Claude API in the US", () => {
+    expect(Object.keys(LEGAL_AI_ROUTES).sort()).toEqual([
+      "1.0.0",
+      "1.0.1",
+      "1.0.2",
+      "1.0.3",
+      "1.0.4",
+    ]);
+    for (const v of ["1.0", "1.0.0", "1.0.1", "1.0.2", "1.0.3", "1.0.4"])
       expect(
         approvedRoutes(v).map((r) => [r.provider, r.location]),
         v,
@@ -96,17 +102,32 @@ describe("the legal version table", () => {
     }
   });
 
-  it("compares the FULL version: 1.0 is 1.0.0, and 1.0.2 and 1.0.3 are different versions", () => {
+  it("follows the approved v1.0.3 text (ACA-3058): the same two processors and places, the Claude API the default", () => {
+    const root = join(
+      __dirname,
+      "../../../../../../../apps/academorix/docs/src/internal/policies/legal/v1.0.3",
+    );
+    for (const doc of ["privacy.en.md", "dpa.en.md"]) {
+      const text = readFileSync(join(root, doc), "utf8");
+      expect(text, doc).toMatch(/Amazon Bedrock\)[^\n]*Processed in the EU \(Sweden\)/);
+      expect(text, doc).toMatch(
+        /Anthropic[^\n]*the default AI provider[^\n]*Processed in the United States/,
+      );
+      expect(text, doc).not.toMatch(/Bedrock[^\n]*Ireland/);
+    }
+  });
+
+  it("compares the FULL version: 1.0 is 1.0.0, and 1.0.4 and 1.0.5 are different versions", () => {
     expect(fullLegalVersion("1.0")).toBe("1.0.0");
     expect(fullLegalVersion(" 1.0.1 ")).toBe("1.0.1");
     expect(fullLegalVersion("01.00.02")).toBe("1.0.2");
-    expect(legalVersionKnown("1.0.2")).toBe(true);
-    expect(legalVersionKnown("1.0.3")).toBe(false);
-    expect(approvedRoutes("1.0.3")).toEqual([]);
-    expect(routeRefusal(bedrockIn("eu-north-1"), "1.0.2")).toBeNull();
-    expect(routeRefusal(bedrockIn("eu-north-1"), "1.0.3")).toBe("legal_version_unknown");
-    expect(routeRefusal(claudeOn("us"), "1.0.2")).toBeNull();
-    expect(routeRefusal(claudeOn("us"), "1.0.3")).toBe("legal_version_unknown");
+    expect(legalVersionKnown("1.0.4")).toBe(true);
+    expect(legalVersionKnown("1.0.5")).toBe(false);
+    expect(approvedRoutes("1.0.5")).toEqual([]);
+    expect(routeRefusal(bedrockIn("eu-north-1"), "1.0.4")).toBeNull();
+    expect(routeRefusal(bedrockIn("eu-north-1"), "1.0.5")).toBe("legal_version_unknown");
+    expect(routeRefusal(claudeOn("us"), "1.0.4")).toBeNull();
+    expect(routeRefusal(claudeOn("us"), "1.0.5")).toBe("legal_version_unknown");
   });
 
   it("fails closed on an unknown, future, blank or malformed version", () => {
@@ -133,11 +154,12 @@ describe("the legal version table", () => {
     expect(fullLegalVersion("1.0.0.1")).toBeNull();
   });
 
-  it("reads the legal version in force from the server's source of truth: today v1.0.2", () => {
-    // v1.0.1 corrects only the company's registered name (ACA-2547) and v1.0.2 changes only the Terms
-    // (ACA-2753): the same list as v1.0.
-    expect(LEGAL_VERSION).toBe("1.0.2");
-    expect(liveLegalVersion()).toBe("1.0.2");
+  it("reads the legal version in force from the server's source of truth: today v1.0.4", () => {
+    // v1.0.1 corrects only the company's registered name (ACA-2547), v1.0.2 changes only the Terms
+    // (ACA-2753), v1.0.3 the AI route, naming the same two places (ACA-3058), and v1.0.4 only the
+    // brand's script in the Arabic privacy notice and DPA (ACA-3058): the same list as v1.0.
+    expect(LEGAL_VERSION).toBe("1.0.4");
+    expect(liveLegalVersion()).toBe("1.0.4");
     expect(routeRefusal(bedrockIn(null), liveLegalVersion())).toBeNull();
     expect(routeRefusal(claudeOn("us"), liveLegalVersion())).toBeNull();
   });
@@ -334,10 +356,10 @@ describe("every domain legal version has a gate entry (ACA-2872 r8, CTO guard)",
     expect(LEGAL_VERSIONS.at(-1)?.version).toBe(LEGAL_VERSION);
   });
 
-  it("would fail for a version moved without an entry (1.0.2, the unsigned amendment)", () => {
-    const moved = fullLegalVersion("1.0.2");
-    expect(moved).toBe("1.0.2");
+  it("would fail for a version moved without an entry (1.0.5, no approved text)", () => {
+    const moved = fullLegalVersion("1.0.5");
+    expect(moved).toBe("1.0.5");
     expect(gateKeys).not.toContain(moved);
-    expect(legalVersionKnown("1.0.2")).toBe(false);
+    expect(legalVersionKnown("1.0.5")).toBe(false);
   });
 });

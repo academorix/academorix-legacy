@@ -1,0 +1,312 @@
+# Academorix self-hosted STAGING (ACA-3137, Plan B): one host, TEST DATA ONLY. Production is not this file.
+#
+#   cd infra/selfhost && ./up.sh                       # after build-image.sh <sha> --stack staging and a filled
+#                                                      # .env; up.sh reads
+#                                                      # every secret by NAME from SSM into tmpfs env files first
+#
+# Order: postgres → migrate (one-shot, must succeed) and minio → minio-init (buckets + the app's key) → app
+# → scheduler (the cron jobs, through the cron gateway; CRONS.md "How the crons run").
+# No real secret is in this file: infra values come from the untracked .env (NAMES in compose.env.example); the
+# app's Encore secrets come from SSM by NAME (/academorix/selfhost/staging/secrets/*), which up.sh loads into
+# SECRET_JSON in a tmpfs env file, as production-selfhost's academorix-up (app.env holds non-secret config
+# only; app.env.example lists the secret NAMES). Nothing
+# listens on a public interface: the app is on 127.0.0.1 only and the outside reaches it through the
+# Cloudflare Tunnel (profile "tunnel", token mode), which refuses /internal/cron/*.
+name: academorix-selfhost
+
+x-restart: &restart
+  restart: unless-stopped
+
+services:
+  postgres:
+    <<: *restart
+    # PostgreSQL 18, the default major of production-selfhost's RDS (dev parity; src/config.ts DEFAULT_POSTGRES_MAJOR).
+    image: pgvector/pgvector:0.8.1-pg18@sha256:508c5290cda481d4f5f846446a26e9c1b804766828a394a5861de1b348a18b4c
+    command: ["postgres", "-c", "max_connections=500", "-c", "shared_buffers=512MB"]
+    environment:
+      # The admin login, from .env like every value (never assumed "postgres"); production's is the RDS
+      # master secret's username (RUNBOOK-PROD.md §4 step 4). migrate.sh reads it as DB_ADMIN_USER.
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      # The 18+ images keep the data under /var/lib/postgresql/<major>/docker (one mount for every major).
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -U "$$POSTGRES_USER" -d postgres']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  migrate:
+    image: academorix-migrate:${APP_SHA:?set APP_SHA in .env}
+    restart: "no"
+    environment:
+      PGHOST: postgres
+      DB_ADMIN_USER: ${POSTGRES_USER}
+      DB_ADMIN_PASSWORD: ${POSTGRES_PASSWORD}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?set DB_APP_PASSWORD in .env}
+      MIGRATE_BASELINE: ${MIGRATE_BASELINE:-0}
+      # The self-host marker and the exact environment name, on every service that runs our own image
+      # (ACA-3982 wave r4). migrate.sh sets both itself from the name baked into the image by build-image.sh
+      # and refuses when these disagree with it (the wrong image on this stack).
+      ACADEMORIX_SELFHOST: "1"
+      ACADEMORIX_SELFHOST_ENV_NAME: staging-selfhost
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  redis:
+    <<: *restart
+    image: redis:7.4.2-alpine
+    # The password reaches redis on stdin (config "-"), never on its command line.
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - 'printf "requirepass %s\n" "$$REDIS_PASSWORD" | exec redis-server - --appendonly yes --maxmemory-policy noeviction'
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD-SHELL", 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -q PONG']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  nsqlookupd:
+    <<: *restart
+    image: nsqio/nsq:v1.3.0
+    command: ["/nsqlookupd"]
+
+  nsqd:
+    <<: *restart
+    image: nsqio/nsq:v1.3.0
+    command: ["/nsqd", "--lookupd-tcp-address=nsqlookupd:4160", "--broadcast-address=nsqd", "--data-path=/data"]
+    volumes:
+      - nsqdata:/data
+    depends_on:
+      - nsqlookupd
+
+  minio:
+    <<: *restart
+    # MinIO's own images left Docker Hub and quay.io (2025); this is the maintained community build (Pigsty).
+    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+    command: ["server", "/data"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?set MINIO_ROOT_USER in .env}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?set MINIO_ROOT_PASSWORD in .env}
+      # Virtual-host-style requests (<bucket>.minio) as well as path-style.
+      MINIO_DOMAIN: minio
+    volumes:
+      - miniodata:/data
+    networks:
+      default:
+        aliases:
+          # One alias per bucket in out/buckets.tsv (virtual-host style); refreshed by build-image.sh's
+          # list. A bucket added later needs its alias here too (RUNBOOK.md "New bucket").
+          - staging-selfhost-account-exports.minio
+          - staging-selfhost-care-files.minio
+          - staging-selfhost-brand-assets.minio
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  # Buckets from out/buckets.tsv, the app's own key (readwrite on those buckets only), public read on
+  # the public buckets. Credentials travel as env vars (MC_HOST_local), not on a command line.
+  minio-init:
+    image: pgsty/mc:RELEASE.2026-11-12T00-00-00Z
+    restart: "no"
+    entrypoint: ["/bin/sh", "/init/minio-init.sh"]
+    environment:
+      MC_HOST_local: http://${MINIO_ROOT_USER}:${MINIO_ROOT_PASSWORD}@minio:9000
+      # Must equal the --s3-access-key-id the image was built with (default academorix-app).
+      OBJECT_STORAGE_ACCESS_KEY_ID: ${OBJECT_STORAGE_ACCESS_KEY_ID:-academorix-app}
+      OBJECT_STORAGE_SECRET_ACCESS_KEY: ${OBJECT_STORAGE_SECRET_ACCESS_KEY:?set OBJECT_STORAGE_SECRET_ACCESS_KEY in .env}
+    # Long-form binds refuse a missing file instead of letting Docker create a root-owned folder there.
+    volumes:
+      - type: bind
+        source: ./minio-init.sh
+        target: /init/minio-init.sh
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${SELFHOST_OUT:-./out}/buckets.tsv
+        target: /init/buckets.tsv
+        read_only: true
+        bind:
+          create_host_path: false
+    depends_on:
+      minio:
+        condition: service_healthy
+
+  app:
+    <<: *restart
+    image: academorix-backend:${APP_SHA}
+    # Shipped to Better Stack by the `logs` service (vector/vector.yaml), as are scheduler and cloudflared.
+    labels:
+      academorix.logs: ship
+    env_file:
+      # Non-secret app config only (optional; up.sh refuses one with a SECRET_ line).
+      - path: ${APP_ENV_FILE:-./app.env}
+        required: false
+      # SECRET_JSON: every Encore secret, written by up.sh from SSM on tmpfs (the infra config reads
+      # {"$env": "SECRET_JSON"}). raw: the value is taken as is. Missing (after a reboot) = run ./up.sh.
+      - path: ${SELFHOST_RUN_DIR:-/dev/shm/academorix-selfhost}/app-secrets.env
+        required: true
+        format: raw
+    environment:
+      PORT: "8080"
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD}
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      OBJECT_STORAGE_SECRET_ACCESS_KEY: ${OBJECT_STORAGE_SECRET_ACCESS_KEY}
+      # The cron gateway (services/platform/cron-gateway) dispatches only on a self-hosted stack and only
+      # with this key (the Encore secret CronGatewayKey); without the marker it answers not_found to every call.
+      # Every service refuses to boot unless this is exactly "1" AND the image's own env_name is exactly
+      # staging-selfhost (ACA-3982): the name is baked into academorix-backend:<sha> by build-image.sh
+      # (gen-infra-config.mjs --env-name, default staging-selfhost); ACADEMORIX_SELFHOST_ENV_NAME does not
+      # set it, it names what this stack expects: an image built under another name (production-selfhost)
+      # refuses to boot here.
+      ACADEMORIX_SELFHOST: "1"
+      ACADEMORIX_SELFHOST_ENV_NAME: staging-selfhost
+      # Care files (ACA-3142): empty (the default) refuses care-file uploads like production; exactly
+      # "staging" lets them follow files.careFiles.requireScanner without a scanner (compose.env.example).
+      ACADEMORIX_ALLOW_CARE_UPLOADS_WITHOUT_SCANNER: ${ACADEMORIX_ALLOW_CARE_UPLOADS_WITHOUT_SCANNER:-}
+      # The staging box's cloud region (ACA-3137 wave h4; compose.env.example). Empty = no active region:
+      # services refuse to send email or accept uploads (ACA-3982).
+      ACADEMORIX_SELFHOST_REGION: ${ACADEMORIX_SELFHOST_REGION:-}
+      # Sentry (optional): up.sh writes SENTRY_DSN from the SSM SecureString /academorix/selfhost/staging/sentry-dsn
+      # by name; empty = Sentry off. The tags are value-free (ADR 0008: no user, IP or request data).
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      SENTRY_ENVIRONMENT: staging-selfhost
+      SENTRY_RELEASE: ${APP_SHA}
+    ports:
+      - "127.0.0.1:${APP_PORT:-8080}:8080"
+    mem_limit: ${APP_MEM_LIMIT:-4g}
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:8080/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      minio-init:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      nsqd:
+        condition: service_started
+
+  # The cron jobs of the D7 minimum set (out/scheduler.crontab, generated by gen-infra-config.mjs). Each
+  # job POSTs /internal/cron/<name> to the app with the X-Academorix-Cron-Key header over this private
+  # network only; supercronic runs one job at a time per name (flock). No port, read-only root.
+  scheduler:
+    <<: *restart
+    build: ./staging-scheduler
+    image: academorix-selfhost-scheduler:local
+    labels:
+      academorix.logs: ship
+    read_only: true
+    tmpfs:
+      - /tmp:uid=65532,gid=65532,mode=0700,size=1m
+    # CRON_GATEWAY_KEY (the CronGatewayKey entry of the secrets), written by up.sh on tmpfs; the entrypoint
+    # moves it into a tmpfs curl config and drops it from the environment before any job runs.
+    env_file:
+      - path: ${SELFHOST_RUN_DIR:-/dev/shm/academorix-selfhost}/scheduler.env
+        required: true
+        format: raw
+    environment:
+      CRON_GATEWAY_URL: http://app:8080
+      # The self-host marker on every service that runs our own image (ACA-3982 wave r4). The scheduler runs
+      # no backend code (supercronic + curl), so it has no environment name to carry.
+      ACADEMORIX_SELFHOST: "1"
+    volumes:
+      - type: bind
+        source: ${SELFHOST_OUT:-./out}/scheduler.crontab
+        target: /etc/academorix/crontab
+        read_only: true
+        bind:
+          create_host_path: false
+    depends_on:
+      app:
+        condition: service_healthy
+
+  # The front door, token mode (remotely managed tunnel; ingress set by the CTO through the Cloudflare API from
+  # cloudflare/tunnel-ingress.staging.json, the /internal/cron/* 404 rule first). up.sh reads the token by NAME
+  # from the SSM SecureString /academorix/selfhost/staging/secrets/CloudflareTunnelToken into a tmpfs file
+  # (mode 0400, the host user's) and turns this profile on only while it is set; cloudflared reads it with
+  # --token-file. The token is never in an environment, a command line, an image or a file on disk.
+  cloudflared:
+    <<: *restart
+    profiles: ["tunnel"]
+    # Same pin as production-selfhost (src/app-stack.ts CLOUDFLARED_IMAGE).
+    image: cloudflare/cloudflared:2026.10.7@sha256:4955524aeaa379e154023d5a027c250f7b35041a2e7e950cf13f144bc9b9c5ba
+    user: "${SELFHOST_UID:-65532}"
+    read_only: true
+    labels:
+      academorix.logs: ship
+    command:
+      ["tunnel", "--no-autoupdate", "--loglevel", "info", "--output", "json", "run", "--token-file", "/run/tunnel/token"]
+    volumes:
+      - type: bind
+        source: ${SELFHOST_RUN_DIR:-/dev/shm/academorix-selfhost}/tunnel
+        target: /run/tunnel
+        read_only: true
+        bind:
+          create_host_path: false
+    depends_on:
+      app:
+        condition: service_healthy
+
+  # Logs to Better Stack (CTO 2 Dec): Vector ships the container logs of the services labelled
+  # academorix.logs=ship (app, scheduler, cloudflared), each line as written plus service, stream and time
+  # (vector/vector.yaml). up.sh turns the profile on only while the source token
+  # /academorix/selfhost/staging/betterstack/logs-token (SSM SecureString, by NAME) is set: it writes it into
+  # the tmpfs file $SELFHOST_RUN_DIR/logs/token (0400), read as SECRET[betterstack.token], never an environment
+  # variable. The Docker socket (read by the docker_logs source) is the shipper's only host access; no port.
+  logs:
+    <<: *restart
+    profiles: ["logs"]
+    image: timberio/vector:0.51.1-alpine@sha256:2d16ae87ec395508366f3c064899d374fbe04de6e64c3a613ed64aedbee034b4
+    user: "${SELFHOST_UID:-65532}"
+    group_add:
+      - "${DOCKER_GID:-0}"
+    read_only: true
+    tmpfs:
+      - /var/lib/vector:uid=${SELFHOST_UID:-65532},mode=0700,size=64m
+    command: ["--config", "/etc/vector/vector.yaml"]
+    environment:
+      BETTERSTACK_LOGS_ENDPOINT: ${BETTERSTACK_LOGS_ENDPOINT:-}
+      VECTOR_LOG: warn
+    volumes:
+      - type: bind
+        source: ./vector/vector.yaml
+        target: /etc/vector/vector.yaml
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${SELFHOST_RUN_DIR:-/dev/shm/academorix-selfhost}/logs
+        target: /run/vector-secrets
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /var/run/docker.sock
+        target: /var/run/docker.sock
+        read_only: true
+        bind:
+          create_host_path: false
+
+volumes:
+  pgdata:
+  redisdata:
+  nsqdata:
+  miniodata:

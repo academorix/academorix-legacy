@@ -78,7 +78,6 @@ export function createI18n<L extends string, K extends string = string>(
       fallback: opts.catalogs[fallbackCode],
       // A key the active catalogue lacks shows the default language's text: mark it as such.
       fallbackLocale: definition.catalog === fallbackCode ? null : fallbackCode,
-      dir,
       overrides: opts.overrides,
       pseudo: definition.pseudo,
       onMissing: opts.onMissing ? (key) => opts.onMissing?.(key, opts.locale) : undefined,

@@ -18,7 +18,7 @@ import { Alert, RefreshControl, ScrollView, Text, View } from "react-native";
 import { AiPoster } from "@/src/components/ai/ai-poster";
 import { NeedsConnection } from "@/src/components/ai/read-failed";
 import { toastFailure } from "@/src/components/commerce/feedback";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Empty } from "@/src/components/ui/empty";
 import { errorKind } from "@/src/components/ui/error-kind";
 import { Icon } from "@/src/components/ui/icon";
@@ -251,7 +251,8 @@ function AppCard({ app }: { app: ConnectedApp }) {
           ? t(key("lastUsed"), { date: relativeFromNow(app.lastUsedAt) })
           : t(key("neverUsed"))}
       </Text>
-      <Button
+      <BusyButton
+        busy={pending}
         variant="danger-soft"
         size="sm"
         className="mt-1 min-h-11 self-start"
@@ -260,9 +261,8 @@ function AppCard({ app }: { app: ConnectedApp }) {
         testID={`ai-grant-revoke-${app.id}`}
         onPress={confirm}
       >
-        {pending ? <ButtonSpinner /> : null}
         <Button.Label className="font-body-semibold">{t(key("revoke"))}</Button.Label>
-      </Button>
+      </BusyButton>
       {!online ? <NeedsConnection testID={`ai-grant-offline-${app.id}`} /> : null}
     </View>
   );
@@ -323,7 +323,8 @@ function ChannelCard({ link }: { link: ConnectedChannel }) {
       >
         {t(key(link.on ? "channelOn" : "channelOff"))}
       </Text>
-      <Button
+      <BusyButton
+        busy={unlink.isPending}
         variant="danger-soft"
         size="sm"
         className="mt-1 min-h-11 self-start"
@@ -332,9 +333,8 @@ function ChannelCard({ link }: { link: ConnectedChannel }) {
         testID={`ai-channel-unlink-${link.channel}`}
         onPress={confirm}
       >
-        {unlink.isPending ? <ButtonSpinner /> : null}
         <Button.Label className="font-body-semibold">{t(key("unlink"))}</Button.Label>
-      </Button>
+      </BusyButton>
       {!online ? <NeedsConnection testID={`ai-channel-offline-${link.channel}`} /> : null}
     </View>
   );
@@ -391,7 +391,8 @@ function ChatLinkCard({ link }: { link: ChannelLink }) {
           ? t(key("lastUsed"), { date: relativeFromNow(link.lastUsedAt) })
           : t(key("neverUsed"))}
       </Text>
-      <Button
+      <BusyButton
+        busy={revoke.isPending}
         variant="danger-soft"
         size="sm"
         className="mt-1 min-h-11 self-start"
@@ -400,11 +401,10 @@ function ChatLinkCard({ link }: { link: ChannelLink }) {
         testID={`ai-chat-remove-${link.id}`}
         onPress={confirm}
       >
-        {revoke.isPending ? <ButtonSpinner /> : null}
         <Button.Label className="font-body-semibold">
           {t("mobile.ai.chatLinks.remove")}
         </Button.Label>
-      </Button>
+      </BusyButton>
       {!online ? <NeedsConnection testID={`ai-chat-offline-${link.id}`} /> : null}
     </View>
   );

@@ -62,7 +62,7 @@ export interface AoPriceTable {
   /** Plan names, from the price book. */
   columns: string[];
   rows: { label: string; cells: AoPriceCell[] }[];
-  /** The fine line under the table ("No VAT charged on Academorix prices."). */
+  /** The fine line under the table ("Prices exclude VAT; VAT is added where the law requires it."). */
   note: string;
 }
 

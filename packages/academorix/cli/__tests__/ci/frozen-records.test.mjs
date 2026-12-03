@@ -79,7 +79,15 @@ test("the repository: the checked-in manifest pins every migration and legal rec
   assert.deepEqual(manifest.migrations, now.migrations);
   assert.deepEqual(manifest.legal, now.legal);
   assert.ok(Object.keys(manifest.migrations).length >= 47, "every database's migrations");
-  assert.deepEqual(Object.keys(manifest.legal).sort(), ["v1.0", "v1.0.1", "v1.0.2", "v2.2"]);
+  assert.deepEqual(Object.keys(manifest.legal).sort(), [
+    "v1.0",
+    "v1.0.1",
+    "v1.0.2",
+    "v1.0.3",
+    "v1.0.4",
+    "v2.2",
+    "v2.2.1",
+  ]);
   // A service keeps development's key across the Window B move (migration-order-lib serviceOf).
   assert.ok(manifest.migrations["platform/identity"], "id/identity is pinned as platform/identity");
 });

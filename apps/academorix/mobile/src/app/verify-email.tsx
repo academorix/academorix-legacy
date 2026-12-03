@@ -7,7 +7,7 @@ import { ScrollView, Text, View } from "react-native";
 import { useToast } from "@/src/functions/toast.function";
 import { toastFailure } from "@/src/components/commerce/feedback";
 import { Illustration } from "@/src/components/brand/illustration";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { Rise } from "@/src/components/ui/rise";
 import { ToneGlow } from "@/src/components/ui/tone-glow";
 import { Title } from "@/src/components/ui/typography";
@@ -61,16 +61,16 @@ export default function VerifyEmail() {
           </Text>
         </Rise>
         <Rise index={1} className="gap-2">
-          <Button
+          <BusyButton
+            busy={resend.isPending}
             size="lg"
             isDisabled={resend.isPending || !email || !callbackURL}
             onPress={send}
             testID="verify-email.resend"
             accessibilityLabel={t("mobile.verify.resend")}
           >
-            {resend.isPending ? <ButtonSpinner /> : null}
             <Button.Label className="font-body-semibold">{t("mobile.verify.resend")}</Button.Label>
-          </Button>
+          </BusyButton>
           <Button
             size="lg"
             variant="ghost"

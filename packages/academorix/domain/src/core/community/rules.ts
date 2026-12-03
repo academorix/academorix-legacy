@@ -57,6 +57,25 @@ export const COMMUNITY_MODERATION_ACTIONS = [
 ] as const;
 export type CommunityModerationAction = (typeof COMMUNITY_MODERATION_ACTIONS)[number];
 
+/**
+ * ACA-3163 (CTO ruling 3 Dec 2026, FIG-88): the owner-signed community video words promise that
+ * clips are "deleted within 30 days", replays kept "30 days at most" and evidence "deleted 30 days
+ * after the review closes". Never re-word them; the code keeps inside them.
+ */
+export const COMMUNITY_VIDEO_SIGNED_MAX_DAYS = 30;
+
+/** The retention purge runs hourly: an item can be deleted up to this long after it falls due. */
+export const COMMUNITY_PURGE_MAX_LAG_HOURS = 1;
+
+/**
+ * Days after which community media is due for deletion: removed or held clips and photos, a
+ * replay at the longest academy window, evidence once its review closes. 29, not 30 (ACA-3163),
+ * so that even with the purge's lag (`COMMUNITY_PURGE_MAX_LAG_HOURS`) the deletion lands inside
+ * the signed `COMMUNITY_VIDEO_SIGNED_MAX_DAYS`. A safety-review / open-report hold still keeps
+ * the item (child safety first): the days only start when the hold ends.
+ */
+export const COMMUNITY_MEDIA_DELETE_DAYS = 29;
+
 export const COMMUNITY_LIMITS = {
   postChars: 2000,
   commentChars: 500,
@@ -68,8 +87,11 @@ export const COMMUNITY_LIMITS = {
   storyHours: 24,
   taggedAthletes: 60,
   feedPage: 50,
-  /** Days the media of a removed item is kept when no report is open. */
-  removedMediaDays: 30,
+  /**
+   * Days the media of a removed item (or one held for withdrawn consent, or evidence after its
+   * review closed) is kept when no report is open: `COMMUNITY_MEDIA_DELETE_DAYS` (29, ACA-3163).
+   */
+  removedMediaDays: COMMUNITY_MEDIA_DELETE_DAYS,
   /**
    * Playback token lifetime (seconds). Short, because a token is not bound to a viewer (the
    * provider can't do that): clients ask again before it runs out (PR 874 review, finding 11).
@@ -396,10 +418,13 @@ export function communityCheckTags(input: {
 /**
  * One athlete's effective media consent (PR 874 review, finding 1). Two records exist: people's
  * `photoConsent` (every linked guardian said yes, so one guardian refusing wins) and the Consent
- * Centre's latest explicit Photo and Video answers. The strictest wins: an explicit "no" in either
- * place is no. Video (clips, live, replays) needs photo consent AND an explicit Video "yes" in the
- * Consent Centre: no decision counts as no (PR 874 re-review, finding B; decisions.md CD-20 —
- * stricter is the default for children). An athlete with no facts, or archived, has none.
+ * Centre's answers in force. The strictest wins: an explicit "no" in either place is no. Video
+ * (clips, live, replays) needs photo consent AND a Consent Centre `community_video` yes IN FORCE
+ * (`ccCommunityVideo`: the answer safety resolves with `consentInForce`, so a yes to an older
+ * community video wording counts as no until it is answered again). ACA-3163 (CTO ruling 2 Dec,
+ * FIG-88): the coaching `video` answer never counts here; nothing was carried over from it. No
+ * decision counts as no (PR 874 re-review, finding B; decisions.md CD-20 — stricter is the default
+ * for children). An athlete with no facts, or archived, has none.
  */
 export function communityMediaConsent(
   f:
@@ -407,13 +432,13 @@ export function communityMediaConsent(
         photoConsent: boolean;
         status: string;
         ccPhoto?: boolean | null;
-        ccVideo?: boolean | null;
+        ccCommunityVideo?: boolean | null;
       }
     | undefined,
 ): { photo: boolean; video: boolean } {
   if (!f || f.status === "archived") return { photo: false, video: false };
   const photo = f.photoConsent === true && f.ccPhoto !== false;
-  return { photo, video: photo && f.ccVideo === true };
+  return { photo, video: photo && f.ccCommunityVideo === true };
 }
 
 /**
@@ -427,7 +452,7 @@ export function communityMarketingConsent(
         photoConsent: boolean;
         status: string;
         ccPhoto?: boolean | null;
-        ccVideo?: boolean | null;
+        ccCommunityVideo?: boolean | null;
         ccMarketing?: boolean | null;
       }
     | undefined,
@@ -758,8 +783,9 @@ export function communityStoryExpiresAt(createdAt: Date): Date {
 
 /**
  * When a removed item's record and media go. The record is safeguarding evidence: 7 years with a
- * minor involved, 2 otherwise. The media goes after 30 days unless a report is open (then with
- * the record, or sooner once the report closes and the purge runs again).
+ * minor involved, 2 otherwise. The media goes after `COMMUNITY_MEDIA_DELETE_DAYS` (29, inside the
+ * signed 30, ACA-3163) unless a report is open (then with the record, or sooner once the report
+ * closes and the purge runs again).
  */
 export function communityRetention(input: {
   removedAt: Date;
@@ -781,9 +807,52 @@ export function communityRetention(input: {
   };
 }
 
-/** When a live replay is deleted at the provider; null when the academy keeps no replay. */
+/**
+ * When a live replay is deleted at the provider; null when the academy keeps no replay. The
+ * academy's window (0 to 30 days) is capped at `COMMUNITY_MEDIA_DELETE_DAYS` (ACA-3163): a 30-day
+ * window is due at 29 days, so the hourly purge still deletes it inside the signed "30 days at most".
+ */
 export function communityReplayUntil(endedAt: Date, replayDays: number): Date | null {
-  return replayDays > 0 ? addDays(endedAt, replayDays) : null;
+  return replayDays > 0
+    ? addDays(endedAt, Math.min(replayDays, COMMUNITY_MEDIA_DELETE_DAYS))
+    : null;
+}
+
+/**
+ * The latest moment something that started its deletion clock at `since` may still be kept: the
+ * purge deletes everything due on or before this cutoff (ACA-3163: `since` + 29 days <= `now`).
+ */
+export function communityMediaDeleteCutoff(now: Date): Date {
+  return addDays(now, -COMMUNITY_MEDIA_DELETE_DAYS);
+}
+
+/** Is media whose deletion date is `purgeAt` due now? A missing date never is (held, kept). */
+export function communityMediaDue(purgeAt: Date | null | undefined, now: Date): boolean {
+  return !!purgeAt && purgeAt.getTime() <= now.getTime();
+}
+
+/**
+ * Is a live session's recording due for deletion at the provider now (the purge's rule)? Never
+ * while it is evidence under a child-safety review the lead has not closed (N1: the hold stays,
+ * child safety first). Otherwise at once after a consent withdrawal in its audience (M4), at its
+ * replay date, or, with no replay date, `COMMUNITY_MEDIA_DELETE_DAYS` after the review closed or
+ * the stream ended (ACA-3163: 29 days, so the deletion lands inside the signed 30).
+ */
+export function communityReplayDue(
+  l: {
+    noReplay: boolean;
+    replayUntil: Date | null;
+    endedAt: Date | null;
+    reviewHold: boolean;
+    reviewClosedAt: Date | null;
+  },
+  now: Date,
+): boolean {
+  if (l.reviewHold && !l.reviewClosedAt) return false;
+  if (l.noReplay) return true;
+  if (l.replayUntil) return communityMediaDue(l.replayUntil, now);
+  const since = l.reviewClosedAt ?? l.endedAt;
+  return !!since && since.getTime() <= communityMediaDeleteCutoff(now).getTime();
 }
 
 // --- names -----------------------------------------------------------------------------------------------------
@@ -1027,12 +1096,13 @@ export function communityNamesInText(
 }
 
 /**
- * Does a consent withdrawal reach a post already sent out? Photo and Marketing always; Video only
- * when the post carried a clip.
+ * Does a consent withdrawal reach a post already sent out? Photo and Marketing always; community
+ * video (ACA-3163: `community_video`, the consent community clips rest on) only when the post
+ * carried a clip.
  */
 export function communityExternalWithdrawalApplies(
   kind: string,
   sent: { hadClip: boolean },
 ): boolean {
-  return kind === "photo" || kind === "marketing" || (kind === "video" && sent.hadClip);
+  return kind === "photo" || kind === "marketing" || (kind === "community_video" && sent.hadClip);
 }

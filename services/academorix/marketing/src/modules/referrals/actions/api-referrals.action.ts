@@ -60,7 +60,7 @@ async function load(em: EntityManager, id: string): Promise<ReferralRowSql> {
 
 /** The caller's invite: code (made on first ask, only while the programme is on) and counts. */
 export const myReferral = api(
-  { expose: true, auth: true, method: "GET", path: "/me/referral" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/me/referral" },
   async (): Promise<MyReferralWire> =>
     guard(async () => {
       const a = me();
@@ -106,7 +106,7 @@ interface ListReferralsRequest {
 
 /** The dashboard: newest first, cursor-paginated, with programme totals. `marketing.view`. */
 export const referrals = api(
-  { expose: true, auth: true, method: "GET", path: "/marketing/referrals" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/marketing/referrals" },
   async (req: ListReferralsRequest): Promise<ReferralListWire> =>
     guard(async () => {
       const a = me();
@@ -190,7 +190,13 @@ interface ApplyRewardRequest {
  * an applied reward is a no-op 200. `marketing.manage`.
  */
 export const applyReferralReward = api(
-  { expose: true, auth: true, method: "PUT", path: "/marketing/referrals/:referralId/reward" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/marketing/referrals/:referralId/reward",
+  },
   async (req: ApplyRewardRequest): Promise<ReferralWire> =>
     guard(async () => {
       const a = me();

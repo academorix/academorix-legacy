@@ -8,6 +8,7 @@ import { Eyebrow, Marked } from "../../kit/base";
 import { Cta } from "../../kit/cta";
 import { BrowserFrame, Lift } from "../../kit/frames";
 import { liveShotKey } from "../../kit/live-shot";
+import { shotForLocale } from "../../kit/live-shot-variants";
 import { Land, LiveMoment, MotionRuntime, Stagger, WipeBars, motion } from "../../kit/motion";
 import type { SectionProps } from "../types";
 import { HERO_BOARD_SHOT, HeroBoardShot } from "./hero-board";
@@ -28,6 +29,9 @@ const clauses = (title: string) => title.split(/(?<=[,\u060C])\s+/);
  * "collecting?", the buttons rise, the screen wipes in behind the speed bars; then, in a loop that
  * runs only while the stage is the frame most in view, the three callouts arrive in turn and the
  * three figures on the screen roll as theirs arrives (src/styles/land/home.css, `.hhc-big`).
+ *
+ * An Arabic page draws the board and the three callouts in Arabic, right to left (ACA-2794: the
+ * board's own words, `shotForLocale` for the callouts), and the highlighted clause stays on one line.
  *
  * The screen answers a press (owner, 26 Nov; ui.md "Frames": every product picture answers): when it
  * is the designed `home/hero-today` it is the working board (./hero-board-client: venues switch, rows
@@ -98,7 +102,7 @@ export function HomeHero({ section, site }: SectionProps<HomeHeroSection>) {
           <div className="hh-fr">
             <BrowserFrame flush="b" theme={section.shot.theme} tray url={section.shot.url}>
               {liveShotKey(section.shot.src) === HERO_BOARD_SHOT ? (
-                <HeroBoardShot theme={section.shot.theme} />
+                <HeroBoardShot locale={site.locale} theme={section.shot.theme} />
               ) : (
                 <ShotScreen
                   priority
@@ -111,7 +115,7 @@ export function HomeHero({ section, site }: SectionProps<HomeHeroSection>) {
           {(section.lifts ?? []).map((l) => (
             <Lift key={l.place} className={cn("hh-lift", `hh-lift-${l.place}`)}>
               <div aria-hidden="true">
-                <ShotScreen shot={l.shot} sizes="370px" />
+                <ShotScreen shot={shotForLocale(l.shot, site.locale)} sizes="370px" />
               </div>
             </Lift>
           ))}

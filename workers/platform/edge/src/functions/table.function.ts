@@ -202,12 +202,18 @@ const app = (kind: "app" | "slug" | "custom", key: AppKey): Resolution => ({
   binding: BINDINGS[key],
 });
 
-/** Ours or local: never a custom domain (same list as the console's custom-host.ts). */
+/**
+ * Ours or local: never a custom domain. A COPY of `PLATFORM_SUFFIXES` in `@academorix/domain`
+ * (packages/academorix/domain/src/core/platform/platform-hosts.ts, ACA-3137 FLAG 9), the one source of
+ * truth: this Worker imports no workspace package. runway.yaml `platformSuffixes` (the generated
+ * table) carries it too; edge.test.ts fails when either differs from the source.
+ */
 export const PLATFORM_SUFFIXES: readonly string[] = [
   "academorix.com",
   "academorix.app",
   "academorix.dev",
   "academorix.online",
+  "academorix.site",
   "workers.dev",
   "localhost",
 ];
@@ -457,7 +463,7 @@ export const ROUTES: Readonly<Record<EdgeEnv, readonly EdgeRoute[]>> = {
     // The apps store (ACA-2603): a route group of the landing Worker, which holds the host as its own
     // Custom Domain (apps/academorix/landing/wrangler.jsonc), so a route handed back goes to no Worker and that
     // Custom Domain serves it. Below 500, not 2xx: production answers 404 until the owner opens the
-    // store (APPS_STORE_IN_PRODUCTION in apps/academorix/landing/src/functions/apps-store/hosts.mjs).
+    // store (APPS_STORE_IN_PRODUCTION in apps/academorix/landing/src/functions/apps-store/hosts.function.mjs).
     {
       pattern: "apps.academorix.com/*",
       fallback: null,

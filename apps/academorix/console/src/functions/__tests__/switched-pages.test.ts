@@ -10,7 +10,14 @@ import { switchedOn } from "../switched-pages";
 
 describe("pages an academy switch decides", () => {
   it("lists the Vision home only while cameras are on", () => {
-    for (const path of ["/vision", "/vision/", "/vision?tab=cameras", "/vision/anything"]) {
+    // `/vision/cameras` is the venue cameras page (Vision's, since Venue took the `/venue` prefix, ACA-2653 R3).
+    for (const path of [
+      "/vision",
+      "/vision/",
+      "/vision?tab=cameras",
+      "/vision/anything",
+      "/vision/cameras",
+    ]) {
       assert.equal(switchedOn(path, { cameras: true }), true, path);
       assert.equal(switchedOn(path, { cameras: false }), false, path);
     }
@@ -20,7 +27,7 @@ describe("pages an academy switch decides", () => {
     for (const path of [
       "/",
       "/venue",
-      "/venue/cameras",
+      "/venue/wall",
       "/visions",
       "/competition/video/highlights",
     ]) {

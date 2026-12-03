@@ -118,14 +118,16 @@ export const ADD_ON_STATUS_SLUG: Readonly<Record<AddOnId, string | null>> = {
   identity_checks: null,
   background_checks: "background-check",
   wearables: null,
+  // ACA-1334: included on every plan from Starter up; the landing has no add-on page for it.
+  planner: null,
   sms_sender_ae: "sms-sender",
   sms_sender_sa: null,
-  // ACA-754: the landing's shop / showcase-studio / workforce / video-analysis pages are not mapped
-  // to these price-book entries yet (`ADDON_OF` holds null for them), so neither side names the other.
-  shop: null,
-  showcase: null,
-  operations: null,
-  video_analysis: null,
+  // ACA-754 entries, mapped to their landing pages since ACA-3144 (`ADDON_OF`): all four are Coming in
+  // the price book, so `addOnStoreStatus` answers Coming before any Ops chip is read.
+  shop: "shop",
+  showcase: "showcase-studio",
+  operations: "workforce",
+  video_analysis: "video-analysis",
 };
 
 /** The Ops status chip key of an add-on's landing page, or null when it has none. */

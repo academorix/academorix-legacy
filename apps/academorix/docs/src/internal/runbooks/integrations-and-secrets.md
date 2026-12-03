@@ -55,7 +55,7 @@ path): `openssl rand -hex 32`. `check-secrets.sh` reports any other format as WR
 
 | Name | Purpose | Rotation note |
 | --- | --- | --- |
-| `BetterAuthSecret` | session/cookie signing | rotating signs everyone out |
+| `BetterAuthSecret` | session/cookie signing; also the base people derives the guardian return address key from (HKDF, label `academorix/people/guardian-return-address-key/v1`, ACA-2769 k1) | rotating signs everyone out. **Rotating BetterAuthSecret: first ship a PR that declares BetterAuthSecretPrevious and returns it from previousBaseSecrets(); the owner sets it to the old value; then rotate. Remove both after 12 months.** `previousBaseSecrets()` is in `services/academorix/people/src/modules/athletes/actions/return-hold-address-key.ts` and returns nothing today: `BetterAuthSecretPrevious` is not declared, so no environment needs a value for it (ACA-2769 k2). There is no re-key job: the address itself is gone after the erase, so a hold is re-keyed only when the same address comes back; rotating without the previous value readable leaves every hold keyed under the old value matching no one (a deleted guardian's new account is then not held) |
 | `CloudflareApiToken` | tenancy registers verified academy custom domains with Cloudflare for SaaS (Custom Hostnames on the academorix.com zone only; ADR 0014 §7) | unset: domains stop at "DNS verified", no certificate |
 | `ContextDevApiKey` | tenancy reads an academy's public website brand (logo, colours, fonts) from context.dev for brand import (plan 2026-11-11 item 12; flag `branding.import.contextDev`, off everywhere). **Do not set until the owner signs `apps/academorix/docs/src/internal/policies/dpia-brand-import-context-dev.md`** and the endpoint paths are re-checked against docs.context.dev | unset: brand import answers "isn't set up yet" |
 | `CalendarTokenEncryptionKey` | encrypts Google/Microsoft calendar tokens at rest | rotating breaks stored connections (users reconnect) |
@@ -156,26 +156,24 @@ Owner step ACA-2759. Staging first, for the demo academy; production stays unset
 4. Verify: message the bot from a phone; it answers with the sign-in link to link the chat (ACA-2718), and nothing else
    until the chat is linked and the academy's `ai.channels.telegram` is on.
 
-### Assistant email (Academorix Assistant by email, ACA-2738) — configuration only, no new secret
-Staging first; production stays empty while `ai.channels.email` is off. Code: `services/academorix/assistant/src/modules/ai_consent/functions/channels/
-email.ts`, `email-rule.ts`; the hand-over in `services/platform/notifications/src/modules/notifications/actions/ses-webhook.action.ts`. Nothing is received
-until both values of `email.assistantInbound` are set in `services/platform/service-kit/env-config.ts` (`EMAIL_ASSISTANT_INBOUND`, a
-code change per environment, not a secret). The approval links use the existing `AssistantApprovalLinkKey`.
-1. **Before anything:** open the SES console in `email.ses.region` and check that **email receiving** is offered there.
-   The webhook trusts SNS topics of that region and `email.ses.accountId` only. If receiving is not offered there,
-   stop and ask which region to use (the same data question as sending); never pick one silently.
-2. Choose the address (for example `ai@<receiving domain>`) on a domain or subdomain used for nothing else, and add its
-   MX record in Cloudflare: `inbound-smtp.<region>.amazonaws.com` (priority 10). Verify the domain in SES.
-3. SNS: create a topic (for example `academorix-assistant-inbound`) in the same account and region, and an HTTPS
-   subscription to `{API}/notifications/webhooks/ses` (the webhook confirms it itself once the config is deployed).
-4. SES → Email receiving → a rule set (make it active) → a rule: recipient = the address; spam and virus scanning ON;
-   one action only: **SNS**, the topic from step 3, encoding **UTF-8**. No S3 action: with SNS only, SES keeps no copy
-   of the email (emails over 150 KB are not delivered to SNS and are dropped).
-5. Set `EMAIL_ASSISTANT_INBOUND[<env>] = { address, topic }` (topic NAME only) and deploy. `email.ses.accountId` must
-   already be set for that environment (the webhook answers 503 without it).
-6. Verify: from a mailbox whose domain publishes DMARC (the assistant answers only mail that passes SPF, DKIM and
-   DMARC), write to the address; the reply is the sign-in link to link the address (ACA-2718). Mail the 6-digit code
-   back; then ask a question with the academy's `ai.channels.email` on.
+### Assistant email (Academorix Assistant by email, ACA-2738 / ACA-3137) — configuration only, no new secret
+Inbound mail stays in the configured self-host region (CTO ruling 2 Dec, FIG-88): SES Mail Manager in that region
+receives it and its rule set's one action stores the raw message in a private SSE-KMS bucket there; the app polls it every minute and
+deletes each object after its parse. The old SES receipt rule / SNS path is removed. Production stays empty while
+`ai.channels.email` is off. Code: `services/academorix/assistant/src/modules/ai_consent/functions/channels/email.ts`,
+`email-rule.ts`, `mail-store.ts`; infrastructure: `infra/selfhost/src/mail-ingress.ts`. Nothing is read until all three
+values of `email.assistantInbound` (`address`, `bucket`, `prefix`) are set in
+`services/platform/service-kit/env-config.ts` (`EMAIL_ASSISTANT_INBOUND`, a code change per environment, names only,
+not secrets). The approval links use the existing `AssistantApprovalLinkKey`.
+1. Follow `infra/selfhost/RUNBOOK-PROD.md` §11: choose the address on a domain or subdomain used for nothing else,
+   deploy the Data stack with `-c mailInboundAddress=<address>`, and add the **MX** record (priority 10) whose target is
+   the stack output `AssistantMailIngressARecord`.
+2. Set `EMAIL_ASSISTANT_INBOUND[<env>] = { address, bucket, prefix }` from the outputs `AssistantMailBucket` and
+   `AssistantMailPrefix`, and deploy.
+3. Verdicts: Mail Manager gives SPF and DKIM verdicts only (no DMARC pass result, no spam / virus scan without a paid
+   add-on). The assistant computes DMARC itself (ACA-3137, CTO ruling 3 Dec: `channels/dmarc.ts`, a DNS TXT lookup of
+   `_dmarc.<From domain>` with organisational-domain fallback, fail closed) and never processes attachments (the scan
+   rule), so no add-on is needed. Nothing to set for either.
 
 ### Apple Messages for Business (Academorix Assistant, ACA-2739) — `AppleMessagesWebhookSecret`
 Owner step ACA-2757 first: choose the Apple-approved messaging service provider (MSP). Nothing here is set until then:
@@ -251,7 +249,9 @@ offered there, stop and ask which region to use. Never pick one without deciding
    - `EMAIL_SES_TOPIC` → the topic name `academorix-ses-events-<env>` (default `""` = any topic of the account;
      set it, so no other topic of the account can talk to the webhook).
    The lines, one per environment: `staging-aws`, `production-aws`, `staging` (Encore Cloud), `production`
-   (Encore Cloud). Local and test always stay on Resend with nothing set. `EMAIL_SES_REGION` is the region.
+   (Encore Cloud). Local and test always stay on Resend with nothing set. There is no region line: SES sends
+   from the cell's active region (`email.ses.region` = `EnvConfig.activeRegion`, `activeCloudRegion` in the
+   region model, ACA-3982), and a self-host with no known host region sends no email (`region_unknown`).
    Deploy.
    Do staging first. The SNS subscription confirms on its own once the deploy is live (SNS → resend the
    confirmation if it was refused earlier).
@@ -352,7 +352,7 @@ Google verification before going beyond 100 test users).
 
 | Name | Where to get it | Callback / webhook | Notes |
 | --- | --- | --- | --- |
-| `FootbarClientSecret` | Footbar partner portal (OAuth app) | redirect `{API}/integrations/footbar/callback`; webhook `{API}/integrations/footbar/webhook/<FootbarWebhookPathToken>` | guardian consent required before connecting |
+| `FootbarClientSecret` | Footbar partner portal (OAuth app) | redirect `{API}/integrations/footbar/callback`; webhook `{API}/integrations/footbar/webhook?token=<FootbarWebhookPathToken>` (query, never the path: trace leak f2; the old path form ends 2026-12-15) | guardian consent required before connecting |
 | `CloudflareStream` | Cloudflare dashboard → Stream (API token with Stream: Edit, a signing key, the customer code); built by `packages/academorix/cli/src/core/scripts/secrets/cloudflare-stream-setup.sh` | none; clips upload straight to Cloudflare and playback is signed by the backend | community video (spec 055, ADR 0034). Empty or `off` = video off. Must exist in every environment before the community code deploys. Owner checklist, sync commands and the real-account smoke test: `apps/academorix/docs/src/internal/runbooks/cloudflare-stream-setup.md` |
 | Buffer API key (per academy, **not** an Encore secret) | the academy's own Buffer account → publish.buffer.com/settings/api → API key | none; `POST https://api.buffer.com` (GraphQL) | community sharing to social channels (spec 055 CD-22). Each academy's owner or admin pastes its own key in Console → Settings → Privacy → Community (`community.externalPublishing.buffer.token`, write-only settings secret sealed under the academy data key; never returned, logged or audited). Off unless `community.externalPublishing` is on. Text only. Local development and tests use the fake publisher and never reach Buffer |
 | `UaePassClientId` / `UaePassClientSecret` | UAE PASS onboarding team — staging pair after the SPA (16.1), production pair after the Go-Live form (16.8) | redirect `{API}/auth/oauth2/callback/uaepass` | staging pair in `--env staging` only, production pair in `--type production` only; either unset = provider off. Checklist: `apps/academorix/docs/src/internal/integrations/uae-pass-onboarding.md` §5 |

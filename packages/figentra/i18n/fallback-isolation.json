@@ -1,0 +1,686 @@
+{
+  "$comment": [
+    "ACA-3020 (CTO, 1 Dec 2026): every screen draws a key listed in legal-fallback.keys through the isolating path",
+    "(useTn / <T> / useMarkFallback: <bdi lang=\"en\" dir=\"ltr\"> on the web, a nested Text with accessibilityLanguage",
+    "\"en\" and writingDirection \"ltr\" on the phone). A plain t() call of a listed key stays only where the text cannot",
+    "be a node; each file's plain calls of a listed key are counted here with their sinks and reason. src/core/check/__tests__/fallback-isolation.test.ts fails on",
+    "a plain t() call of a listed key beyond the calls counted here, and on an entry that no longer matches its calls.",
+    "Sinks: attribute (aria-label, accessibilityLabel/Hint), toast, native-alert (Alert.alert), native-header (native",
+    "stack title), string-prop (a component prop that is plain text by design, with why), banner-copy (strings the",
+    "consent banner marks where it draws them), marked-at-render (composed, then marked as one run)."
+  ],
+  "scanned": [
+    "apps/academorix/console/src",
+    "apps/academorix/mobile/src/app",
+    "apps/academorix/mobile/src/components",
+    "apps/academorix/mobile/src/functions",
+    "apps/academorix/ops/src"
+  ],
+  "plainCalls": [
+    {
+      "file": "apps/academorix/console/src/components/dashboard/setup/accept-agreement-dialog.tsx",
+      "key": "console.setup.requirements.centre.accept.close",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
+      "file": "apps/academorix/console/src/components/dashboard/setup/accept-agreement-dialog.tsx",
+      "key": "console.setup.requirements.centre.accept.done",
+      "calls": 1,
+      "sinks": ["toast"],
+      "why": "console toast, staff only (owner / admin set-up or staff notice): notify takes a node and draws it visibly, so it is not string only; left plain and listed for ACA-3023 (ACA-3020 d2 audit)"
+    },
+    {
+      "file": "apps/academorix/console/src/components/dashboard/setup/accept-agreement-dialog.tsx",
+      "key": "console.setup.requirements.centre.accept.doneBody",
+      "calls": 1,
+      "sinks": ["toast"],
+      "why": "console toast, staff only (owner / admin set-up or staff notice): notify takes a node and draws it visibly, so it is not string only; left plain and listed for ACA-3023 (ACA-3020 d2 audit)"
+    },
+    {
+      "file": "apps/academorix/console/src/components/dashboard/staff/photo-notice.tsx",
+      "key": "console.staffPhoto.notice.acknowledgeA11y",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
+      "file": "apps/academorix/console/src/components/dashboard/staff/photo-notice.tsx",
+      "key": "console.staffPhoto.notice.saved",
+      "calls": 1,
+      "sinks": ["toast"],
+      "why": "console toast, staff only (owner / admin set-up or staff notice): notify takes a node and draws it visibly, so it is not string only; left plain and listed for ACA-3023 (ACA-3020 d2 audit)"
+    },
+    {
+      "file": "apps/academorix/console/src/components/platform/privacy-choices.tsx",
+      "key": "consent.regionLabel",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
+      "file": "apps/academorix/console/src/components/analytics/analytics.tsx",
+      "key": "consent.acceptAll",
+      "calls": 1,
+      "sinks": ["banner-copy"],
+      "why": "ConsentBannerCopy string; the banner draws each visible field through markText (useMarkFallback, consent.<field>); regionLabel, back and close are accessible names"
+    },
+    {
+      "file": "apps/academorix/console/src/components/analytics/analytics.tsx",
+      "key": "consent.alwaysOn",
+      "calls": 1,
+      "sinks": ["banner-copy"],
+      "why": "ConsentBannerCopy string; the banner draws each visible field through markText (useMarkFallback, consent.<field>); regionLabel, back and close are accessible names"
+    },
+    {
+      "file": "apps/academorix/console/src/components/analytics/analytics.tsx",
+      "key": "consent.analytics",
+      "calls": 1,
+      "sinks": ["banner-copy"],
+      "why": "ConsentBannerCopy string; the banner draws each visible field through markText (useMarkFallback, consent.<field>); regionLabel, back and close are accessible names"
+    },
+    {
+      "file": "apps/academorix/console/src/components/analytics/analytics.tsx",
+      "key": "consent.analyticsDescription",
+      "calls": 1,
+      "sinks": ["banner-copy"],
+      "why": "ConsentBannerCopy string; the banner draws each visible field through markText (useMarkFallback, consent.<field>); regionLabel, back and close are accessible names"
+    },
+    {
+      "file": "apps/academorix/console/src/components/analytics/analytics.tsx",
+      "key": "consent.back",
+      "calls": 1,
+      "sinks": ["banner-copy"],
+      "why": "ConsentBannerCopy string; the banner draws each visible field through markText (useMarkFallback, consent.<field>); regionLabel, back and close are accessible names"
+    },
+    {
+      "file": "apps/academorix/console/src/components/analytics/analytics.tsx",
+      "key": "consent.body",
+      "calls": 1,
+      "sinks": ["banner-copy"],
+      "why": "ConsentBannerCopy string; the banner draws each visible field through markText (useMarkFallback, consent.<field>); regionLabel, back and close are accessible names"
+    },
+    {
+      "file": "apps/academorix/console/src/components/analytics/analytics.tsx",
+      "key": "consent.choose",
+      "calls": 1,
+      "sinks": ["banner-copy"],
+      "why": "ConsentBannerCopy string; the banner draws each visible field through markText (useMarkFallback, consent.<field>); regionLabel, back and close are accessible names"
+    },
+    {
+      "file": "apps/academorix/console/src/components/analytics/analytics.tsx",
+      "key": "consent.close",
+      "calls": 1,
+      "sinks": ["banner-copy"],
+      "why": "ConsentBannerCopy string; the banner draws each visible field through markText (useMarkFallback, consent.<field>); regionLabel, back and close are accessible names"
+    },
+    {
+      "file": "apps/academorix/console/src/components/analytics/analytics.tsx",
+      "key": "consent.necessary",
+      "calls": 1,
+      "sinks": ["banner-copy"],
+      "why": "ConsentBannerCopy string; the banner draws each visible field through markText (useMarkFallback, consent.<field>); regionLabel, back and close are accessible names"
+    },
+    {
+      "file": "apps/academorix/console/src/components/analytics/analytics.tsx",
+      "key": "consent.necessaryDescription",
+      "calls": 1,
+      "sinks": ["banner-copy"],
+      "why": "ConsentBannerCopy string; the banner draws each visible field through markText (useMarkFallback, consent.<field>); regionLabel, back and close are accessible names"
+    },
+    {
+      "file": "apps/academorix/console/src/components/analytics/analytics.tsx",
+      "key": "consent.preferencesBody",
+      "calls": 1,
+      "sinks": ["banner-copy"],
+      "why": "ConsentBannerCopy string; the banner draws each visible field through markText (useMarkFallback, consent.<field>); regionLabel, back and close are accessible names"
+    },
+    {
+      "file": "apps/academorix/console/src/components/analytics/analytics.tsx",
+      "key": "consent.preferencesTitle",
+      "calls": 1,
+      "sinks": ["banner-copy"],
+      "why": "ConsentBannerCopy string; the banner draws each visible field through markText (useMarkFallback, consent.<field>); regionLabel, back and close are accessible names"
+    },
+    {
+      "file": "apps/academorix/console/src/components/analytics/analytics.tsx",
+      "key": "consent.regionLabel",
+      "calls": 1,
+      "sinks": ["banner-copy"],
+      "why": "ConsentBannerCopy string; the banner draws each visible field through markText (useMarkFallback, consent.<field>); regionLabel, back and close are accessible names"
+    },
+    {
+      "file": "apps/academorix/console/src/components/analytics/analytics.tsx",
+      "key": "consent.rejectAll",
+      "calls": 1,
+      "sinks": ["banner-copy"],
+      "why": "ConsentBannerCopy string; the banner draws each visible field through markText (useMarkFallback, consent.<field>); regionLabel, back and close are accessible names"
+    },
+    {
+      "file": "apps/academorix/console/src/components/analytics/analytics.tsx",
+      "key": "consent.replay",
+      "calls": 1,
+      "sinks": ["banner-copy"],
+      "why": "ConsentBannerCopy string; the banner draws each visible field through markText (useMarkFallback, consent.<field>); regionLabel, back and close are accessible names"
+    },
+    {
+      "file": "apps/academorix/console/src/components/analytics/analytics.tsx",
+      "key": "consent.replayDescription",
+      "calls": 1,
+      "sinks": ["banner-copy"],
+      "why": "ConsentBannerCopy string; the banner draws each visible field through markText (useMarkFallback, consent.<field>); regionLabel, back and close are accessible names"
+    },
+    {
+      "file": "apps/academorix/console/src/components/analytics/analytics.tsx",
+      "key": "consent.save",
+      "calls": 1,
+      "sinks": ["banner-copy"],
+      "why": "ConsentBannerCopy string; the banner draws each visible field through markText (useMarkFallback, consent.<field>); regionLabel, back and close are accessible names"
+    },
+    {
+      "file": "apps/academorix/console/src/components/analytics/analytics.tsx",
+      "key": "consent.title",
+      "calls": 1,
+      "sinks": ["banner-copy"],
+      "why": "ConsentBannerCopy string; the banner draws each visible field through markText (useMarkFallback, consent.<field>); regionLabel, back and close are accessible names"
+    },
+    {
+      "file": "apps/academorix/mobile/src/app/_layout.tsx",
+      "key": "mobile.seasonReel.consent.sheetTitle",
+      "calls": 1,
+      "sinks": ["native-header"],
+      "why": "native stack screen title (string only); the sheet draws its own header through tn"
+    },
+    {
+      "file": "apps/academorix/mobile/src/app/community/live/go.tsx",
+      "key": "mobile.community.live.confirmCamera",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/app/community/rules.tsx",
+      "key": "mobile.community.rules.accept",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/app/consent.tsx",
+      "key": "mobile.consent.allowA11y",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/app/consent.tsx",
+      "key": "mobile.consent.decline",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/app/consent.tsx",
+      "key": "mobile.consent.saveChoice",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/app/consent.tsx",
+      "key": "mobile.consent.usageData",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/app/documents/sign/[id].tsx",
+      "key": "mobile.documents.signForm.agree",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/app/documents/sign/[id].tsx",
+      "key": "mobile.documents.signForm.decline",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/app/extras/[id].tsx",
+      "key": "mobile.extras.agree",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/app/family-consent.tsx",
+      "key": "familyConsent.agree.continue",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/app/family-consent.tsx",
+      "key": "familyConsent.agree.label",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/app/family-consent.tsx",
+      "key": "familyConsent.agree.needed",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/app/family-consent.tsx",
+      "key": "familyConsent.agree.saved",
+      "calls": 1,
+      "sinks": ["toast"],
+      "why": "phone toast: heroui-native toast label is typed string (drawn by the toast, cannot take a node; ACA-3020 d2 audit: a custom toast component is a frozen finding)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/app/family-consent.tsx",
+      "key": "familyConsent.given.on",
+      "calls": 1,
+      "sinks": ["marked-at-render"],
+      "why": "composed with the channel word into one sentence, then marked as one run (useMarkFallback(\"familyConsent.given.on\", …))"
+    },
+    {
+      "file": "apps/academorix/mobile/src/app/family-consent.tsx",
+      "key": "familyConsent.readOnly.continue",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/app/family-consent.tsx",
+      "key": "familyConsent.settings.row",
+      "calls": 1,
+      "sinks": ["marked-at-render"],
+      "why": "QueryPending title: the heading of the failed / offline load, drawn marked via titleKey (QueryState -> Empty -> IllustrationPanel -> FallbackText); the plain string is only the screen-reader announcement (Announce)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/app/family-consent.tsx",
+      "key": "familyConsent.settings.row",
+      "calls": 1,
+      "sinks": ["native-header"],
+      "why": "Stack.Screen title: the native stack header title (string only)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/app/family-consent.tsx",
+      "key": "familyConsent.withdraw.action",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/app/family-consent.tsx",
+      "key": "familyConsent.withdraw.body",
+      "calls": 1,
+      "sinks": ["native-alert"],
+      "why": "Alert.alert title, message or button (native dialog, string only)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/app/family-consent.tsx",
+      "key": "familyConsent.withdraw.confirm",
+      "calls": 1,
+      "sinks": ["native-alert"],
+      "why": "Alert.alert title, message or button (native dialog, string only)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/app/family-consent.tsx",
+      "key": "familyConsent.withdraw.done",
+      "calls": 1,
+      "sinks": ["toast"],
+      "why": "phone toast: heroui-native toast label is typed string (drawn by the toast, cannot take a node; ACA-3020 d2 audit: a custom toast component is a frozen finding)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/app/family-consent.tsx",
+      "key": "familyConsent.withdraw.title",
+      "calls": 1,
+      "sinks": ["native-alert"],
+      "why": "Alert.alert title, message or button (native dialog, string only)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/app/footbar/connect/[athleteId].tsx",
+      "key": "mobile.footbar.connect.agreeA11y",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/app/footbar/connect/[athleteId].tsx",
+      "key": "mobile.footbar.connect.consentSwitch",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/app/safety/consents/[athleteId].tsx",
+      "key": "mobile.cardPhoto.agree",
+      "calls": 1,
+      "sinks": ["native-alert"],
+      "why": "Alert.alert title, message or button (native dialog, string only)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/app/safety/consents/[athleteId].tsx",
+      "key": "mobile.cardPhoto.agreeBody",
+      "calls": 1,
+      "sinks": ["native-alert"],
+      "why": "Alert.alert title, message or button (native dialog, string only)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/app/safety/consents/[athleteId].tsx",
+      "key": "mobile.cardPhoto.agreeTitle",
+      "calls": 1,
+      "sinks": ["native-alert"],
+      "why": "Alert.alert title, message or button (native dialog, string only)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/app/safety/consents/[athleteId].tsx",
+      "key": "mobile.cardPhoto.withdraw",
+      "calls": 1,
+      "sinks": ["native-alert"],
+      "why": "Alert.alert title, message or button (native dialog, string only)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/app/safety/consents/[athleteId].tsx",
+      "key": "mobile.cardPhoto.withdrawBody",
+      "calls": 1,
+      "sinks": ["native-alert"],
+      "why": "Alert.alert title, message or button (native dialog, string only)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/app/safety/consents/[athleteId].tsx",
+      "key": "mobile.cardPhoto.withdrawTitle",
+      "calls": 1,
+      "sinks": ["native-alert"],
+      "why": "Alert.alert title, message or button (native dialog, string only)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/app/safety/consents/[athleteId].tsx",
+      "key": "mobile.safety.consents.allowTitle",
+      "calls": 1,
+      "sinks": ["native-alert"],
+      "why": "Alert.alert title, message or button (native dialog, string only)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/app/safety/consents/[athleteId].tsx",
+      "key": "mobile.safety.consents.followBody",
+      "calls": 3,
+      "sinks": ["native-alert"],
+      "why": "Alert.alert title, message or button (native dialog, string only)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/app/safety/consents/[athleteId].tsx",
+      "key": "mobile.safety.consents.followBodySelf",
+      "calls": 1,
+      "sinks": ["native-alert"],
+      "why": "Alert.alert title, message or button (native dialog, string only)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/app/safety/consents/[athleteId].tsx",
+      "key": "mobile.safety.consents.paper.confirmBody",
+      "calls": 1,
+      "sinks": ["native-alert"],
+      "why": "Alert.alert message (native dialog, string only)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/app/safety/consents/[athleteId].tsx",
+      "key": "mobile.safety.consents.paper.confirmTitle",
+      "calls": 1,
+      "sinks": ["native-alert"],
+      "why": "Alert.alert title, message or button (native dialog, string only)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/app/safety/consents/[athleteId].tsx",
+      "key": "mobile.safety.consents.turnOffTitle",
+      "calls": 1,
+      "sinks": ["native-alert"],
+      "why": "Alert.alert title, message or button (native dialog, string only)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/app/safety/incident/[id].tsx",
+      "key": "mobile.safety.incident.confirmBody",
+      "calls": 1,
+      "sinks": ["native-alert"],
+      "why": "Alert.alert title, message or button (native dialog, string only)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/app/safety/incident/[id].tsx",
+      "key": "mobile.safety.incident.signOffLabel",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/app/season-reel/[athleteId]/consent.tsx",
+      "key": "mobile.seasonReel.consent.agree",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/app/season-reel/[athleteId]/consent.tsx",
+      "key": "mobile.seasonReel.consent.failed",
+      "calls": 1,
+      "sinks": ["toast"],
+      "why": "phone toast: heroui-native toast label is typed string (drawn by the toast, cannot take a node; ACA-3020 d2 audit: a custom toast component is a frozen finding)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/app/season-reel/[athleteId]/consent.tsx",
+      "key": "mobile.seasonReel.consent.submit",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/app/season-reel/[athleteId]/index.tsx",
+      "key": "mobile.seasonReel.consent.manageTitle",
+      "calls": 1,
+      "sinks": ["marked-at-render"],
+      "why": "Section title string (also the action's testID); Section draws it marked via titleKey (FallbackText)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/app/season-reel/[athleteId]/index.tsx",
+      "key": "mobile.seasonReel.consent.on",
+      "calls": 1,
+      "sinks": ["marked-at-render", "attribute"],
+      "why": "Pill label string (also its accessible label); Pill draws it marked via labelKey (FallbackText)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/app/season-reel/[athleteId]/index.tsx",
+      "key": "mobile.seasonReel.failed.body",
+      "calls": 1,
+      "sinks": ["marked-at-render"],
+      "why": "drawn as <FallbackText> (marked) with the pending-review line after it in the reader's language (withPendingNode)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/app/season-reel/[athleteId]/index.tsx",
+      "key": "mobile.seasonReel.withdraw.body",
+      "calls": 1,
+      "sinks": ["native-alert"],
+      "why": "Alert.alert title, message or button (native dialog, string only)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/app/season-reel/[athleteId]/index.tsx",
+      "key": "mobile.seasonReel.withdraw.button",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/app/season-reel/[athleteId]/index.tsx",
+      "key": "mobile.seasonReel.withdraw.confirm",
+      "calls": 1,
+      "sinks": ["native-alert"],
+      "why": "Alert.alert title, message or button (native dialog, string only)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/app/season-reel/[athleteId]/index.tsx",
+      "key": "mobile.seasonReel.withdraw.done",
+      "calls": 1,
+      "sinks": ["toast"],
+      "why": "phone toast: heroui-native toast label is typed string (drawn by the toast, cannot take a node; ACA-3020 d2 audit: a custom toast component is a frozen finding)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/app/season-reel/[athleteId]/index.tsx",
+      "key": "mobile.seasonReel.withdraw.keep",
+      "calls": 1,
+      "sinks": ["native-alert"],
+      "why": "Alert.alert title, message or button (native dialog, string only)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/app/season-reel/[athleteId]/index.tsx",
+      "key": "mobile.seasonReel.withdraw.title",
+      "calls": 2,
+      "sinks": ["native-alert", "toast"],
+      "why": "Alert.alert title (native dialog, string only); the failure toast's heroui-native label (typed string, cannot take a node)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/app/settings.tsx",
+      "key": "familyConsent.settings.row",
+      "calls": 1,
+      "sinks": ["marked-at-render", "attribute"],
+      "why": "NavRow title/description string (also the row's spoken link name); NavRow draws it marked via titleKey/descriptionKey (FallbackText)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/app/settings.tsx",
+      "key": "familyConsent.settings.rowGiven",
+      "calls": 1,
+      "sinks": ["marked-at-render", "attribute"],
+      "why": "NavRow title/description string (also the row's spoken link name); NavRow draws it marked via titleKey/descriptionKey (FallbackText)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/app/settings.tsx",
+      "key": "familyConsent.settings.rowNeeded",
+      "calls": 1,
+      "sinks": ["marked-at-render", "attribute"],
+      "why": "NavRow title/description string (also the row's spoken link name); NavRow draws it marked via titleKey/descriptionKey (FallbackText)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/app/staff/(desk)/payment.tsx",
+      "key": "mobile.desk.payment.cardOnFile.consent",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/app/wallet.tsx",
+      "key": "mobile.wallet.ai.description",
+      "calls": 1,
+      "sinks": ["marked-at-render", "attribute"],
+      "why": "AiCard description string (also its accessible text); AiCard draws it marked via descriptionKey (FallbackText)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/components/ai/chat/ask-card.tsx",
+      "key": "mobile.ai.freeTextGuard",
+      "calls": 2,
+      "sinks": ["marked-at-render", "attribute"],
+      "why": "FormField description string (formFieldBelow decides on it), drawn marked via descriptionKey (FallbackText); also the input's accessibilityHint"
+    },
+    {
+      "file": "apps/academorix/mobile/src/components/ai/chat/step-progress.tsx",
+      "key": "mobile.ai.steps.label",
+      "calls": 2,
+      "sinks": ["attribute"],
+      "why": "the accordion trigger's accessible label; the visible line draws it through tn"
+    },
+    {
+      "file": "apps/academorix/mobile/src/components/event/session-booking-panel.tsx",
+      "key": "mobile.event.booking.agreePayg",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/components/family-consent/child-consent-notice.tsx",
+      "key": "familyConsent.child.giveAction",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/components/player-card/enrollment-card.tsx",
+      "key": "mobile.playerCard.avatar.help",
+      "calls": 1,
+      "sinks": ["native-alert"],
+      "why": "Alert.alert title, message or button (native dialog, string only)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/components/player-card/share-card-button.tsx",
+      "key": "mobile.cardShare.checks.label",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/components/safety/card-photo-consent.tsx",
+      "key": "mobile.cardPhoto.agreeA11y",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/components/safety/card-photo-consent.tsx",
+      "key": "mobile.cardPhoto.withdrawA11y",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/components/safety/trial-video-consents.tsx",
+      "key": "console.trialVideo.consent.text.guardian",
+      "calls": 1,
+      "sinks": ["native-alert"],
+      "why": "Alert.alert title, message or button (native dialog, string only)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/components/safety/trial-video-consents.tsx",
+      "key": "mobile.trialVideo.agreeTitle",
+      "calls": 1,
+      "sinks": ["native-alert"],
+      "why": "Alert.alert title, message or button (native dialog, string only)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/components/safety/trial-video-consents.tsx",
+      "key": "mobile.trialVideo.withdrawTitle",
+      "calls": 1,
+      "sinks": ["native-alert"],
+      "why": "Alert.alert title, message or button (native dialog, string only)"
+    },
+    {
+      "file": "apps/academorix/console/src/components/dashboard/safety/kit.tsx",
+      "key": "console.community.videoConsent.kindLabel",
+      "calls": 1,
+      "sinks": ["string-prop"],
+      "why": "useSafetyLabels returns plain strings (tables, selects, aria) for every consent kind; ACA-3163 community video label shares that sink"
+    },
+    {
+      "file": "apps/academorix/console/src/components/dashboard/safety/kit.tsx",
+      "key": "console.community.videoConsent.kindDescription",
+      "calls": 1,
+      "sinks": ["string-prop"],
+      "why": "useSafetyLabels returns plain strings (tables, selects, aria) for every consent kind; ACA-3163 community video description shares that sink"
+    },
+    {
+      "file": "apps/academorix/mobile/src/components/community/video-consent-ask.tsx",
+      "key": "mobile.community.videoConsent.allowA11y",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    },
+    {
+      "file": "apps/academorix/mobile/src/components/community/video-consent-ask.tsx",
+      "key": "mobile.community.videoConsent.declineA11y",
+      "calls": 1,
+      "sinks": ["attribute"],
+      "why": "accessible name or hint (plain text by design)"
+    }
+  ]
+}

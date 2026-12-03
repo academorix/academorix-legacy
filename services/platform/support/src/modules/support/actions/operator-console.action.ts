@@ -31,6 +31,7 @@ import { caller } from "#lib/authz";
 import { coded, guard } from "#lib/errors";
 import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { authAs } from "#lib/synthetic-auth";
+import { currentInterimRegion, RESIDENCY_INTERIM_EU_FLAG } from "#lib/residency-interim";
 import { originChanges, originOf, type ActionOrigin } from "./action-origin";
 import { recordAudit } from "../functions/audit-publish.function";
 import { idempotencyStore } from "../../../infra/cache";
@@ -74,6 +75,7 @@ import type {
   OperatorTenantPaymentsWire,
   OperatorTypeModulesWire,
 } from "../functions/wire.function";
+import { callerName } from "./caller-name";
 
 /*
  * The ops console MVP (feedback #62, ADR-0015): one academy's page, the account actions on it,
@@ -290,7 +292,13 @@ export async function stackingOf(tenantId: string): Promise<OperatorStackingWire
 // --- Academy page ---------------------------------------------------------------------------------
 
 export const operatorTenant = api(
-  { expose: true, auth: true, method: "GET", path: "/support/operator/tenants/:id" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/support/operator/tenants/:id",
+  },
   async (req: { id: string }): Promise<OperatorTenantDetailWire> =>
     guard(async () => {
       const a = await operatorFor(false);
@@ -432,7 +440,13 @@ export const operatorTenant = api(
  * reference is masked and no bank detail is read.
  */
 export const operatorTenantPayments = api(
-  { expose: true, auth: true, method: "GET", path: "/support/operator/tenants/:id/payments" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/support/operator/tenants/:id/payments",
+  },
   async (req: { id: string }): Promise<OperatorTenantPaymentsWire> =>
     guard(async () => {
       const a = await operatorFor(true);
@@ -464,7 +478,13 @@ export const operatorTenantPayments = api(
 );
 
 export const addOperatorNote = api(
-  { expose: true, auth: true, method: "POST", path: "/support/operator/tenants/:id/notes" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/support/operator/tenants/:id/notes",
+  },
   async (
     req: Idem & { id: string; body: string; origin?: "assistant" },
   ): Promise<OperatorLogEntryWire> =>
@@ -494,7 +514,7 @@ export const addOperatorNote = api(
               id: id as never,
               tenantId: req.id as never,
               operatorUserId: a.userID as never,
-              operatorName: a.displayName,
+              operatorName: await callerName(a),
               kind: "note",
               action: null,
               body,
@@ -510,7 +530,7 @@ export const addOperatorNote = api(
             kind: "note" as const,
             action: null,
             body,
-            operatorName: a.displayName,
+            operatorName: await callerName(a),
             at: at.toISOString(),
             origin,
           };
@@ -522,7 +542,13 @@ export const addOperatorNote = api(
 // --- Account actions ------------------------------------------------------------------------------
 
 export const extendTrial = api(
-  { expose: true, auth: true, method: "POST", path: "/support/operator/tenants/:id/trial" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/support/operator/tenants/:id/trial",
+  },
   async (req: AssistableAction & { days: number }): Promise<{ trialEndsAt: string }> =>
     guard(async () => {
       const a = await operatorWith("billing", { stepUp: true });
@@ -561,7 +587,13 @@ export const extendTrial = api(
  * families start receiving push and email.
  */
 export const markAcademyLive = api(
-  { expose: true, auth: true, method: "POST", path: "/support/operator/tenants/:id/go-live" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/support/operator/tenants/:id/go-live",
+  },
   async (req: AssistableAction): Promise<{ liveAt: string; changed: boolean }> =>
     guard(async () => {
       const a = await operatorWith("support", { stepUp: true });
@@ -603,7 +635,13 @@ export const markAcademyLive = api(
  * keys before and after (ids and keys only).
  */
 export const setTenantTypeModules = api(
-  { expose: true, auth: true, method: "PUT", path: "/support/operator/tenants/:id/type-modules" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/support/operator/tenants/:id/type-modules",
+  },
   async (req: TenantAction & { modules: string[] }): Promise<OperatorTypeModulesWire> =>
     guard(async () => {
       const a = await operatorWith("platform_config", { stepUp: true });
@@ -640,7 +678,13 @@ export const setTenantTypeModules = api(
 );
 
 export const changeTenantPlan = api(
-  { expose: true, auth: true, method: "POST", path: "/support/operator/tenants/:id/plan" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/support/operator/tenants/:id/plan",
+  },
   async (req: AssistableAction & { plan: string }): Promise<{ plan: string }> =>
     guard(async () => {
       const a = await operatorWith("billing", { stepUp: true });
@@ -684,6 +728,7 @@ export const changeTenantPlan = api(
 export const setTenantFoundingOffer = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/support/operator/tenants/:id/founding-offer",
@@ -759,6 +804,7 @@ export const setTenantFoundingOffer = api(
 export const setTenantStackingException = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/support/operator/tenants/:id/stacking-exception",
@@ -809,7 +855,7 @@ export const setTenantStackingException = api(
                   reason: r.exception.reason,
                   endsAt: r.exception.endsAt,
                   setAt: r.exception.setAt,
-                  setByName: a.displayName,
+                  setByName: await callerName(a),
                 }
               : null,
             changed: r.changed,
@@ -820,7 +866,13 @@ export const setTenantStackingException = api(
 );
 
 export const applyTenantCredit = api(
-  { expose: true, auth: true, method: "POST", path: "/support/operator/tenants/:id/credit" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/support/operator/tenants/:id/credit",
+  },
   async (
     req: TenantAction & { amountMinor: number },
   ): Promise<{ amountMinor: number; currency: string }> =>
@@ -863,7 +915,13 @@ export const applyTenantCredit = api(
  * still in a trial when the trial ends (`trial_end`, ACA-2161).
  */
 export const applyTenantCoupon = api(
-  { expose: true, auth: true, method: "POST", path: "/support/operator/tenants/:id/coupon" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/support/operator/tenants/:id/coupon",
+  },
   async (
     req: TenantAction & { percentOff: number; months: number },
   ): Promise<{
@@ -909,7 +967,13 @@ export const applyTenantCoupon = api(
 
 /** "Resend owner invite": the owner's sign-up verification email, again (unverified owners only). */
 export const resendOwnerEmail = api(
-  { expose: true, auth: true, method: "POST", path: "/support/operator/tenants/:id/owner-email" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/support/operator/tenants/:id/owner-email",
+  },
   async (req: TenantAction & { userId: string }): Promise<{ sent: boolean }> =>
     guard(async () => {
       const a = await operatorWithStepUpPolicy("ownerEmail");
@@ -947,7 +1011,7 @@ const ACCESS_COPY: Record<"en" | "ar" | "ru", { title: string; body: (r: string)
       `Our support team asks for temporary access to your academy: "${r}". Nothing is opened until you grant it from Help & support, and you can revoke it at any time.`,
   },
   ar: {
-    title: "فريق دعم Academorix يطلب صلاحية الوصول",
+    title: "فريق دعم أكاديموريكس يطلب صلاحية الوصول",
     body: (r) =>
       `يطلب فريق الدعم صلاحية وصول مؤقتة إلى أكاديميتك: "${r}". لن يُفتح شيء حتى تمنحها من المساعدة والدعم، ويمكنك إلغاؤها في أي وقت.`,
   },
@@ -965,6 +1029,7 @@ const ACCESS_COPY: Record<"en" | "ar" | "ru", { title: string; body: (r: string)
 export const requestSupportAccess = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/support/operator/tenants/:id/access-request",
@@ -1064,7 +1129,7 @@ export function leadStage(
 }
 
 export const operatorLeads = api(
-  { expose: true, auth: true, method: "GET", path: "/support/operator/leads" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/support/operator/leads" },
   async (): Promise<{ leads: OperatorLeadWire[] }> =>
     guard(async () => {
       const a = await operatorFor(false);
@@ -1102,9 +1167,27 @@ export const operatorLeads = api(
 const scalar = (v: unknown): boolean | number | string | null =>
   typeof v === "boolean" || typeof v === "number" || typeof v === "string" ? v : null;
 
+/**
+ * The interim EU entry a cell runs in, on the wire (ACA-3137): written out for Encore's parser, the
+ * same members as the domain's `InterimRegionKey`. The handler returns the domain key into it, so a
+ * new interim entry fails the typecheck until the wire names it too.
+ */
+export type OperatorInterimRegionWire = "eu-milan" | "eu-paris";
+
+/** `GET /support/operator/flags`. */
+export interface OperatorFlagsWire {
+  flags: OperatorFlagWire[];
+  environment: string;
+  /**
+   * The interim EU entry this cell runs in (ACA-3137: `eu-milan` in eu-south-1, `eu-paris` in
+   * eu-west-3), or null. The Ops banner names the running region from it, never from a guess.
+   */
+  interimRegion?: OperatorInterimRegionWire | null;
+}
+
 export const operatorFlags = api(
-  { expose: true, auth: true, method: "GET", path: "/support/operator/flags" },
-  async (): Promise<{ flags: OperatorFlagWire[]; environment: string }> =>
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/support/operator/flags" },
+  async (): Promise<OperatorFlagsWire> =>
     guard(async () => {
       await operatorFor(false);
       const [{ overrides }, state, { attestations }] = await Promise.all([
@@ -1127,18 +1210,22 @@ export const operatorFlags = api(
         ]),
       );
       const catalogue: FlagCatalogue = FLAG_CATALOGUE;
+      // ACA-3137: on interim EU hosting the host rule holds residency.interimEu on (config forces it),
+      // so its default here reads on too and the Ops banner shows, naming the running region.
+      const interim = currentInterimRegion();
+      const interimHost = interim !== null;
       const flags = Object.entries(catalogue).map(([key, def]): OperatorFlagWire => ({
         key,
         kind: def.kind,
         type: def.type,
         label: def.label,
-        default: def.default[env],
+        default: key === RESIDENCY_INTERIM_EU_FLAG && interimHost ? true : def.default[env],
         override: scalar(set.get(key)),
         tenantOverridable: def.tenantOverridable,
         plans: def.plans ? [...def.plans] : null,
         attestation: attested.get(key) ?? null,
       }));
-      return { flags, environment: state.env };
+      return { flags, environment: state.env, interimRegion: interim?.key ?? null };
     }),
 );
 
@@ -1242,7 +1329,7 @@ async function writeFlag(
 }
 
 export const setGlobalFlag = api(
-  { expose: true, auth: true, method: "PUT", path: "/support/operator/flags" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/support/operator/flags" },
   async (req: FlagWrite): Promise<FlagWritten> =>
     guard(async () =>
       writeFlag(await operatorWith("platform_config", { stepUp: true }), "global", req),
@@ -1250,7 +1337,13 @@ export const setGlobalFlag = api(
 );
 
 export const setTenantFlag = api(
-  { expose: true, auth: true, method: "PUT", path: "/support/operator/tenants/:id/flags" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/support/operator/tenants/:id/flags",
+  },
   async (req: FlagWrite & { id: string }): Promise<FlagWritten> =>
     guard(async () => {
       const a = await operatorWith("platform_config", { stepUp: true });
@@ -1277,7 +1370,13 @@ async function accountOf(userId: string): Promise<string> {
 }
 
 export const operatorUserFlags = api(
-  { expose: true, auth: true, method: "GET", path: "/support/operator/users/:userId/flags" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/support/operator/users/:userId/flags",
+  },
   async (req: {
     userId: string;
   }): Promise<{
@@ -1293,7 +1392,13 @@ export const operatorUserFlags = api(
 );
 
 export const setUserFlag = api(
-  { expose: true, auth: true, method: "PUT", path: "/support/operator/users/:userId/flags" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/support/operator/users/:userId/flags",
+  },
   async (req: FlagWrite & { userId: string }): Promise<FlagWritten> =>
     guard(async () => {
       const a = await operatorWith("platform_config", { stepUp: true });
@@ -1312,7 +1417,13 @@ interface AnnouncementWire {
 }
 
 export const operatorAnnouncement = api(
-  { expose: true, auth: true, method: "GET", path: "/support/operator/announcement" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/support/operator/announcement",
+  },
   async (): Promise<AnnouncementWire> =>
     guard(async () => {
       await operatorFor(false);
@@ -1327,7 +1438,13 @@ export const operatorAnnouncement = api(
  * in the operator trail.
  */
 export const setAnnouncement = api(
-  { expose: true, auth: true, method: "PUT", path: "/support/operator/announcement" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/support/operator/announcement",
+  },
   async (req: Idem & AnnouncementWire & { reason: string }): Promise<AnnouncementWire> =>
     guard(async () => {
       const a = await operatorWith("platform_config", { stepUp: true });
@@ -1381,7 +1498,7 @@ export async function currentHealth(): Promise<
 }
 
 export const operatorHealth = api(
-  { expose: true, auth: true, method: "GET", path: "/support/operator/health" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/support/operator/health" },
   async (): Promise<OperatorHealthWire> =>
     guard(async () => {
       await operatorFor(false);

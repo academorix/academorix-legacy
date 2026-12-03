@@ -10,7 +10,7 @@ import { CodeField } from "@/src/components/ui/code-field";
 import { Icon } from "@/src/components/ui/icon";
 import { PressableScale } from "@/src/components/ui/press";
 import { Rise } from "@/src/components/ui/rise";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { useT } from "@/src/components/i18n/i18n";
 import { useSession } from "@/src/components/session/session";
 import { FormField } from "@/src/components/ui/form-field";
@@ -147,18 +147,15 @@ export function TwoFactorStep({ onBack }: { onBack: () => void }) {
           </Text>
         </CheckField>
       ) : null}
-      <Button
+      <BusyButton
+        busy={pending}
         testID="twoFactor.verify"
         isDisabled={pending}
         size="lg"
         onPress={() => void submit()}
       >
-        {pending ? (
-          <ButtonSpinner />
-        ) : (
-          <Button.Label className="font-body-semibold">{t("auth.twoFactor.verify")}</Button.Label>
-        )}
-      </Button>
+        <Button.Label className="font-body-semibold">{t("auth.twoFactor.verify")}</Button.Label>
+      </BusyButton>
       <LinkButton
         size="sm"
         testID="twoFactor.switch"

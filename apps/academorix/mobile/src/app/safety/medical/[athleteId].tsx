@@ -1,14 +1,20 @@
 import { useMedicalCard } from "@academorix/api/react";
-import type { Id } from "@academorix/domain";
+import type { Id, MedicalReadReason } from "@academorix/domain";
 import { Stack, router, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
 import { Eye, Pencil } from "lucide-react-native";
+import { useState } from "react";
 import { Text, View } from "react-native";
 
 import { Callout } from "@/src/components/safety/callout";
 import { splitName } from "@/src/components/safety/labels";
 import { MedicalCardView } from "@/src/components/safety/medical-card-view";
 import { isMedicalCardMissing } from "@/src/components/safety/medical-profile-model";
+import {
+  MedicalReadLogged,
+  MedicalReadReasonPrompt,
+} from "@/src/components/safety/medical-read-reason";
+import { needsReadReason } from "@/src/components/safety/medical-read-reason-model";
 import { Empty } from "@/src/components/ui/empty";
 import { MessageScreen } from "@/src/components/ui/message-screen";
 import { Icon } from "@/src/components/ui/icon";
@@ -21,6 +27,8 @@ import { useI18n } from "@/src/components/i18n/i18n";
 /**
  * The medical card. Guardians always see (and edit) their own child's card. A coach passes the
  * session (`eventId`): the server opens it only inside the session window and logs every view.
+ * ACA-3500 / ACA-3960: medical staff opening someone else's child's card are asked why when the
+ * server wants a reason (`medical_read_reason_required`), exactly as on the profile.
  */
 export default function MedicalScreen() {
   const { t } = useI18n();
@@ -28,10 +36,23 @@ export default function MedicalScreen() {
     athleteId: Id<"athlete">;
     eventId?: Id<"event">;
   }>();
-  const q = useMedicalCard(
-    athleteId,
-    eventId ? { eventId, reason: t("mobile.safety.medical.onDutyReason") } : undefined,
-  );
+  const [reasonCode, setReasonCode] = useState<MedicalReadReason>();
+  // Stamped with the moment the card opened (the logged line shows its time).
+  const [readAt] = useState(() => new Date().toISOString());
+  const q = useMedicalCard(athleteId, {
+    ...(eventId ? { eventId, reason: t("mobile.safety.medical.onDutyReason") } : {}),
+    ...(reasonCode ? { reasonCode } : {}),
+  });
+
+  if (needsReadReason(q.error))
+    return (
+      <>
+        <Stack.Screen options={{ title: t("mobile.safety.common.medicalCard") }} />
+        <Screen>
+          <MedicalReadReasonPrompt onOpen={setReasonCode} onCancel={() => router.back()} />
+        </Screen>
+      </>
+    );
 
   return (
     <>
@@ -105,6 +126,8 @@ export default function MedicalScreen() {
                   {`${t("mobile.safety.medical.loggedBody", { first })}${d.access.window ? ` ${t("mobile.safety.medical.closesAt", { time: time(d.access.window.closesAt) })}` : ""}`}
                 </Callout>
               ) : null}
+
+              {d.readReason ? <MedicalReadLogged reason={d.readReason} openedAt={readAt} /> : null}
 
               <MedicalCardView card={card} heldBack={d.cardScope === "emergency"} />
 

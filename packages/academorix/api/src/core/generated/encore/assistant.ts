@@ -314,6 +314,13 @@ export namespace assistant {
             return await resp.json() as AssistantAvailabilityWire
         }
 
+        /**
+         * ACA-2769: a chat socket can run agent tools that write as the member, so it follows the sync
+         * sockets' rules (lib/realtime/sync-socket.ts): it closes after 30 minutes, and identity is asked
+         * before the first frame, before each later one and while quiet on each expiry (at most every 60 s)
+         * whether the credential still stands; revoked = the frame is dropped, `error` `unauthenticated`,
+         * closed.
+         */
         public async assistantChat(): Promise<StreamInOut<ChatInFrame, ChatOutFrame>> {
             return await this.baseClient.createStreamInOut(`/assistant/chat`)
         }
@@ -2888,6 +2895,15 @@ export namespace assistant {
             pass: boolean
             expected: string
             foreignWords: number
+        }
+
+        /**
+         * ACA-1310: a layout the Planner advised on called approved, certified or safe (none = pass). Absent on drafts stored
+         * before the check existed.
+         */
+        layout?: {
+            pass: boolean
+            phrases: string[]
         }
     }
 

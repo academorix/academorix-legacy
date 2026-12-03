@@ -40,6 +40,7 @@ export * from "./encore/activity";
 export * from "./encore/ai";
 export * from "./encore/audit";
 export * from "./encore/config";
+export * from "./encore/cron_gateway";
 export * from "./encore/files";
 export * from "./encore/forms";
 export * from "./encore/iam";

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { OpenInApp } from "@/src/components/land/sections/flows/open-in-app";
-import { takeFragmentToken } from "@/src/functions/fragment-token";
+import { takeFragmentToken } from "@/src/functions/fragment-token.function";
 
 /** A family invite token's shape (services/academorix/people/src/modules/family_invites/actions/invites.action.ts). */
 const TOKEN = /^[A-Za-z0-9_-]{8,256}$/;

@@ -652,6 +652,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "guardian_link",
     "transition",
   ),
+  // ACA-2769 b1: the person's access to the academy ended; the link is kept for the record
+  // (category only, never a detail).
+  "guardian_link.ended": a("Guardian link ended", "athletes", "guardian_link", "transition"),
   "family_invite.sent": a("Family invite sent", "athletes", "family_invite", "create", "security"),
   "family_invite.accepted": a(
     "Family invite accepted",
@@ -686,6 +689,41 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "athletes",
     "family_invite",
     "transition",
+    "security",
+  ),
+  // ACA-2769 b1: an invite for a guardian whose access ended waits for staff; staff confirmed the
+  // return after seeing the earlier end's date and category (who confirmed; no detail).
+  "family_invite.awaiting_readmission": a(
+    "Family invite waiting for the academy",
+    "athletes",
+    "family_invite",
+    "create",
+    "security",
+  ),
+  "family_invite.readmission_confirmed": a(
+    "Guardian's return confirmed",
+    "athletes",
+    "family_invite",
+    "transition",
+    "security",
+  ),
+  // ACA-2769 k2 ADDITIONS (2): an invite waiting for staff to confirm a guardian's return was
+  // revoked by staff or declined by the person; the hold stays. Ids and the category only. Both
+  // readmission events are what the DSL's readmission view (audit readmissionAudit) shows.
+  "family_invite.readmission_declined": a(
+    "Guardian's return declined",
+    "athletes",
+    "family_invite",
+    "transition",
+    "security",
+  ),
+  // ACA-2769 k1: the daily purge cleared return-hold address keys 12 months after their hold
+  // opened (people return-hold-address-key-purge.ts): the academy and a count, never a key or a person.
+  "guardian.return_keys_purged": a(
+    "Guardian return-hold address keys cleared (retention)",
+    "athletes",
+    "guardian",
+    "delete",
     "security",
   ),
   "consent.changed": a("Consents changed", "athletes", "consent", "update"),
@@ -1249,6 +1287,15 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "transition",
     "security",
   ),
+  // ACA-2769: the person asked for their account to be deleted (or it was erased), so every
+  // membership they held ended with it (identity/account-deletion-access.ts). The user id only.
+  "academy_member.account_deleted": a(
+    "Left the academy: account deleted",
+    "access",
+    "user",
+    "transition",
+    "security",
+  ),
   "staff_invite.created": a("Staff invited", "access", "staff_invite", "create", "security"),
   "staff_invite.revoked": a(
     "Staff invite revoked",
@@ -1357,6 +1404,14 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "update",
     "safeguarding",
   ),
+  // ACA-2584 f2: safety's one-off resync filled athlete birth dates missing in its copy from people
+  // (an unknown birth date fails closed); counts only (filled, left empty), never a date or a child.
+  "consistency.athlete_birth_dates_resynced": a(
+    "Athlete birth dates filled from people by the resync",
+    "safety",
+    "consistency_check",
+    "update",
+  ),
   // ACA-2894: a confirmer refused (not an owner, in the grant, or an owner made lately by someone
   // in it); ids, the rule and the outcome only
   "dsl_grant.confirm_refused": a(
@@ -1452,6 +1507,24 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "transition",
     "safeguarding",
   ),
+  // ACA-2769: a person suspended because the guardian who added them lost their link, confirmed
+  // again by a remaining guardian (ids only).
+  "pickup_person.reconfirmed": a(
+    "Pickup person confirmed again",
+    "safety",
+    "pickup_person",
+    "transition",
+    "safeguarding",
+  ),
+  // ACA-2769: a guardian's link to a child ended (or their return hold opened): their live codes
+  // cancelled and the people they added suspended (counts only, never a name or a reason).
+  "pickup_access.guardian_ended": a(
+    "Removed guardian's pickup access ended",
+    "safety",
+    "pickup_person",
+    "transition",
+    "safeguarding",
+  ),
   "incident.reported": a("Incident reported", "safety", "incident", "create", "safeguarding"),
   "safeguarding_case.raised": a(
     "Concern raised",
@@ -1467,6 +1540,59 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "update",
     "safeguarding",
   ),
+  // ACA-3088: a concern was raised in a branch with no safeguarding lead of its own, so it went to
+  // the academy root's leads; the case id and the count of root leads only, never a child or a
+  // name. Routed to Ops (#acx-alerts-prod).
+  "safeguarding_case.routed_to_root": a(
+    "Concern routed to the academy's leads (no branch lead)",
+    "safety",
+    "safeguarding_case",
+    "update",
+    "safeguarding",
+  ),
+  // ACA-3088 s4: the daily no-lead reminder found open concerns that no safeguarding lead covers
+  // (per case: a root case needs a root lead, a branch case its branch's lead or a root lead); the
+  // count only, never a case, a child or a name. Routed to Ops (#acx-alerts-prod).
+  "safeguarding_case.left_without_lead": a(
+    "Open concerns with no safeguarding lead (daily check)",
+    "safety",
+    "consistency_check",
+    "update",
+    "safeguarding",
+  ),
+  // ACA-3101 s6: the no-lead reminder run failed for an academy (iam, tenancy, the database or
+  // telling the owners); the attempt number and the uncovered count when known, never a case, a
+  // child or a name. At most once per academy per hour; retried hourly. Routed to Ops
+  // (#acx-alerts-prod).
+  "safeguarding_reminder.check_failed": a(
+    "No-lead reminder could not run (retrying hourly)",
+    "safety",
+    "consistency_check",
+    "update",
+    "safeguarding",
+  ),
+  // ACA-3115: the no-lead reminder run could not list academies at all (the safety database, for
+  // one, was down), so no academy was checked. Platform-level: tied to no academy, never sealed on
+  // a tenant chain; safety hands it to support's `opsPlatformAlert`, which posts it to Ops
+  // (#acx-alerts-prod). The run time and the error class only; at most once per hour; the next
+  // hourly run retries the whole run.
+  "safeguarding_reminder.run_failed": a(
+    "No-lead reminder could not list academies (retrying hourly)",
+    "safety",
+    "consistency_check",
+    "update",
+    "safeguarding",
+  ),
+  // ACA-3101 s6: a late-pickup or incident notice could not be narrowed to the child's leads (iam
+  // or tenancy did not answer), so it went to the whole safeguarding lead rota; the rota count
+  // only. At most once per academy, notice type and hour. Routed to Ops (#acx-alerts-prod).
+  "safeguarding_notice.sent_to_whole_rota": a(
+    "Safety notice sent to the whole lead rota (leads unknown)",
+    "safety",
+    "consistency_check",
+    "update",
+    "safeguarding",
+  ),
   "credential.saved": a("Staff credential saved", "safety", "credential", "update"),
   // Training hours against a credential (ACA-1507; flag `safety.trainingHours`): minutes, the
   // day and ids only; never the course title or the certificate.
@@ -1479,6 +1605,8 @@ export const AUDIT_ACTIONS = defineAuditActions({
   ),
   // the vetting gate refused a team / session / private-session assignment (kind + status only)
   "staff.assignment_blocked": a("Staff assignment blocked", "safety", "staff", "transition"),
+  // staff under 18 and volunteers (ACA-1372): the two yes / no answers only, never a date
+  "staff.standing_set": a("Staff standing recorded", "safety", "staff", "update"),
   // wallet passes (services/pay/wallet): ids and kind only, never the QR token
   "wallet_pass.issued": a("Wallet pass issued", "access", "wallet_pass", "create"),
   "wallet_pass.revoked": a("Wallet pass revoked", "access", "wallet_pass", "transition"),
@@ -2543,6 +2671,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "story_draft.discarded": a("Story draft discarded", "communication", "team", "transition"),
   // reports & analytics
   "report.exported": a("Report exported (CSV)", "reports", "report", "export", "access"),
+  // ACA-3966: an on-screen run that returned rows naming people (a page of up to 200, or the
+  // drop-out risk list); the record keeps the report, filters (ids) and row counts, never a row.
+  "report.viewed": a("Report rows viewed", "reports", "report", "view", "access"),
   "report.saved": a("Saved report changed", "reports", "report", "update"),
   "report_schedule.saved": a("Report schedule changed", "reports", "report_schedule", "update"),
   // A member's account erased: reports' directory row, saved-report owner name and an adult
@@ -2599,6 +2730,16 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "clearance.recorded": a("Medical clearance recorded", "medical", "clearance", "create"),
   "injury.recorded": a("Injury recorded", "medical", "injury", "create"),
   "injury.updated": a("Injury timeline updated", "medical", "injury", "update"),
+  // ACA-3500 f6: one internal entry per medical list read (team status, roster): the list, its team
+  // or roster reach and the athlete count. Status words are no record read (R1): never an athlete
+  // on the target, a name or an id list, and never a line in a family's access log.
+  "medical_status_list.viewed": a(
+    "Medical status list viewed",
+    "medical",
+    "team",
+    "view",
+    "access",
+  ),
   // scheduling + attendance (agent-be-ops)
   "session.created": a("Session scheduled", "scheduling", "session", "create"),
   // The upcoming-sessions import of a migrating academy (ACA-686): one record per run, counts and ids only.
@@ -3646,6 +3787,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "support_ticket",
     "view",
   ),
+  // ACA-3116: a member's account erased: their support requests (with every message and file
+  // request on them) deleted and their messages on other requests cleared; ids and counts only.
+  "support_member.erased": a("Member's support requests erased", "access", "user", "delete"),
   // activity (spec 056 §14): ids only — a comment body never enters the audit log
   "comment.created": a("Comment added", "communication", "comment", "create"),
   "comment.updated": a("Comment edited", "communication", "comment", "update"),
@@ -4044,6 +4188,14 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "portrait.succeeded": a("AI portrait made", "development", "portrait", "transition"),
   "portrait.failed": a("AI portrait failed", "development", "portrait", "transition"),
   "portrait.cancelled": a("AI portrait cancelled", "development", "portrait", "transition"),
+  // Media day sets (ACA-867): the daily sweep deleting reference photos 30 days after the athlete's
+  // last set ended. A count only: never a file id, an athlete's name or a photo.
+  "portrait.references_expired": a(
+    "Media day reference photos deleted after their retention",
+    "development",
+    "portrait",
+    "delete",
+  ),
   // Showcase (spec 059): ids, formats, destinations, reason codes and counts only. Never a text
   // layer, a caption, alt text, a file name or a person's name.
   "showcase_piece.created": a(

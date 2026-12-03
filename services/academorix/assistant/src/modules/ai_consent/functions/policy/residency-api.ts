@@ -9,7 +9,10 @@ import {
   requirePermission,
   tenantCaller,
 } from "../../../../../../../platform/service-kit/authz";
-import { currentRegion } from "../../../../../../../platform/service-kit/env-config";
+import {
+  currentRegion,
+  currentRegistry,
+} from "../../../../../../../platform/service-kit/env-config";
 import { coded, guard } from "../../../../../../../platform/service-kit/errors";
 import {
   idempotent,
@@ -206,12 +209,17 @@ async function view(a: TenantCaller): Promise<AiDataFlowView> {
     ),
   ]);
   return {
-    ...aiDataFlow({
-      academyRegion: region,
-      servedRegion: currentRegion().id,
-      records,
-      academySwitchOn: on,
-    }),
+    ...aiDataFlow(
+      {
+        academyRegion: region,
+        servedRegion: currentRegion().id,
+        records,
+        academySwitchOn: on,
+      },
+      // ACA-3137: the cell's own region as it reports itself, so an interim EU cell's storage place
+      // reads Milan or Paris, never Doha (the registry itself on every other cell).
+      { registry: currentRegistry() },
+    ),
     canEdit: can(a, "settings.tenant.edit", rootOf(a)),
   };
 }
@@ -224,7 +232,7 @@ function channelOf(raw: string | undefined) {
 }
 
 export const aiDataFlowView = api(
-  { expose: true, auth: true, method: "GET", path: "/assistant/ai/data-flow" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/assistant/ai/data-flow" },
   async (): Promise<AiDataFlowView> =>
     guard(async () => {
       const a = tenantCaller();
@@ -239,7 +247,13 @@ export const aiDataFlowView = api(
 );
 
 export const recordAiChannelProvider = api(
-  { expose: true, auth: true, method: "POST", path: "/assistant/ai/channel-providers" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "POST",
+    path: "/assistant/ai/channel-providers",
+  },
   async (req: RecordChannelProviderRequest): Promise<AiDataFlowView> =>
     guard(async () => {
       const a = tenantCaller();
@@ -320,7 +334,13 @@ export const recordAiChannelProvider = api(
 );
 
 export const removeAiChannelProvider = api(
-  { expose: true, auth: true, method: "DELETE", path: "/assistant/ai/channel-providers/:channel" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "DELETE",
+    path: "/assistant/ai/channel-providers/:channel",
+  },
   async (req: { channel: string }): Promise<AiDataFlowView> =>
     guard(async () => {
       const a = tenantCaller();

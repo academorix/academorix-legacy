@@ -23,7 +23,9 @@ import { organizationAcademyIds, organizationMembers } from "../../org/services/
  * make an owner or admin a guest. realms.ts `saveProfile` calls `assertSsoKeepsOwners` when an
  * organization's policy goes from not requiring single sign-on to requiring it; identity's domain
  * paths (sso.ts verify / remove) make the same check through `organizationPrivilegedMembers`. The
- * rule and the words are @academorix/domain `guestLockout` / `guestLockoutProblem`.
+ * rule and the words are @academorix/domain `guestLockout` / `guestLockoutProblem`. The Ops floor
+ * (`security.signIn.sso.required` at the platform scope) runs it for every organization it would
+ * bind before an operator turns it on (org-sso-floor.ts, ACA-2677 item 2).
  *
  * Who counts (auth realm r3): the organization's owners and admins AND, in each of its academies,
  * whoever holds a grant a guest may not hold there (iam `academyPrivilegedHolders`: the academy's
@@ -59,9 +61,10 @@ export async function privilegedMembersOf(
 /**
  * The owners and admins with the names and addresses identity holds (read per check, never kept).
  * The directory answers at most 500 ids per call, so they are read in chunks (auth realm r4): a
- * holder past the 500th would otherwise have no address and be counted a guest.
+ * holder past the 500th would otherwise have no address and be counted a guest. The Ops floor's
+ * check (org-sso-floor.ts) reads them the same way.
  */
-async function lockoutMembers(accountId: string): Promise<OrgLockoutMember[]> {
+export async function lockoutMembers(accountId: string): Promise<OrgLockoutMember[]> {
   const privileged = await privilegedMembersOf(accountId);
   if (privileged.length === 0) return [];
   const users = await inChunks(

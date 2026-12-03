@@ -2,7 +2,7 @@
  * The Apps store catalogue (ACA-2603, wave a2): the generator builds one entry per app from the rows
  * people wrote and the product's own catalogues, both written files are current, the one status
  * source (pilot switch, then the landing's answer) decides every status in every environment, and
- * every check of `lib/apps-store/catalogue-check.ts` fails on the problem it names: a literal
+ * every check of `src/functions/apps-store/catalogue-check.function.ts` fails on the problem it names: a literal
  * status, a price not in the price book, a Coming app with a price or an install card, a canvas blob
  * id, a missing Arabic word, the icon family, both themes' screenshots, category, permission,
  * disclosure, processors and their country, coverage, no ranking; release items gate opening in
@@ -41,7 +41,7 @@ const {
   storeInstallable,
   storeOfferOn,
   storePriceText,
-} = await import("../../src/functions/apps-store/catalogue.ts");
+} = await import("../../src/functions/apps-store/catalogue.function.ts");
 const {
   blobProblems,
   literalStatusProblems,
@@ -50,13 +50,13 @@ const {
   storeReleaseItems,
   storeSourceProblems,
   textProblems,
-} = await import("../../src/functions/apps-store/catalogue-check.ts");
+} = await import("../../src/functions/apps-store/catalogue-check.function.ts");
 const { STORE_APP_SOURCES, BILLING_PERMISSION } =
-  await import("../../src/functions/apps-store/catalogue-source.ts");
+  await import("../../src/functions/apps-store/catalogue-source.function.ts");
 const { DATA_KINDS, DISCONNECT_KINDS, STORE_APP_ICON_NAMES, STORE_ENVS } =
-  await import("../../src/functions/apps-store/catalogue-model.ts");
+  await import("../../src/functions/apps-store/catalogue-model.function.ts");
 const { landingStatus, pilotFlagOn, storeAppStatus } =
-  await import("../../src/functions/apps-store/store-status.ts");
+  await import("../../src/functions/apps-store/store-status.function.ts");
 const { INTEGRATION_DIRECTORY } =
   await import("../../src/components/land/sections/integrations/catalogue.ts");
 const { PROVIDER_MARKS } = await import("../../src/components/land/kit/provider-marks.ts");
@@ -69,7 +69,7 @@ const {
   connectionStatus,
   slugOfAddOn,
   storeShelves,
-} = await import("../../src/constants/marketing/content/apps-store.ts");
+} = await import("../../src/constants/marketing/content/apps-store.constant.ts");
 const { addOnChipKey } =
   await import("../../src/constants/marketing/content/docs/land/addons-prices.constant.ts");
 const { ADD_ONS } =
@@ -432,9 +432,11 @@ describe("status: the one status source, fed by the pilot switches", () => {
     assert.equal(storeAppStatus(entry("ads-connector").ref, "production", { record }), "coming");
   });
 
-  it("Wearables, Payroll and WPS, Accounting, the support desks and the Branded store app are Coming in production", () => {
-    for (const id of ["wearables", "footbar", "payroll", "branded-app"])
+  it("Wearables, Accounting, the support desks and the Branded store app are Coming in production", () => {
+    for (const id of ["wearables", "footbar", "branded-app"])
       assert.equal(entry(id).availability.production.status, "coming", id);
+    // Payroll and WPS went live in production with the CTO's ruling of 2 Dec 2026 (FIG-88).
+    assert.equal(entry("payroll").availability.production.status, "live");
     assert.equal(entry("wearables").pilotFlag, "wearables");
     assert.equal(MODULE_FLAGS.wearables.pilot, false);
     for (const id of ["quickbooks", "xero", "odoo", "zendesk", "freshdesk", "tawk-to"])
@@ -457,7 +459,7 @@ describe("status: the one status source, fed by the pilot switches", () => {
     );
   });
 
-  it("the store's switches are flags of the catalogue: off in production, on in staging, in no all-on list", () => {
+  it("the store's switches are flags of the catalogue: off in production (Payroll and WPS on), on in staging, in no all-on list", () => {
     const allOn = readFileSync(
       resolve(
         ROOT,
@@ -469,7 +471,9 @@ describe("status: the one status source, fed by the pilot switches", () => {
       const def = FLAG_CATALOGUE[key];
       assert.ok(def, key);
       assert.equal(def.kind, "capability");
-      assert.deepEqual(def.default, { development: true, staging: true, production: false }, key);
+      // Payroll and WPS is live in production since the CTO's ruling of 2 Dec 2026 (FIG-88).
+      const production = key === "apps.payrollWps.live";
+      assert.deepEqual(def.default, { development: true, staging: true, production }, key);
       assert.equal(def.tenantOverridable, false, key);
       assert.ok(FLAG_META[key], `${key} has its owner row`);
       assert.ok(!allOn.includes(key), `${key} is in the owner's all-on migration`);
@@ -508,8 +512,10 @@ describe("a Coming app never carries a price or an install card", () => {
         status: "coming",
       },
     );
-    assert.equal(storeOfferOn(entry("payroll"), "production", "starter"), null);
-    assert.equal(storeOfferOn(entry("payroll"), "staging", "starter")?.offer, "price");
+    assert.equal(storeOfferOn(entry("live-streaming"), "production", "pro"), null);
+    assert.equal(storeOfferOn(entry("live-streaming"), "staging", "pro")?.offer, "price");
+    // Live in production since the CTO's ruling of 2 Dec 2026 (FIG-88): the same offer as staging.
+    assert.equal(storeOfferOn(entry("payroll"), "production", "starter")?.offer, "price");
   });
 
   it("a Coming app with a price or an install card is a problem", () => {

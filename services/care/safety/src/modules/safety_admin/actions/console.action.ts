@@ -32,6 +32,12 @@ import { can, requirePermission, tenantCaller } from "#lib/authz";
 import { coded, guard, withCode } from "#lib/errors";
 import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { recordAudit } from "../../safety/functions/audit-publish.function";
+import {
+  CREDENTIAL_READERS,
+  credentialBoardLevel,
+  mayReadCredentialBoard,
+} from "../services/credential-reach.service";
+import { staffReach, teamNodes } from "../services/staff-reach.service";
 import { triageHoursOf } from "../../safety/services/triage-hours";
 import { idempotencyStore } from "../../../infra/cache";
 import {
@@ -44,6 +50,7 @@ import {
   guardiansOf,
   COMMUNITY_RAISER,
   holdsDsl,
+  leadsCaseAt,
   loadSettings,
   notify,
   ownUploads,
@@ -61,12 +68,21 @@ import {
   sessionRef,
   sessionsBetween,
   userNames,
+  today,
   DAY,
   type Caller,
   type Em,
   type Session,
 } from "../../read_model/services/core.service";
 import { caseUpdateNotices } from "../../safeguarding/functions/case-notices.function";
+import { isLimitedUser, limitedUsers } from "../../safety/services/staff-standing.service";
+import { routeCase } from "../../safeguarding/actions/case-routing.action";
+import { leadNamesWithin, rotaLeadsOf } from "../../safeguarding/actions/lead-scope.action";
+import {
+  leadsNode,
+  ownLeadNodes,
+  visibleAccessRows,
+} from "../../safeguarding/functions/lead-scope.function";
 import { runCancelIfDue } from "../../emergency/services/emergency-cancel.service";
 import {
   anyoneTold,
@@ -127,6 +143,7 @@ import type {
   AutonomyPolicyWire,
 } from "../../safety/functions/wire.function";
 import { gate } from "../../safety/functions/gate";
+import { callerName } from "../../safety/functions/caller-name";
 
 /*
  * Console endpoints. Safety settings, credentials and broadcasts need `safety.manage`; the
@@ -151,6 +168,21 @@ function requireConsole(a: Caller) {
   requirePermission(a, "console.access", null);
 }
 
+/**
+ * ACA-3192: the credential board answers only a console member holding one of the explicit
+ * CREDENTIAL_READERS (`safety.manage`, or `reception.checkin`: the front desk and a head coach),
+ * never the console area table (`canOpenConsolePath`), so a UI-only widening of the Staff
+ * credentials page never widens this read. Before, any console role (a coach, finance, medical
+ * staff) read every staff member's credentials.
+ */
+function requireCredentialsPage(a: Caller) {
+  if (!mayReadCredentialBoard((p, path) => can(a, p, path)))
+    throw coded.permissionDenied(
+      "missing_permission",
+      "missing permission safety.manage or reception.checkin",
+    );
+}
+
 // --- safeguarding cases (restricted) ------------------------------------------------------------
 
 /** Run with the case table opened (RLS `app.safeguarding = 'on'`) — only after the rota check. */
@@ -162,16 +194,46 @@ async function withCases<T>(em: Em, fn: () => Promise<T>): Promise<T> {
   return fn();
 }
 
-function canRead(a: Caller, c: Pick<Case, "assignedTo" | "restrictedTo">): boolean {
-  return holdsDsl(a) || c.assignedTo === a.userID || c.restrictedTo.includes(a.userID);
+/**
+ * Whether the caller may read the case on `node` (ACA-3088, grants ∩ scope): a lead of that node by
+ * the shared lead rule (a root lead every case, a branch lead the cases inside their branch), or a
+ * person the case names (assigned, or a reader a lead added). Owner and admin are neither.
+ */
+function canRead(
+  a: Caller,
+  c: Pick<Case, "id" | "assignedTo" | "restrictedTo">,
+  node: string,
+): boolean {
+  return (
+    c.assignedTo === a.userID ||
+    c.restrictedTo.includes(a.userID) ||
+    (!!node && leadsCaseAt(a, node, c.id as string))
+  );
 }
 
 async function readableCases(em: Em, a: Caller): Promise<Case[]> {
-  // Non-rota readers only see the cases they were assigned or added to.
-  const where = holdsDsl(a)
-    ? {}
-    : { $or: [{ assignedTo: a.userID as never }, { restrictedTo: { $contains: [a.userID] } }] };
-  return em.find(CaseRow, where as never, { orderBy: { raisedAt: "asc" } });
+  // ACA-1372: staff under 18 and volunteers never see a safeguarding case, whoever named them.
+  if (await isLimitedUser(em, a.userID, today())) return [];
+  // Non-leads only see the cases they were assigned or added to.
+  if (!holdsDsl(a))
+    return em.find(
+      CaseRow,
+      {
+        $or: [{ assignedTo: a.userID as never }, { restrictedTo: { $contains: [a.userID] } }],
+      } as never,
+      { orderBy: { raisedAt: "asc" } },
+    );
+  // A lead of some node: each case on its own node (ACA-3088), so a branch lead sees only the
+  // cases inside their branch (and any case that names them).
+  const all = await em.find(CaseRow, {}, { orderBy: { raisedAt: "asc" } });
+  const kids = await athletesById(
+    em,
+    all.map((c) => c.athleteId).filter((id): id is NonNullable<typeof id> => !!id),
+  );
+  const root = academyRootOf(a) ?? "";
+  return all.filter((c) =>
+    canRead(a, c, (c.athleteId ? kids.get(String(c.athleteId))?.scopePath : undefined) ?? root),
+  );
 }
 
 export const safeguardingCases = api(
@@ -219,7 +281,12 @@ export const safeguardingCases = api(
             .filter((c) => c.status === "closed")
             .sort((x, y) => y.raisedAt.getTime() - x.raisedAt.getTime())
             .map((c) => caseRow(c, name(c.athleteId), hours)),
-          dslNames: (await dslRota(em)).map((r) => r.name),
+          // ACA-3101: the leads whose reach meets the nodes this queue is about (the caller's own
+          // lead nodes and its cases' nodes): never a lead of another branch.
+          dslNames: await leadNamesWithin(a.tenantID, await dslRota(em), [
+            ...ownLeadNodes(a.grants, a.userID, new Date()),
+            ...mine.map((c) => kids.get(String(c.athleteId ?? ""))?.scopePath ?? academyRootOf(a)),
+          ]),
           triageHours: { ...hours },
         };
       });
@@ -235,17 +302,27 @@ async function caseNode(em: Em, a: Caller, c: Pick<Case, "athleteId">): Promise<
 
 async function caseOr404(em: Em, a: Caller, id: string): Promise<Case> {
   fromPublicId("safeguardingCase", id);
+  // ACA-1372: staff under 18 and volunteers never read a case (answered as not found).
+  if (await isLimitedUser(em, a.userID, today()))
+    throw coded.notFound("safety_case_not_found", "case not found");
   const c = await withCases(em, () => em.findOne(CaseRow, { id: id as never }));
-  if (!c || !canRead(a, c)) throw coded.notFound("safety_case_not_found", "case not found");
+  if (!c || !canRead(a, c, await caseNode(em, a, c)))
+    throw coded.notFound("safety_case_not_found", "case not found");
   return c;
 }
 
-async function detail(em: Em, c: Case, hours: TriageHours): Promise<SafeguardingCaseDetailWire> {
+async function detail(
+  em: Em,
+  a: Caller,
+  c: Case,
+  hours: TriageHours,
+): Promise<SafeguardingCaseDetailWire> {
   const x = c.athleteId ? await em.findOne(AthleteRow, { id: c.athleteId as never }) : null;
   return caseDetail(
     c,
     x ? fullName(x) : c.athleteId ? "Athlete" : NO_ATHLETE,
-    await dslRota(em),
+    // ACA-3101: the readers it lists are the leads of the case's own node, never the whole rota.
+    await rotaLeadsOf(a.tenantID, await dslRota(em), await caseNode(em, a, c)),
     hours,
   );
 }
@@ -271,7 +348,7 @@ export const safeguardingCase = api(
         if (x)
           await recordAccess(
             em,
-            { userId: a.userID, name: a.displayName, role: primaryRole(a) },
+            { userId: a.userID, name: await callerName(a), role: primaryRole(a) },
             a.tenantID,
             x,
             "safeguarding_case",
@@ -280,7 +357,7 @@ export const safeguardingCase = api(
             a,
             { id: c.id as string, reference: c.reference },
           );
-        return caseReporter(em, a, c, await detail(em, c, hours));
+        return caseReporter(em, a, c, await detail(em, a, c, hours));
       });
     }),
 );
@@ -298,7 +375,9 @@ async function caseReporter(
   c: Case,
   d: SafeguardingCaseDetailWire,
 ): Promise<SafeguardingCaseDetailWire> {
-  if (c.raisedByName !== COMMUNITY_RAISER || !holdsDsl(a)) return d;
+  if (c.raisedByName !== COMMUNITY_RAISER) return d;
+  // A lead of the case's own node only (ACA-3088), never a reader the lead added.
+  if (!leadsCaseAt(a, await caseNode(em, a, c), c.id as string)) return d;
   const { users } = await identity.userDirectory({ userIds: [c.raisedBy as string] });
   const x = c.athleteId ? await em.findOne(AthleteRow, { id: c.athleteId as never }) : null;
   await recordAudit(a, a.tenantID, {
@@ -340,7 +419,7 @@ export const caseEvidenceUrl = api(
         if (x)
           await recordAccess(
             em,
-            { userId: a.userID, name: a.displayName, role: primaryRole(a) },
+            { userId: a.userID, name: await callerName(a), role: primaryRole(a) },
             a.tenantID,
             x,
             "safeguarding_case",
@@ -357,6 +436,7 @@ export const caseEvidenceUrl = api(
 export const updateSafeguardingCase = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PATCH",
     path: "/safety/safeguarding/cases/:caseId",
@@ -385,7 +465,9 @@ export const updateSafeguardingCase = api(
         // grant on another branch; the people the case names (assigned, added) keep their access.
         const node = await caseNode(em, a, c);
         const named = c.assignedTo === a.userID || c.restrictedTo.includes(a.userID);
-        const rota = can(a, "safeguarding.cases.read", node);
+        // ACA-3088: a lead of the case's node by the shared lead rule (a branch lead inside their
+        // branch, a conditioned grant only while iam's evaluator says its conditions hold).
+        const rota = leadsCaseAt(a, node, c.id as string);
         if (!can(a, "safeguarding.cases.manage", node) && !named && !rota)
           throw coded.notFound("safety_case_not_found", "case not found");
         const before = {
@@ -405,6 +487,13 @@ export const updateSafeguardingCase = api(
           throw coded.permissionDenied(
             "safety_only_dsl_rota_can_share",
             "Only the DSL rota can share a case",
+          );
+        // ACA-1372: never to a member of staff under 18 or a volunteer.
+        const sharedWith = [req.assignTo, req.addReader].filter((u): u is string => !!u);
+        if (sharedWith.length && (await limitedUsers(em, sharedWith, today())).size)
+          throw coded.failedPrecondition(
+            "safety_case_reader_limited",
+            "Staff under 18 and volunteers can't be given a safeguarding case",
           );
         if (req.assignTo !== undefined) {
           if (req.assignTo) {
@@ -442,7 +531,7 @@ export const updateSafeguardingCase = api(
             {
               at: new Date().toISOString(),
               by: a.userID as never,
-              byName: a.displayName,
+              byName: await callerName(a),
               text: note,
               status: status as never,
             },
@@ -479,11 +568,20 @@ export const updateSafeguardingCase = api(
             assignedTo: (c.assignedTo as string | null) ?? null,
             readers: [...c.restrictedTo],
           },
-          (await dslRota(em)).map((r) => r.userId),
+          // ACA-3088: the leads of the case's own node (its branch's and the root's), never a
+          // branch lead from elsewhere on the rota.
+          (
+            await routeCase(
+              a.tenantID,
+              (await dslRota(em)).map((r) => r.userId),
+              node,
+              c.id as string,
+            )
+          ).recipients,
           a.userID,
           new Date().toISOString(),
         );
-        return detail(em, c, hours);
+        return detail(em, a, c, hours);
       });
       // After the commit, so a rollback never leaves a phantom notice; best effort.
       await notify(notices);
@@ -494,14 +592,23 @@ export const updateSafeguardingCase = api(
 // --- credentials --------------------------------------------------------------------------------
 
 export const credentialBoard = api(
-  { expose: true, tags: ["safety-read"], auth: true, method: "GET", path: "/safety/credentials" },
+  {
+    expose: true,
+    sensitive: true,
+    tags: ["safety-read"],
+    auth: true,
+    method: "GET",
+    path: "/safety/credentials",
+  },
   async (): Promise<CredentialBoardWire> =>
     guard(async () => {
       const a = tenantCaller();
       await gate.requireModule("credentials", a.tenantID);
-      requireConsole(a);
+      requireCredentialsPage(a);
       return withTenant(await getOrm(), a, async (em) => {
-        const staff = await em.find(StaffRow, {}, { orderBy: { name: "asc" } });
+        const nodes = await teamNodes(em);
+        const inReach = await staffReach(em, a, CREDENTIAL_READERS, nodes);
+        const staff = (await em.find(StaffRow, {}, { orderBy: { name: "asc" } })).filter(inReach);
         const creds = await credentialsOf(
           em,
           staff.map((s) => s.id),
@@ -516,13 +623,23 @@ export const credentialBoard = api(
             blocked: rows.filter((r) => !r.verified).length,
           },
           kinds: [...CREDENTIAL_KINDS],
+          // ACA-3192 wave f6: the reader's level (academy / node / team), on the same root test
+          // staffReach narrows by and the caller's own grants, so the console's line is the
+          // server's answer, never a client guess.
+          ...credentialBoardLevel(
+            (p, path) => can(a, p, path),
+            academyRootOf(a),
+            CREDENTIAL_READERS,
+            a.grantedPaths,
+            nodes,
+          ),
         };
       });
     }),
 );
 
 export const saveCredential = api(
-  { expose: true, auth: true, method: "POST", path: "/safety/credentials" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/safety/credentials" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     staffId: string;
@@ -539,7 +656,10 @@ export const saveCredential = api(
       return write(a, "saveCredential", req.idempotencyKey, async (em) => {
         fromPublicId("staff", req.staffId);
         const s = await em.findOne(StaffRow, { id: req.staffId as never });
-        if (!s) throw coded.notFound("safety_staff_member_not_found", "staff member not found");
+        // ACA-3192 follow-up: a staff member outside the caller's safety.manage reach is not found
+        // (the answer is their credential row), as one in another academy is.
+        if (!s || !(await staffReach(em, a, ["safety.manage"]))(s))
+          throw coded.notFound("safety_staff_member_not_found", "staff member not found");
         if (!(req.kind in CREDENTIAL_LABELS))
           throw coded.invalidArgument("safety_choose_credential", "Choose the credential");
         if (!/^\d{4}-\d{2}-\d{2}$/.test(req.issuedOn) || !/^\d{4}-\d{2}-\d{2}$/.test(req.expiresOn))
@@ -612,13 +732,15 @@ async function settingsView(em: Em, a: Caller): Promise<SafetySettingsWire> {
     leadOptions: [...lead]
       .map(([userId, name]) => ({ userId, name }))
       .sort((x, y) => x.name.localeCompare(y.name)),
-    dslNames: (await dslRota(em)).map((r) => r.name),
+    // ACA-3101: the leads whose reach meets the caller's own nodes (a branch's console sees its
+    // branch's leads and the root's), never a lead of another branch.
+    dslNames: await leadNamesWithin(a.tenantID, await dslRota(em), a.grantedPaths),
     ratioPreview: preview,
   };
 }
 
 export const safetySettings = api(
-  { expose: true, auth: true, method: "GET", path: "/safety/settings" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/safety/settings" },
   async (): Promise<SafetySettingsWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -629,7 +751,7 @@ export const safetySettings = api(
 );
 
 export const saveRatioRules = api(
-  { expose: true, auth: true, method: "PUT", path: "/safety/settings/ratio" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/safety/settings/ratio" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     rules: RatioRuleWire[];
@@ -665,7 +787,7 @@ export const saveRatioRules = api(
 );
 
 export const savePickupPolicy = api(
-  { expose: true, auth: true, method: "PUT", path: "/safety/settings/pickup" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/safety/settings/pickup" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     policy: PickupPolicyWire;
@@ -708,7 +830,7 @@ export const savePickupPolicy = api(
 );
 
 export const saveAutonomyPolicy = api(
-  { expose: true, auth: true, method: "PUT", path: "/safety/settings/autonomy" },
+  { expose: true, sensitive: true, auth: true, method: "PUT", path: "/safety/settings/autonomy" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     policy: AutonomyPolicyWire;
@@ -892,6 +1014,7 @@ export const adminPickupEvents = api(
 export const consentReport = api(
   {
     expose: true,
+    sensitive: true,
     tags: ["safety-read"],
     auth: true,
     method: "GET",
@@ -946,6 +1069,7 @@ export const consentReport = api(
 export const adminAccessLog = api(
   {
     expose: true,
+    sensitive: true,
     tags: ["safety-read"],
     auth: true,
     method: "GET",
@@ -965,17 +1089,26 @@ export const adminAccessLog = api(
         if (q.athleteId) where.athleteId = q.athleteId;
         if (q.actorUserId) where.actorUserId = q.actorUserId;
         if (q.resource) where.resource = q.resource;
-        // Safeguarding reads show only to the rota (who reads cases is itself sensitive).
-        if (!holdsDsl(a))
+        // Safeguarding reads show only to a lead of the child's node (who reads cases is itself
+        // sensitive; ACA-3101: a branch lead sees their branch's case reads, a root lead all).
+        const lead = holdsDsl(a);
+        if (!lead)
           where.resource =
             q.resource && q.resource !== "safeguarding_case"
               ? q.resource
               : { $ne: "safeguarding_case" };
-        const entries = await accessEntries(em, where);
+        const all = await accessEntries(em, where);
         const kids = await athletesById(
           em,
-          entries.map((e) => e.athleteId),
+          all.map((e) => e.athleteId),
         );
+        const root = academyRootOf(a);
+        const now = new Date();
+        const entries = lead
+          ? visibleAccessRows(all, (id) =>
+              leadsNode(a.grants, a.userID, kids.get(id)?.scopePath || root, now),
+            )
+          : all;
         return {
           rows: entries
             .filter((e) => consoleCovers(a, kids.get(e.athleteId)?.scopePath ?? null))
@@ -995,6 +1128,7 @@ export const adminAccessLog = api(
 export const adminIncidentReporting = api(
   {
     expose: true,
+    sensitive: true,
     tags: ["safety-read"],
     auth: true,
     method: "GET",
@@ -1050,6 +1184,7 @@ export const adminIncidents = api(
 export const recordRtpClearance = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/safety/incidents/:incidentId/clearance",
@@ -1178,6 +1313,7 @@ async function recipientsFor(em: Em, sessions: readonly Session[]) {
 export const emergencyCandidates = api(
   {
     expose: true,
+    sensitive: true,
     tags: ["safety-read"],
     auth: true,
     method: "GET",
@@ -1260,6 +1396,7 @@ async function visibleBroadcasts(a: Caller): Promise<Broadcast[]> {
 export const emergencyBroadcasts = api(
   {
     expose: true,
+    sensitive: true,
     tags: ["safety-read"],
     auth: true,
     method: "GET",
@@ -1328,6 +1465,7 @@ async function deliverFromRequest(a: Caller, id: string): Promise<SentEmergencyB
 export const sendEmergencyBroadcast = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "POST",
     path: "/safety/emergency-broadcasts",
@@ -1389,7 +1527,7 @@ export const sendEmergencyBroadcast = api(
             eventIds: sessions.map((s) => s.event.id),
             sessions: sessions.map(sessionRef),
             sentBy: a.userID as never,
-            sentByName: a.displayName,
+            sentByName: await callerName(a),
             sentAt: new Date(),
             closedAt: null,
             notifiedAt: null,
@@ -1451,6 +1589,7 @@ const isUniqueViolation = (e: unknown) =>
 export const resendEmergencyBroadcast = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/safety/emergency-broadcasts/:id/resend",
@@ -1484,6 +1623,7 @@ export const resendEmergencyBroadcast = api(
 export const discardEmergencyBroadcast = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/safety/emergency-broadcasts/:id/discard",
@@ -1597,6 +1737,7 @@ async function unconfirmedUndelivered(em: Em, broadcastId: string): Promise<numb
 export const confirmEmergencyReached = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/safety/emergency-broadcasts/:id/reached",
@@ -1655,7 +1796,7 @@ export const confirmEmergencyReached = api(
           r.ackStatus = "reached";
           r.ackNote = null;
           r.ackBy = a.userID as never;
-          r.ackByName = a.displayName;
+          r.ackByName = await callerName(a);
           confirmed.push(u);
         }
         if (confirmed.length) {
@@ -1679,6 +1820,7 @@ export const confirmEmergencyReached = api(
 export const closeEmergencyBroadcast = api(
   {
     expose: true,
+    sensitive: true,
     auth: true,
     method: "PUT",
     path: "/safety/emergency-broadcasts/:id/close",

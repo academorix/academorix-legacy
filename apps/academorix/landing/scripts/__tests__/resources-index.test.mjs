@@ -33,8 +33,8 @@ const {
   hubMode,
   itemsOf,
   libraryPath,
-} = await import(`${C}/collections.ts`);
-const { LOCAL_DOCS, LOCAL_NAVIGATION } = await import(`${C}/local.ts`);
+} = await import(`${C}/collections.constant.ts`);
+const { LOCAL_DOCS, LOCAL_NAVIGATION } = await import(`${C}/local.constant.ts`);
 const { LOCAL_LIBRARY } = await import(`${C}/library/index.ts`);
 
 const read = (p) => readFileSync(join(WEB, p), "utf8");

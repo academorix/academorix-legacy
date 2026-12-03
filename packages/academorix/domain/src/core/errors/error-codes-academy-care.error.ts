@@ -123,6 +123,9 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "documents_template_not_found",
   "documents_this_form_is_archived",
   "documents_unknown_status",
+  // opening a child's document: the reason first (ACA-3225)
+  "documents_say_why_you_open_it",
+  "documents_document_has_no_file",
   // facilities
   "facilities_academy_bills",
   "facilities_ai_draft_unusable",
@@ -321,6 +324,9 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "medical_missing_permission_medical_clearance_manage",
   "medical_missing_permission_medical_profile_edit",
   "medical_missing_permission_medical_status_read",
+  // ACA-3500: a medical staff read names its reason first (care.medicalReadReason)
+  "medical_read_reason_required",
+  "medical_read_reason_unknown",
   "medical_team_not_found",
   // people
   "people_academy_added_questions_reload",
@@ -508,6 +514,12 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "safety_choose_what_happened",
   "safety_code_lives_between_15_minutes",
   "safety_code_not_found",
+  // ACA-2769: release answers the apps translate (VerifyPickupResult.reasonCode), not thrown errors
+  "safety_pickup_code_no_longer_valid",
+  "safety_pickup_check_unavailable",
+  // ACA-2769 d1b: issuePickupCode refusals (people decides at issuance)
+  "safety_pickup_code_not_allowed",
+  "safety_pickup_code_unavailable",
   "safety_consent_wording_changed",
   "safety_emergency_close_unconfirmed_undelivered",
   "safety_family_consent_unknown_channel",
@@ -817,6 +829,7 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "safety_athletes_per_call_at_most",
   "safety_staff_cover_at_most",
   "safety_unknown_source",
+  "safety_unknown_reason",
   // planner (Planner by Academorix, services/planner/planner)
   // training hours against a staff credential (ACA-1507, flag safety.trainingHours)
   "safety_training_hours_off",
@@ -825,6 +838,11 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "safety_training_outside_cycle",
   "safety_training_file_invalid",
   "safety_training_target_invalid",
+  // staff under 18 and volunteers (ACA-1372, flag safety.staffStanding)
+  "safety_staff_standing_off",
+  "safety_staff_standing_invalid",
+  "safety_session_needs_adult_in_charge",
+  "safety_case_reader_limited",
   "planner_invalid_input",
   "planner_missing_permission",
   "planner_person_in_text",
@@ -932,6 +950,11 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "people_trial_video_decided_by_guardian",
   // R6 (ACA-2584, CTO ruling 28 Nov): from 18 the athlete decides every consent; a guardian can't
   "safety_adult_decides_consent",
+  // ACA-2584 (CTO ruling 1 Dec): a missing or unreadable birth date is not a child; no family consent
+  "safety_consent_age_unreadable",
+  // ACA-3163 (CTO ruling 3 Dec): a kind whose only signed words are a guardian's (community video)
+  // is never decided by an adult athlete until a self-voice text is signed
+  "safety_consent_not_for_adult_athlete",
   // R8 (ACA-2584): trial video from 18 (a trialist has no Consent Centre, so not safety's code)
   "people_trial_video_adult_trialist_decides",
   "people_trial_video_adult_signs_own_form",
@@ -953,6 +976,9 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "people_own_login_guardian_own_act",
   "people_share_area_invalid",
   "people_share_after_handover",
+  "people_return_confirmed_by_staff_themself",
+  // a `removed` guardian return needs a safeguarding lead too (ACA-2769 k1, invites.ts)
+  "people_return_needs_safeguarding_lead",
   "safety_adult_decides_consents",
   // a guardian helps a minor back into their own login (people own-login-help.ts, safety
   // login-help-access.ts; ACA-2776)

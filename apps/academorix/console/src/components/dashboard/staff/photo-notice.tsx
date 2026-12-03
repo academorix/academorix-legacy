@@ -1,10 +1,11 @@
 import { useEffectiveSettings, useSaveSetting } from "@academorix/api/react";
 import { STAFF_PHOTO_NOTICE_VERSION } from "@academorix/domain";
+import { pendingReviewLine } from "@academorix/i18n";
 import { Button } from "@heroui/react";
 
 import { Notice } from "@/components/platform";
 import { notify } from "@/components/platform/notify";
-import { useT } from "@/components/i18n/i18n";
+import { useT, useTn } from "@/components/i18n/i18n";
 import { photoNoticeView } from "@/functions/staff-photo.function";
 
 /** The academy's switch (on by default) and the member's own acknowledged notice version. */
@@ -17,10 +18,13 @@ export const NOTICE_ACK_SETTING = "staff.photo.noticeAcknowledged";
  * (`staff.photo.requireAcknowledgement`, on by default) the member's approved photo is held back
  * from everyone else, who see their initials / character, until they press "I understand". That
  * saves the notice version in their own per-academy setting, whose history is the record (who +
- * when). The server re-checks the value; this only offers the button.
+ * when). The server re-checks the value; this only offers the button. Where nobody has signed off
+ * the notice's translation it reads in the approved English, with the "translation pending review"
+ * line (ACA-2987).
  */
 export function StaffPhotoNotice() {
   const t = useT();
+  const tn = useTn();
   const academy = useEffectiveSettings("tenant");
   const mine = useEffectiveSettings("user");
   const save = useSaveSetting();
@@ -32,6 +36,11 @@ export function StaffPhotoNotice() {
     acknowledgedValue: ack?.value,
     loaded: mine.isSuccess && !!ack,
   });
+
+  const pending = pendingReviewLine(t, [
+    "console.staffPhoto.notice.line",
+    "console.staffPhoto.notice.acknowledge",
+  ]);
 
   const acknowledge = () =>
     save.mutate(
@@ -58,19 +67,20 @@ export function StaffPhotoNotice() {
             variant="primary"
             onPress={acknowledge}
           >
-            {t("console.staffPhoto.notice.acknowledge")}
+            {tn("console.staffPhoto.notice.acknowledge")}
           </Button>
         ) : null
       }
       data-testid="staff-photo-notice"
       kind={view.acknowledged ? "success" : "info"}
-      title={t("console.staffPhoto.notice.line")}
+      title={tn("console.staffPhoto.notice.line")}
     >
       {view.acknowledged
-        ? t("console.staffPhoto.notice.acknowledged")
+        ? tn("console.staffPhoto.notice.acknowledged")
         : view.photoHeld
-          ? t("console.staffPhoto.notice.held")
-          : t("console.staffPhoto.notice.optional")}
+          ? tn("console.staffPhoto.notice.held")
+          : tn("console.staffPhoto.notice.optional")}
+      {pending ? <span className="mt-1 block type-caption text-muted">{pending}</span> : null}
     </Notice>
   );
 }

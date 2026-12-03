@@ -55,7 +55,13 @@ export interface AthleteAvatarResponse {
 
 /** `PATCH /people/athletes/:id/avatar` */
 export const saveAthleteAvatar = api(
-  { expose: true, auth: true, method: "PATCH", path: "/people/athletes/:id/avatar" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PATCH",
+    path: "/people/athletes/:id/avatar",
+  },
   async (req: SaveAthleteAvatarRequest): Promise<AthleteAvatarResponse> =>
     guard(async () => {
       const a = tenantCaller();
@@ -90,7 +96,11 @@ export const saveAthleteAvatar = api(
                 "only the athlete's guardians or the athlete can change their avatar",
               );
             athleteInner.avatar = avatar as Record<string, unknown> | null;
-            athleteInner.updatedAt = new Date();
+            // Who chose it and when (ACA-3346): the record names them; a reset clears both.
+            const now = new Date();
+            athleteInner.avatarChosenByUserId = avatar ? a.userID : null;
+            athleteInner.avatarChosenAt = avatar ? now : null;
+            athleteInner.updatedAt = now;
             await em.flush();
             return athleteInner;
           });

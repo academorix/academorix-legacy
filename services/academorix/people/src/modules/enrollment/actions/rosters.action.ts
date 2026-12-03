@@ -1,11 +1,12 @@
 import { ageOn, sport, type SportKey } from "@academorix/domain";
 import { fromPublicId, withTenant } from "@academorix/db";
 import { api, type Header, type Query } from "encore.dev/api";
-import { medical, people, tenancy } from "~encore/clients";
+import { config, medical, people, tenancy } from "~encore/clients";
 
 import { can, tenantCaller } from "#lib/authz";
 import { coded, guard } from "#lib/errors";
 import { idempotent, idempotencyActor } from "#lib/idempotency";
+import { admitSuspendedRegisterRead, SUSPENDED_REGISTER_READS_FLAG } from "#lib/read-only";
 import { announce, recordChange } from "#lib/realtime/changes";
 import { recordChanged } from "../../../../../../platform/live/src/infra/topics";
 import type { Caller } from "../../athletes/services/access.service";
@@ -210,7 +211,7 @@ const needEnroll = (a: Caller, t: TeamRef) => {
 
 /** `GET /people/rosters?seasonId=` — the caller's teams (a coach: their own) with players and staff. */
 export const adminRosters = api(
-  { expose: true, auth: true, method: "GET", path: "/people/rosters" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/people/rosters" },
   async (q: {
     seasonId?: Query<"seasonId">;
   }): Promise<{
@@ -299,7 +300,7 @@ async function applyDetails(
 
 /** `POST /people/rosters/entries` — enrolls an athlete (M2 rules) and sets number / position / role. */
 export const addToRoster = api(
-  { expose: true, auth: true, method: "POST", path: "/people/rosters/entries" },
+  { expose: true, sensitive: true, auth: true, method: "POST", path: "/people/rosters/entries" },
   async (
     req: Idem & {
       teamId: string;
@@ -359,7 +360,13 @@ async function entryTeam(a: Caller, enrollmentId: string) {
 
 /** `PATCH /people/rosters/entries/:enrollmentId` — shirt number / position / squad role. */
 export const updateRosterEntry = api(
-  { expose: true, auth: true, method: "PATCH", path: "/people/rosters/entries/:enrollmentId" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PATCH",
+    path: "/people/rosters/entries/:enrollmentId",
+  },
   async (
     req: Idem & {
       enrollmentId: string;
@@ -423,7 +430,13 @@ export const updateRosterEntry = api(
 
 /** `PUT /people/rosters/entries/:enrollmentId/end` — ends the enrollment (never deletes it). */
 export const removeFromRoster = api(
-  { expose: true, auth: true, method: "PUT", path: "/people/rosters/entries/:enrollmentId/end" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    method: "PUT",
+    path: "/people/rosters/entries/:enrollmentId/end",
+  },
   async (
     req: Idem & { enrollmentId: string; reason: string; note?: string | null },
   ): Promise<RosterTeamWire> =>
@@ -452,9 +465,20 @@ export const removeFromRoster = api(
     }),
 );
 
-/** `GET /people/teams/:teamId/roster` — the team page's roster (athlete + enrollment + age). */
+/**
+ * `GET /people/teams/:teamId/roster` — the team page's roster (athlete + enrollment + age). The
+ * register's names too (ACA-3482): `safety-read`, so a suspended academy's coach still sees who
+ * to mark, only behind `safety.suspendedRegisterReads` (lib/read-only.ts).
+ */
 export const teamRosterEntries = api(
-  { expose: true, auth: true, method: "GET", path: "/people/teams/:teamId/roster" },
+  {
+    expose: true,
+    tags: ["safety-read"],
+    sensitive: true,
+    auth: true,
+    method: "GET",
+    path: "/people/teams/:teamId/roster",
+  },
   async ({
     teamId,
   }: {
@@ -469,6 +493,9 @@ export const teamRosterEntries = api(
   }> =>
     guard(async () => {
       const a = tenantCaller();
+      await admitSuspendedRegisterRead(a.tenantStatus, () =>
+        config.platformCapabilityFlag({ key: SUSPENDED_REGISTER_READS_FLAG }),
+      );
       await gate.requireModule("rosters", a.tenantID);
       const t = await teamOr404(a, teamId);
       return withTenant(await getOrm(), a, async (em) => {

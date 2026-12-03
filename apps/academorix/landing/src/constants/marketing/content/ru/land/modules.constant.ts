@@ -169,8 +169,8 @@ export const STRINGS: Record<string, string> = {
   "See the clash before Thursday": "Увидьте конфликт до четверга",
   "Book a demo and we'll build one of your weeks with you, with your own pitches, coaches and teams.":
     "Запишитесь на демо, и мы вместе соберём одну из ваших недель с вашими полями, тренерами и командами.",
-  "The trial needs no card. No VAT on Academorix prices.":
-    "Для пробного периода карта не нужна. НДС с цен Academorix не взимается.",
+  "The trial needs no card. Prices exclude VAT; VAT is added where the law requires it.":
+    "Для пробного периода карта не нужна. Цены указаны без НДС; НДС добавляется там, где этого требует закон.",
   "A desk board that shows who is arriving, who is waiting and what needs a decision; a check-in station locked to a PIN; visitors with a badge and an escort; and a till that counts itself.":
     "Доска ресепшена показывает, кто приходит, кто ждёт и что требует решения; станция отметки заблокирована PIN-кодом; посетители получают бейдж и сопровождающего; а касса считает себя сама.",
   "Stop running the door from a clipboard": "Хватит управлять входом по бумажному списку",
@@ -487,11 +487,11 @@ export const STRINGS: Record<string, string> = {
   "Give every enquiry a next step": "Дайте каждому обращению следующий шаг",
   "Book a demo and we will put your real enquiries on the board, from the website form to the front desk, with you.":
     "Запишитесь на демо, и мы вместе поставим на доску ваши настоящие обращения, от формы на сайте до ресепшена.",
-  "Every staff record, role, credential and official photo in one place. A coach whose certificate has run out is never assigned; tasks, checklists and the duty rota are in the Workforce add-on, and inventory is on every plan.":
-    "Каждая запись о сотруднике, роль, допуск и официальное фото в одном месте. Тренера с истёкшим сертификатом никогда не назначат; задачи, чек-листы и график дежурств входят в дополнение «Персонал», а инвентарь доступен на каждом тарифе.",
+  "Every staff record, role, credential and official photo in one place. A coach whose certificate has run out is never assigned; tasks, checklists and the duty rota are coming in the Workforce add-on, and inventory comes with each plan.":
+    "Каждая запись о сотруднике, роль, допуск и официальное фото в одном месте. Тренера с истёкшим сертификатом никогда не назначат; задачи, чек-листы и график дежурств появятся в дополнении «Персонал», а инвентарь входит в каждый тариф.",
   "Is this coach cleared today?": "Этот тренер сегодня допущен?",
-  "An expired first aid should never reach the pool deck. Academorix keeps every staff record, role, credential and official photo in one place, and will not assign a coach whose certificate has run out. Tasks, checklists and the duty rota are in the Workforce add-on, and inventory is on every plan.":
-    "Просроченная первая помощь не должна дойти до бортика бассейна. Academorix хранит каждую запись о сотруднике, роль, допуск и официальное фото в одном месте и не назначит тренера с истёкшим сертификатом. Задачи, чек-листы и график дежурств входят в дополнение «Персонал», а инвентарь доступен на каждом тарифе.",
+  "An expired first aid should never reach the pool deck. Academorix keeps every staff record, role, credential and official photo in one place, and will not assign a coach whose certificate has run out. Tasks, checklists and the duty rota are coming in the Workforce add-on, and inventory comes with each plan.":
+    "Просроченная первая помощь не должна дойти до бортика бассейна. Academorix хранит каждую запись о сотруднике, роль, допуск и официальное фото в одном месте и не назначит тренера с истёкшим сертификатом. Задачи, чек-листы и график дежурств появятся в дополнении «Персонал», а инвентарь входит в каждый тариф.",
   "See credentials and photos": "Смотреть допуски и фото",
   "The credentials list in the console: each staff member with background check, coaching licence, first aid and safeguarding training, an official photo with the verified mark, and a Can't be assigned status where one has expired; beside it Omar Haddad's card, cleared today, and the opening checklist for Downtown Sports Park":
     "Список допусков в консоли: каждый сотрудник с проверкой биографии, тренерской лицензией, первой помощью и обучением по защите детей, официальное фото с отметкой «проверен» и статус «Нельзя назначить» там, где что-то истекло; рядом карточка Омара Хаддада, допущен сегодня, и чек-лист открытия Downtown Sports Park",
@@ -733,8 +733,8 @@ export const STRINGS: Record<string, string> = {
     "Абонементы оцениваются по программе и филиалу, новая цена вступает в силу с назначенной даты, а регистрационный взнос есть у каждого филиала.",
   "Membership plans by branch: football at Downtown Sports Park, swimming at Marina Aquatics Centre with a new price from 1 January, and a registration fee for all branches":
     "Абонементы по филиалам: футбол в Downtown Sports Park, плавание в Marina Aquatics Centre с новой ценой с 1 января и регистрационный взнос для всех филиалов",
-  "Sample data. Family prices are the academy's own and follow its VAT status; Academorix prices carry no VAT.":
-    "Примерные данные. Семейные цены задаёт сама академия, и они следуют её статусу по НДС; цены Academorix НДС не включают.",
+  "Sample data. Family prices are the academy's own and follow its VAT status; Academorix prices exclude VAT.":
+    "Примерные данные. Семейные цены задаёт сама академия, и они следуют её статусу по НДС; цены Academorix указаны без НДС.",
   "The numbers add up. The names never do.": "Числа складываются. Названия никогда.",
   "Athletes, attendance, collected against billed, overdue and cover gaps for every branch in one table, with the academy total underneath. Safety shows as counts for owners and admins; a concern opens nothing here.":
     "Спортсмены, посещаемость, собранное против выставленного, просрочки и пробелы в замене по каждому филиалу в одной таблице, с итогом по академии под ней. Безопасность показана числами для владельцев и администраторов; обращение здесь ничего не открывает.",
@@ -763,18 +763,19 @@ export const STRINGS: Record<string, string> = {
     "Несколько филиалов подключаются самостоятельно: выберите Pro для {{plan:pro.branches|word}} площадок или Business для {{plan:business.branches|word}} и добавляйте филиалы по мере открытия. Напишите нам, когда у вас группа академий.",
   "{{plan:starter.branches|Word}} site, {{plan:starter.academies|word}} academy":
     "{{plan:starter.branches|Word}} площадка, {{plan:starter.academies|word}} академия",
-  "{{price:plan.starter.month}} a month · no VAT": "{{price:plan.starter.month}} в месяц · без НДС",
+  "{{price:plan.starter.month}} a month · excluding VAT":
+    "{{price:plan.starter.month}} в месяц · без НДС",
   "{{plan:pro.branches}} branches": "{{plan:pro.branches}} филиала",
   "{{plan:pro.branches|Word}} sites, self-serve":
     "{{plan:pro.branches|Word}} площадки, самостоятельно",
-  "{{price:plan.pro.month}} a month · no VAT": "{{price:plan.pro.month}} в месяц · без НДС",
+  "{{price:plan.pro.month}} a month · excluding VAT": "{{price:plan.pro.month}} в месяц · без НДС",
   "{{plan:business.branches}} branches": "{{plan:business.branches}} филиалов",
   "{{plan:business.branches|Word}} sites, with areas, and {{plan:business.academies}} academies":
     "{{plan:business.branches|Word}} площадок, с регионами, и {{plan:business.academies}} академии",
-  "{{price:plan.business.month}} a month · no VAT":
+  "{{price:plan.business.month}} a month · excluding VAT":
     "{{price:plan.business.month}} в месяц · без НДС",
   "Groups and federations, through sales": "Группы и федерации, через отдел продаж",
-  "from {{price:plan.enterprise.month}} a month · no VAT":
+  "from {{price:plan.enterprise.month}} a month · excluding VAT":
     "от {{price:plan.enterprise.month}} в месяц · без НДС",
   "Extra branch": "Дополнительный филиал",
   "An extra-branch add-on is next: {{price:addon.extra_branch.pro}} a month on Pro and {{price:addon.extra_branch.business}} on Business, charged for the days left in the month. Until it ships, a branch past your plan is declined, so choose the plan that fits.":

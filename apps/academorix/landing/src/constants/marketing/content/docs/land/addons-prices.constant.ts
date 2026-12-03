@@ -23,13 +23,13 @@ import {
   type AddOnId,
 } from "../../../../../functions/marketing/plan-facts.function";
 
-import { planValue } from "../../../prices/plan-tokens";
+import { planValue } from "../../../prices/plan-tokens.constant";
 import { NOT_ON_SALE_TEXT } from "../../../prices/book.constant";
 import {
   PRODUCTION_ADD_ON_CONFIG,
   isAddOnNotConfigured,
   type AddOnEnvConfig,
-} from "../../../../../functions/marketing/production-config";
+} from "../../../../../functions/marketing/production-config.function";
 import { CURRENCY, price } from "../../../prices/tokens.constant";
 import type { AoPriceCell, AoPriceTable, ShipStatus } from "../../schema";
 
@@ -54,7 +54,12 @@ export const ADDON_SLUGS = [
 ] as const;
 export type AddOnSlug = (typeof ADDON_SLUGS)[number];
 
-/** The price-book entry behind a page (null: the page's add-on is not in the price book). */
+/**
+ * The price-book entry behind a page (null: the page's add-on is not in the price book). Every page
+ * has one since ACA-754 listed Shop, Showcase, Workforce (`operations`) and video analysis as
+ * `soon`: the price book's status is the ONE source of the page's badge and of its words (owner
+ * landing claims 29 Nov, CTO 2 Dec ACA-3144), so a Coming add-on is never sold as included.
+ */
 export const ADDON_OF: Readonly<Record<AddOnSlug, AddOnId | null>> = {
   "own-domain": "own_domain",
   "white-label": "white_label",
@@ -62,16 +67,16 @@ export const ADDON_OF: Readonly<Record<AddOnSlug, AddOnId | null>> = {
   "whatsapp-number": "whatsapp_number",
   "sms-sender": "sms_sender_ae",
   "store-app": "branded_app",
-  "video-analysis": null,
+  "video-analysis": "video_analysis",
   "payroll-wps": "payroll",
   "e-signatures": "e_signatures",
   "developer-api": "developer_api",
   "live-streaming": "live_streaming",
   "ads-connector": "ads_connector",
   "background-check": "background_checks",
-  "showcase-studio": null,
-  shop: null,
-  workforce: null,
+  "showcase-studio": "showcase",
+  shop: "shop",
+  workforce: "operations",
 };
 
 /**
@@ -114,7 +119,10 @@ const AT_CHECKOUT = "Price shown at checkout";
  */
 export const NOT_ON_SALE = NOT_ON_SALE_TEXT;
 
-/** The price book's Coming add-on behind a page (the Ads connector today), or null. */
+/**
+ * The price book's Coming add-on behind a page (the Ads connector; Shop, Showcase, Workforce and
+ * video analysis since ACA-754), or null.
+ */
 const comingId = (slug: AddOnSlug): AddOnId | null => {
   const id = ADDON_OF[slug];
   return id && isAddOnComing(id) ? id : null;
@@ -122,7 +130,7 @@ const comingId = (slug: AddOnSlug): AddOnId | null => {
 
 /**
  * Add-on pages the price book sells but production cannot run yet, because their production
- * configuration is not set (`lib/marketing/production-config.ts`, ACA-2971): Own WhatsApp number.
+ * configuration is not set (`src/functions/marketing/production-config.function.ts`, ACA-2971): Own WhatsApp number.
  * The site shows them as Coming whatever an Ops record says, and they stay listed with their price.
  */
 export const NOT_CONFIGURED_SLUGS: readonly AddOnSlug[] = ADDON_SLUGS.filter((s) =>
@@ -163,15 +171,12 @@ function needsLine(id: AddOnId | null, fallback: string): string {
 }
 
 /**
- * Add-ons the owner said are Live (2026-11-16: "every add-on is day one": own domain, white label,
- * own email sender, own WhatsApp number, SMS sender, branded store app, video analysis, payroll and
- * WPS, e-signatures, developer API, live streaming, ads connector, background check, Showcase
- * studio, Shop and Workforce). The price book now says `live` for every add-on it holds (ACA-1542);
- * video analysis, Showcase studio, Shop and Workforce are not in it, so this list stays their
- * build-time copy, and the Ops status chips `/pricing/add-ons/<slug>` (seeded Live by
- * `services/sites/website/migrations/5_*`) are the same record read at run time
- * (`src/functions/website/status.function.ts`, `applyAddOnStatuses`). Delete a slug here once the price book says
- * `live` for it: the two then agree on their own.
+ * Add-ons the site shows Live without an Ops record: every page whose price-book entry is on sale
+ * (owner 2026-11-16, "every add-on is day one", narrowed by the price book's Coming entries: the Ads
+ * connector, CTO 28 Nov; Shop, Showcase studio, Workforce and video analysis, ACA-754 / ACA-3144,
+ * CTO 2 Dec) and that production is configured for. Derived, never hand-kept: the Ops status chips
+ * `/pricing/add-ons/<slug>` (`src/functions/website/status.function.ts`, `applyAddOnStatuses`) are
+ * the same record read at run time.
  */
 export const OWNER_LIVE_SLUGS: readonly AddOnSlug[] = ADDON_SLUGS.filter(
   (s) => !comingId(s) && !NOT_CONFIGURED_SLUGS.includes(s),
@@ -309,16 +314,8 @@ export function capsuleOf(slug: AddOnSlug): AoCapsule {
     };
   }
   if (!id) {
-    // Showcase, Shop and Workforce: the price book does not price them yet. As the pricing page
-    // has it, Shop and Workforce are included on Business and Enterprise.
-    return {
-      lead: AT_CHECKOUT,
-      leadNote: "",
-      lines: [
-        ...(slug === "showcase-studio" ? [] : ["Included on Business and Enterprise"]),
-        "Needs any plan",
-      ],
-    };
+    // A page with no price-book entry (none today): no amount and no plan it is included in.
+    return { lead: AT_CHECKOUT, leadNote: "", lines: ["Needs any plan"] };
   }
 
   const sold = plansWhere(id, "price");
@@ -407,9 +404,17 @@ export function tableOf(slug: AddOnSlug): AoPriceTable {
   const columns = ACADEMY_PLAN_IDS.map(NAME);
   const rows: AoPriceTable["rows"] = [];
   let caption = `${titleFor(slug)} price by plan, in ${CURRENCY} a month`;
-  const note = "No VAT charged on Academorix prices.";
+  const note = "Prices exclude VAT; VAT is added where the law requires it.";
 
-  if (slug === "video-analysis") {
+  if (coming) {
+    // Off sale: no price on any plan, only which plans it will need.
+    const min = ADD_ONS[coming].minimumPlan;
+    rows.push({ label: ROW_PRICE, cells: same(NOT_ON_SALE, "no") });
+    rows.push({
+      label: "Needs",
+      cells: same(!min || min === "starter" ? "Any plan" : `${NAME(min)} or higher`),
+    });
+  } else if (slug === "video-analysis") {
     caption = `${titleFor(slug)} price by plan, in ${CURRENCY} a month and an hour`;
     rows.push({ label: ROW_PRICE, cells: same("Included", "yes") });
     rows.push({
@@ -464,26 +469,9 @@ export function tableOf(slug: AddOnSlug): AoPriceTable {
     });
     rows.push({ label: "Monthly fee", cells: same("None", "yes") });
     rows.push({ label: "Needs", cells: same("Any plan") });
-  } else if (coming) {
-    // Off sale: no price on any plan, only which plans it will need.
-    const min = ADD_ONS[coming].minimumPlan;
-    rows.push({ label: ROW_PRICE, cells: same(NOT_ON_SALE, "no") });
-    rows.push({
-      label: "Needs",
-      cells: same(!min || min === "starter" ? "Any plan" : `${NAME(min)} or higher`),
-    });
   } else if (!id) {
-    rows.push({
-      label: ROW_PRICE,
-      cells:
-        slug === "showcase-studio"
-          ? same(AT_CHECKOUT)
-          : ACADEMY_PLAN_IDS.map((p: AcademyPlanId) =>
-              p === "starter" || p === "pro"
-                ? { text: AT_CHECKOUT }
-                : { text: "Included", kind: "yes" as const },
-            ),
-    });
+    // A page with no price-book entry (none today): no amount and no plan it is included in.
+    rows.push({ label: ROW_PRICE, cells: same(AT_CHECKOUT) });
     rows.push({ label: "Needs", cells: same("Any plan") });
   } else {
     const def = ADD_ONS[id];

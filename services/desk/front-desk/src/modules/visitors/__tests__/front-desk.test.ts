@@ -8,6 +8,7 @@ import { authAs, grant, idem } from "#lib/testing";
 import {
   buildTestWorld,
   draft,
+  linkFamily,
   type TestWorld,
 } from "../../../../../../academorix/people/src/__tests__/testing";
 import {
@@ -21,6 +22,7 @@ import { VisitorRow } from "../../../database/entities/entities";
 import { getOrm } from "../../../database/orm";
 import { redactVisitors } from "../actions/visitors.action";
 import { withTenant } from "@academorix/db";
+import { syntheticName } from "../../../../../../platform/service-kit/synthetic-auth";
 
 /* Ported from the retired fixture adapter's front-desk tests, against the real services. */
 
@@ -157,6 +159,9 @@ describe("reception board", () => {
       childCount: 1,
       occurredAt: new Date().toISOString(),
     });
+
+    // The same link in people, which the gate and savePickupPerson ask (ACA-2769).
+    await linkFamily(w.tenantId, w.guardian.userID, [a2!]);
 
     // 1. Unknown person for a1 → blocked (and alerted).
     const blocked = await frontdesk.deskVerifyPickup(
@@ -450,7 +455,7 @@ describe("visitor log", () => {
       { authData: w.frontDesk },
     );
     expect(e.flags).not.toContain("unescorted_with_minors");
-    expect(e.escortName).toBe(w.frontDesk.displayName);
+    expect(e.escortName).toBe(syntheticName(w.frontDesk));
   });
 
   it("signs a visitor in with the next badge and out once", async () => {

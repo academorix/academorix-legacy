@@ -517,7 +517,7 @@ function StepBlock({
             </span>
           </span>
         ) : null}
-        {st.action ? <PicturePress className="ao-va-btn">{st.action}</PicturePress> : null}
+        {st.press ? <PicturePress className="ao-va-btn">{st.press}</PicturePress> : null}
         {st.card ? (
           <span className="ao-va-pc">
             <span className="ao-va-pc-h">

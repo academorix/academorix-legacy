@@ -4,16 +4,21 @@
  * translations. Product names, amounts, codes and addresses stay as they are.
  */
 export const STRINGS: Record<string, string> = {
+  "Shop will be an add-on in the Apps marketplace. It is not on sale yet, and nothing is charged before it opens. Family payments will run through Academorix Pay, as they do for fees.":
+    "سيكون Shop إضافة في سوق Apps. وهي غير معروضة للبيع بعد، ولا يُحتسب أي مبلغ قبل افتتاحها. وستمر مدفوعات الأسر عبر أكاديموريكس Pay، كما في الرسوم.",
+  "An add-on, not on sale yet": "إضافة غير معروضة للبيع بعد",
+  "Sizes 6 to 13": "مقاسات من 6 إلى 13",
+  "Your price": "سعرك",
   "You switch on Shop in Apps.": "تفعّل المتجر من التطبيقات.",
   "How do I get it, and what will it cost?": "كيف أحصل عليه، وكم سيكلّف؟",
   "Shop is Live. It is included on Business and Enterprise, and on Starter and Pro its price is shown at checkout.":
-    "المتجر متاح الآن. وهو مشمول في الأعمال والمؤسسات، وفي البداية والاحترافية يظهر سعره عند الدفع.",
+    "المتجر متاح الآن. وهو مشمول في Business وEnterprise، وفي Starter وPro يظهر سعره عند الدفع.",
   "Your own domain: Your academy, at your own address": "نطاقك الخاص: أكاديميتك على عنوانك الخاص",
-  "Add-on · built by Academorix": "إضافة · من تطوير Academorix",
+  "Add-on · built by Academorix": "إضافة · من تطوير أكاديموريكس",
   "All add-ons": "كل الإضافات",
   "Your academy, at your own address": "أكاديميتك على عنوانك الخاص",
-  "a month on Starter": "شهرياً على خطة البداية",
-  "Included on Pro, Business and Enterprise": "مشمولة في خطط الاحترافية والأعمال والمؤسسات",
+  "a month on Starter": "شهرياً على خطة Starter",
+  "Included on Pro, Business and Enterprise": "مشمولة في خطط Pro وBusiness وEnterprise",
   "Needs any plan": "تناسب أي خطة",
   "Tell me when it is ready": "أخبرني حين تصبح جاهزة",
   "Leave your email and we write to you once, the day Your own domain opens. We charge nothing before then.":
@@ -28,7 +33,7 @@ export const STRINGS: Record<string, string> = {
   "See all add-ons": "عرض كل الإضافات",
   "What you need": "ما تحتاجه",
   "Your address on Academorix is on every plan and is not replaced.":
-    "عنوانك على Academorix متاح في كل الخطط ولا يُستبدل.",
+    "عنوانك على أكاديموريكس متاح في كل الخطط ولا يُستبدل.",
   ".academorix": ".academorix",
   ".com": ".com",
   "console.": "console.",
@@ -47,7 +52,7 @@ export const STRINGS: Record<string, string> = {
     "فعّل نطاقك الخاص من قسم التطبيقات، ثم اكتب العنوان مثل console.elitesports.ae، واختر لوحة التحكم أو الموقع.",
   "Add two records where you manage your domain": "أضف سجلين في المكان الذي تدير منه نطاقك",
   "A TXT record proves the domain is yours and a CNAME record points it to Academorix. We show both, each with a copy button. They can take up to an hour to show.":
-    "سجل TXT يثبت أن النطاق لك، وسجل CNAME يوجّهه إلى Academorix. نعرض لك السجلين، ولكل منهما زر نسخ. وقد يستغرق ظهورهما حتى ساعة.",
+    "سجل TXT يثبت أن النطاق لك، وسجل CNAME يوجّهه إلى أكاديموريكس. نعرض لك السجلين، ولكل منهما زر نسخ. وقد يستغرق ظهورهما حتى ساعة.",
   "We check, then the certificate is issued": "نتحقق، ثم تُصدر الشهادة",
   "We check by ourselves every 10 minutes for 3 days and tell you in Activity when the address is live. The secure certificate renews by itself.":
     "نتحقق بأنفسنا كل 10 دقائق لمدة 3 أيام، ونخبرك في النشاط حين يعمل العنوان. وتتجدد شهادة الأمان تلقائياً.",
@@ -96,17 +101,17 @@ export const STRINGS: Record<string, string> = {
     "شريط العنوان join.elitesports.ae وعليه علامة «تم التوثيق»، فوق صفحة تسجيل العائلات في Elite Sports Academy",
   Emails: "رسائل البريد",
   "Links open at your address": "تُفتح الروابط على عنوانك",
-  "Elite Sports Academy via Academorix": "Elite Sports Academy عبر Academorix",
+  "Elite Sports Academy via Academorix": "Elite Sports Academy عبر أكاديموريكس",
   "Finish joining": "أكمل الانضمام",
   "join.elitesports.ae/finish": "join.elitesports.ae/finish",
   "An email from Elite Sports Academy via Academorix with a link that opens at join.elitesports.ae":
-    "رسالة بريد من Elite Sports Academy عبر Academorix فيها رابط يفتح على join.elitesports.ae",
+    "رسالة بريد من Elite Sports Academy عبر أكاديموريكس فيها رابط يفتح على join.elitesports.ae",
   "While people sign in, the bar shows auth.academorix.com for a moment. Then they come back to your address.":
     "أثناء تسجيل الدخول يظهر في الشريط auth.academorix.com للحظة، ثم يعود الناس إلى عنوانك.",
   "Four things before you start": "أربعة أمور قبل أن تبدأ",
   "A plan": "خطة",
   "{{price:addon.own_domain.starter}} a month on Starter. Included on Pro, Business and Enterprise. Needs any plan.":
-    "{{price:addon.own_domain.starter}} شهرياً على خطة البداية، ومشمولة في الاحترافية والأعمال والمؤسسات. تناسب أي خطة.",
+    "{{price:addon.own_domain.starter}} شهرياً على خطة Starter، ومشمولة في Pro وBusiness وEnterprise. تناسب أي خطة.",
   "What you bring": "ما عليك تجهيزه",
   "A domain you own": "نطاق تملكه",
   "You buy it from a company of your choice. It stays yours.":
@@ -123,14 +128,15 @@ export const STRINGS: Record<string, string> = {
   "Price, a month": "السعر شهرياً",
   "How you get it": "كيف تحصل عليها",
   "In the plan": "ضمن الخطة",
-  "No VAT charged on Academorix prices.": "لا تُحتسب ضريبة القيمة المضافة على أسعار Academorix.",
+  "Prices exclude VAT; VAT is added where the law requires it.":
+    "الأسعار لا تشمل ضريبة القيمة المضافة؛ تُضاف الضريبة حيث يفرضها القانون.",
   "Plain answers": "إجابات واضحة",
   "Do I need to buy a domain?": "هل أحتاج إلى شراء نطاق؟",
   "Yes, you bring your own. You buy it from a company of your choice, and it stays yours.":
     "نعم، تحضر نطاقك بنفسك. تشتريه من الشركة التي تختارها، ويبقى ملكاً لك.",
   "What do I change at my domain?": "ماذا أغيّر عند مزوّد نطاقي؟",
   "You add two DNS records: a TXT record that proves the domain is yours, and a CNAME record that points to Academorix. We show both, each with a copy button.":
-    "تضيف سجلَّي DNS: سجل TXT يثبت أن النطاق لك، وسجل CNAME يوجّهه إلى Academorix. نعرض لك السجلين، ولكل منهما زر نسخ.",
+    "تضيف سجلَّي DNS: سجل TXT يثبت أن النطاق لك، وسجل CNAME يوجّهه إلى أكاديموريكس. نعرض لك السجلين، ولكل منهما زر نسخ.",
   "Records can take up to an hour to show. We check every 10 minutes for 3 days and tell you in Activity when the address is live.":
     "قد يستغرق ظهور السجلات حتى ساعة. نتحقق كل 10 دقائق لمدة 3 أيام، ونخبرك في النشاط حين يعمل العنوان.",
   "What if a record is wrong?": "ماذا لو كان أحد السجلات خاطئاً؟",
@@ -138,30 +144,29 @@ export const STRINGS: Record<string, string> = {
     "ترى ما وجدناه وما يجب تغييره إليه، بكلمات بسيطة. صحّحه في المكان الذي تدير منه نطاقك، ثم افحص مجدداً.",
   "Can I switch it off?": "هل أستطيع إيقافها؟",
   "Yes. It ends at the end of the paid month. Your address on Academorix is on every plan, so people can still reach you there.":
-    "نعم. تنتهي مع نهاية الشهر المدفوع. وعنوانك على Academorix متاح في كل الخطط، فيبقى الناس قادرين على الوصول إليك هناك.",
+    "نعم. تنتهي مع نهاية الشهر المدفوع. وعنوانك على أكاديموريكس متاح في كل الخطط، فيبقى الناس قادرين على الوصول إليك هناك.",
   "Related add-ons": "إضافات ذات صلة",
-  "{{price:addon.white_label.pro}} a month on Pro":
-    "{{price:addon.white_label.pro}} شهرياً على الاحترافية",
-  "Needs Pro or higher": "تتطلب الاحترافية أو أعلى",
+  "{{price:addon.white_label.pro}} a month on Pro": "{{price:addon.white_label.pro}} شهرياً على Pro",
+  "Needs Pro or higher": "تتطلب Pro أو أعلى",
   "Not on sale yet. Needs Pro or higher. Nothing is charged before it opens.":
-    "غير معروضة للبيع بعد. تتطلب الاحترافية أو أعلى. لا نحتسب أي رسوم قبل إطلاقها.",
+    "غير معروضة للبيع بعد. تتطلب Pro أو أعلى. لا نحتسب أي رسوم قبل إطلاقها.",
   // A Coming add-on page (the Ads connector, CTO 28 Nov): what it will need, no step that buys it.
   "What it will need": "ما ستحتاجه",
   "When it opens": "حين تُفتح",
   "Emails come from an address at your domain, like hello@elitesports.ae, instead of via Academorix.":
-    "تصدر الرسائل من عنوان على نطاقك، مثل hello@elitesports.ae، بدل أن تصدر عبر Academorix.",
+    "تصدر الرسائل من عنوان على نطاقك، مثل hello@elitesports.ae، بدل أن تصدر عبر أكاديموريكس.",
   "{{price:addon.email_sender.starter}} a month on Starter and Pro":
-    "{{price:addon.email_sender.starter}} شهرياً على البداية والاحترافية",
+    "{{price:addon.email_sender.starter}} شهرياً على Starter وPro",
   "{{price:addon.branded_app.business}} a month on Business, {{price:addon.branded_app.enterprise}} on Enterprise, billed yearly":
-    "{{price:addon.branded_app.business}} شهرياً على الأعمال، و{{price:addon.branded_app.enterprise}} على المؤسسات، بفوترة سنوية",
-  "Needs Business or higher": "تتطلب الأعمال أو أعلى",
+    "{{price:addon.branded_app.business}} شهرياً على Business، و{{price:addon.branded_app.enterprise}} على Enterprise، بفوترة سنوية",
+  "Needs Business or higher": "تتطلب Business أو أعلى",
   "Your name, your address.": "اسمك، وعنوانك.",
   "Book a demo and we show you the set-up on a practice academy.":
     "احجز عرضاً توضيحياً ونريك الإعداد على أكاديمية تجريبية.",
   "White label: One product, any academy's skin": "علامة بيضاء: منتج واحد، وهوية كل أكاديمية",
   "One product, any academy's skin": "منتج واحد، وهوية كل أكاديمية",
-  "a month on Pro": "شهرياً على الاحترافية",
-  "Included on Business and Enterprise": "مشمولة في الأعمال والمؤسسات",
+  "a month on Pro": "شهرياً على Pro",
+  "Included on Business and Enterprise": "مشمولة في Business وEnterprise",
   "Leave your email and we write to you once, the day White label opens. We charge nothing before then.":
     "اترك بريدك الإلكتروني وسنراسلك مرة واحدة، يوم تُفتح العلامة البيضاء. لا نحاسبك على شيء قبل ذلك.",
   "Space Grotesk, square corners": "Space Grotesk، زوايا حادة",
@@ -186,7 +191,7 @@ export const STRINGS: Record<string, string> = {
     "صفحة دخول تمتد على المنصة كلها وتتبدل بين ثلاث أكاديميات متخيَّلة: Elite Sports Academy بالكحلي والأخضر المزرق، وCoral Bay Swim School بالمرجاني والرملي، وNorthfield Athletics بالأخضر الداكن والكريمي. ويتغير الشعار والاسم والألوان وخط العناوين وشكل الأزرار معاً.",
   "Three invented academies on the same product: Elite Sports Academy, navy and teal, Space Grotesk, square corners; Coral Bay Swim School, coral and sand, Fredoka, round corners; Northfield Athletics, forest green and cream, Fraunces, soft corners":
     "ثلاث أكاديميات متخيَّلة على المنتج نفسه: Elite Sports Academy بالكحلي والأخضر المزرق وخط Space Grotesk وزوايا حادة؛ وCoral Bay Swim School بالمرجاني والرملي وخط Fredoka وزوايا مستديرة؛ وNorthfield Athletics بالأخضر الداكن والكريمي وخط Fraunces وزوايا ناعمة",
-  "Powered by Academorix, switched off": "Powered by Academorix، بعد إيقافها",
+  "Powered by Academorix, switched off": "Powered by أكاديموريكس، بعد إيقافها",
   "One switch, every surface": "مفتاح واحد، وكل الواجهات",
   "Turn it off once. It goes from the sign-in page, your website, widgets, emails, invoices and certificates.":
     "أوقفها مرة واحدة، فتزول من صفحة الدخول وموقعك وأدواتك ورسائلك وفواتيرك وشهاداتك.",
@@ -212,32 +217,32 @@ export const STRINGS: Record<string, string> = {
   "Questions about this invoice? Reply to the email it came with.":
     "لديك سؤال عن هذه الفاتورة؟ رُدّ على الرسالة التي وصلت معها.",
   "The November invoice from Elite Sports Academy, total AED 730.00, first with the Academorix fonts and a Powered by Academorix line, then in the academy's own fonts and colours with no Powered by line":
-    "فاتورة نوفمبر من Elite Sports Academy بإجمالي AED 730.00، تظهر أولاً بخطوط Academorix مع سطر Powered by Academorix، ثم بخطوط الأكاديمية وألوانها بلا هذا السطر",
+    "فاتورة نوفمبر من Elite Sports Academy بإجمالي AED 730.00، تظهر أولاً بخطوط أكاديموريكس مع سطر Powered by أكاديموريكس، ثم بخطوط الأكاديمية وألوانها بلا هذا السطر",
   "Sign-in page": "صفحة الدخول",
   "Sign in to your account": "سجّل الدخول إلى حسابك",
   "The sign-in page of Elite Sports Academy, first with the Academorix fonts and a Powered by Academorix line, then in the academy fonts with no Powered by line":
-    "صفحة الدخول في Elite Sports Academy، تظهر أولاً بخطوط Academorix مع سطر Powered by Academorix، ثم بخطوط الأكاديمية بلا هذا السطر",
+    "صفحة الدخول في Elite Sports Academy، تظهر أولاً بخطوط أكاديموريكس مع سطر Powered by أكاديموريكس، ثم بخطوط الأكاديمية بلا هذا السطر",
   "Term 2 timetable": "جدول الفصل الثاني",
   "Your Term 2 timetable": "جدول الفصل الثاني لديك",
   "View timetable": "عرض الجدول",
   "An email from Elite Sports Academy, first with the Academorix fonts and a Powered by Academorix line, then in the academy fonts with no Powered by line":
-    "رسالة بريد من Elite Sports Academy، تظهر أولاً بخطوط Academorix مع سطر Powered by Academorix، ثم بخطوط الأكاديمية بلا هذا السطر",
+    "رسالة بريد من Elite Sports Academy، تظهر أولاً بخطوط أكاديموريكس مع سطر Powered by أكاديموريكس، ثم بخطوط الأكاديمية بلا هذا السطر",
   "Website widget": "أداة الموقع",
   "Sun 22": "الأحد 22",
   "Mon 23": "الاثنين 23",
   "Tue 24": "الثلاثاء 24",
   "The Book a trial widget on the website of Elite Sports Academy, first with the Academorix fonts and a Powered by Academorix line, then in the academy fonts with no Powered by line":
-    "أداة «احجز تجربة» في موقع Elite Sports Academy، تظهر أولاً بخطوط Academorix مع سطر Powered by Academorix، ثم بخطوط الأكاديمية بلا هذا السطر",
+    "أداة «احجز تجربة» في موقع Elite Sports Academy، تظهر أولاً بخطوط أكاديموريكس مع سطر Powered by أكاديموريكس، ثم بخطوط الأكاديمية بلا هذا السطر",
   Certificate: "شهادة",
   "Certificate of achievement": "شهادة تقدير",
   "Awarded to": "تُمنح إلى",
   "Term 2 Cup winners": "الفريق الفائز بكأس الفصل الثاني",
   "A certificate for the team Under 12 Blue, first with the Academorix fonts and a Powered by Academorix line, then in the academy fonts with no Powered by line":
-    "شهادة لفريق تحت 12 الأزرق، تظهر أولاً بخطوط Academorix مع سطر Powered by Academorix، ثم بخطوط الأكاديمية بلا هذا السطر",
+    "شهادة لفريق تحت 12 الأزرق، تظهر أولاً بخطوط أكاديموريكس مع سطر Powered by أكاديموريكس، ثم بخطوط الأكاديمية بلا هذا السطر",
   "Each surface is numbered in the order it is read and the order it re-skins. The Powered by Academorix line fades out of each one as it changes.":
-    "كل واجهة مرقّمة بترتيب قراءتها وترتيب تبدّل هويتها. ويتلاشى سطر Powered by Academorix من كل واحدة عند تبدّلها.",
+    "كل واجهة مرقّمة بترتيب قراءتها وترتيب تبدّل هويتها. ويتلاشى سطر Powered by أكاديموريكس من كل واحدة عند تبدّلها.",
   "Your name, everywhere families look": "اسمك، حيث تنظر العائلات",
-  "The Powered by Academorix line": "سطر Powered by Academorix",
+  "The Powered by Academorix line": "سطر Powered by أكاديموريكس",
   "Hidden on the sign-in page, website, widgets, emails, invoices and certificates.":
     "يُخفى في صفحة الدخول والموقع والأدوات والرسائل والفواتير والشهادات.",
   "Your own fonts": "خطوطك الخاصة",
@@ -245,25 +250,25 @@ export const STRINGS: Record<string, string> = {
     "ملفات WOFF2 التي يحق لك استخدامها، للعناوين وللعربية. نفحص كل حرف ورقم وشكل عربي قبل تفعيل الخطوط. ويبقى خط Barlow للنصوص ما لم ترفع خطك.",
   "A preview before you save": "معاينة قبل الحفظ",
   "Each place shows with and without Powered by Academorix before families see it.":
-    "يظهر كل موضع مع Powered by Academorix ودونها قبل أن تراه العائلات.",
+    "يظهر كل موضع مع Powered by أكاديموريكس ودونها قبل أن تراه العائلات.",
   "Admins change the switch and the fonts. Owners buy or remove the add-on.":
     "يغيّر المسؤولون المفتاح والخطوط. ويشتري المالكون الإضافة أو يزيلونها.",
   "What never changes": "ما لا يتغير",
   "Security emails and legal pages": "رسائل الأمان والصفحات القانونية",
-  "Keep the Academorix name": "تحتفظ باسم Academorix",
+  "Keep the Academorix name": "تحتفظ باسم أكاديموريكس",
   "The Assistant's mark": "علامة المساعد",
   "Stays as it is": "تبقى كما هي",
   "The app in the stores": "التطبيق في المتاجر",
   "Keeps the Academorix name. A branded store app is a separate add-on.":
-    "يحتفظ باسم Academorix. أما تطبيق المتجر بعلامتك فإضافة منفصلة.",
+    "يحتفظ باسم أكاديموريكس. أما تطبيق المتجر بعلامتك فإضافة منفصلة.",
   "Families must know who handles their data.": "على العائلات أن تعرف من يتولى بياناتها.",
-  "What always keeps the Academorix name": "ما يحتفظ دائماً باسم Academorix",
+  "What always keeps the Academorix name": "ما يحتفظ دائماً باسم أكاديموريكس",
   "{{price:addon.white_label.pro}} a month on Pro. Included on Business and Enterprise. Needs Pro or higher.":
-    "{{price:addon.white_label.pro}} شهرياً على الاحترافية. مشمولة في الأعمال والمؤسسات. تتطلب الاحترافية أو أعلى.",
+    "{{price:addon.white_label.pro}} شهرياً على Pro. مشمولة في Business وEnterprise. تتطلب Pro أو أعلى.",
   "Add it in Apps": "أضفها من التطبيقات",
   "On Pro the owner adds it. On Business and Enterprise it is already in your plan.":
-    "في الاحترافية يضيفها المالك. وفي الأعمال والمؤسسات هي ضمن خطتك أصلاً.",
-  "Turn off Powered by Academorix": "أوقف Powered by Academorix",
+    "في Pro يضيفها المالك. وفي Business وEnterprise هي ضمن خطتك أصلاً.",
+  "Turn off Powered by Academorix": "أوقف Powered by أكاديموريكس",
   "One switch, with a preview before you save.": "مفتاح واحد، مع معاينة قبل الحفظ.",
   "Upload your fonts, if you want them": "ارفع خطوطك إن أردت",
   "The files are checked before they go live.": "تُفحص الملفات قبل تفعيلها.",
@@ -281,7 +286,7 @@ export const STRINGS: Record<string, string> = {
     "نعمل على إنجازها ولا يوجد موعد بعد. اضغط «أخبرني حين تصبح جاهزة» وسنخبرك حين تُفتح.",
   "Not yet. Press Tell me when it is ready and we tell you when it opens.":
     "ليس بعد. اضغط «أخبرني حين تصبح جاهزة» وسنخبرك حين تُفتح.",
-  "Does everything lose the Academorix name?": "هل يفقد كل شيء اسم Academorix؟",
+  "Does everything lose the Academorix name?": "هل يفقد كل شيء اسم أكاديموريكس؟",
   "No. Security emails, legal pages, the Assistant's mark and the app in the stores keep our name, because families must know who handles their data.":
     "لا. رسائل الأمان والصفحات القانونية وعلامة المساعد والتطبيق في المتاجر تحتفظ باسمنا، لأن على العائلات أن تعرف من يتولى بياناتها.",
   "Can I use my own fonts?": "هل أستطيع استخدام خطوطي؟",
@@ -289,17 +294,17 @@ export const STRINGS: Record<string, string> = {
     "نعم، ملفات WOFF2 التي يحق لك استخدامها، بالإنجليزية والعربية. نفحص كل حرف ورقم وشكل عربي قبل تفعيلها.",
   "Can I see it before families do?": "هل أستطيع رؤيتها قبل العائلات؟",
   "Yes. A preview shows the sign-in page, website, booking widget, and emails and PDFs, with and without Powered by Academorix.":
-    "نعم. تعرض المعاينة صفحة الدخول والموقع وأداة الحجز والرسائل وملفات PDF، مع Powered by Academorix ودونها.",
+    "نعم. تعرض المعاينة صفحة الدخول والموقع وأداة الحجز والرسائل وملفات PDF، مع Powered by أكاديموريكس ودونها.",
   "Which plans can have it?": "أي الخطط تتيحها؟",
   "Pro or higher. It is {{price:addon.white_label.pro}} a month on Pro, and included on Business and Enterprise. Starter does not have it.":
-    "الاحترافية أو أعلى. تبلغ {{price:addon.white_label.pro}} شهرياً على الاحترافية، ومشمولة في الأعمال والمؤسسات. أما البداية فلا تتيحها.",
+    "خطة Pro أو أعلى. تبلغ {{price:addon.white_label.pro}} شهرياً على Pro، ومشمولة في Business وEnterprise. أما Starter فلا تتيحها.",
   "{{price:addon.own_domain.starter}} a month on Starter":
-    "{{price:addon.own_domain.starter}} شهرياً على البداية",
+    "{{price:addon.own_domain.starter}} شهرياً على Starter",
   "Your name, your look.": "اسمك، ومظهرك.",
   "Tell us you want it and we write to you when white label opens. We have no date yet.":
     "أخبرنا برغبتك وسنراسلك حين تُفتح العلامة البيضاء. لا يوجد موعد بعد.",
   "Own email sender: Email from your own address": "مرسل بريد خاص بك: بريد من عنوانك الخاص",
-  "a month on Starter and Pro": "شهرياً على البداية والاحترافية",
+  "a month on Starter and Pro": "شهرياً على Starter وPro",
   "Leave your email and we write to you once, the day Own email sender opens. We charge nothing before then.":
     "اترك بريدك الإلكتروني وسنراسلك مرة واحدة، يوم يُفتح مرسل البريد الخاص. لا نحاسبك على شيء قبل ذلك.",
   "Search mail": "ابحث في البريد",
@@ -328,13 +333,13 @@ export const STRINGS: Record<string, string> = {
   "Two books are due on Sunday": "كتابان مستحقان يوم الأحد",
   "Return them at the desk or renew them online.": "أعدهما عند المكتب أو جدّد إعارتهما عبر الإنترنت.",
   "An inbox in a mail app. The top email, Term 2 timetable, shows its sender change from Elite Sports Academy via Academorix, notifications@mail.academorix.com, to Elite Sports Academy with a verified tick and hello@elitesports.ae.":
-    "صندوق وارد في تطبيق بريد. تُظهر أول رسالة، «جدول الفصل الثاني»، تغيّر المرسل من Elite Sports Academy عبر Academorix، notifications@mail.academorix.com، إلى Elite Sports Academy مع علامة توثيق وhello@elitesports.ae.",
+    "صندوق وارد في تطبيق بريد. تُظهر أول رسالة، «جدول الفصل الثاني»، تغيّر المرسل من Elite Sports Academy عبر أكاديموريكس، notifications@mail.academorix.com، إلى Elite Sports Academy مع علامة توثيق وhello@elitesports.ae.",
   "Open any email. See the proof.": "افتح أي رسالة. وانظر الدليل.",
   "Every mail app can show who an email is from, who signed it and who sent it. With your own sender, all three are your domain.":
     "يستطيع كل تطبيق بريد أن يُظهر من أرسل الرسالة ومن وقّعها ومن بعث بها. ومع مرسلك الخاص تكون الثلاثة نطاقك.",
   SPF: "SPF",
   "Says Academorix may send mail for your sending domain.":
-    "يعلن أن Academorix يجوز لها إرسال البريد باسم نطاق الإرسال لديك.",
+    "يعلن أن أكاديموريكس يجوز لها إرسال البريد باسم نطاق الإرسال لديك.",
   DKIM: "DKIM",
   "Signs every email, so it cannot be changed on the way.":
     "يوقّع كل رسالة فلا يمكن تغييرها في الطريق.",
@@ -374,12 +379,12 @@ export const STRINGS: Record<string, string> = {
   "A To field with mariam@elitesports.ae and a Send test button":
     "حقل «إلى» فيه mariam@elitesports.ae وزر «أرسل اختباراً»",
   "If a record breaks": "إن تعطل سجل",
-  "Mail goes back to the Academorix address": "يعود البريد إلى عنوان Academorix",
+  "Mail goes back to the Academorix address": "يعود البريد إلى عنوان أكاديموريكس",
   "Nothing is held back, and owners are told.": "لا يُحجب شيء، ويُبلَّغ المالكون.",
   "The sender while a record is broken: Elite Sports Academy via Academorix, notifications@mail.academorix.com":
-    "المرسل أثناء تعطل سجل: Elite Sports Academy عبر Academorix، notifications@mail.academorix.com",
+    "المرسل أثناء تعطل سجل: Elite Sports Academy عبر أكاديموريكس، notifications@mail.academorix.com",
   "{{price:addon.email_sender.starter}} a month on Starter and Pro. Included on Business and Enterprise. Needs any plan.":
-    "{{price:addon.email_sender.starter}} شهرياً على البداية والاحترافية. مشمولة في الأعمال والمؤسسات. تناسب أي خطة.",
+    "{{price:addon.email_sender.starter}} شهرياً على Starter وPro. مشمولة في Business وEnterprise. تناسب أي خطة.",
   "Switch it on in Apps. The price for your plan shows there. Where your plan includes it, it is already switched on.":
     "فعّلها من التطبيقات. يظهر هناك سعر خطتك. وإن كانت خطتك تشملها فهي مفعّلة أصلاً.",
   "Choose the address and sending domain": "اختر العنوان ونطاق الإرسال",
@@ -399,7 +404,7 @@ export const STRINGS: Record<string, string> = {
     "نعم. ترسل من جزء من نطاقك مخصص للبريد فقط، مثل mail.elitesports.ae، فيستمر بريدك الآخر في العمل.",
   "What if a record breaks later?": "ماذا لو تعطل سجل لاحقاً؟",
   "Mail goes from the Academorix address until the record is back, so nothing is held back. Owners are told.":
-    "يخرج البريد من عنوان Academorix إلى أن يعود السجل، فلا يُحجب شيء. ويُبلَّغ المالكون.",
+    "يخرج البريد من عنوان أكاديموريكس إلى أن يعود السجل، فلا يُحجب شيء. ويُبلَّغ المالكون.",
   "Does it cover text messages?": "هل يشمل الرسائل النصية؟",
   "No. Texts use the SMS sender name, through your own Unifonic or Twilio account.":
     "لا. تستخدم الرسائل النصية اسم مرسل SMS، عبر حسابك في Unifonic أو Twilio.",
@@ -415,7 +420,7 @@ export const STRINGS: Record<string, string> = {
     "قريباً: ستصل الرسائل إلى العائلات من رقم أكاديميتك، مع اسم أكاديميتك أعلى المحادثة.",
   "Your number, your name": "رقمك، واسمك",
   "a month on Starter, {{price:addon.whatsapp_number.pro}} on Pro":
-    "شهرياً على البداية، و{{price:addon.whatsapp_number.pro}} على الاحترافية",
+    "شهرياً على Starter، و{{price:addon.whatsapp_number.pro}} على Pro",
   "Set-up {{price:addon.whatsapp_number.starter.setup}} once":
     "الإعداد {{price:addon.whatsapp_number.starter.setup}} مرة واحدة",
   "Leave your email and we write to you once, the day Own WhatsApp number opens. We charge nothing before then.":
@@ -427,7 +432,7 @@ export const STRINGS: Record<string, string> = {
     "تدريب الفتيان تحت 10 سنوات انتقل إلى 17:30 اليوم في القاعة 2.",
   "Thank you. We will be there.": "شكراً لكم. سنكون هناك.",
   "Reminder: the November invoice is due on Friday. You can pay it in the Academorix app.":
-    "تذكير: فاتورة نوفمبر تستحق يوم الجمعة. يمكنك دفعها في تطبيق Academorix.",
+    "تذكير: فاتورة نوفمبر تستحق يوم الجمعة. يمكنك دفعها في تطبيق أكاديموريكس.",
   "Payment received. Thank you.": "تم استلام الدفعة. شكراً لك.",
   "Receipt 1042": "الإيصال 1042",
   "November fees": "رسوم نوفمبر",
@@ -464,13 +469,13 @@ export const STRINGS: Record<string, string> = {
   "Example message templates in three lanes: Draft, With WhatsApp for approval, and Approved. Session moved, Invoice reminder and Payment receipt are approved. Trial booked is with WhatsApp. Holiday camp offer is a draft.":
     "قوالب رسائل تجريبية في ثلاثة مسارات: مسودة، ولدى WhatsApp للاعتماد، ومعتمد. «نقل حصة» و«تذكير بفاتورة» و«إيصال دفع» معتمدة. و«حُجزت تجربة» لدى WhatsApp. و«عرض معسكر العطلة» مسودة.",
   "{{price:addon.whatsapp_number.starter}} a month on Starter, {{price:addon.whatsapp_number.pro}} on Pro. Included on Business and Enterprise. Set-up {{price:addon.whatsapp_number.starter.setup}} once. Needs any plan. Nothing is charged before it opens.":
-    "{{price:addon.whatsapp_number.starter}} شهرياً على البداية، و{{price:addon.whatsapp_number.pro}} على الاحترافية. مشمولة في الأعمال والمؤسسات. الإعداد {{price:addon.whatsapp_number.starter.setup}} مرة واحدة. تناسب أي خطة. لا نحتسب أي رسوم قبل إطلاقها.",
+    "{{price:addon.whatsapp_number.starter}} شهرياً على Starter، و{{price:addon.whatsapp_number.pro}} على Pro. مشمولة في Business وEnterprise. الإعداد {{price:addon.whatsapp_number.starter.setup}} مرة واحدة. تناسب أي خطة. لا نحتسب أي رسوم قبل إطلاقها.",
   "Send your business details": "أرسل بيانات نشاطك",
   "Your legal name, trade licence, website and the display name you want families to see. The name has to match your business.":
     "اسمك القانوني ورخصتك التجارية وموقعك واسم العرض الذي تريد أن تراه العائلات. ويجب أن يطابق الاسم نشاطك.",
   "Wait for the checks, then go live": "انتظر الفحوص، ثم ابدأ",
   "WhatsApp checks the business and the name. We switch your messages over at a quiet hour and tell you. Until then, messages keep going from Academorix's number.":
-    "تفحص WhatsApp النشاط والاسم. ننقل رسائلك في ساعة هادئة ونخبرك. وإلى ذلك الحين تستمر الرسائل بالخروج من رقم Academorix.",
+    "تفحص WhatsApp النشاط والاسم. ننقل رسائلك في ساعة هادئة ونخبرك. وإلى ذلك الحين تستمر الرسائل بالخروج من رقم أكاديموريكس.",
   "Who can do what": "من يستطيع فعل ماذا",
   "Switch the sending number": "تبديل رقم الإرسال",
   "Owners only": "للمالكين فقط",
@@ -488,10 +493,10 @@ export const STRINGS: Record<string, string> = {
     "ليس بعد. إنه مخطط له ولا يوجد موعد نعلنه. أخبرنا برغبتك وسنراسلك حين يصبح جاهزاً.",
   "What does it cost?": "كم يكلّف؟",
   "{{price:addon.whatsapp_number.starter}} a month on Starter and {{price:addon.whatsapp_number.pro}} on Pro. It is included on Business and Enterprise. Set-up is {{price:addon.whatsapp_number.starter.setup}} once. Connecting your own WhatsApp account instead stays free.":
-    "{{price:addon.whatsapp_number.starter}} شهرياً على البداية و{{price:addon.whatsapp_number.pro}} على الاحترافية. ومشمول في الأعمال والمؤسسات. والإعداد {{price:addon.whatsapp_number.starter.setup}} مرة واحدة. أما ربط حساب WhatsApp الخاص بك بدلاً من ذلك فيبقى مجانياً.",
+    "{{price:addon.whatsapp_number.starter}} شهرياً على Starter و{{price:addon.whatsapp_number.pro}} على Pro. ومشمول في Business وEnterprise. والإعداد {{price:addon.whatsapp_number.starter.setup}} مرة واحدة. أما ربط حساب WhatsApp الخاص بك بدلاً من ذلك فيبقى مجانياً.",
   "What do families see before my number is live?": "ماذا ترى العائلات قبل أن يعمل رقمي؟",
   "Messages keep going from Academorix's number, with your academy's name inside each message. Families never get the same message twice.":
-    "تستمر الرسائل بالخروج من رقم Academorix، مع اسم أكاديميتك داخل كل رسالة. ولا تصل العائلة الرسالة نفسها مرتين.",
+    "تستمر الرسائل بالخروج من رقم أكاديموريكس، مع اسم أكاديميتك داخل كل رسالة. ولا تصل العائلة الرسالة نفسها مرتين.",
   "Who gets WhatsApp messages?": "من تصله رسائل WhatsApp؟",
   "Families who chose WhatsApp in their notifications. Others get push or email. Replying STOP stops every WhatsApp from the academy until the person sends START. Marketing goes only to adults who said yes, never to athletes under 18.":
     "العائلات التي اختارت WhatsApp في إشعاراتها. ويصل الباقين إشعار التطبيق أو البريد. والرد بكلمة STOP يوقف كل رسائل WhatsApp من الأكاديمية إلى أن يرسل الشخص START. ويصل التسويق إلى البالغين الذين وافقوا فقط، ولا يصل أبداً إلى الرياضيين دون 18 عاماً.",
@@ -500,7 +505,7 @@ export const STRINGS: Record<string, string> = {
     "تصل رسائل السلامة عبر إشعار التطبيق والبريد أولاً، ولا تُحتسب أبداً.",
   "Your name at the top.": "اسمك في أعلى المحادثة.",
   "Tell us you want it and we will write when it is ready. Until then, messages reach families from Academorix's number.":
-    "أخبرنا برغبتك وسنراسلك حين يصبح جاهزاً. وإلى ذلك الحين تصل الرسائل إلى العائلات من رقم Academorix.",
+    "أخبرنا برغبتك وسنراسلك حين يصبح جاهزاً. وإلى ذلك الحين تصل الرسائل إلى العائلات من رقم أكاديموريكس.",
   "Own SMS sender name: A name, not a number": "اسم مرسل SMS الخاص: اسم، لا رقم",
   "A name, not a number": "اسم، لا رقم",
   "to connect, on every plan": "للربط، في كل الخطط",
@@ -593,14 +598,14 @@ export const STRINGS: Record<string, string> = {
   "Families who chose texts in their notifications. Others get push or email.":
     "العائلات التي اختارت الرسائل النصية في إشعاراتها. ويصل الباقين إشعار التطبيق أو البريد.",
   "{{price:addon.whatsapp_number.starter}} a month on Starter, {{price:addon.whatsapp_number.pro}} on Pro":
-    "{{price:addon.whatsapp_number.starter}} شهرياً على البداية، و{{price:addon.whatsapp_number.pro}} على الاحترافية",
+    "{{price:addon.whatsapp_number.starter}} شهرياً على Starter، و{{price:addon.whatsapp_number.pro}} على Pro",
   "Your name, on every text.": "اسمك، على كل رسالة نصية.",
   "We set up a practice academy, so you see the sender settings before you connect your provider account.":
     "نجهّز أكاديمية تجريبية لترى إعدادات المرسل قبل أن تربط حساب مزوّدك.",
   "Branded store app: Your icon on their phone": "تطبيق متجر بعلامتك: أيقونتك على هاتفهم",
   "Your icon on their phone": "أيقونتك على هاتفهم",
   "a month on Business, {{price:addon.branded_app.enterprise}} on Enterprise, billed yearly":
-    "شهرياً على الأعمال، و{{price:addon.branded_app.enterprise}} على المؤسسات، بفوترة سنوية",
+    "شهرياً على Business، و{{price:addon.branded_app.enterprise}} على Enterprise، بفوترة سنوية",
   "Leave your email and we write to you once, the day Branded store app opens. We charge nothing before then.":
     "اترك بريدك الإلكتروني وسنراسلك مرة واحدة، يوم يُفتح تطبيق المتجر بعلامتك. لا نحاسبك على شيء قبل ذلك.",
   "Elite Sports": "Elite Sports",
@@ -636,10 +641,10 @@ export const STRINGS: Record<string, string> = {
     "يطلبه المالك ويحفظ ملف العلامة مرة واحدة: اسم التطبيق والأيقونة ونصوص المتجر.",
   "Store accounts": "حسابات المتاجر",
   "Apple and Google accounts in your academy's name. Academorix is invited to both.":
-    "حسابا Apple وGoogle باسم أكاديميتك. وتُدعى Academorix إلى كليهما.",
+    "حسابا Apple وGoogle باسم أكاديميتك. وتُدعى أكاديموريكس إلى كليهما.",
   Build: "البناء",
   "Made from the same code as the Academorix app, with your name and icon.":
-    "يُبنى من الشيفرة نفسها التي يُبنى منها تطبيق Academorix، باسمك وأيقونتك.",
+    "يُبنى من الشيفرة نفسها التي يُبنى منها تطبيق أكاديموريكس، باسمك وأيقونتك.",
   Building: "قيد البناء",
   "Store review": "مراجعة المتجر",
   "Apple and Google review it in your academy's name. A refusal holds your app only.":
@@ -651,20 +656,20 @@ export const STRINGS: Record<string, string> = {
   "Your console shows every step and names the next one. This is an example academy.":
     "تعرض لوحة التحكم كل خطوة وتسمّي التالية. هذه أكاديمية تجريبية.",
   "A refused review holds your app only. Families keep using the Academorix app meanwhile.":
-    "المراجعة المرفوضة توقف تطبيقك وحده. وتواصل العائلات استخدام تطبيق Academorix في الأثناء.",
+    "المراجعة المرفوضة توقف تطبيقك وحده. وتواصل العائلات استخدام تطبيق أكاديموريكس في الأثناء.",
   "Where it stands, shown for an example academy, in five steps with no dates: Ordered and Store accounts are done, Build is in progress, Store review is waiting, and Live is not yet.":
     "أين وصل الأمر، لأكاديمية تجريبية، في خمس خطوات بلا مواعيد: «طُلب» و«حسابات المتاجر» منجزتان، و«البناء» جارٍ، و«مراجعة المتجر» في الانتظار، و«يعمل» لم يحن بعد.",
   "Store listing": "صفحة المتجر",
   "Words in two languages": "كلمات بلغتين",
   "Store texts in English and Arabic, with the same privacy answers as the Academorix app: no tracking, no ads.":
-    "نصوص المتجر بالإنجليزية والعربية، وبإجابات الخصوصية نفسها في تطبيق Academorix: بلا تتبّع وبلا إعلانات.",
+    "نصوص المتجر بالإنجليزية والعربية، وبإجابات الخصوصية نفسها في تطبيق أكاديموريكس: بلا تتبّع وبلا إعلانات.",
   "Name under the icon": "الاسم تحت الأيقونة",
   Description: "الوصف",
   "See every session for your family, pay fees and read news from Elite Sports Academy. Sign in with the account you already have.":
     "اطّلع على كل حصص عائلتك، وادفع الرسوم، واقرأ أخبار Elite Sports Academy. وسجّل الدخول بالحساب الذي لديك أصلاً.",
   "No tracking. No ads.": "بلا تتبّع. بلا إعلانات.",
   "Business or higher. It is {{price:addon.branded_app.business}} a month on Business and {{price:addon.branded_app.enterprise}} on Enterprise, billed yearly, plus {{price:addon.branded_app.business.setup}} set-up once. Only the owner can order it.":
-    "الأعمال أو أعلى. تبلغ {{price:addon.branded_app.business}} شهرياً على الأعمال و{{price:addon.branded_app.enterprise}} على المؤسسات، بفوترة سنوية، مع إعداد {{price:addon.branded_app.business.setup}} مرة واحدة. ولا يطلبه إلا المالك.",
+    "خطة Business أو أعلى. تبلغ {{price:addon.branded_app.business}} شهرياً على Business و{{price:addon.branded_app.enterprise}} على Enterprise، بفوترة سنوية، مع إعداد {{price:addon.branded_app.business.setup}} مرة واحدة. ولا يطلبه إلا المالك.",
   "What to have ready": "ما يجب تجهيزه",
   "An Apple Developer membership as an organisation and a Google Play developer account, both in your academy's name and paid by your academy":
     "عضوية Apple Developer كمؤسسة وحساب مطوّر في Google Play، كلاهما باسم أكاديميتك وتدفع رسومهما أكاديميتك",
@@ -684,25 +689,25 @@ export const STRINGS: Record<string, string> = {
   "Branded store app price by plan, in {{currency}} a month":
     "سعر تطبيق المتجر بعلامتك حسب الخطة، بـ {{currency}} شهرياً",
   "{{price:addon.branded_app.business}} a month on Business and {{price:addon.branded_app.enterprise}} on Enterprise, billed yearly, plus {{price:addon.branded_app.business.setup}} set-up once. It needs Business or higher. The Apple and Google developer accounts are paid by your academy.":
-    "{{price:addon.branded_app.business}} شهرياً على الأعمال و{{price:addon.branded_app.enterprise}} على المؤسسات، بفوترة سنوية، مع إعداد {{price:addon.branded_app.business.setup}} مرة واحدة. تتطلب الأعمال أو أعلى. وتدفع أكاديميتك رسوم حسابي المطوّر في Apple وGoogle.",
+    "{{price:addon.branded_app.business}} شهرياً على Business و{{price:addon.branded_app.enterprise}} على Enterprise، بفوترة سنوية، مع إعداد {{price:addon.branded_app.business.setup}} مرة واحدة. تتطلب Business أو أعلى. وتدفع أكاديميتك رسوم حسابي المطوّر في Apple وGoogle.",
   "What if a store refuses the app?": "ماذا لو رفض أحد المتاجر التطبيق؟",
   "A refusal holds your app only. Families keep using the Academorix app meanwhile. We answer in your academy's name and send the build again.":
-    "الرفض يوقف تطبيقك وحده. وتواصل العائلات استخدام تطبيق Academorix في الأثناء. نرد باسم أكاديميتك ونرسل النسخة من جديد.",
+    "الرفض يوقف تطبيقك وحده. وتواصل العائلات استخدام تطبيق أكاديموريكس في الأثناء. نرد باسم أكاديميتك ونرسل النسخة من جديد.",
   "Do families have to start over?": "هل على العائلات أن تبدأ من الصفر؟",
   "No. They sign in with the same account. Nothing moves, and the data stays where it is.":
     "لا. تسجّل الدخول بالحساب نفسه. لا ينتقل شيء، وتبقى البيانات في مكانها.",
   "How do updates arrive?": "كيف تصل التحديثات؟",
   "Fixes and words reach your app the same day as the Academorix app, without a store review. A new icon or permission needs a new release and a new review.":
-    "تصل الإصلاحات والنصوص إلى تطبيقك في اليوم نفسه الذي تصل فيه إلى تطبيق Academorix، بلا مراجعة من المتجر. أما الأيقونة الجديدة أو الإذن الجديد فيحتاج إصداراً جديداً ومراجعة جديدة.",
+    "تصل الإصلاحات والنصوص إلى تطبيقك في اليوم نفسه الذي تصل فيه إلى تطبيق أكاديموريكس، بلا مراجعة من المتجر. أما الأيقونة الجديدة أو الإذن الجديد فيحتاج إصداراً جديداً ومراجعة جديدة.",
   "Video analysis: Footage turned into numbers": "تحليل الفيديو: التسجيلات تتحول إلى أرقام",
-  "Match and training footage turned into numbers your coaches approve, measured by shirt number and never by face.":
-    "تسجيلات المباريات والتدريبات تتحول إلى أرقام يعتمدها مدرّبوك، تُقاس برقم القميص ولا تُقاس بالوجه أبداً.",
+  "Coming: match and training footage turned into numbers your coaches approve, measured by shirt number and never by face.":
+    "قريباً: تسجيلات المباريات والتدريبات تتحول إلى أرقام يعتمدها مدرّبوك، تُقاس برقم القميص ولا تُقاس بالوجه أبداً.",
   "Footage turned into numbers": "التسجيلات تتحول إلى أرقام",
   "an hour of footage beyond your plan's allowance": "للساعة من التسجيل فوق حصة خطتك",
   "Or {{plan:pack.video_10h.hours}} hours for {{price:pack.video_10h}}":
     "أو {{plan:pack.video_10h.hours}} ساعات بـ {{price:pack.video_10h}}",
   "Included each month: {{plan:starter.video_hours}} hours on Starter, {{plan:pro.video_hours}} hours on Pro, {{plan:business.video_hours}} hours on Business and {{plan:enterprise.video_hours}} hours on Enterprise":
-    "المشمول شهرياً: {{plan:starter.video_hours}} ساعات على البداية، و{{plan:pro.video_hours}} ساعات على الاحترافية، و{{plan:business.video_hours}} ساعات على الأعمال، و{{plan:enterprise.video_hours}} ساعة على المؤسسات",
+    "المشمول شهرياً: {{plan:starter.video_hours}} ساعات على Starter، و{{plan:pro.video_hours}} ساعات على Pro، و{{plan:business.video_hours}} ساعات على Business، و{{plan:enterprise.video_hours}} ساعة على Enterprise",
   Tracking: "التتبّع",
   "By shirt number": "برقم القميص",
   "U10 Boys v Gulf Stars FC · whole match": "فتيان تحت 10 سنوات ضد Gulf Stars FC · المباراة كاملة",
@@ -719,8 +724,8 @@ export const STRINGS: Record<string, string> = {
     "ملعب كرة قدم من الأعلى ليلاً. أربعة لاعبين متتبَّعين يجرون لعبة واحدة من وسط الملعب إلى تسديدة، كلٌّ منهم موسوم برقم قميصه، بينما تحسب لوحة تسع انطلاقات سريعة و3.1 كم مقطوعة وسرعة قصوى 21.4 كم/س. وتنتهي اللعبة بانطلاقة وضغط وتسديدة موسومة.",
   Check: "التحقق",
   "A coach approves every number": "يعتمد المدرّب كل رقم",
-  "Each player is matched by shirt number. The coach checks every number and confirms the player. Nothing reaches a player card before that.":
-    "يُطابَق كل لاعب برقم قميصه. يراجع المدرّب كل رقم ويؤكد اللاعب. ولا يصل شيء إلى بطاقة اللاعب قبل ذلك.",
+  "Each player will be matched by shirt number. The coach will check every number and confirm the player. Nothing reaches a player card before that.":
+    "سيُطابَق كل لاعب برقم قميصه. وسيراجع المدرّب كل رقم ويؤكد اللاعب. ولا يصل شيء إلى بطاقة اللاعب قبل ذلك.",
   "Match timeline": "الخط الزمني للمباراة",
   "U10 Boys v Gulf Stars FC · 1 h 04 min of footage":
     "فتيان تحت 10 سنوات ضد Gulf Stars FC · ساعة و04 دقيقة من التسجيل",
@@ -753,8 +758,8 @@ export const STRINGS: Record<string, string> = {
   "Upload and share": "الرفع والمشاركة",
   Upload: "الرفع",
   "Upload the match, we do the counting": "ارفع المباراة ونتولى العدّ",
-  "Add the recording to the match. You see where each analysis is, and you are told when it is ready.":
-    "أضف التسجيل إلى المباراة. ترى مرحلة كل تحليل، ونخبرك حين يصبح جاهزاً.",
+  "You will add the recording to the match, see where each analysis is, and be told when it is ready.":
+    "ستضيف التسجيل إلى المباراة، وترى مرحلة كل تحليل، ونخبرك حين يصبح جاهزاً.",
   "An analysis that does not finish is never counted against your footage hours":
     "التحليل الذي لا يكتمل لا يُحسب أبداً من ساعات تسجيلك",
   "The raw video is deleted 30 days after the match": "يُحذف الفيديو الخام بعد 30 يوماً من المباراة",
@@ -808,11 +813,11 @@ export const STRINGS: Record<string, string> = {
   "Only players whose guardian has agreed to video analysis. Everyone else stays unidentified, and the other team's players and the referee stay anonymous.":
     "فيديو اللاعبين الذين وافق أولياء أمورهم على تحليل الفيديو فقط. ويبقى الآخرون مجهولي الهوية، ويبقى لاعبو الفريق الآخر والحكم مجهولين.",
   "How are footage hours counted?": "كيف تُحسب ساعات التسجيل؟",
-  "In minutes for each match, rounded up, with a 10-minute minimum. An analysis that does not finish is not counted.":
-    "بالدقائق لكل مباراة، مقرّبة إلى الأعلى، بحد أدنى 10 دقائق. والتحليل الذي لا يكتمل لا يُحسب.",
+  "In minutes for each match, rounded up, with a 10-minute minimum. An analysis that does not finish will not be counted.":
+    "بالدقائق لكل مباراة، مقرّبة إلى الأعلى، بحد أدنى 10 دقائق. والتحليل الذي لا يكتمل لن يُحسب.",
   "What if I use all my hours?": "ماذا لو استهلكت كل ساعاتي؟",
-  "Analysis keeps running. Extra footage is {{price:meter.video.footage_minutes}} an hour, or you can buy 10 hours for {{price:pack.video_10h}}.":
-    "يستمر التحليل. والتسجيل الإضافي {{price:meter.video.footage_minutes}} للساعة، أو تشتري 10 ساعات بـ {{price:pack.video_10h}}.",
+  "Extra footage and packs of hours will be priced when it opens. Nothing is charged before then.":
+    "سيُحدَّد سعر التسجيل الإضافي وباقات الساعات عند افتتاحها. لا يُحتسب أي مبلغ قبل ذلك.",
   "What if a guardian withdraws consent?": "ماذا لو سحب ولي الأمر موافقته؟",
   "That player is unlinked. Their numbers, heat map and shirt number are deleted in all matches.":
     "يُفكّ ربط ذلك اللاعب. وتُحذف أرقامه وخريطته الحرارية ورقم قميصه في كل المباريات.",
@@ -822,7 +827,7 @@ export const STRINGS: Record<string, string> = {
   "Matches streamed to families in the app, with replays. Only the team's families and staff can watch.":
     "مباريات تُبث إلى العائلات في التطبيق، مع إعادات. ولا يشاهدها إلا عائلات الفريق وموظفوه.",
   "{{price:addon.live_streaming.pro}} a month on Pro, {{price:addon.live_streaming.business}} on Business":
-    "{{price:addon.live_streaming.pro}} شهرياً على الاحترافية، و{{price:addon.live_streaming.business}} على الأعمال",
+    "{{price:addon.live_streaming.pro}} شهرياً على Pro، و{{price:addon.live_streaming.business}} على Business",
   "Numbers from match day.": "أرقام من يوم المباراة.",
   "We set up a practice academy with video analysis switched on, so you see a match measured before you use a single footage hour.":
     "نجهّز أكاديمية تجريبية مع تفعيل تحليل الفيديو، لترى مباراة مقيسة قبل أن تستهلك ساعة تسجيل واحدة.",
@@ -831,9 +836,9 @@ export const STRINGS: Record<string, string> = {
     "قسائم الراتب وملف الرواتب WPS الإماراتي كل شهر، مع إخفاء البيانات المصرفية في كل شاشة.",
   "The month, in four moves": "الشهر في أربع خطوات",
   "a month on Starter, {{price:addon.payroll.pro}} on Pro, with {{plan:addon.payroll.starter.included}} employees":
-    "شهرياً على البداية، و{{price:addon.payroll.pro}} على الاحترافية، لـ{{plan:addon.payroll.starter.included}} موظفين",
+    "شهرياً على Starter، و{{price:addon.payroll.pro}} على Pro، لـ{{plan:addon.payroll.starter.included}} موظفين",
   "Included on Business for {{plan:addon.payroll.business.included}} and Enterprise for {{plan:addon.payroll.enterprise.included}}":
-    "مشمولة في الأعمال لـ{{plan:addon.payroll.business.included}} موظفاً وفي المؤسسات لـ{{plan:addon.payroll.enterprise.included}}",
+    "مشمولة في Business لـ{{plan:addon.payroll.business.included}} موظفاً وفي Enterprise لـ{{plan:addon.payroll.enterprise.included}}",
   "Then {{price:addon.payroll.starter.unit}} an employee a month":
     "ثم {{price:addon.payroll.starter.unit}} لكل موظف شهرياً",
   "Leave your email and we write to you once, the day Payroll and WPS opens. We charge nothing before then.":
@@ -945,7 +950,7 @@ export const STRINGS: Record<string, string> = {
     "سجل دورة رواتب نوفمبر: Omar Haddad AED 13,960.00، وSara Nasser AED 4,740.00، ولكل منهما سطر مصرفي مخفي، والإجمالي 14 شخصاً بصافي AED 73,733.33",
   "Three things before the first run": "ثلاثة أمور قبل أول دورة",
   "Any plan. On Starter and Pro, Payroll and WPS is an add-on, and only the owner can add it. On Business it is included for 25 employees, on Enterprise for 100.":
-    "أي خطة. في البداية والاحترافية تكون الرواتب وWPS إضافة، ولا يضيفها إلا المالك. وفي الأعمال تُشمل لـ25 موظفاً، وفي المؤسسات لـ100.",
+    "أي خطة. في Starter وPro تكون الرواتب وWPS إضافة، ولا يضيفها إلا المالك. وفي Business تُشمل لـ25 موظفاً، وفي Enterprise لـ100.",
   "The owner switches on Payroll and WPS. Nothing is charged before then.":
     "يفعّل المالك الرواتب وWPS. ولا يُحاسَب شيء قبل ذلك.",
   "Add a pay profile for each person": "أضف ملف أجر لكل شخص",
@@ -984,7 +989,7 @@ export const STRINGS: Record<string, string> = {
   "{{price:addon.background_checks.starter.unit}} a check, on every plan":
     "{{price:addon.background_checks.starter.unit}} للفحص، في كل الخطط",
   "{{plan:addon.developer_api.business.included}} requests a month included on Business, {{plan:addon.developer_api.enterprise.included}} on Enterprise":
-    "{{plan:addon.developer_api.business.included}} طلب شهرياً مشمولة في الأعمال، و{{plan:addon.developer_api.enterprise.included}} في المؤسسات",
+    "{{plan:addon.developer_api.business.included}} طلب شهرياً مشمولة في Business، و{{plan:addon.developer_api.enterprise.included}} في Enterprise",
   "Pay day, sorted.": "يوم الدفع، مُرتَّب.",
   "We set up a practice academy with payroll switched on, so you see a pay run before you pay for anything.":
     "نجهّز أكاديمية تجريبية مع تفعيل الرواتب، لترى دورة رواتب قبل أن تدفع أي شيء.",
@@ -1080,7 +1085,7 @@ export const STRINGS: Record<string, string> = {
   "{{price:meter.video.footage_minutes}} an hour of footage beyond your plan's allowance":
     "{{price:meter.video.footage_minutes}} لساعة التسجيل فوق حصة خطتك",
   "{{price:addon.payroll.starter}} a month on Starter, {{price:addon.payroll.pro}} on Pro, with {{plan:addon.payroll.starter.included}} employees":
-    "{{price:addon.payroll.starter}} شهرياً على البداية، و{{price:addon.payroll.pro}} على الاحترافية، لـ{{plan:addon.payroll.starter.included}} موظفين",
+    "{{price:addon.payroll.starter}} شهرياً على Starter، و{{price:addon.payroll.pro}} على Pro، لـ{{plan:addon.payroll.starter.included}} موظفين",
   "Forms back, signed.": "النماذج تعود موقَّعة.",
   "We set up a practice academy with e-signatures switched on, so you can send a waiver and sign it yourself before you decide.":
     "نجهّز أكاديمية تجريبية مع تفعيل التوقيعات الإلكترونية، لتُرسل إقراراً وتوقّعه بنفسك قبل أن تقرر.",
@@ -1088,7 +1093,7 @@ export const STRINGS: Record<string, string> = {
     "واجهة المطورين: مفاتيح وخطافات ويب لربط أنظمتك",
   "Your systems, connected": "أنظمتك، متصلة",
   "requests a month included on Business, {{plan:addon.developer_api.enterprise.included}} on Enterprise":
-    "طلب شهرياً مشمولة في الأعمال، و{{plan:addon.developer_api.enterprise.included}} في المؤسسات",
+    "طلب شهرياً مشمولة في Business، و{{plan:addon.developer_api.enterprise.included}} في Enterprise",
   "Then {{price:meter.api.requests}} per {{plan:meter.api.requests.per}} requests":
     "ثم {{price:meter.api.requests}} لكل {{plan:meter.api.requests.per}} طلب",
   "athlete.http": "athlete.http",
@@ -1220,7 +1225,7 @@ export const STRINGS: Record<string, string> = {
   '"medicalNotes": null': '"medicalNotes": null',
   "Requests this month": "الطلبات هذا الشهر",
   "of 100,000 included on Business · resets 1 Dec":
-    "من 100,000 مشمولة في الأعمال · تُصفَّر في 1 ديسمبر",
+    "من 100,000 مشمولة في Business · تُصفَّر في 1 ديسمبر",
   "Alerts at 80% and 100%. Keys never stop for use.":
     "تنبيهات عند 80% و100%. ولا تتوقف المفاتيح بسبب الاستخدام.",
   "The request log, 3 of 1,284 in the last 24 hours: GET one athlete answered 200 OK in 88 milliseconds for the Website sync key; PATCH one athlete answered 403 Refused for the same read-only key; GET invoice payments answered 401 Expired for the Finance export key, expired 10 Nov":
@@ -1231,7 +1236,7 @@ export const STRINGS: Record<string, string> = {
     "عدّاد الاستخدام: 61,240 من 100,000 طلب مشمولة هذا الشهر، يُصفَّر في 1 ديسمبر، مع علامتين عند 80 و100 بالمئة حيث يُرسل تنبيه",
   "A plan, then three steps": "خطة، ثم ثلاث خطوات",
   "Business or higher. Business includes 100,000 requests a month, Enterprise 1,000,000. On Starter and Pro, move to Business first.":
-    "الأعمال أو أعلى. تشمل الأعمال 100,000 طلب شهرياً، والمؤسسات 1,000,000. وفي البداية والاحترافية انتقل إلى الأعمال أولاً.",
+    "خطة Business أو أعلى. تشمل Business 100,000 طلب شهرياً، وEnterprise 1,000,000. وفي Starter وPro انتقل إلى Business أولاً.",
   "Turn it on in Apps": "فعّلها من التطبيقات",
   "An owner turns on developer tools for the academy.": "يفعّل المالك أدوات المطورين للأكاديمية.",
   "Make a key or add a webhook": "أنشئ مفتاحاً أو أضف خطاف ويب",
@@ -1267,17 +1272,17 @@ export const STRINGS: Record<string, string> = {
   "What if a webhook fails?": "ماذا لو فشل خطاف ويب؟",
   "We retry 8 times over 24 hours. Deliveries are kept 30 days, and you can replay one.":
     "نعيد المحاولة 8 مرات خلال 24 ساعة. وتُحفظ التسليمات 30 يوماً، ويمكنك إعادة تشغيل أي منها.",
-  "Can I use it on Starter or Pro?": "هل أستطيع استخدامها على البداية أو الاحترافية؟",
+  "Can I use it on Starter or Pro?": "هل أستطيع استخدامها على Starter أو Pro؟",
   "Not on Starter or Pro. Move to Business to use keys and webhooks.":
-    "ليس على البداية أو الاحترافية. انتقل إلى الأعمال لاستخدام المفاتيح وخطافات الويب.",
+    "ليس على Starter أو Pro. انتقل إلى Business لاستخدام المفاتيح وخطافات الويب.",
   "Your systems, connected.": "أنظمتك، متصلة.",
   "We walk you through keys, webhooks and the request log in a demo, so you see what your systems can reach before you decide.":
     "نأخذك في عرض توضيحي على المفاتيح وخطافات الويب وسجل الطلبات، لترى إلى ماذا تصل أنظمتك قبل أن تقرر.",
   "Live streaming: Front row from anywhere": "البث المباشر: المقعد الأمامي من أي مكان",
   "Front row from anywhere": "المقعد الأمامي من أي مكان",
   "a month on Pro, {{price:addon.live_streaming.business}} on Business":
-    "شهرياً على الاحترافية، و{{price:addon.live_streaming.business}} على الأعمال",
-  "Included on Enterprise": "مشمول في المؤسسات",
+    "شهرياً على Pro، و{{price:addon.live_streaming.business}} على Business",
+  "Included on Enterprise": "مشمول في Enterprise",
   "Leave your email and we write to you once, the day Live streaming opens. We charge nothing before then.":
     "اترك بريدك الإلكتروني وسنراسلك مرة واحدة، يوم يُفتح البث المباشر. لا نحاسبك على شيء قبل ذلك.",
   "U12 Girls v Harbour Juniors": "فتيات تحت 12 سنة ضد Harbour Juniors",
@@ -1386,7 +1391,7 @@ export const STRINGS: Record<string, string> = {
   "Ads connector: Only with a yes": "موصّل الإعلانات: بموافقة فقط",
   "Only with a yes": "بموافقة فقط",
   "a month on Pro, {{price:addon.ads_connector.business}} on Business":
-    "شهرياً على الاحترافية، و{{price:addon.ads_connector.business}} على الأعمال",
+    "شهرياً على Pro، و{{price:addon.ads_connector.business}} على Business",
   "Leave your email and we write to you once, the day Ads connector opens. We charge nothing before then.":
     "اترك بريدك الإلكتروني وسنراسلك مرة واحدة، يوم يُفتح رابط الإعلانات. لا نحاسبك على شيء قبل ذلك.",
   "Consent gate": "بوابة الموافقة",
@@ -1402,7 +1407,7 @@ export const STRINGS: Record<string, string> = {
   "What leaves": "ما يخرج",
   "What leaves, and what never does": "ما يخرج، وما لا يخرج أبداً",
   "Email and mobile become one-way hashes on our servers before anything leaves. Results come back as totals, never joined to a person in Academorix.":
-    "يتحول البريد الإلكتروني والهاتف المحمول إلى بصمات أحادية الاتجاه على خوادمنا قبل أن يخرج أي شيء. وتعود النتائج كإجماليات، ولا تُربط أبداً بشخص في Academorix.",
+    "يتحول البريد الإلكتروني والهاتف المحمول إلى بصمات أحادية الاتجاه على خوادمنا قبل أن يخرج أي شيء. وتعود النتائج كإجماليات، ولا تُربط أبداً بشخص في أكاديموريكس.",
   Leaves: "يخرج",
   "What is sent": "ما يُرسل",
   "A hashed email": "بريد إلكتروني مشفَّر",
@@ -1421,7 +1426,7 @@ export const STRINGS: Record<string, string> = {
   "What is never sent": "ما لا يُرسل أبداً",
   "A name": "اسم",
   "The platform gets no name and no record from Academorix.":
-    "لا تحصل المنصة على أي اسم ولا على أي سجل من Academorix.",
+    "لا تحصل المنصة على أي اسم ولا على أي سجل من أكاديموريكس.",
   "A child": "طفل",
   "An athlete under 18 is never a candidate, matched, counted or sent.":
     "الرياضي دون 18 عاماً ليس مرشحاً أبداً، ولا يُطابَق ولا يُحتسب ولا يُرسل.",
@@ -1430,7 +1435,7 @@ export const STRINGS: Record<string, string> = {
     "لا عنوان منزل، ولا بريد إلكتروني أو رقم هاتف صريح كذلك.",
   "Lead forms will land in Leads": "ستصل نماذج العملاء المحتملين إلى قسم العملاء المحتملين",
   "A lead form you run in an ad platform becomes a new lead in Academorix, with its questions matched to your lead fields. A child's name on a form is dropped, never taken. Campaigns and budgets stay in each platform. Academorix is not an ads manager.":
-    "نموذج عميل محتمل تديره في منصة إعلانية يصبح عميلاً محتملاً جديداً في Academorix، وتُطابَق أسئلته مع حقول العملاء المحتملين لديك. واسم الطفل في النموذج يُسقَط ولا يُؤخذ أبداً. وتبقى الحملات والميزانيات في كل منصة. Academorix ليست مدير إعلانات.",
+    "نموذج عميل محتمل تديره في منصة إعلانية يصبح عميلاً محتملاً جديداً في أكاديموريكس، وتُطابَق أسئلته مع حقول العملاء المحتملين لديك. واسم الطفل في النموذج يُسقَط ولا يُؤخذ أبداً. وتبقى الحملات والميزانيات في كل منصة. أكاديموريكس ليست مدير إعلانات.",
   "What leaves: a hashed email, a hashed mobile number and a click id":
     "ما يخرج: بريد إلكتروني مشفَّر ورقم هاتف محمول مشفَّر ومعرّف نقرة",
   "What never leaves: a name, a child, an address, a plain email or number":
@@ -1456,7 +1461,7 @@ export const STRINGS: Record<string, string> = {
   "Add the add-on": "أضف الإضافة",
   "The owner": "المالك",
   "Totals from each platform, never joined to a person in Academorix":
-    "إجماليات من كل منصة، لا تُربط أبداً بشخص في Academorix",
+    "إجماليات من كل منصة، لا تُربط أبداً بشخص في أكاديموريكس",
   "Athletes under 18": "الرياضيون دون 18 عاماً",
   "Never a candidate, matched, counted or sent":
     "ليسوا مرشحين أبداً، ولا يُطابَقون ولا يُحتسبون ولا يُرسلون",
@@ -1528,7 +1533,7 @@ export const STRINGS: Record<string, string> = {
   "Expiry reminder": "تذكير بالانتهاء",
   "Noor Kareem, Front desk. Background check expires 28 Nov 2026. Renew within 30 days.":
     "Noor Kareem، الاستقبال. ينتهي فحص الخلفية في 28 نوفمبر 2026. جدّده خلال 30 يوماً.",
-  "Academorix keeps": "تحتفظ Academorix بـ",
+  "Academorix keeps": "تحتفظ أكاديموريكس بـ",
   "The status, the dates and the last four of the reference.":
     "الحالة والتواريخ وآخر أربعة أحرف من المرجع.",
   "Stays in the document store": "يبقى في مخزن المستندات",
@@ -1537,7 +1542,7 @@ export const STRINGS: Record<string, string> = {
     "قائمة اعتمادات الموظفين والمدرّبين: 14 موظفاً، 11 تم التحقق منهم، و2 ينتهيان قريباً، و3 لم يُتحقق منهم. لدى Mariam Saleh فحص خلفية سليم صالح حتى نوفمبر 2027 بمرجع ينتهي بـ4821. وتنتهي الإسعافات الأولية لدى Omar Haddad في 2 ديسمبر 2026. وانتهت الإسعافات الأولية لدى Sara Nasser في 9 نوفمبر 2026 فلا يمكن تعيينها. وينتهي فحص خلفية Noor Kareem في 28 نوفمبر 2026 ورخصة تدريبها مفقودة.",
   "Only the last four of a reference": "آخر أربعة أحرف فقط من المرجع",
   "The certificate and its full number stay in the document store. Academorix keeps the last four characters of the reference, nothing more.":
-    "تبقى الشهادة ورقمها الكامل في مخزن المستندات. وتحتفظ Academorix بآخر أربعة أحرف من المرجع، ولا شيء غير ذلك.",
+    "تبقى الشهادة ورقمها الكامل في مخزن المستندات. وتحتفظ أكاديموريكس بآخر أربعة أحرف من المرجع، ولا شيء غير ذلك.",
   "Reference, last 4 only": "المرجع، آخر 4 فقط",
   "A longer number was pasted. Only the last 4, 4821, are kept; the rest is never sent.":
     "لُصق رقم أطول. يُحفظ آخر 4 فقط، 4821، ولا يُرسل الباقي أبداً.",
@@ -1563,7 +1568,7 @@ export const STRINGS: Record<string, string> = {
   "Background check price by plan, in {{currency}} a month":
     "سعر فحص الخلفية حسب الخطة، بـ {{currency}} شهرياً",
   "Price, a check": "السعر، للفحص",
-  "Does Academorix keep the full reference number?": "هل تحتفظ Academorix برقم المرجع كاملاً؟",
+  "Does Academorix keep the full reference number?": "هل تحتفظ أكاديموريكس برقم المرجع كاملاً؟",
   "No. Only the last four characters are kept. The certificate and its full number stay in the document store.":
     "لا. يُحفظ آخر أربعة أحرف فقط. وتبقى الشهادة ورقمها الكامل في مخزن المستندات.",
   "{{price:addon.background_checks.starter.unit}} for each check you order, on every plan. There is no monthly fee.":
@@ -1590,8 +1595,8 @@ export const STRINGS: Record<string, string> = {
     "ملصق لاعب يُبنى بنفسه طبقة فوق طبقة: شخصية مرسومة مقصوصة، ولوحة الاسم «فتيان تحت 10 سنوات»، وشعار الأكاديمية، وشريط «لاعب الأسبوع». ثم يتبدل الملصق بين العمودي والمربع والأفقي.",
   Formats: "الأحجام",
   "One piece, every shape": "قطعة واحدة، بكل الأشكال",
-  "Render each piece in the formats you need, in English and Arabic, then choose where it goes.":
-    "أنشئ كل قطعة بالأحجام التي تحتاجها، بالإنجليزية والعربية، ثم اختر وجهتها.",
+  "You will render each piece in the formats you need, in English and Arabic, then choose where it goes.":
+    "ستُنشئ كل قطعة بالأحجام التي تحتاجها، بالإنجليزية والعربية، ثم تختار وجهتها.",
   "Vertical video": "فيديو عمودي",
   "9:16 · 1080 x 1920": "9:16 · 1080 x 1920",
   "Square video": "فيديو مربع",
@@ -1612,8 +1617,8 @@ export const STRINGS: Record<string, string> = {
   "A shelf of five formats: vertical video, square video shown in Arabic, landscape video, a collage and a photo set":
     "رفّ من خمسة أحجام: فيديو عمودي، وفيديو مربع بالعربية، وفيديو أفقي، وكولاج، ومجموعة صور",
   "A yes opens the gate": "الموافقة تفتح البوابة",
-  "A picture is used only when a guardian has agreed to share it. With no yes on file, no figure is made and the drawn character stands in.":
-    "لا تُستخدم الصورة إلا إذا وافق ولي الأمر على مشاركتها. وبلا موافقة مسجلة لا تُصنع شخصية، وتحل محلها الشخصية المرسومة.",
+  "A picture will be used only when a guardian has agreed to share it. With no yes on file, no figure is made and the drawn character stands in.":
+    "لن تُستخدم الصورة إلا إذا وافق ولي الأمر على مشاركتها. وبلا موافقة مسجلة لا تُصنع شخصية، وتحل محلها الشخصية المرسومة.",
   "A photo of a child": "صورة طفل",
   "Used only with a guardian's yes": "تُستخدم بموافقة ولي الأمر فقط",
   "A guardian has said yes": "وافق ولي الأمر",
@@ -1665,13 +1670,11 @@ export const STRINGS: Record<string, string> = {
     "اترك بريدك الإلكتروني وسنراسلك مرة واحدة، يوم يُفتح المتجر. لا نحاسبك على شيء قبل ذلك.",
   Basket: "السلة",
   "Training top": "قميص تدريب",
-  "Members AED 95.00": "للأعضاء AED 95.00",
+  "Member price": "سعر الأعضاء",
   "Kit bag": "حقيبة الطقم",
-  "AED 140.00": "AED 140.00",
-  "Members AED 120.00": "للأعضاء AED 120.00",
+
   "One size": "مقاس واحد",
   "Water bottle, 750 ml": "زجاجة ماء، 750 مل",
-  "AED 35.00": "AED 35.00",
   "Same price for everyone": "سعر واحد للجميع",
   "Add to basket": "أضف إلى السلة",
   "In basket": "في السلة",
@@ -1679,11 +1682,11 @@ export const STRINGS: Record<string, string> = {
   "in the app.": "في التطبيق.",
   "Families pay by card. Families of the academy can also use wallet credit or add the order to their next invoice.":
     "تدفع العائلات بالبطاقة. ويمكن لعائلات الأكاديمية أيضاً استخدام رصيد المحفظة أو إضافة الطلب إلى فاتورتها التالية.",
-  "A shop shelf in an academy's own green and gold. A training top at AED 120.00 has a size picker that moves from 6-7 to 10-11. A kit bag costs AED 140.00 and a water bottle AED 35.00. Each is added to the basket in turn and the basket count rises from 0 to 3.":
-    "رفّ متجر بالأخضر والذهبي الخاصين بأكاديمية. قميص تدريب بـ AED 120.00 له منتقي مقاس يتحرك من 6-7 إلى 10-11. وحقيبة الطقم بـ AED 140.00 وزجاجة الماء بـ AED 35.00. تُضاف كل منها إلى السلة بالتتابع ويرتفع عدّاد السلة من 0 إلى 3.",
+  "A shop shelf in an academy's own green and gold. A training top has a size picker that moves from 6-7 to 10-11, beside a kit bag and a water bottle. Each is added to the basket in turn and the basket count rises from 0 to 3.":
+    "رفّ متجر بالأخضر والذهبي الخاصين بأكاديمية. قميص تدريب له منتقي مقاس يتحرك من 6-7 إلى 10-11، بجانب حقيبة الطقم وزجاجة الماء. تُضاف كل منها إلى السلة بالتتابع ويرتفع عدّاد السلة من 0 إلى 3.",
   "Paid, packed, collected at the desk": "يُدفع، ويُجهَّز، ويُستلم من المكتب",
-  "Families pay in the app. The order is packed and the family is told. It is collected at a branch desk or at the child's training, with a one-time code.":
-    "تدفع العائلات في التطبيق. يُجهَّز الطلب وتُخبَر العائلة. ويُستلم من مكتب فرع أو في تدريب الطفل، برمز لمرة واحدة.",
+  "Families will pay in the app. The order will be packed and the family told, then collected at a branch desk or at the child's training, with a one-time code.":
+    "ستدفع العائلات في التطبيق. سيُجهَّز الطلب وتُخبَر العائلة، ثم يُستلم من مكتب فرع أو في تدريب الطفل، برمز لمرة واحدة.",
   "9 Nov, 20:15": "9 نوفمبر، 20:15",
   "Paid in the app, by card or wallet credit.": "دُفع في التطبيق، بالبطاقة أو برصيد المحفظة.",
   Packed: "جُهِّز",
@@ -1711,9 +1714,8 @@ export const STRINGS: Record<string, string> = {
     "قائمة تسليم الطقم لدى المدرّب لفتيان تحت 10 سنوات: سُلِّم طلبان من أربعة، وطلبان بالانتظار.",
   "Sizes and stock": "المقاسات والمخزون",
   "A size that has run out says so": "المقاس الذي نفد يُقال عنه ذلك",
-  "Each item lists its sizes and shows what is left at each collection desk.":
-    "يعرض كل منتج مقاساته وما تبقى منها عند كل مكتب استلام.",
-  "AED 120.00 · Members AED 95.00": "AED 120.00 · للأعضاء AED 95.00",
+  "Each item will list its sizes and show what is left at each collection desk.":
+    "سيعرض كل منتج مقاساته وما تبقى منها عند كل مكتب استلام.",
   "Ages 6 to 7": "من 6 إلى 7 سنوات",
   "In stock": "متوفر",
   "Ages 8 to 9": "من 8 إلى 9 سنوات",
@@ -1742,7 +1744,7 @@ export const STRINGS: Record<string, string> = {
   "Collection desks and what each has: Downtown Sports Park desk, 6 in size 10-11; Al Ain branch desk, 2 in size 10-11; and at the child's training for families of the academy. A desk without the size is flagged before anyone pays.":
     "مكاتب الاستلام وما عند كل منها: مكتب Downtown Sports Park، 6 في المقاس 10-11؛ ومكتب فرع Al Ain، 2 في المقاس 10-11؛ وفي تدريب الطفل لعائلات الأكاديمية. ويُنبَّه إلى المكتب الذي لا يتوفر فيه المقاس قبل أن يدفع أحد.",
   "Any plan. On Business and Enterprise it is included. On Starter and Pro its price is shown at checkout.":
-    "أي خطة. ومشمول في الأعمال والمؤسسات. وفي البداية والاحترافية يظهر سعره عند الدفع.",
+    "أي خطة. ومشمول في Business وEnterprise. وفي Starter وPro يظهر سعره عند الدفع.",
   "When it is ready, you switch on Shop in Apps.": "حين يصبح جاهزاً، تفعّل المتجر من التطبيقات.",
   "Add your products": "أضف منتجاتك",
   "A name, a group, sizes, a price, a member price and how many are at each desk.":
@@ -1759,19 +1761,19 @@ export const STRINGS: Record<string, string> = {
     "بالبطاقة، أو برصيد المحفظة أو بالفاتورة التالية لعائلات الأكاديمية",
   "Shop price by plan, in {{currency}} a month": "سعر المتجر حسب الخطة، بـ {{currency}} شهرياً",
   "How do families pay?": "كيف تدفع العائلات؟",
-  "By card. Families of the academy can also use wallet credit or add the order to their next invoice.":
-    "بالبطاقة. ويمكن لعائلات الأكاديمية أيضاً استخدام رصيد المحفظة أو إضافة الطلب إلى فاتورتها التالية.",
+  "By card. Families of the academy will also be able to use wallet credit or add the order to their next invoice.":
+    "بالبطاقة. وستتمكن عائلات الأكاديمية أيضاً من استخدام رصيد المحفظة أو إضافة الطلب إلى فاتورتها التالية.",
   "Is there delivery?": "هل يوجد توصيل؟",
-  "The shop is built for collection. Orders are collected at a branch desk or at the child's next training, with a one-time code.":
-    "المتجر مصمَّم للاستلام. تُستلم الطلبات من مكتب فرع أو في التدريب القادم للطفل، برمز لمرة واحدة.",
+  "The shop is being built for collection. Orders will be collected at a branch desk or at the child's next training, with a one-time code.":
+    "نبني المتجر للاستلام. ستُستلم الطلبات من مكتب فرع أو في التدريب القادم للطفل، برمز لمرة واحدة.",
   "Do members pay less?": "هل يدفع الأعضاء أقل؟",
-  "Yes, when you set a member price. Families of the academy see it when they sign in.":
-    "نعم، حين تحدد سعراً للأعضاء. وترى عائلات الأكاديمية هذا السعر عند تسجيل الدخول.",
+  "Yes, when you set a member price. Families of the academy will see it when they sign in.":
+    "نعم، حين تحدد سعراً للأعضاء. وسترى عائلات الأكاديمية هذا السعر عند تسجيل الدخول.",
   "What happens when a size runs out?": "ماذا يحدث حين ينفد مقاس؟",
-  "The size shows None left, and each desk shows its own stock, so a family never pays for a size you do not have there.":
-    "يظهر المقاس «نفد»، ويعرض كل مكتب مخزونه الخاص، فلا تدفع العائلة أبداً ثمن مقاس ليس عندك هناك.",
+  "The size will show None left, and each desk its own stock, so a family never pays for a size you do not have there.":
+    "سيظهر المقاس «نفد»، وسيعرض كل مكتب مخزونه الخاص، فلا تدفع العائلة أبداً ثمن مقاس ليس عندك هناك.",
   "Shop is Coming. We have no date yet. It is included on Business and Enterprise, and on Starter and Pro its price is shown at checkout.":
-    "المتجر قادم. ولا يوجد موعد بعد. وهو مشمول في الأعمال والمؤسسات، وفي البداية والاحترافية يظهر سعره عند الدفع.",
+    "المتجر قادم. ولا يوجد موعد بعد. وهو مشمول في Business وEnterprise، وفي Starter وPro يظهر سعره عند الدفع.",
   "The week, staffed": "الأسبوع، مكتمل الطاقم",
   "Duty rota": "جدول المناوبات",
   "Sat 14 to Fri 20 Nov 2026 · both branches":
@@ -1845,8 +1847,8 @@ export const STRINGS: Record<string, string> = {
   "A person with an expired credential can't be assigned a duty that needs it":
     "لا يمكن إسناد واجب إلى شخص انتهى اعتماد يتطلبه الواجب",
   "Do staff need the app?": "هل يحتاج الموظفون إلى التطبيق؟",
-  "Staff use the Academorix app on their phone to tick items and add photos. It keeps working with no signal and sends when they are back online.":
-    "يستخدم الموظفون تطبيق Academorix على هواتفهم لوضع العلامات على العناصر وإضافة الصور. ويستمر العمل بلا إشارة ويُرسَل حين يعودون إلى الاتصال.",
+  "Staff will use the Academorix app on their phone to tick items and add photos. It will keep working with no signal and send when they are back online.":
+    "سيستخدم الموظفون تطبيق أكاديموريكس على هواتفهم لوضع العلامات على العناصر وإضافة الصور. وسيستمر العمل بلا إشارة ويُرسَل حين يعودون إلى الاتصال.",
   "Who signs off a task?": "من يعتمد المهمة؟",
   "Someone other than the person who did it, such as an admin. They can sign it off or send it back with a reason.":
     "شخص غير من أنجزها، مثل مسؤول. يستطيع أن يعتمدها أو يعيدها مع سبب.",
@@ -1878,7 +1880,7 @@ export const STRINGS: Record<string, string> = {
     "رسالة واحدة إلى {email} حين يصبح نطاقك الخاص جاهزاً.",
   "Your name, in the stores.": "اسمك، في المتاجر.",
   "Tell us you want it and we will write when it is ready. Families keep using the Academorix app meanwhile.":
-    "أخبرنا إن كنت تريدها وسنراسلك حين تصبح جاهزة. وتواصل العائلات استخدام تطبيق Academorix في الأثناء.",
+    "أخبرنا إن كنت تريدها وسنراسلك حين تصبح جاهزة. وتواصل العائلات استخدام تطبيق أكاديموريكس في الأثناء.",
   "Report trials, only with a yes.": "أبلغ عن التجارب، بموافقة فقط.",
   "Checked before the first session.": "يُفحص قبل أول حصة.",
   "Your players, with a yes.": "لاعبوك، بموافقة.",
@@ -1902,14 +1904,14 @@ export const STRINGS: Record<string, string> = {
   "A video player showing a preview of U12 Girls v Harbour Juniors. A Preview status pulses, an example count of families ticks up to 42, and the replay scrubber fills to 27:30 of 38:12.":
     "مشغّل فيديو يعرض معاينة لمباراة فتيات تحت 12 سنة ضد Harbour Juniors. حالة «معاينة» تومض، وعدّاد أمثلة للعائلات يرتفع إلى 42، وشريط الإعادة يمتلئ حتى 27:30 من 38:12.",
   "Pro or higher. {{price:addon.live_streaming.pro}} a month on Pro, {{amount:addon.live_streaming.business}} on Business, included on Enterprise. The owner adds it in Apps.":
-    "الاحترافية أو أعلى. {{price:addon.live_streaming.pro}} شهرياً على الاحترافية، و{{amount:addon.live_streaming.business}} على الأعمال، ومشمولة في المؤسسات. يضيفها المالك من التطبيقات.",
+    "خطة Pro أو أعلى. {{price:addon.live_streaming.pro}} شهرياً على Pro، و{{amount:addon.live_streaming.business}} على Business، ومشمولة في Enterprise. يضيفها المالك من التطبيقات.",
   "Live streaming is Live. Book a demo and we show you the set-up on a practice academy.":
     "البث المباشر متاح الآن. احجز عرضاً توضيحياً ونريك الإعداد على أكاديمية تجريبية.",
   "Not connected": "غير مربوط",
   "A flow of trial bookings from left to right. A guardian who said yes and an adult athlete who said yes each pass a consent gate that opens for them, are hashed, and are shown reaching Meta and Google, both shown as not connected. A guardian with no yes recorded and an athlete under 18 stop at the gate and fade. Nothing is connected.":
     "تدفق حجوزات التجربة من اليسار إلى اليمين. ولي أمر وافق ورياضي بالغ وافق، كلٌّ منهما يمر ببوابة موافقة تُفتح له، ويُشفَّر، ويظهر وهو يصل إلى Meta وGoogle، وكلاهما يظهر غير مربوط. أما ولي الأمر الذي لا موافقة مسجلة له والرياضي دون 18 عاماً فيتوقفان عند البوابة ويتلاشيان. ولا شيء مربوط.",
   "Pro or higher. {{price:addon.ads_connector.pro}} a month on Pro, {{amount:addon.ads_connector.business}} on Business, included on Enterprise. The owner adds it in Apps.":
-    "الاحترافية أو أعلى. {{price:addon.ads_connector.pro}} شهرياً على الاحترافية، و{{amount:addon.ads_connector.business}} على الأعمال، ومشمولة في المؤسسات. يضيفها المالك من التطبيقات.",
+    "خطة Pro أو أعلى. {{price:addon.ads_connector.pro}} شهرياً على Pro، و{{amount:addon.ads_connector.business}} على Business، ومشمولة في Enterprise. يضيفها المالك من التطبيقات.",
   "Ads connector is Live. Book a demo and we show you the set-up on a practice academy.":
     "موصّل الإعلانات متاح الآن. احجز عرضاً توضيحياً ونريك الإعداد على أكاديمية تجريبية.",
   "Any plan. Its price is shown at checkout. It needs a guardian's yes for every child in every picture.":
@@ -1922,8 +1924,8 @@ export const STRINGS: Record<string, string> = {
   "Workforce: The week, staffed": "فريق العمل: الأسبوع، مكتمل الطاقم",
   "Tasks and sign-off": "المهام والاعتماد",
   "Tick the list. Sign it off.": "ضع علامة على القائمة. واعتمدها.",
-  "Give each task a checklist, a person and a time, and someone else signs it off. Stock and equipment are in Inventory, on every plan.":
-    "امنح كل مهمة قائمة ومسؤولاً ووقتاً، ويعتمدها شخص آخر. المخزون والمعدات في المخزون، على كل خطة.",
+  "You will give each task a checklist, a person and a time, and someone else will sign it off. Stock and equipment are in Inventory, which comes with each plan.":
+    "ستمنح كل مهمة قائمة ومسؤولاً ووقتاً، ويعتمدها شخص آخر. المخزون والمعدات في قسم المخزون، المتاح مع كل خطة.",
   "Set out the cones for U10": "رتّب المخاريط لفريق تحت 10",
   "Al Ain · Pitch 2": "Al Ain · الملعب 2",
   "My tasks for Saturday 14 November: two of six done. Open the pitches is signed off by Mariam Saleh. The defibrillator check is waiting for sign-off. Changing rooms are overdue by 1 hour 50. The goal post check failed and an issue is open. Set out the cones for U10 is due at 16:00 and close the pitches at 20:30":
@@ -1931,10 +1933,10 @@ export const STRINGS: Record<string, string> = {
   "You switch on Workforce in Apps.": "تفعّل فريق العمل من التطبيقات.",
   "Workforce price by plan, in {{currency}} a month":
     "سعر فريق العمل حسب الخطة، بـ {{currency}} شهرياً",
-  "The task shows Failed check and an issue is opened.":
-    "تظهر على المهمة عبارة «فحص فاشل» وتُفتح مشكلة.",
+  "The task will show Failed check and an issue will be opened.":
+    "ستظهر على المهمة عبارة «فحص فاشل» وستُفتح مشكلة.",
   "Workforce is Live. It is included on Business and Enterprise, and on Starter and Pro its price is shown at checkout.":
-    "فريق العمل متاح الآن. وهو مشمول في الأعمال والمؤسسات، وفي البداية والاحترافية يظهر سعره عند الدفع.",
+    "فريق العمل متاح الآن. وهو مشمول في Business وEnterprise، وفي Starter وPro يظهر سعره عند الدفع.",
   Records: "السجلات",
   "Ads connector: Your account, your spend": "موصّل الإعلانات: حسابك، وإنفاقك أنت",
   "Your account, your spend": "حسابك، وإنفاقك أنت",
@@ -2004,22 +2006,21 @@ export const STRINGS: Record<string, string> = {
   "From your own Meta ad account, at the budget that is approved":
     "من حساب إعلانات Meta الخاص بك، بالميزانية الموافَق عليها",
   "The add-on": "الإضافة",
-  "On your Academorix billing, from the day it opens": "ضمن فاتورتك من Academorix، من يوم إطلاقها",
+  "On your Academorix billing, from the day it opens": "ضمن فاتورتك من أكاديموريكس، من يوم إطلاقها",
   "Charges your ad account": "تخصم من حساب إعلاناتك",
   "Never holds ad money": "لا تحتفظ بأموال الإعلانات أبداً",
   "Your academy pays two things apart: ad spend goes from its own Meta ad account to Meta, and the add-on goes on its Academorix billing. Academorix never holds ad money.":
-    "تدفع أكاديميتك أمرين منفصلين: يذهب الإنفاق الإعلاني من حساب إعلانات Meta الخاص بها إلى Meta، وتُضاف الإضافة إلى فاتورتها من Academorix. ولا تحتفظ Academorix بأموال الإعلانات أبداً.",
+    "تدفع أكاديميتك أمرين منفصلين: يذهب الإنفاق الإعلاني من حساب إعلانات Meta الخاص بها إلى Meta، وتُضاف الإضافة إلى فاتورتها من أكاديموريكس. ولا تحتفظ أكاديموريكس بأموال الإعلانات أبداً.",
   "When a family books a trial, the booking will be reported to your ad account only for an adult who said yes to ads. Results will come back as totals, never joined to a person.":
     "حين تحجز عائلة تجربة، سيُبلَّغ حساب إعلاناتك بالحجز فقط لبالغ وافق على الإعلانات. وستعود النتائج كإجماليات، ولا تُربط بشخص أبداً.",
   "Meta's own id for the ad click, so it can match the trial to its ad.":
     "معرّف Meta الخاص بنقرة الإعلان، لتطابق التجربة مع إعلانها.",
-  fbclid: "fbclid",
   "Meta gets no name and no record from Academorix.":
-    "لا تحصل Meta على أي اسم ولا على أي سجل من Academorix.",
+    "لا تحصل Meta على أي اسم ولا على أي سجل من أكاديموريكس.",
   "Nobody under 18 is ever targeted, matched, counted or sent.":
     "لا يُستهدف أحد دون 18 عاماً أبداً، ولا يُطابَق ولا يُحتسب ولا يُرسَل.",
   "A lead form you run on Meta will become a new lead in Academorix, with its questions matched to your lead fields. A child's name on a form is dropped, never taken.":
-    "نموذج العميل المحتمل الذي تديره على Meta سيصبح عميلاً محتملاً جديداً في Academorix، وتُطابَق أسئلته مع حقول العملاء المحتملين لديك. واسم الطفل في النموذج يُسقَط ولا يُؤخذ أبداً.",
+    "نموذج العميل المحتمل الذي تديره على Meta سيصبح عميلاً محتملاً جديداً في أكاديموريكس، وتُطابَق أسئلته مع حقول العملاء المحتملين لديك. واسم الطفل في النموذج يُسقَط ولا يُؤخذ أبداً.",
   "What leaves: a hashed email, a hashed mobile number and Meta's click id":
     "ما يخرج: بريد إلكتروني مشفَّر ورقم هاتف محمول مشفَّر ومعرّف نقرة Meta",
   "I agree that Elite Sports Academy may share a one-way hash of my email and mobile number with Meta, so it can report my trial booking to its ads. This is separate from news and offers by email or SMS. I can take it back at any time.":
@@ -2039,7 +2040,7 @@ export const STRINGS: Record<string, string> = {
   "Never targeted, matched, counted or sent": "لا يُستهدفون أبداً، ولا يُطابَقون ولا يُحتسبون ولا يُرسَلون",
   "Who pays for the ads?": "من يدفع ثمن الإعلانات؟",
   "Your academy will pay Meta directly, with the payment method on your own Meta ad account. Academorix will never hold ad money.":
-    "ستدفع أكاديميتك إلى Meta مباشرة، بوسيلة الدفع المسجلة في حساب إعلانات Meta الخاص بك. ولن تحتفظ Academorix بأموال الإعلانات أبداً.",
+    "ستدفع أكاديميتك إلى Meta مباشرة، بوسيلة الدفع المسجلة في حساب إعلانات Meta الخاص بك. ولن تحتفظ أكاديموريكس بأموال الإعلانات أبداً.",
   "Who can see a boost?": "من يمكنه رؤية الترويج؟",
   "Adults near your venue. People under 18 are never targeted. It isn't an option.":
     "البالغون بالقرب من منشأتك. ولا يُستهدف من هم دون 18 عاماً أبداً. وهذا ليس خياراً.",

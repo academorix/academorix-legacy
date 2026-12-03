@@ -66,6 +66,13 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "academorix/assistant",
   },
   {
+    name: "assistant-email-inbound",
+    title:
+      "Academorix AI: read the assistant's inbound email from its bucket (off until configured)",
+    schedule: "every 1m",
+    service: "academorix/assistant",
+  },
+  {
     name: "assistant-family-weekly",
     title: "Academorix AI: family weekly summary (opted-in guardians, flag off by default)",
     schedule: "0 15 * * 0",
@@ -673,6 +680,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "academorix/people",
   },
   {
+    name: "people-return-hold-address-key-purge",
+    title: "Clear guardian return-hold address keys 12 months after the hold opened",
+    schedule: "40 2 * * *",
+    service: "academorix/people",
+  },
+  {
     name: "people-website-leads-purge",
     title: "Delete unconverted website leads after 12 months",
     schedule: "30 2 * * *",
@@ -745,8 +758,8 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
   {
     name: "safety-no-lead-reminder",
     title:
-      "Safeguarding: tell owners and admins a case has no safeguarding lead (no detail, daily)",
-    schedule: "0 7 * * *",
+      "Safeguarding: tell owners and admins a case has no safeguarding lead (no detail, daily at 07:00 UTC; hourly retry after a failed run)",
+    schedule: "0 * * * *",
     service: "care/safety",
   },
   {

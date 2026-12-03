@@ -40,7 +40,21 @@ import { STRONG_SECOND_FACTORS } from "../../../../../../platform/service-kit/st
  * known devices. B is closed: its sessions end, it can't sign in, its address is renamed and the
  * address that is not kept becomes an alias of A for 90 days (an invite to it reaches A; nobody else
  * may sign up with it).
+ *
+ * What never moves (ACA-3117): an Academorix operator seat (the Ops roster). An operator is refused
+ * above, but the roster is not read again when an approved assisted merge runs 72 hours later; if B
+ * holds a seat by then it stays on B, closed, and is not A's (fail closed). Every merge's result and
+ * the merge screens say so (`OPERATOR_SEAT_NOT_CARRIED`). Every support session of B ends with it:
+ * identity refuses a session whose operator or member account is closed from the commit on
+ * (auth.service.ts `supportAccessOf`), and support ends B's rows (its `account-merged` listener).
  */
+
+/**
+ * The merge result's and the merge screens' statement that an operator seat is not carried over
+ * (ACA-3117, CTO triage): shown to the person merging and to the operators deciding an assisted one.
+ */
+export const OPERATOR_SEAT_NOT_CARRIED =
+  "An Academorix operator seat is never carried over: if the merged account held one, it ends with that account, and a roster holder must add the kept account again.";
 
 /** The ticket A asks for, and B redeems, is good for this long. */
 export const MERGE_TICKET_MINUTES = 15;

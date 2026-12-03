@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   acceptanceSatisfies,
   LEGAL_VERSIONS,
+  materialVersionOf,
   satisfyingAcceptance,
   satisfyingVersions,
   type LegalVersionInfo,
@@ -18,6 +19,7 @@ import {
   isAcceptanceAuthority,
   isAcceptanceMethod,
   LEGAL_DOCUMENTS,
+  LEGAL_MATERIAL_VERSION,
   LEGAL_REGISTRY,
   LEGAL_VERSION,
   legalDocument,
@@ -142,10 +144,12 @@ describe("v1.0.1 and v1.0.2, non-material changes (CTO ruling on FIG-88, ACA-254
   const LOCALES: readonly ("en" | "ar")[] = ["en", "ar"];
   const v10 = [acc("terms", "1.0", "2026-11-26T10:00:00.000Z")];
 
-  it("v1.0.2 is the version in force, and v1.0 and v1.0.1 stay carried as the archive", () => {
-    expect(LEGAL_VERSION).toBe("1.0.2");
+  it("v1.0.4 is the version in force, and v1.0, v1.0.1, v1.0.2 and v1.0.3 stay carried as the archive", () => {
+    expect(LEGAL_VERSION).toBe("1.0.4");
     for (const kind of KINDS)
       for (const locale of LOCALES) {
+        expect(legalDocument(kind, "1.0.4", locale)?.version).toBe("1.0.4");
+        expect(legalDocument(kind, "1.0.3", locale)?.version).toBe("1.0.3");
         const cur = legalDocument(kind, "1.0.2", locale);
         expect(cur?.version).toBe("1.0.2");
         expect(legalDocument(kind, "1.0.1", locale)?.version).toBe("1.0.1");
@@ -160,6 +164,11 @@ describe("v1.0.1 and v1.0.2, non-material changes (CTO ruling on FIG-88, ACA-254
     expect(LEGAL_VERSIONS.find((v) => v.version === "1.0.2")).toMatchObject({
       material: false,
       supersedes: "1.0.1",
+    });
+    // v1.0.4 (ACA-3058) writes the brand in Arabic script: a non-material correction of v1.0.3.
+    expect(LEGAL_VERSIONS.find((v) => v.version === "1.0.4")).toMatchObject({
+      material: false,
+      supersedes: "1.0.3",
     });
     expect(LEGAL_VERSIONS.find((v) => v.version === "1.0")).toMatchObject({
       material: true,
@@ -184,13 +193,11 @@ describe("v1.0.1 and v1.0.2, non-material changes (CTO ruling on FIG-88, ACA-254
     });
   });
 
-  it("a v1.0 acceptance still stands after v1.0.2 is in force: nobody is asked again", () => {
-    expect(satisfyingVersions(LEGAL_VERSION)).toEqual(["1.0.2", "1.0.1", "1.0"]);
+  it("a v1.0 acceptance stood under v1.0.2 (the archive): nobody was asked again", () => {
+    expect(satisfyingVersions("1.0.2")).toEqual(["1.0.2", "1.0.1", "1.0"]);
     for (const kind of KINDS)
       expect(
-        agreementStanding(kind, documentsInForce(kind)?.version ?? null, [
-          acc(kind, "1.0", "2026-11-26T10:00:00.000Z"),
-        ]),
+        agreementStanding(kind, "1.0.2", [acc(kind, "1.0", "2026-11-26T10:00:00.000Z")]),
       ).toEqual({ standing: "accepted", previous: null });
     // A new acceptance records v1.0.2; the v1.0 one is never rewritten (it is what was accepted).
     expect(
@@ -218,12 +225,23 @@ describe("v1.0.1 and v1.0.2, non-material changes (CTO ruling on FIG-88, ACA-254
 
   it("a chain of non-material corrections keeps the first acceptance standing, up to a material one", () => {
     const chain = withVersions(
-      { version: "1.0.3", material: false, supersedes: "1.0.2" },
+      { version: "1.0.4", material: false, supersedes: "1.0.3" },
       { version: "2.0", material: true, supersedes: null },
       { version: "2.0.1", material: false, supersedes: "2.0" },
     );
-    expect(satisfyingVersions("1.0.3", chain)).toEqual(["1.0.3", "1.0.2", "1.0.1", "1.0"]);
-    expect(agreementStanding("terms", "1.0.3", v10, chain).standing).toBe("accepted");
+    // v1.0.3 (ACA-3058) is material, so the chain from 1.0.4 stops there.
+    expect(satisfyingVersions("1.0.4", chain)).toEqual(["1.0.4", "1.0.3"]);
+    expect(agreementStanding("terms", "1.0.4", v10, chain).standing).toBe("renewal_due");
+    expect(
+      agreementStanding(
+        "terms",
+        "1.0.4",
+        [acc("terms", "1.0.3", "2026-12-03T10:00:00.000Z")],
+        chain,
+      ).standing,
+    ).toBe("accepted");
+    expect(satisfyingVersions("1.0.2", chain)).toEqual(["1.0.2", "1.0.1", "1.0"]);
+    expect(agreementStanding("terms", "1.0.2", v10, chain).standing).toBe("accepted");
     expect(satisfyingVersions("2.0.1", chain)).toEqual(["2.0.1", "2.0"]);
     expect(agreementStanding("terms", "2.0.1", v10, chain).standing).toBe("renewal_due");
     // A loop in the data ends instead of spinning.
@@ -236,8 +254,8 @@ describe("v1.0.1 and v1.0.2, non-material changes (CTO ruling on FIG-88, ACA-254
 
   it("every correction is not material and corrects a version this release carries, in every language", () => {
     // Material or not is a property of the version (`LEGAL_VERSIONS`), so every language agrees.
-    const corrections = LEGAL_VERSIONS.filter((v) => v.supersedes !== null);
-    expect(corrections.map((v) => v.version)).toEqual(["1.0.1", "1.0.2"]);
+    const corrections = LEGAL_VERSIONS.filter((v) => v.supersedes !== null && !v.material);
+    expect(corrections.map((v) => v.version)).toEqual(["1.0.1", "1.0.2", "1.0.4"]);
     for (const v of corrections) {
       expect(v.material, v.version).toBe(false);
       for (const kind of KINDS)
@@ -279,15 +297,21 @@ describe("method, authority and nature", () => {
 
 describe("the sign-up DPA", () => {
   it("names the documents' version in force, so a sign-up acceptance hashes the same text", () => {
-    expect(DPA_VERSION).toBe("v1.0.2");
+    expect(DPA_VERSION).toBe("v1.0.4");
     expect(dpaDocumentVersion(DPA_VERSION)).toBe(documentsInForce("dpa")?.version);
   });
 
-  it("an academy founded under v1.0 or v1.0.1 keeps its word, and its DPA still stands under v1.0.2", () => {
+  it("an academy founded under v1.0, v1.0.1 or v1.0.2 keeps its word; under v1.0.3 (material) it is asked again; a v1.0.3 word stands under v1.0.4", () => {
     expect(dpaDocumentVersion("v1.0")).toBe("1.0");
     expect(dpaDocumentVersion("v1.0.1")).toBe("1.0.1");
-    expect(satisfyingVersions(LEGAL_VERSION)).toContain(dpaDocumentVersion("v1.0"));
-    expect(satisfyingVersions(LEGAL_VERSION)).toContain(dpaDocumentVersion("v1.0.1"));
+    expect(dpaDocumentVersion("v1.0.2")).toBe("1.0.2");
+    expect(satisfyingVersions("1.0.2")).toContain(dpaDocumentVersion("v1.0"));
+    expect(satisfyingVersions("1.0.2")).toContain(dpaDocumentVersion("v1.0.1"));
+    for (const word of ["v1.0", "v1.0.1", "v1.0.2"])
+      expect(satisfyingVersions(LEGAL_VERSION)).not.toContain(dpaDocumentVersion(word));
+    // v1.0.4 is a non-material correction of v1.0.3: an academy founded under v1.0.3 is not asked again.
+    expect(dpaDocumentVersion("v1.0.3")).toBe("1.0.3");
+    expect(satisfyingVersions(LEGAL_VERSION)).toContain(dpaDocumentVersion("v1.0.3"));
   });
 
   it("the pre-record backfill names no version", () => {
@@ -323,9 +347,25 @@ const WITH_MATERIAL: readonly LegalVersionInfo[] = [
 ];
 
 describe("legal versions (ACA-2547)", () => {
-  it("v1.0.2 is current and a non-material change of v1.0.1, itself a non-material correction of v1.0", () => {
-    expect(LEGAL_VERSIONS.map((v) => v.version)).toEqual(["1.0", "1.0.1", "1.0.2"]);
+  it("v1.0.4 is current, a non-material correction of v1.0.3, which is material; v1.0.2 a non-material change of v1.0.1, itself a non-material correction of v1.0", () => {
+    expect(LEGAL_VERSIONS.map((v) => v.version)).toEqual([
+      "1.0",
+      "1.0.1",
+      "1.0.2",
+      "1.0.3",
+      "1.0.4",
+    ]);
     expect(LEGAL_VERSIONS[LEGAL_VERSIONS.length - 1]?.version).toBe(LEGAL_VERSION);
+    expect(LEGAL_VERSIONS.find((v) => v.version === "1.0.4")).toEqual({
+      version: "1.0.4",
+      material: false,
+      supersedes: "1.0.3",
+    });
+    expect(LEGAL_VERSIONS.find((v) => v.version === "1.0.3")).toEqual({
+      version: "1.0.3",
+      material: true,
+      supersedes: "1.0.2",
+    });
     expect(LEGAL_VERSIONS.find((v) => v.version === "1.0.2")).toEqual({
       version: "1.0.2",
       material: false,
@@ -343,6 +383,8 @@ describe("legal versions (ACA-2547)", () => {
     for (const d of LEGAL_DOCUMENTS) expect(listed.has(d.version), d.version).toBe(true);
   });
   it("satisfying versions follow non-material corrections back, and stop at a material one", () => {
+    expect(satisfyingVersions("1.0.4")).toEqual(["1.0.4", "1.0.3"]);
+    expect(satisfyingVersions("1.0.3")).toEqual(["1.0.3"]);
     expect(satisfyingVersions("1.0.2")).toEqual(["1.0.2", "1.0.1", "1.0"]);
     expect(satisfyingVersions("1.0.1")).toEqual(["1.0.1", "1.0"]);
     expect(satisfyingVersions("1.0")).toEqual(["1.0"]);
@@ -357,11 +399,39 @@ describe("legal versions (ACA-2547)", () => {
 });
 
 describe("re-acceptance (ACA-2547)", () => {
-  it("a v1.0 acceptance still satisfies after v1.0.2 is current: no forced re-acceptance", () => {
-    expect(acceptanceSatisfies("1.0", LEGAL_VERSION, true)).toBe(true);
-    expect(acceptanceSatisfies("1.0.1", LEGAL_VERSION, true)).toBe(true);
+  it("v1.0.3 (the AI route, ACA-3058) is material: no earlier acceptance satisfies it, nor v1.0.4, its non-material correction", () => {
+    expect(LEGAL_VERSION).toBe("1.0.4");
+    for (const v of ["1.0", "1.0.1", "1.0.2"]) {
+      expect(acceptanceSatisfies(v, LEGAL_VERSION, true), v).toBe(false);
+      expect(acceptanceSatisfies(v, "1.0.3", true), v).toBe(false);
+    }
+    expect(acceptanceSatisfies("1.0.3", "1.0.3", true)).toBe(true);
+    // v1.0.4 (the brand in Arabic script) is not material: a v1.0.3 acceptance still counts.
+    expect(acceptanceSatisfies("1.0.3", LEGAL_VERSION, true)).toBe(true);
+    expect(acceptanceSatisfies("1.0.4", LEGAL_VERSION, true)).toBe(true);
+    expect(
+      agreementStanding("terms", LEGAL_VERSION, [acc("terms", "1.0.3", "2026-12-03T10:00:00Z")]),
+    ).toEqual({ standing: "accepted", previous: null });
+    const old = [
+      recorded("terms", "1.0", "2026-11-25T10:00:00Z"),
+      recorded("terms", "1.0.2", "2026-12-01T10:00:00Z"),
+    ];
+    expect(satisfyingAcceptance("terms", LEGAL_VERSION, old, true)).toBeNull();
+    expect(
+      agreementStanding("terms", LEGAL_VERSION, [
+        acc("terms", "1.0", "2026-11-25T10:00:00Z"),
+        acc("terms", "1.0.2", "2026-12-01T10:00:00Z"),
+      ]),
+    ).toEqual({
+      standing: "renewal_due",
+      previous: { version: "1.0.2", acceptedAt: "2026-12-01T10:00:00Z" },
+    });
+  });
+  it("a v1.0 acceptance still satisfied while v1.0.2 was current: no forced re-acceptance then", () => {
+    expect(acceptanceSatisfies("1.0", "1.0.2", true)).toBe(true);
+    expect(acceptanceSatisfies("1.0.1", "1.0.2", true)).toBe(true);
     const v10 = recorded("terms", "1.0", "2026-11-25T10:00:00Z");
-    const got = satisfyingAcceptance("terms", LEGAL_VERSION, [v10], true);
+    const got = satisfyingAcceptance("terms", "1.0.2", [v10], true);
     // The record is the one stored: the version and hash the person accepted (v1.0's).
     expect(got).toBe(v10);
     expect(got?.version).toBe("1.0");
@@ -383,8 +453,8 @@ describe("re-acceptance (ACA-2547)", () => {
       recorded("terms", "1.0.1", "2026-12-02T10:00:00Z"),
       recorded("dpa", "1.0.1", "2026-12-03T10:00:00Z"),
     ];
-    expect(satisfyingAcceptance("terms", LEGAL_VERSION, list, true)?.version).toBe("1.0.1");
-    expect(satisfyingAcceptance("privacy_notice", LEGAL_VERSION, list, true)).toBeNull();
+    expect(satisfyingAcceptance("terms", "1.0.2", list, true)?.version).toBe("1.0.1");
+    expect(satisfyingAcceptance("privacy_notice", "1.0.2", list, true)).toBeNull();
     expect(satisfyingAcceptance("terms", null, list, true)).toBeNull();
   });
   it("the founding agreement (a platform setting) counts only at its exact version", () => {
@@ -402,34 +472,35 @@ describe("re-acceptance (ACA-2547)", () => {
  */
 describe("v1.0.2 is not material: no re-accept prompt (ACA-2753)", () => {
   const KINDS = ["terms", "dpa", "privacy_notice"] as const;
+  /** v1.0.2 is the archive since v1.0.3 (ACA-3058); its own rules are read at its version. */
+  const V102 = "1.0.2";
   /** The SHA-256 of `apps/academorix/docs/src/internal/policies/legal/v1.0.2/terms.<locale>.md` (SHA256SUMS). */
   const TERMS_V102 = {
     en: "e83a1eca36cd2a1983576c57eaa525941e0b8444e300201df06d4f9c50150f8a",
     ar: "5c218f4b31f3c2aaa017a6ff3685cb3328bb17cc7cef660f6822dbe7e00ea275",
   };
 
-  it("is the version in force, not material, and supersedes v1.0.1", () => {
-    expect(LEGAL_VERSION).toBe("1.0.2");
-    expect(LEGAL_VERSIONS.find((v) => v.version === LEGAL_VERSION)).toEqual({
+  it("was the version in force until v1.0.3, not material, and supersedes v1.0.1", () => {
+    expect(LEGAL_VERSIONS.find((v) => v.version === V102)).toEqual({
       version: "1.0.2",
       material: false,
       supersedes: "1.0.1",
     });
-    for (const kind of KINDS) expect(documentsInForce(kind)?.version).toBe("1.0.2");
+    for (const kind of KINDS) expect(legalDocument(kind, V102, "en")?.version).toBe("1.0.2");
   });
 
   it("a member who accepted v1.0.1 stands as accepted under v1.0.2: not renewal due, never asked again", () => {
     for (const kind of KINDS) {
       const accepted = [acc(kind, "1.0.1", "2026-12-02T09:00:00.000Z")];
-      expect(agreementStanding(kind, LEGAL_VERSION, accepted)).toEqual({
+      expect(agreementStanding(kind, V102, accepted)).toEqual({
         standing: "accepted",
         previous: null,
       });
-      expect(acceptanceSatisfies("1.0.1", LEGAL_VERSION, true)).toBe(true);
+      expect(acceptanceSatisfies("1.0.1", V102, true)).toBe(true);
     }
     // The record counts as stored: the version and hash the person accepted, not rewritten.
     const stored = recorded("terms", "1.0.1", "2026-12-02T09:00:00.000Z");
-    const got = satisfyingAcceptance("terms", LEGAL_VERSION, [stored], true);
+    const got = satisfyingAcceptance("terms", V102, [stored], true);
     expect(got).toBe(stored);
     expect(got?.version).toBe("1.0.1");
     expect(got?.documentSha256).toBe(legalDocument("terms", "1.0.1", "en")?.sha256);
@@ -437,21 +508,21 @@ describe("v1.0.2 is not material: no re-accept prompt (ACA-2753)", () => {
 
   it("a member who accepted v1.0 stands as accepted under v1.0.2 too, through v1.0.1", () => {
     for (const kind of KINDS)
-      expect(
-        agreementStanding(kind, LEGAL_VERSION, [acc(kind, "1.0", "2026-11-26T10:00:00.000Z")]),
-      ).toEqual({ standing: "accepted", previous: null });
+      expect(agreementStanding(kind, V102, [acc(kind, "1.0", "2026-11-26T10:00:00.000Z")])).toEqual(
+        { standing: "accepted", previous: null },
+      );
     const stored = recorded("terms", "1.0", "2026-11-26T10:00:00.000Z");
-    expect(satisfyingAcceptance("terms", LEGAL_VERSION, [stored], true)).toBe(stored);
+    expect(satisfyingAcceptance("terms", V102, [stored], true)).toBe(stored);
   });
 
   it("a new member has nothing accepted, then accepts and records v1.0.2 with its hash", () => {
     for (const kind of KINDS)
-      expect(agreementStanding(kind, LEGAL_VERSION, [])).toEqual({
+      expect(agreementStanding(kind, V102, [])).toEqual({
         standing: "not_accepted",
         previous: null,
       });
     for (const locale of ["en", "ar"] as const) {
-      const shown = legalDocument("terms", LEGAL_VERSION, locale);
+      const shown = legalDocument("terms", V102, locale);
       // What the signer is shown is the v1.0.2 Terms, named by the hash of its approved source.
       expect(shown?.version).toBe("1.0.2");
       expect(shown?.sha256).toBe(TERMS_V102[locale]);
@@ -460,8 +531,8 @@ describe("v1.0.2 is not material: no re-accept prompt (ACA-2753)", () => {
         documentSha256: shown?.sha256 ?? "",
       };
       expect(made).toMatchObject({ version: "1.0.2", documentSha256: TERMS_V102[locale] });
-      expect(satisfyingAcceptance("terms", LEGAL_VERSION, [made], true)).toBe(made);
-      expect(agreementStanding("terms", LEGAL_VERSION, [made])).toEqual({
+      expect(satisfyingAcceptance("terms", V102, [made], true)).toBe(made);
+      expect(agreementStanding("terms", V102, [made])).toEqual({
         standing: "accepted",
         previous: null,
       });
@@ -487,5 +558,58 @@ describe("v1.0.2 is not material: no re-accept prompt (ACA-2753)", () => {
       standing: "renewal_due",
       previous: { version: "1.0.2", acceptedAt: "2026-12-03T10:00:00.000Z" },
     });
+  });
+});
+
+/*
+ * Only a material version asks again (CTO ruling of 3 Dec 2026, ACA-3953): every row declares
+ * `material`, and the academy re-acceptance key (the material version the one in force rests on)
+ * moves only on a material version.
+ */
+describe("only a material legal version asks academies again (ACA-3953)", () => {
+  it("every LEGAL_VERSIONS row declares material, and every non-first row names what it supersedes", () => {
+    for (const [i, v] of LEGAL_VERSIONS.entries()) {
+      expect(Object.keys(v).sort(), v.version).toEqual(["material", "supersedes", "version"]);
+      expect(typeof v.material, v.version).toBe("boolean");
+      const previous = i === 0 ? null : (LEGAL_VERSIONS[i - 1]?.version ?? null);
+      expect(v.supersedes, v.version).toBe(previous);
+    }
+  });
+
+  it("with the real table the key is v1.0.3, the newest material version, while v1.0.4 is in force", () => {
+    expect(LEGAL_VERSION).toBe("1.0.4");
+    expect(materialVersionOf(LEGAL_VERSION)).toBe("1.0.3");
+    expect(LEGAL_MATERIAL_VERSION).toBe("1.0.3");
+    const newestMaterial = [...LEGAL_VERSIONS].reverse().find((v) => v.material)?.version;
+    expect(LEGAL_MATERIAL_VERSION).toBe(newestMaterial);
+    expect(materialVersionOf("1.0.3")).toBe("1.0.3");
+    expect(materialVersionOf("1.0.2")).toBe("1.0");
+    expect(materialVersionOf("1.0.1")).toBe("1.0");
+    expect(materialVersionOf("1.0")).toBe("1.0");
+    expect(materialVersionOf("9.9")).toBe("9.9");
+  });
+
+  it("a non-material bump keeps the key and asks no academy again", () => {
+    const table = withVersions({ version: "1.0.5", material: false, supersedes: LEGAL_VERSION });
+    expect(materialVersionOf("1.0.5", table)).toBe(LEGAL_MATERIAL_VERSION);
+    for (const accepted of ["1.0.3", "1.0.4"])
+      expect(
+        agreementStanding("dpa", "1.0.5", [acc("dpa", accepted, "2026-12-02T10:00:00Z")], table),
+        accepted,
+      ).toEqual({ standing: "accepted", previous: null });
+  });
+
+  it("a material bump moves the key and asks every academy again", () => {
+    const table = withVersions({ version: "1.1", material: true, supersedes: LEGAL_VERSION });
+    expect(materialVersionOf("1.1", table)).toBe("1.1");
+    expect(materialVersionOf("1.1", table)).not.toBe(LEGAL_MATERIAL_VERSION);
+    for (const accepted of ["1.0.3", "1.0.4"])
+      expect(
+        agreementStanding("dpa", "1.1", [acc("dpa", accepted, "2026-12-02T10:00:00Z")], table),
+        accepted,
+      ).toEqual({
+        standing: "renewal_due",
+        previous: { version: accepted, acceptedAt: "2026-12-02T10:00:00Z" },
+      });
   });
 });

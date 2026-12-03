@@ -10,13 +10,13 @@ const DL_AR = DATA_LOCATION.ar;
 
 export const STRINGS: Record<string, string> = {
   "Academorix: the operating system for sports academies":
-    "Academorix: نظام التشغيل للأكاديميات الرياضية",
+    "أكاديموريكس: نظام التشغيل للأكاديميات الرياضية",
   "Schedules, squads, attendance, progress, safeguarding and payments for every sport. One app for coaches, families and athletes, and a console for the people who run the academy.":
     "الجداول والفرق والحضور والتقدم وحماية الأطفال والمدفوعات، لكل رياضة. تطبيق واحد للمدربين والعائلات والرياضيين، ولوحة تحكم لمن يدير الأكاديمية.",
   "Software for sports academies": "برنامج للأكاديميات الرياضية",
   "Who's in, who's paid, who's collecting?": "من حضر، ومن دفع، ومن سيستلم؟",
   "Every owner asks the same three things at five o'clock. Academorix answers them on one screen, live from the registers, the front desk and the family app, for every sport and every venue.":
-    "كل مالك يسأل الأسئلة الثلاثة نفسها عند الخامسة مساءً. يجيب Academorix عنها في شاشة واحدة، مباشرة من سجلات الحضور والاستقبال وتطبيق العائلة، لكل رياضة وكل موقع.",
+    "كل مالك يسأل الأسئلة الثلاثة نفسها عند الخامسة مساءً. يجيب أكاديموريكس عنها في شاشة واحدة، مباشرة من سجلات الحضور والاستقبال وتطبيق العائلة، لكل رياضة وكل موقع.",
   "{{plan:trial.days}} days free. No card needed.": "{{plan:trial.days}} يوماً مجاناً. دون بطاقة.",
   "The owner's home at 17:00 for Elite Sports Academy: 41 athletes in of 44 expected across four sessions, AED 3,375.00 overdue on 11 invoices, and 12 pickups due by 18:30 with one new person waiting for approval.":
     "الصفحة الرئيسية للمالك عند 17:00 في Elite Sports Academy: حضر 41 رياضياً من أصل 44 متوقعاً في أربع حصص، وفواتير متأخرة بقيمة AED 3,375.00 على 11 فاتورة، و12 عملية استلام قبل 18:30 مع شخص جديد بانتظار الموافقة.",
@@ -95,7 +95,7 @@ export const STRINGS: Record<string, string> = {
   "Next stop: {name}": "المحطة التالية: {name}",
   "Every sport keeps its own score.": "لكل رياضة نتيجتها الخاصة.",
   "Swim times, belts, ratings and levels. Academorix speaks each sport's language, and runs the schedule, the register, safe pickup and family billing the same way for all of them.":
-    "أزمنة السباحة والأحزمة والتقييمات والمستويات. يتحدث Academorix لغة كل رياضة، ويدير الجدول وسجل الحضور والاستلام الآمن وفوترة العائلات بالطريقة نفسها لها جميعاً.",
+    "أزمنة السباحة والأحزمة والتقييمات والمستويات. يتحدث أكاديموريكس لغة كل رياضة، ويدير الجدول وسجل الحضور والاستلام الآمن وفوترة العائلات بالطريقة نفسها لها جميعاً.",
   "against U12 · setter": "مقارنة بفئة تحت 12 · لاعب الإعداد",
   SET: "SET",
   "U12 Girls · 2026/27": "فتيات تحت 12 سنة · 2026/27",
@@ -268,8 +268,6 @@ export const STRINGS: Record<string, string> = {
   "Every answer shows where it came from": "كل إجابة تُظهر مصدرها",
   "Anything it would send or change is a draft you confirm":
     "كل ما سيرسله أو يغيّره مسودة تؤكدها أنت",
-  "Only for a child whose guardian said yes, never for athletes under 18":
-    "فقط لطفل وافق ولي أمره، ولا يُتاح أبداً للرياضيين دون 18 سنة",
   "Where your data lives": "أين تُحفظ بياناتك",
   "AI processing only": "معالجة الذكاء الاصطناعي فقط",
   "Visit the Trust centre map": "زُر خريطة مركز الثقة",
@@ -308,7 +306,7 @@ export const STRINGS: Record<string, string> = {
     "لأجهزة iPhone وAndroid. تُفتح صفحات المتاجر مع الإصدار الأول.",
   "Your academy online in two minutes": "أكاديميتك على الإنترنت في دقيقتين",
   "A website built from what is already in Academorix: who you are, when you train and where. Change the timetable in Schedule and the site follows.":
-    "موقع مبني مما هو موجود أصلاً في Academorix: من أنتم ومتى تتدربون وأين. غيّر الجدول في الجدولة ويتبعه الموقع.",
+    "موقع مبني مما هو موجود أصلاً في أكاديموريكس: من أنتم ومتى تتدربون وأين. غيّر الجدول في الجدولة ويتبعه الموقع.",
   "Your timetable, kept up to date from Schedule": "جدولك محدَّث دائماً من الجدولة",
   "Your branches with directions, and how to reach you": "فروعك مع الاتجاهات، وطرق التواصل معك",
   "Trial requests that land in Enrolment": "طلبات التجربة تصل إلى التسجيل",
@@ -328,17 +326,18 @@ export const STRINGS: Record<string, string> = {
   "Child safety is never counted or capped on any plan": "سلامة الأطفال لا تُحتسب ولا تُقيَّد في أي خطة",
   "Add-ons such as your own domain or payroll live in Apps, priced once":
     "الإضافات مثل نطاقك الخاص أو الرواتب تجدها في التطبيقات، ويُحدَّد سعرها مرة واحدة",
-  "No VAT charged on Academorix prices": "لا تُفرض ضريبة القيمة المضافة على أسعار Academorix",
+  "Prices exclude VAT; VAT is added where the law requires it":
+    "الأسعار لا تشمل ضريبة القيمة المضافة؛ تُضاف الضريبة حيث يفرضها القانون",
   "The operating system for sports academies: scheduling, attendance, player development, safeguarding and payments in one platform. A mobile app for coaches, families and athletes, and a web console for owners and admins.":
     "نظام التشغيل للأكاديميات الرياضية: الجدولة والحضور وتطوير اللاعبين وحماية الأطفال والمدفوعات في منصة واحدة. تطبيق جوال للمدربين والعائلات والرياضيين، ولوحة تحكم ويب للمالكين والمديرين.",
   [`Access is scoped to each person's role, medical details are shown only to the right staff, families can see who viewed their child's data, and child data stays out of product analytics. ${DL_EN.long} ${DL_EN.processing} The Trust centre has the detail.`]: `يُحدَّد الوصول بحسب دور كل شخص، ولا تظهر التفاصيل الطبية إلا للموظفين المناسبين، وتستطيع العائلات معرفة من اطّلع على بيانات طفلها، وتبقى بيانات الأطفال خارج تحليلات المنتج. ${DL_AR.long} ${DL_AR.processing} التفاصيل في مركز الثقة.`,
   "Set up in a day": "جاهز للعمل في يوم",
   "Start a {{plan:trial.days}}-day free trial with no card, or see Academorix with your own sports, branches and squads in a 30-minute demo.":
-    "ابدأ تجربة مجانية لمدة {{plan:trial.days}} يوماً دون بطاقة، أو شاهد Academorix مع رياضاتك وفروعك وفرقك في عرض توضيحي مدته 30 دقيقة.",
+    "ابدأ تجربة مجانية لمدة {{plan:trial.days}} يوماً دون بطاقة، أو شاهد أكاديموريكس مع رياضاتك وفروعك وفرقك في عرض توضيحي مدته 30 دقيقة.",
   // home v3: the day thread, every sport one card, languages, academy websites
   "The busiest hour, handled": "أكثر ساعات اليوم ازدحاماً، تحت السيطرة",
   "At five o'clock the registers open on three courts, children arrive at the desk and parents ask who is collecting whom. Academorix runs that hour, and the rest of the day, for every sport you teach.":
-    "عند الخامسة مساءً تُفتح سجلات الحضور على ثلاثة ملاعب، ويصل الأطفال إلى مكتب الاستقبال، ويسأل أولياء الأمور عمّن سيستلم من. يدير Academorix تلك الساعة وبقية اليوم، لكل رياضة تدرّسونها.",
+    "عند الخامسة مساءً تُفتح سجلات الحضور على ثلاثة ملاعب، ويصل الأطفال إلى مكتب الاستقبال، ويسأل أولياء الأمور عمّن سيستلم من. يدير أكاديموريكس تلك الساعة وبقية اليوم، لكل رياضة تدرّسونها.",
   "One child, one day": "طفل واحد، يوم واحد",
   "One child's day in six stops, from 09:12 to 21:14":
     "يوم طفل واحد في ست محطات، من 09:12 إلى 21:14",

@@ -64,6 +64,7 @@ import { signupConversion, type SignupAttribution } from "../functions/signup-co
 import { saveNode } from "../services/tree.service";
 import { driveProvision, startProvisionIn } from "../services/workflows.service";
 import { slugHeld } from "./workspace-slug.action";
+import { callerName } from "./caller-name";
 
 /*
  * Self-serve sign-up — the academy half (identity's `POST /signup/account` is the account half).
@@ -149,7 +150,7 @@ export async function slugAvailability(raw: string): Promise<SlugAvailabilityWir
 export const workspaceSlugAvailability = api(
   // Public on purpose: the sign-up form checks the address as you type. Rate-limited per IP;
   // it only says whether a public workspace address is in use.
-  { expose: true, auth: false, method: "GET", path: "/signup/slug-availability" },
+  { expose: true, sensitive: true, auth: false, method: "GET", path: "/signup/slug-availability" },
   async (req: { slug: Query<"slug"> }): Promise<SlugAvailabilityWire> =>
     guard(async () => {
       await hitIp(signupCounters, RULES.slugIp);
@@ -160,11 +161,24 @@ export const workspaceSlugAvailability = api(
 /** The flag that shows the data-region step at sign-up (ADR 0046 Phase 0; off by default). */
 export const REGION_PICKER_FLAG = "tenancy.signup.regionPicker";
 
+/**
+ * The interim EU entry a cell runs in, on the wire (ACA-3137): written out for Encore's parser, the
+ * same members as the domain's `InterimRegionKey`. The handler returns the domain key into it, so a
+ * new interim entry fails the typecheck until the wire names it too.
+ */
+export type CellInterimWire = "eu-milan" | "eu-paris";
+
 export interface SignupDataRegionsWire {
   /** This cell's region: the only one an academy created here can live in. */
   cellRegion: string;
   /** Show the "where should your data be stored?" choice (flag `tenancy.signup.regionPicker`). */
   pickerEnabled: boolean;
+  /**
+   * The interim EU entry this cell runs in (ACA-3137: `eu-milan` Milan eu-south-1, `eu-paris` Paris
+   * eu-west-3), or null. The console shows where `cellRegion`'s data is hosted from it
+   * (`hostedDataRegion`), so an EU cell never reads as Doha.
+   */
+  cellInterim?: CellInterimWire | null;
 }
 
 /**
@@ -173,12 +187,13 @@ export interface SignupDataRegionsWire {
  * live / coming soon) are the registry the console bundles; only `cellRegion` is selectable.
  */
 export const signupDataRegions = api(
-  { expose: true, auth: true, method: "GET", path: "/signup/data-regions" },
+  { expose: true, sensitive: true, auth: true, method: "GET", path: "/signup/data-regions" },
   async (): Promise<SignupDataRegionsWire> =>
     guard(async () => {
       caller();
       const { on } = await config.capabilityFlag({ key: REGION_PICKER_FLAG });
-      return { cellRegion: currentRegion().id, pickerEnabled: on };
+      const cell = currentRegion();
+      return { cellRegion: cell.id, pickerEnabled: on, cellInterim: cell.interim?.key ?? null };
     }),
 );
 
@@ -259,7 +274,7 @@ export interface CreatedAcademyWire extends FoundedAcademyWire {
  * @param switchTo - the switch (identity.switchTenant); a test passes its own
  */
 export async function enterFoundedAcademy(
-  a: Pick<AuthData, "sessionID">,
+  a: Pick<AuthData, "sessionRef">,
   tenantId: string,
   switchTo: (req: {
     idempotencyKey: string;
@@ -267,7 +282,7 @@ export async function enterFoundedAcademy(
   }) => Promise<{ setCookie?: string; sessionToken?: string }> = (req) =>
     identity.switchTenant(req),
 ): Promise<SessionCredential> {
-  if (!a.sessionID) return credentialOf(null);
+  if (!a.sessionRef) return credentialOf(null);
   try {
     return credentialOf(await switchTo({ idempotencyKey: `signup-${tenantId}`, tenantId }));
   } catch (e) {
@@ -457,7 +472,7 @@ export async function foundAcademy(
   const founder = authAs({
     tenantID: t.tenantId,
     userID: a.userID,
-    name: a.displayName,
+    // No `name`: a member's name never rides in AuthData (ACA-2952); callerName reads it.
     grants: [grant("owner", t.rootPath)],
   });
   founder.personID = account.personId;
@@ -529,7 +544,7 @@ export async function foundAcademy(
       await ensureOwnStaffRecord(
         em,
         founder as Caller,
-        { name: a.displayName, title: "admin", email: null, office: true },
+        { name: await callerName(a), title: "admin", email: null, office: true },
         { staffVerified: true },
       );
     // T16: founding the academy accepts the DPA on its behalf (the page says so); recorded with the
@@ -537,7 +552,7 @@ export async function foundAcademy(
     const dpa = await insertSignUpDpaAcceptance(em, {
       tenantId: t.tenantId,
       userId: a.userID,
-      signerName: a.displayName,
+      signerName: await callerName(a),
       signerRole: consoleRoleOf(founder) ?? "owner",
       locale: dpaLocale,
     });
@@ -652,7 +667,7 @@ export async function foundAcademy(
     tenantId: t.tenantId,
     academyName: name,
     to: account.email,
-    founderName: a.displayName,
+    founderName: await callerName(a),
     language: req.language,
     // ACA-2135: a founding academy is told its free months and their end, never "15-day trial".
     foundingUntil: founding.offer ? trial.trialEndsAt.toISOString() : null,

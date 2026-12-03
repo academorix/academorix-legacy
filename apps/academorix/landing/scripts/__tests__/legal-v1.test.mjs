@@ -1,10 +1,12 @@
 /**
  * Legal documents (ACA-2108, ACA-2547, ACA-2753): the terms, privacy policy and DPA the landing renders
- * are the owner-approved Markdown of the current version, `apps/academorix/docs/src/internal/policies/legal/v1.0.2/` (v1.0.1 with the Terms'
- * trial clause and the "pilot agreement" naming; v1.0.1 is v1.0 with only the company's registered
- * name corrected), word for word, in English and Arabic.
+ * are the owner-approved Markdown of the current version, `apps/academorix/docs/src/internal/policies/legal/v1.0.4/` (v1.0.3 with the
+ * brand written in Arabic script in the Arabic privacy notice and DPA, ACA-3058; v1.0.3 is v1.0.2 with
+ * the AI route in the privacy notice and the DPA, ACA-3058; v1.0.2 is v1.0.1 with the Terms' trial clause and
+ * the "pilot agreement" naming; v1.0.1 is v1.0 with only the company's registered name corrected),
+ * word for word, in English and Arabic.
  *
- *   0. every version (v1.0 frozen as production published it, v1.0.1 archived, v1.0.2 current)
+ *   0. every version (v1.0 frozen as production published it, v1.0.1, v1.0.2 and v1.0.3 archived, v1.0.4 current)
  *      matches its own SHA256SUMS and the domain's `LEGAL_DOCUMENTS`; v1.0.1 differs from v1.0 in the
  *      company's name only and v1.0.2 differs from v1.0.1 in the Terms' version line, short-version
  *      bullet and clause 3 only, and each says so in its CHANGES; v1.0 and v1.0.1 still render to the
@@ -48,15 +50,15 @@ import "../../../../../packages/academorix/cli/src/core/scripts/structure/ts-res
 import { COMPANY_NAME, UNREGISTERED_NAME } from "../company-name-rule.mjs";
 import { docLines, md, mdContents, mdLines, toc } from "../legal-v1-lines.mjs";
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..");
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "..");
 const C = "../../src/constants/marketing/content";
 const { render, check, srcOf, OUT_EN, OUT_AR, SLUGS, VERSIONS, CURRENT, ARCHIVED } =
   await import("../../../../../packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs");
 const { LEGAL_DOCUMENTS, LEGAL_VERSION, documentsInForce } =
   await import("../../../../../packages/academorix/domain/src/core/platform/requirements.ts");
-const { LOCAL_DOCS } = await import(`${C}/local.ts`);
-const { dictionaryFor, draftDoc, translate } = await import(`${C}/translate.ts`);
-const { toDictionary } = await import(`${C}/dictionaries.ts`);
+const { LOCAL_DOCS } = await import(`${C}/local.constant.ts`);
+const { dictionaryFor, draftDoc, translate } = await import(`${C}/translate.constant.ts`);
+const { toDictionary } = await import(`${C}/dictionaries.constant.ts`);
 const { AR, arabicDoc } = await import(`${C}/ar/index.ts`);
 const { RU } = await import(`${C}/ru/index.ts`);
 const { LEGAL_V1_STRINGS } = await import(`${C}/ar/legal-v1.generated.ts`);
@@ -64,11 +66,11 @@ const { docIndexing } = await import("../../src/functions/marketing/indexing.fun
 
 const en = (slug) => LOCAL_DOCS.legal.find((d) => d.slug === slug);
 
-test("every version matches its SHA256SUMS; v1.0 and v1.0.1 still render to the modules production served", () => {
-  assert.deepEqual(VERSIONS, ["1.0", "1.0.1", "1.0.2"]);
+test("every version matches its SHA256SUMS; v1.0, v1.0.1, v1.0.2 and v1.0.3 still render to the modules they were generated as", () => {
+  assert.deepEqual(VERSIONS, ["1.0", "1.0.1", "1.0.2", "1.0.3", "1.0.4"]);
   assert.deepEqual(check(), []);
-  assert.deepEqual(Object.keys(ARCHIVED), ["1.0", "1.0.1"]);
-  for (const version of ["1.0.1"]) {
+  assert.deepEqual(Object.keys(ARCHIVED), ["1.0", "1.0.1", "1.0.2", "1.0.3"]);
+  for (const version of ["1.0.1", "1.0.2", "1.0.3"]) {
     const out = render(version);
     assert.equal(sha256(out[OUT_EN]), ARCHIVED[version].en, `v${version} en`);
     assert.equal(sha256(out[OUT_AR]), ARCHIVED[version].ar, `v${version} ar`);
@@ -96,7 +98,7 @@ test("v1.0 renders, in English and Arabic, to the exact modules production serve
 test("a one-byte change to a v1.0 source fails the v1.0 check (on a temporary copy)", async () => {
   const dir = mkdtempSync(join(tmpdir(), "legal-v1-"));
   try {
-    mkdirSync(join(dir, "tools/scripts"), { recursive: true });
+    mkdirSync(join(dir, "packages/academorix/cli/src/core/scripts/gen"), { recursive: true });
     copyFileSync(
       resolve(ROOT, "packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs"),
       join(dir, "packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs"),
@@ -160,7 +162,16 @@ test("a one-byte change to a v1.0 source fails the v1.0 check (on a temporary co
   }
 });
 
-test("every train runs legal-v1.mjs --check (full-checks.sh static, run by full-checks.yml on train/**)", () => {
+/*
+ * Where the check runs on a train. The repository holds the step (`full-checks.sh static_checks`, its
+ * `legal:check` line); the train gate that runs it is the build box's (gates-fast, outside this
+ * repository), not a GitHub workflow. GitHub is for deploying and distribution only (owner, 1 Dec
+ * 2026, FIG-88, CI trim t5: `.github/workflows/full-checks.yml` runs by hand only, see
+ * apps/academorix/docs/src/internal/runbooks/ci.md §0), and lanes never change gate files. So this
+ * test no longer asserts a `.github` trigger (CTO ruling of 2 Dec 2026, ACA-3144); the box gate's
+ * own line is owned by the train gate.
+ */
+test("the full checks run the legal check (full-checks.sh static, gen legal --check; the box train gate runs it)", () => {
   const sh = readFileSync(
     resolve(ROOT, "packages/academorix/cli/src/core/scripts/ci/full-checks.sh"),
     "utf8",
@@ -170,31 +181,25 @@ test("every train runs legal-v1.mjs --check (full-checks.sh static, run by full-
   // Through `pnpm academorix gen legal --check`, which is exactly `node packages/academorix/cli/bin/academorix.mjs gen legal --check`.
   assert.match(body, /^\s*run "legal:check" pnpm academorix gen legal --check$/m);
   const { scripts } = JSON.parse(readFileSync(resolve(ROOT, "package.json"), "utf8"));
-  assert.equal(
-    scripts["legal:check"],
-    "node packages/academorix/cli/bin/academorix.mjs gen legal --check",
-  );
-  assert.equal(scripts["legal:gen"], "node packages/academorix/cli/bin/academorix.mjs gen legal");
-  const yml = readFileSync(resolve(ROOT, ".github/workflows/full-checks.yml"), "utf8");
-  assert.match(yml, /branches: \[[^\]]*"train\/\*\*"[^\]]*\]/);
-  assert.match(
-    yml,
-    /run: node packages\/academorix\/cli\/bin\/academorix\.mjs ci full-checks static$/m,
-  );
+  // `pnpm academorix` is the root script that runs the CLI, so the line above is exactly
+  // `node packages/academorix/cli/bin/academorix.mjs gen legal --check` (the old `legal:check` and
+  // `legal:gen` root scripts were folded into it).
+  assert.equal(scripts.academorix, "node packages/academorix/cli/bin/academorix.mjs");
+  // No `.github` assertion (see above): which machine runs the step is the box gate's concern.
 });
 
-test("v1.0.2 is current: the version the domain records and the site serves", () => {
-  assert.equal(CURRENT, "1.0.2");
+test("v1.0.4 is current: the version the domain records and the site serves", () => {
+  assert.equal(CURRENT, "1.0.4");
   assert.equal(LEGAL_VERSION, CURRENT);
   for (const kind of ["terms", "dpa", "privacy_notice"])
     assert.equal(documentsInForce(kind)?.version, CURRENT, kind);
   assert.match(
     readFileSync(OUT_EN, "utf8"),
-    /from apps\/academorix\/docs\/src\/internal\/policies\/legal\/v1\.0\.2 \(ACA-2753\)/,
+    /from apps\/academorix\/docs\/src\/internal\/policies\/legal\/v1\.0\.4 \(ACA-3058\)/,
   );
   assert.match(
     readFileSync(OUT_AR, "utf8"),
-    /from apps\/academorix\/docs\/src\/internal\/policies\/legal\/v1\.0\.2 \(ACA-2753\)/,
+    /from apps\/academorix\/docs\/src\/internal\/policies\/legal\/v1\.0\.4 \(ACA-3058\)/,
   );
 });
 
@@ -303,6 +308,114 @@ test("v1.0.2 changes only the Terms' version line, short-version bullet and clau
     "An academy that accepted v1.0 or v1.0.1 is not asked to accept again",
     '`supersedes: "1.0.1"`',
     "are the v1.0.1 files, byte for byte",
+  ])
+    assert.ok(changes.includes(phrase), phrase);
+});
+
+test("v1.0.3 changes only the AI route lines and version lines of the privacy notice and the DPA, and its CHANGES says so (ACA-3058)", () => {
+  // The Terms are the v1.0.2 files, byte for byte (so are their hashes).
+  for (const lang of ["en", "ar"])
+    assert.equal(md("terms", lang, "1.0.3"), md("terms", lang, "1.0.2"), `terms.${lang}`);
+  const changed = { privacy: 4, dpa: 3 };
+  for (const [slug, n] of Object.entries(changed))
+    for (const lang of ["en", "ar"]) {
+      const before = linesOf(slug, lang, "1.0.2");
+      const after = linesOf(slug, lang, "1.0.3");
+      const gone = before.filter((l) => !after.includes(l));
+      const added = after.filter((l) => !before.includes(l));
+      // Out and in: the version line, the Anthropic and Amazon Bedrock lines (and privacy section 10).
+      assert.equal(
+        gone.length,
+        n,
+        `${slug}.${lang}: lines removed: ${gone.join(" | ").slice(0, 200)}`,
+      );
+      assert.equal(added.length, n, `${slug}.${lang}: lines added`);
+      assert.equal(after.length, before.length, `${slug}.${lang}: line count`);
+      assert.deepEqual(
+        after.filter((l) => !added.includes(l)),
+        before.filter((l) => !gone.includes(l)),
+        `${slug}.${lang}: the rest is v1.0.2`,
+      );
+    }
+  const enText = { privacy: md("privacy", "en", "1.0.3"), dpa: md("dpa", "en", "1.0.3") };
+  const arText = { privacy: md("privacy", "ar", "1.0.3"), dpa: md("dpa", "ar", "1.0.3") };
+  for (const text of Object.values(enText)) {
+    assert.match(text, /^\*\*Version 1\.0\.3\*\*$/m);
+    assert.match(
+      text,
+      /^- Anthropic — Academorix AI \(the Claude API\), the default AI provider,[^\n]*Processed in the United States;[^\n]*Requests that carry athlete data are not sent to it\.$/m,
+    );
+    assert.match(
+      text,
+      /^- Amazon Web Services \(Amazon Bedrock\) — [^\n]*every request that carries athlete data runs here\. Processed in the EU \(Sweden\); not used to train AI models\.$/m,
+    );
+    assert.doesNotMatch(text, /switches to it from the Claude API|Ireland|[Dd]raft|counsel/);
+  }
+  for (const text of Object.values(arText)) {
+    assert.match(text, /^\*\*الإصدار 1\.0\.3\*\*$/m);
+    assert.match(text, /^- Anthropic — أكاديموريكس AI /m);
+    assert.match(text, /^- Amazon Web Services \(Amazon Bedrock\) — أكاديموريكس AI، /m);
+    assert.doesNotMatch(text, /انتقلت Academorix إليه/);
+  }
+  // Privacy section 10 quotes the website's one AI sentence (ACA-2817), word for word.
+  assert.ok(
+    enText.privacy.includes(
+      "Academorix AI requests are processed in the United States or the European Union, and are not used to train models",
+    ),
+  );
+  assert.ok(
+    arText.privacy.includes(
+      "تُعالَج طلبات أكاديموريكس AI في الولايات المتحدة أو الاتحاد الأوروبي، ولا تُستخدم لتدريب النماذج",
+    ),
+  );
+  const changes = readFileSync(resolve(srcOf("1.0.3"), "CHANGES.md"), "utf8").replace(/\s+/g, " ");
+  for (const phrase of [
+    "Owner decision of 2 December 2026",
+    "The change is **material**",
+    "`material: true`",
+    '`supersedes: "1.0.2"`',
+    "The Terms are the v1.0.2 files, byte for byte",
+    "is asked to accept again",
+  ])
+    assert.ok(changes.includes(phrase), phrase);
+});
+
+test("v1.0.4 writes the brand in Arabic script in the Arabic privacy notice and DPA, changes nothing else, and its CHANGES says so (ACA-3058)", () => {
+  // The Terms (both languages) and the English privacy notice and DPA are the v1.0.3 files, byte for byte.
+  for (const lang of ["en", "ar"])
+    assert.equal(md("terms", lang, "1.0.4"), md("terms", lang, "1.0.3"), `terms.${lang}`);
+  for (const slug of ["privacy", "dpa"])
+    assert.equal(md(slug, "en", "1.0.4"), md(slug, "en", "1.0.3"), `${slug}.en`);
+  // The Arabic privacy notice and DPA are v1.0.3 with «أكاديموريكس» for the Latin "Academorix" in the
+  // running text (owner ruling of 2 Dec 2026, FIG-88; CTO ruling of 3 Dec 2026) and nothing else: ten
+  // lines, eight and two. The web address academorix.com is lower-case, so it stays.
+  const changed = { privacy: 8, dpa: 2 };
+  for (const [slug, n] of Object.entries(changed)) {
+    const before = md(slug, "ar", "1.0.3");
+    const after = md(slug, "ar", "1.0.4");
+    assert.equal(
+      after,
+      before.replaceAll("Academorix", "أكاديموريكس"),
+      `${slug}.ar: the name only`,
+    );
+    const was = before.split("\n");
+    const now = after.split("\n");
+    assert.equal(now.length, was.length, `${slug}.ar: line count`);
+    assert.equal(now.filter((l, k) => l !== was[k]).length, n, `${slug}.ar: lines changed`);
+    assert.doesNotMatch(after, /Academorix/, `${slug}.ar: the brand is written «أكاديموريكس»`);
+    // The version line stays v1.0.3's (a non-material correction, as v1.0.1 kept v1.0's).
+    assert.match(after, /^\*\*الإصدار 1\.0\.3\*\*$/m, `${slug}.ar: version line`);
+  }
+  assert.match(md("privacy", "ar", "1.0.4"), /academorix\.com/);
+  const changes = readFileSync(resolve(srcOf("1.0.4"), "CHANGES.md"), "utf8").replace(/\s+/g, " ");
+  for (const phrase of [
+    "Owner ruling of 2 December 2026",
+    "v1.0.3 is a published record and is never edited",
+    "Nothing else changed.",
+    "are the v1.0.3 files, byte for byte",
+    "Non-material correction.",
+    '`material: false`, `supersedes: "1.0.3"`',
+    "An academy that accepted v1.0.3 is not asked to accept again",
   ])
     assert.ok(changes.includes(phrase), phrase);
 });
@@ -459,9 +572,10 @@ const stringsIn = (value) =>
 const UNREGISTERED = new RegExp(UNREGISTERED_NAME);
 
 test("no page serves v1.0 text once v1.0.1, and every later version, corrects the company name (ACA-2547)", () => {
-  assert.equal(CURRENT, "1.0.2");
+  assert.equal(CURRENT, "1.0.4");
   const frozen = render("1.0");
-  // v1.0.1 is the version that corrected the name; v1.0.2 changed the trial clause only.
+  // v1.0.1 is the version that corrected the name; v1.0.2 changed the trial clause only, v1.0.3 the
+  // AI route, v1.0.4 the brand's script in the Arabic privacy notice and DPA.
   const current = render("1.0.1");
   // The strings only v1.0 printed (English and Arabic): the sentences that named the company by
   // the unregistered form v1.0.1 corrects. Everything else is the same text in both versions.
@@ -501,7 +615,7 @@ test("no page serves v1.0 text once v1.0.1, and every later version, corrects th
  * carries a Draft badge. Both index documents are checked (`docs/pages.ts` and the landing's `docs/land/library.ts`), plus the
  * one the snapshot serves, in English, Arabic and Russian.
  */
-const { CORE_PAGES } = await import(`${C}/docs/pages.ts`);
+const { CORE_PAGES } = await import(`${C}/docs/pages.constant.ts`);
 const { LAND_DOCS } = await import(`${C}/docs/land/index.ts`);
 
 const INDEXES = {
@@ -509,7 +623,7 @@ const INDEXES = {
   "docs/land/library.ts": LAND_DOCS.find((d) => d._type === "page" && d.slug === "legal"),
   served: LOCAL_DOCS.page.find((d) => d.slug === "legal"),
 };
-const { legalWordsOf } = await import(`${C}/legal-text.ts`);
+const { legalWordsOf } = await import(`${C}/legal-text.constant.ts`);
 const INDEX_LOCALES = {
   en: { of: (d) => ({ value: d, missing: [] }) },
   ar: { of: (d) => arabicDoc(d) },

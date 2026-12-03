@@ -29,6 +29,14 @@
 //   E2  E  edge: the declarations make sense (a fallback Worker no unit targets, an owned route of an app whose Worker is
 //          missing, a cache rule on an authenticated path, hosts without an `app`)
 //   E3  W  edge: a hand-written host list still stands (report only until the production switch commit, section 9.5)
+//   O1  E  monitoring (ADR 0084 section 12.4): a unit serves a host in a staging* or production* environment and declares no
+//          `monitoring.health`, unless `optOut.health` gives a written reason
+//   O2  E  monitoring: a cron in the unit's code (Encore CronJob, wrangler triggers.crons) has no heartbeat and no `heartbeat: none`
+//          entry with a written reason; an entry names a cron the code does not have, or one cron twice
+//   O3  E  monitoring: a declaration is wrong (a secret value instead of a name, a non-https URL, one monitor key or heartbeat
+//          secret claimed by two units, a keyword check without its keyword)
+//   O4  W  monitoring: the plan holds more Better Stack monitors than the free plan's 10 (what to keep, drop or merge)
+//   O1 to O4 apply once any unit declares a `monitoring:` block (the repository's units do).
 //   P1  E  a unit names a `product` that is not in the root's `products` list (a missing or empty product is allowed); a duplicate in the list
 //   S0     `withoutImageDigests`: a `sha256:` + 64 hex image digest is not a secret (used by check-runway's R10)
 //
@@ -44,6 +52,7 @@ import {
   validate,
 } from "../../functions/runway-lib.function.mjs";
 import { edgeFindings, edgeUnits, handHostLists } from "./edge.function.mjs";
+import { monitoringFindings } from "./monitoring.function.mjs";
 
 // T1 and T2 need worker D's derive.mjs; without it (not written yet, or broken) only they are skipped.
 let deriveTriggers = null;
@@ -184,6 +193,9 @@ export function runRules({ root, units = [], rootFile = null, today = new Date()
         h.file,
         `still a hand-written host list (${h.literals} hostname literal${h.literals === 1 ? "" : "s"}${h.constants.length ? `; ${h.constants.join(", ")}` : ""}); it goes when its environment switches to the generated table (ADR 0084 section 11, wave E)`,
       );
+  // O1 to O4: what watches each unit (ADR 0084 section 12): health checks, a heartbeat or a written opt-out per cron.
+  for (const f of monitoringFindings(v2, { root: abs }))
+    (f.level === "warn" ? warn : error)(f.id, f.file, f.message);
   if (!rootOk) return { errors, warnings };
 
   const r = rootFile.doc;

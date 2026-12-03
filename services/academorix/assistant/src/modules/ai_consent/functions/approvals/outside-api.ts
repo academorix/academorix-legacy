@@ -35,7 +35,9 @@ import {
  * Only the person's own first-party session (the console's cookie or the app's bearer session)
  * reads or presses: never an API key, a system job, a support session acting for them, or an
  * outside assistant's OAuth / connector credential (they carry no session), and never the session
- * that asked for the write. The academy is the session's and the row must be the caller's own
+ * that asked for the write. A support session is refused by the Impersonation Middleware first
+ * (`first-party-only` tag, `permission_denied`, ACA-3114), so that refusal never depends on the
+ * support recording; `presser()` refuses it again here. The academy is the session's and the row must be the caller's own
  * (AGENTS.md rule 10). Every refused press answers the same fixed words (no oracle); a press where
  * the academy's sign-in policy marks writes may answer `step_up_required` (confirm it's you, then
  * press again). No idempotency key on the presses on purpose: a second press must answer the fixed
@@ -118,7 +120,15 @@ function answer(d: OutsideDecision): { approval: OutsideApprovalWire } {
 }
 
 export const outsideApprovals = api(
-  { expose: true, auth: true, method: "GET", path: "/assistant/approvals/requests" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    // ACA-3114: a support session is refused first (permission_denied), before any recording.
+    tags: ["first-party-only"],
+    method: "GET",
+    path: "/assistant/approvals/requests",
+  },
   async (): Promise<{ approvals: OutsideApprovalWire[] }> =>
     guard(async () => {
       const a = await presser();
@@ -127,7 +137,15 @@ export const outsideApprovals = api(
 );
 
 export const outsideApproval = api(
-  { expose: true, auth: true, method: "GET", path: "/assistant/approvals/requests/:id" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: true,
+    // ACA-3114: a support session is refused first (permission_denied), before any recording.
+    tags: ["first-party-only"],
+    method: "GET",
+    path: "/assistant/approvals/requests/:id",
+  },
   async ({ id }: { id: string }): Promise<{ approval: OutsideApprovalWire }> =>
     guard(async () => {
       const a = await presser();
@@ -141,6 +159,8 @@ export const approveOutsideApproval = api(
   {
     expose: true,
     auth: true,
+    // ACA-3114: a support session is refused first (permission_denied), before any recording.
+    tags: ["first-party-only"],
     method: "POST",
     path: "/assistant/approvals/requests/:id/approve",
     sensitive: true,
@@ -167,6 +187,8 @@ export const declineOutsideApproval = api(
   {
     expose: true,
     auth: true,
+    // ACA-3114: a support session is refused first (permission_denied), before any recording.
+    tags: ["first-party-only"],
     method: "POST",
     path: "/assistant/approvals/requests/:id/decline",
     sensitive: true,

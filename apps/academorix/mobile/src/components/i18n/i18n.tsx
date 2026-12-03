@@ -1,6 +1,6 @@
 import { createI18n, isolate, tenantLabelOverrides, type Digits } from "@academorix/i18n";
 import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/definitions/locales";
-import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
+import type { MobileMessageKey } from "./message-key";
 import {
   applyNativeDirection,
   createI18nHooks,
@@ -138,8 +138,14 @@ export function applyStoredDirection(): void {
   void reloadApp().catch(() => undefined);
 }
 
-const i18nHooks = createI18nHooks<AcademorixMessageKey, AcademorixLocale>();
-export const { useT, T } = i18nHooks;
+const i18nHooks = createI18nHooks<MobileMessageKey, AcademorixLocale>();
+/**
+ * `useTn` / `<T>`: a key's text as a node, drawn as a nested `<Text>` with `accessibilityLanguage`
+ * "en" and `writingDirection` "ltr" when it shows the approved English a catalogue leaves out (legal
+ * and consent texts, `legal-fallback.keys`; ACA-3020). Use them inside a `<Text>` for every legal or
+ * consent text a screen draws; `t()` stays for accessibility labels, alerts and toasts.
+ */
+export const { useT, useTn, T } = i18nHooks;
 
 /**
  * The member's number and date choice as a key (F2). Every `useI18n` caller reads it, so a changed
@@ -167,7 +173,7 @@ const warnMissing = __DEV__ ? (key: string) => console.warn(`[i18n] missing "${k
 const APPLY_COVER_MS = 350;
 
 function translatorFor(locale: AcademorixLocale) {
-  return createI18n<AcademorixLocale, AcademorixMessageKey>({
+  return createI18n<AcademorixLocale, MobileMessageKey>({
     locales: ACADEMORIX_LOCALES,
     catalogs: MOBILE_CATALOGS,
     locale,
@@ -277,7 +283,7 @@ export function TenantLabels({ children }: { children: ReactNode }) {
 export function useTabTitle() {
   const { t, locale } = useI18n();
   return useCallback(
-    (key: AcademorixMessageKey) => t(key).toLocaleUpperCase(ACADEMORIX_LOCALES.get(locale).catalog),
+    (key: MobileMessageKey) => t(key).toLocaleUpperCase(ACADEMORIX_LOCALES.get(locale).catalog),
     [t, locale],
   );
 }

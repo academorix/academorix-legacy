@@ -23,7 +23,7 @@ import {
   StoredFormFields,
   type StoredFormHandle,
 } from "@/src/components/shared/stored-form-fields";
-import { ButtonSpinner } from "@/src/components/ui/button-spinner";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { FormScreen } from "@/src/components/ui/form-screen";
 import { QueryPending } from "@/src/components/ui/screen";
 import { Rise } from "@/src/components/ui/rise";
@@ -208,20 +208,20 @@ export default function RequestPlace() {
         ) : null}
       </Rise>
       <Rise index={2}>
-        <Button
+        <BusyButton
+          busy={submit.isPending}
           size="lg"
           testID="enrollment.register.send"
           accessibilityLabel={t("mobile.enrollment.register.send")}
           isDisabled={submit.isPending || !online}
           onPress={() => void send()}
         >
-          {submit.isPending ? <ButtonSpinner /> : null}
           <Button.Label className="font-body-semibold">
             {submit.isPending
               ? t("mobile.enrollment.register.sending")
               : t("mobile.enrollment.register.send")}
           </Button.Label>
-        </Button>
+        </BusyButton>
         {!online ? (
           <Text testID="enrollment.register.offline" className="pt-2 font-body text-sm text-muted">
             {t("mobile.offline.needsConnection")}

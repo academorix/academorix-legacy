@@ -74,6 +74,12 @@ export interface VerifyOptions {
   anchor?: string;
   /** Events whose diff/reason were redacted: links are checked, content is not. */
   isRedacted?: (e: AuditEvent) => boolean;
+  /**
+   * Events whose header was redacted (a masked medical label, ACA-4003): their own hash is not
+   * recomputed, but the next event must still link to it, so a removed or reordered event is
+   * caught. The server verifies the unredacted chain.
+   */
+  isHeaderRedacted?: (e: AuditEvent) => boolean;
 }
 
 /**
@@ -98,7 +104,7 @@ export function verifyChain(
     });
     if (prevSeq !== null && e.seq !== prevSeq + 1) return fail("sequence_gap");
     if (e.prevHash !== prevHash) return fail("prev_hash_mismatch");
-    if (computeHash(e) !== e.hash) return fail("hash_mismatch");
+    if (!opts.isHeaderRedacted?.(e) && computeHash(e) !== e.hash) return fail("hash_mismatch");
     if (!opts.isRedacted?.(e)) {
       if (contentDigest(e) !== e.contentDigest) return fail("content_mismatch");
       contentChecked++;

@@ -520,11 +520,24 @@ test("the real repository tree: Encore Cloud runs staging and production in our 
 
 test("the real repository tree: AWS only for Academorix (owner 1 Dec: no GCP rolls; ACA-3083)", () => {
   const root = parse(readFileSync(join(repo, "runway.yaml"), "utf8"));
-  // Personal and special data live in AWS me-central-1 (UAE); special data nowhere else. Google Cloud Doha stays an
-  // allowed personal-data region for Figentra's ops project only (and the GCP Terraform roots until they retire).
+  // Personal and special data live in AWS me-central-1 (UAE); special data nowhere on Google Cloud. Google Cloud Doha
+  // stays an allowed personal-data region for Figentra's ops project only (ACA-3083).
   assert.equal(root.regions.default, "me-central-1");
-  assert.deepEqual(root.regions.data.special, ["me-central-1"]);
   assert.equal(root.regions.data.personal[0], "me-central-1");
+  assert.ok(!root.regions.data.special.includes("me-central1"), "special: no GCP Doha");
+  for (const cls of ["personal", "special"]) {
+    assert.ok(root.regions.data[cls].includes("me-central-1"), `${cls}: AWS UAE`);
+    // ACA-3982 r3: the interim EU region the owner signed (3 Dec 2026, FIG-88); the fallback eu-west-3
+    // needs a new owner signature first, so it is in no data class.
+    assert.ok(root.regions.data[cls].includes("eu-south-1"), `${cls}: interim eu-south-1`);
+    assert.ok(!root.regions.data[cls].includes("eu-west-3"), `${cls}: no eu-west-3`);
+  }
+  const rawRoot = readFileSync(join(repo, "runway.yaml"), "utf8");
+  assert.equal(
+    rawRoot.match(/^ {6}- eu-south-1 # interim, owner-signed 3 Dec 2026, FIG-88$/gm)?.length,
+    2,
+    "each eu-south-1 entry is marked interim with the owner's signature",
+  );
   // No Google Cloud account for Academorix: only Figentra's ops project is a gcp account.
   const gcpAccounts = Object.entries(root.accounts)
     .filter(([, a]) => a.provider === "gcp")

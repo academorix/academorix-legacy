@@ -3,7 +3,6 @@ import { createVerify } from "node:crypto";
 import { fromPublicId } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { error, warn } from "encore.dev/log";
-import { assistant } from "~encore/clients";
 
 import { envConfig } from "#lib/env-config";
 import { applyEmailEvent, type Kind } from "./email-webhooks.action";
@@ -46,15 +45,10 @@ import { json, readBody, type WebhookResult } from "./webhooks.action";
  * suppressed; complaint → address suppressed for marketing + marketing opt-out. Transient
  * bounces are SES's to retry. Never logs an address, a message id or a body.
  *
- * ACA-2738, the Academorix Assistant by email: SES also RECEIVES mail for the assistant's address
- * (`email.assistantInbound`), and a receipt rule publishes each email to its own SNS topic in the
- * same account and region, subscribed to this same URL. A message from that topic passes the same
- * three checks (it counts as trusted only when its ARN names exactly that topic); its "Received"
- * notifications are handed, as SNS delivered them, to the assistant (`receiveAssistantEmail`,
- * internal), which applies the channel's own rules (SPF / DKIM / DMARC, a linked sender, once).
- * Nothing else from that topic is acted on, and a "Received" notification from any other topic is
- * ignored. The hand-over's failure is logged once a minute without content and still answered 200
- * (the assistant records every email once; SNS resending it would run nothing).
+ * ACA-3137 (CTO ruling 2 Dec): the Academorix Assistant's inbound email no longer passes here. SES
+ * Mail Manager in the configured self-host region stores it in a private bucket the assistant polls
+ * (services/academorix/assistant/src/modules/ai_consent/functions/channels/email.ts); the ACA-2738
+ * receipt-rule / SNS hand-over is removed, so this webhook acts on delivery events only.
  */
 
 interface SnsMessage {
@@ -77,13 +71,6 @@ export interface SesWebhookDeps {
   accountId: string;
   /** `email.ses.topic`: the one topic name trusted ("" = any topic of the account). */
   topic?: string;
-  /**
-   * ACA-2738 `email.assistantInbound.topic`: the topic SES's receipt rule publishes the assistant's
-   * mail to ("" or absent = no inbound mail is handed on).
-   */
-  inboundTopic?: string;
-  /** ACA-2738: hand one "Received" notification (the SNS message body) to the assistant. */
-  inbound?: (message: string) => Promise<void>;
   /** The PEM at a (host-checked) certificate URL. */
   fetchCert: (url: string) => Promise<string>;
   /** One GET of a (host-checked) SubscribeURL. */
@@ -159,25 +146,12 @@ export function verifySnsSignature(m: SnsMessage, pem: string): boolean {
   }
 }
 
-const topicMatches = (
-  arn: string,
-  d: Pick<SesWebhookDeps, "region" | "accountId" | "topic" | "inboundTopic">,
-) => {
-  if (isInboundTopic(arn, d)) return true;
+const topicMatches = (arn: string, d: Pick<SesWebhookDeps, "region" | "accountId" | "topic">) => {
   const prefix = `arn:aws:sns:${d.region}:${d.accountId}:`;
   if (!arn.startsWith(prefix)) return false;
   const name = arn.slice(prefix.length);
   return d.topic ? name === d.topic : /^[A-Za-z0-9_-]{1,256}$/.test(name);
 };
-
-/** ACA-2738: the ARN is exactly the assistant's inbound topic (none configured = never). */
-const isInboundTopic = (
-  arn: string,
-  d: Pick<SesWebhookDeps, "region" | "accountId" | "inboundTopic">,
-): boolean =>
-  !!d.inboundTopic &&
-  /^[A-Za-z0-9_-]{1,256}$/.test(d.inboundTopic) &&
-  arn === `arn:aws:sns:${d.region}:${d.accountId}:${d.inboundTopic}`;
 
 const HOUR = 3_600_000;
 const AHEAD = 300_000;
@@ -253,18 +227,6 @@ function sesKind(e: SesEvent): { kind: Kind; addresses: string[]; at?: string } 
       return { kind: "clicked", addresses: e.mail?.destination ?? [], at: e.click?.timestamp };
     default:
       return null;
-  }
-}
-
-/** ACA-2738: whether an SNS message body is SES's "Received" notification (read, nothing kept). */
-function isReceivedNotification(message: string): boolean {
-  try {
-    const v: unknown = JSON.parse(message);
-    return typeof v === "object" && v !== null && "notificationType" in v
-      ? v.notificationType === "Received"
-      : false;
-  } catch {
-    return false;
   }
 }
 
@@ -348,17 +310,6 @@ export async function handleSesWebhook(
   }
   if (m.Type !== "Notification" || typeof m.Message !== "string")
     return json(200, { ok: true, ignored: true });
-  // ACA-2738: the assistant's inbound topic carries received mail only, handed on as it came.
-  if (isInboundTopic(m.TopicArn, deps)) {
-    if (!deps.inbound || !isReceivedNotification(m.Message))
-      return json(200, { ok: true, ignored: true });
-    try {
-      await deps.inbound(m.Message);
-    } catch {
-      warnOnce("inbound", now, log, "ses webhook: an assistant email could not be handed over");
-    }
-    return json(200, { ok: true, received: true });
-  }
   let ev: SesEvent;
   try {
     ev = JSON.parse(m.Message) as SesEvent;
@@ -429,13 +380,17 @@ async function confirm(url: string): Promise<boolean> {
 
 /** `POST /notifications/webhooks/ses` — PUBLIC (SNS → us): SNS-signed and topic-checked; 401 / 403 otherwise. */
 export const sesWebhook = api.raw(
-  { expose: true, auth: false, method: "POST", path: "/notifications/webhooks/ses" },
+  {
+    expose: true,
+    sensitive: true,
+    auth: false,
+    method: "POST",
+    path: "/notifications/webhooks/ses",
+  },
   async (req, resp) => {
     let result: WebhookResult;
     try {
-      const { ses, assistantInbound } = envConfig().email;
-      const { region, accountId, topic } = ses;
-      const inboundTopic = assistantInbound.address ? assistantInbound.topic : "";
+      const { region, accountId, topic } = envConfig().email.ses;
       result = await handleSesWebhook(
         { rawBody: await readBody(req) },
         accountId
@@ -443,10 +398,6 @@ export const sesWebhook = api.raw(
               region,
               accountId,
               topic,
-              inboundTopic,
-              inbound: async (message) => {
-                await assistant.receiveAssistantEmail({ message });
-              },
               fetchCert,
               confirm,
             }

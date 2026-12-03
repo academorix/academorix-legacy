@@ -28,11 +28,18 @@ import {
   dslQueue,
   generatePickupCode,
   guardianAccessView,
+  guardianCopyBlock,
+  hasNoGuardianOnRecord,
   isClearedToPlay,
   isOverdue,
   issuePickupCode,
+  PICKUP_CHECK_UNAVAILABLE,
+  PICKUP_CODE_NO_LONGER_VALID,
+  PICKUP_NOT_ON_LIST,
   cardForScope,
+  contactsForDuty,
   hasEmergencyAlert,
+  maskPhone,
   medicalAccess,
   mediaBlurList,
   latePickupIntents,
@@ -153,6 +160,8 @@ describe("pickup", () => {
       athleteId: "ath_adam" as const,
       authorisations: [grandpa, mum],
       codes: [code],
+      linkedGuardians: ["usr_sara"],
+      collectingGuardians: ["usr_sara"],
       policy: DEFAULT_PICKUP_POLICY,
       now: NOW,
     };
@@ -178,11 +187,186 @@ describe("pickup", () => {
     expect(used.reason).toMatch(/used/);
   });
 
+  // ACA-2769: a code from someone who is no longer a linked guardian never releases; the answer is
+  // one neutral sentence with no person attached.
+  it("refuses a code whose issuer is no longer a linked guardian, with no reason and no name", () => {
+    const code = issuePickupCode({
+      athleteId: "ath_adam",
+      authorisationId: "pka_grandpa",
+      issuedBy: "usr_sara",
+      now: NOW,
+      live: new Set(),
+      rand: () => 0.31,
+    });
+    const base = {
+      athleteId: "ath_adam" as const,
+      authorisations: [grandpa, mum],
+      codes: [code],
+      collectingGuardians: ["usr_sara"],
+      policy: DEFAULT_PICKUP_POLICY,
+      now: NOW,
+      presented: { kind: "code" as const, code: code.code },
+    };
+    const removed = decidePickup({ ...base, linkedGuardians: ["usr_khalid"] });
+    expect(removed).toMatchObject({
+      outcome: "blocked",
+      reason: PICKUP_CODE_NO_LONGER_VALID,
+      authorisation: null,
+      alert: true,
+    });
+    expect(removed.reason).not.toMatch(/Grandpa|Sara|guardian|removed/i);
+    // Cancelled reads the same: the desk never learns why.
+    const cancelled = decidePickup({
+      ...base,
+      linkedGuardians: ["usr_sara"],
+      codes: [{ ...code, cancelledAt: iso(15) }],
+    });
+    expect(cancelled).toMatchObject({ reason: PICKUP_CODE_NO_LONGER_VALID, authorisation: null });
+    // The person the code was issued for is suspended (their guardian lost the link).
+    const suspended = decidePickup({
+      ...base,
+      linkedGuardians: ["usr_sara"],
+      authorisations: [{ ...grandpa, suspendedAt: iso(15) }, mum],
+    });
+    expect(suspended).toMatchObject({ reason: PICKUP_CODE_NO_LONGER_VALID, authorisation: null });
+    // People couldn't be asked: nothing is released.
+    const unknown = decidePickup({ ...base, linkedGuardians: null });
+    expect(unknown).toMatchObject({ outcome: "blocked", reason: PICKUP_CHECK_UNAVAILABLE });
+    expect(decidePickup({ ...base, linkedGuardians: ["usr_sara"] }).outcome).toBe("released");
+  });
+
+  // ACA-2769 d1b: people's canPickUp, read at decision time. A guardian whose pickup is off is
+  // never released: not by a code made out to themself, not by a code made out to their row (the
+  // caller keeps their row off the list), not from the list. ACA-2769 d1v: nor through someone
+  // else: their code for a person they named is refused too (delegating is a path).
+  it("never releases a guardian whose pickup is off, by code or from the list", () => {
+    const self = issuePickupCode({
+      athleteId: "ath_adam",
+      authorisationId: null,
+      issuedBy: "usr_sara",
+      now: NOW,
+      live: new Set(),
+      rand: () => 0.42,
+    });
+    const forMum = issuePickupCode({
+      athleteId: "ath_adam",
+      authorisationId: "pka_sara",
+      issuedBy: "usr_khalid",
+      now: NOW,
+      live: new Set(),
+      rand: () => 0.55,
+    });
+    const forGrandpa = issuePickupCode({
+      athleteId: "ath_adam",
+      authorisationId: "pka_grandpa",
+      issuedBy: "usr_sara",
+      now: NOW,
+      live: new Set(),
+      rand: () => 0.66,
+    });
+    const off = {
+      athleteId: "ath_adam" as const,
+      // The caller drops Sara's own row: her pickup is off.
+      authorisations: [grandpa],
+      codes: [self, forMum, forGrandpa],
+      linkedGuardians: ["usr_sara", "usr_khalid"],
+      collectingGuardians: ["usr_khalid"],
+      policy: DEFAULT_PICKUP_POLICY,
+      now: NOW,
+    };
+    const bySelfCode = decidePickup({ ...off, presented: { kind: "code", code: self.code } });
+    expect(bySelfCode).toMatchObject({
+      outcome: "blocked",
+      reason: PICKUP_CODE_NO_LONGER_VALID,
+      authorisation: null,
+      alert: true,
+    });
+    const byNamedCode = decidePickup({ ...off, presented: { kind: "code", code: forMum.code } });
+    expect(byNamedCode).toMatchObject({ reason: PICKUP_CODE_NO_LONGER_VALID, authorisation: null });
+    expect(byNamedCode.reason).not.toMatch(/Sara|pickup|off|custody/i);
+    const fromList = decidePickup({
+      ...off,
+      presented: { kind: "person", authorisationId: "pka_sara" },
+    });
+    expect(fromList).toMatchObject({ outcome: "blocked", reason: PICKUP_NOT_ON_LIST });
+    // Her code for the grandparent is refused the same neutral way (not cancelled: her pickup can
+    // come back on); the same code from a guardian who may collect releases him.
+    const byDelegate = decidePickup({ ...off, presented: { kind: "code", code: forGrandpa.code } });
+    expect(byDelegate).toMatchObject({
+      outcome: "blocked",
+      reason: PICKUP_CODE_NO_LONGER_VALID,
+      authorisation: null,
+    });
+    expect(byDelegate.reason).not.toMatch(/Grandpa|Sara|pickup|off/i);
+    expect(
+      decidePickup({
+        ...off,
+        codes: [{ ...forGrandpa, issuedBy: "usr_khalid" as never }],
+        presented: { kind: "code", code: forGrandpa.code },
+      }).outcome,
+    ).toBe("released");
+    // Pickup on: her own code, her code for the grandparent and her list row release.
+    expect(
+      decidePickup({
+        ...off,
+        authorisations: [grandpa, mum],
+        collectingGuardians: ["usr_sara", "usr_khalid"],
+        presented: { kind: "code", code: forGrandpa.code },
+      }).outcome,
+    ).toBe("released");
+    const on = {
+      ...off,
+      authorisations: [grandpa, mum],
+      collectingGuardians: ["usr_sara", "usr_khalid"],
+    };
+    expect(decidePickup({ ...on, presented: { kind: "code", code: self.code } }).outcome).toBe(
+      "released",
+    );
+    expect(decidePickup({ ...on, presented: { kind: "code", code: forMum.code } }).outcome).toBe(
+      "released",
+    );
+    expect(
+      decidePickup({ ...on, presented: { kind: "person", authorisationId: "pka_sara" } }).outcome,
+    ).toBe("released");
+    // People couldn't say who may collect: nothing is released.
+    expect(
+      decidePickup({
+        ...on,
+        collectingGuardians: null,
+        presented: { kind: "code", code: self.code },
+      }),
+    ).toMatchObject({ outcome: "blocked", reason: PICKUP_CHECK_UNAVAILABLE });
+  });
+
+  it("keeps a suspended person off the list, with no name or photo", () => {
+    const r = decidePickup({
+      athleteId: "ath_adam",
+      authorisations: [{ ...grandpa, suspendedAt: iso(15) }, mum],
+      codes: [],
+      linkedGuardians: ["usr_sara"],
+      collectingGuardians: ["usr_sara"],
+      policy: { ...DEFAULT_PICKUP_POLICY, requireCodeForNonGuardians: false },
+      now: NOW,
+      presented: { kind: "person", authorisationId: "pka_grandpa" },
+    });
+    expect(r).toMatchObject({
+      outcome: "blocked",
+      reason: PICKUP_NOT_ON_LIST,
+      authorisation: null,
+    });
+    expect(authorisationState({ ...grandpa, suspendedAt: iso(15) }, NOW)).toBe("suspended");
+    expect(authorisationState({ ...grandpa, suspendedAt: iso(15), revokedAt: iso(16) }, NOW)).toBe(
+      "revoked",
+    );
+  });
+
   it("requires a code from non-guardians on the list when the policy says so", () => {
     const base = {
       athleteId: "ath_adam" as const,
       authorisations: [grandpa, mum],
       codes: [],
+      linkedGuardians: ["usr_sara"],
+      collectingGuardians: ["usr_sara"],
       now: NOW,
     };
     expect(
@@ -227,7 +411,6 @@ describe("pickup", () => {
     expect(done[0]!.body).toBe("Omar was picked up by Grandpa at 17:04.");
     const blocked = pickupBlockedIntents({
       athleteId: "ath_adam",
-      athleteFirstName: "Adam",
       eventId: null,
       leadUserIds: ["usr_reem"],
       guardianUserIds: ["usr_sara"],
@@ -236,6 +419,11 @@ describe("pickup", () => {
     });
     expect(blocked.map((i) => i.recipientUserId)).toEqual(["usr_reem", "usr_sara"]);
     expect(blocked.every((i) => i.kind === "pickup_blocked")).toBe(true);
+    // ACA-3101 s7: no child's name for anyone; the id alone opens the right screen.
+    for (const i of blocked) {
+      expect(JSON.stringify([i.title, i.body, i.data])).not.toMatch(/Adam/);
+      expect(i.data).toMatchObject({ athleteId: "ath_adam", pickupEventId: "pke_2" });
+    }
   });
 });
 
@@ -468,6 +656,30 @@ describe("messaging rules", () => {
       ]).addGuardians,
     ).toEqual([]);
   });
+  it("flags a minor with no guardian on record and blocks staff from them (ACA-3649)", () => {
+    const staff = { userId: "usr_omar", kind: "staff" as const };
+    const orphan = { userId: "usr_x", kind: "athlete" as const, age: 12, guardianUserIds: [] };
+    const zain = {
+      userId: "usr_zain",
+      kind: "athlete" as const,
+      age: 15,
+      guardianUserIds: ["usr_nadia"],
+    };
+    expect(hasNoGuardianOnRecord(orphan)).toBe(true);
+    // Unknown age or guardians count as a minor with none: fail closed.
+    expect(hasNoGuardianOnRecord({ userId: "usr_q", kind: "athlete" })).toBe(true);
+    expect(hasNoGuardianOnRecord(zain)).toBe(false);
+    expect(hasNoGuardianOnRecord({ userId: "usr_y", kind: "athlete", age: 19 })).toBe(false);
+    expect(hasNoGuardianOnRecord(staff)).toBe(false);
+    expect(guardianCopyBlock(staff, orphan)).toMatch(/no guardian on record/);
+    // A minor viewer with no guardian can't message staff either.
+    expect(guardianCopyBlock(orphan, staff)).toMatch(/no guardian on record/);
+    expect(guardianCopyBlock(staff, zain)).toBeNull();
+    // A member of staff who is the minor's guardian is the copy.
+    expect(guardianCopyBlock({ userId: "usr_nadia", kind: "staff" }, zain)).toBeNull();
+    // No staff in the pair: the guardian copy doesn't apply (the planner refuses families).
+    expect(guardianCopyBlock({ userId: "usr_g", kind: "guardian" }, orphan)).toBeNull();
+  });
   it("never lets staff delete and retains minor threads longer", () => {
     expect(canDeleteMessage("staff")).toBe(false);
     expect(canDeleteMessage("guardian")).toBe(true);
@@ -628,6 +840,38 @@ describe("medical card access", () => {
       bloodType: null,
     });
     expect(cardForScope(card, "none")).toBeNull();
+  });
+  it("ACA-3195: maskPhone keeps the country and area digits and the last two", () => {
+    expect(maskPhone("+971 50 123 4511")).toBe("+971 50 ••• ••11");
+    expect(maskPhone("+97150111222")).toBe("+97150••••22");
+    expect(maskPhone("050 123 4567")).toBe("050 ••• ••67");
+    expect(maskPhone("  +44 7700 900123 ")).toBe("+44 770• ••••23");
+    // Too short to keep a head and still hide three digits: the last two only.
+    expect(maskPhone("1234567")).toBe("•••••67");
+    expect(maskPhone("")).toBe("");
+    // Never more digits than it was given.
+    const raw = "+971 55 765 4336";
+    expect(maskPhone(raw).replace(/\D/g, "")).toBe("9715536");
+  });
+  it("ACA-3195: contactsForDuty adds the masked number and keeps the dialable one", () => {
+    const card = {
+      bloodType: "O+",
+      emergencyContacts: [{ name: "Sara", relationship: "Mother", phone: "+971 50 123 4511" }],
+    };
+    const out = contactsForDuty(card);
+    expect(out).toEqual({
+      bloodType: "O+",
+      emergencyContacts: [
+        {
+          name: "Sara",
+          relationship: "Mother",
+          phone: "+971 50 123 4511",
+          phoneMasked: "+971 50 ••• ••11",
+        },
+      ],
+    });
+    // The input is not changed.
+    expect(card.emergencyContacts[0]).not.toHaveProperty("phoneMasked");
   });
   it("ACA-2151: the medical alert flag reflects the emergency information only", () => {
     const card = (severity: "mild" | "moderate" | "severe" | "anaphylaxis" | null) => ({

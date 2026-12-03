@@ -1,10 +1,14 @@
 import { Service } from "encore.dev/service";
 
+import { assertSelfhostBoot } from "#lib/selfhost-boot";
+
 import { impersonationGuard } from "#lib/impersonation";
 import { principalGuard } from "#lib/principal-guard";
 import { readOnlyAuthExposed, readOnlyAuthInternal, readOnlyGuard } from "#lib/read-only";
 
 import { supportRecorder } from "./src/modules/payroll/functions/support-recorder.function";
+
+assertSelfhostBoot("payroll");
 
 /**
  * payroll (ACA-2800) — pay profiles (bank details and the MOL number are PII), the payroll

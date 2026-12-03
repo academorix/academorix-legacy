@@ -64,8 +64,8 @@ const COPY: Record<
   // DRAFT for native read
   ar: {
     pushTitle: "مسودات تقارير الفصل جاهزة للمراجعة",
-    pushBody: "افتح Academorix لمراجعتها.",
-    inboxTitle: "مسودات تقارير الفصل (Academorix AI)",
+    pushBody: "افتح أكاديموريكس لمراجعتها.",
+    inboxTitle: "مسودات تقارير الفصل (أكاديموريكس AI)",
     inboxBody: (n) => `عدد مسودات تقارير الفصل الجاهزة لمراجعتك وتعديلها: ${n}.`,
   },
   // DRAFT for native read

@@ -6,7 +6,7 @@ const DL_AR = DATA_LOCATION.ar;
 
 export const STRINGS: Record<string, string> = {
   // Product menu: Academorix for academies
-  "Academorix for academies": "Academorix للأكاديميات",
+  "Academorix for academies": "أكاديموريكس للأكاديميات",
   "Run every session, family and payment from one place.":
     "أدِر كل حصة وكل عائلة وكل دفعة من مكان واحد.",
   "Schedule and attendance": "الجدول والحضور",
@@ -31,7 +31,7 @@ export const STRINGS: Record<string, string> = {
   "Explore Coach Studio": "استكشف استوديو المدرّب",
   "See the whole platform": "شاهد المنصة كاملة",
   // Product menu: Oversight
-  "Academorix Oversight": "Academorix Oversight",
+  "Academorix Oversight": "أكاديموريكس Oversight",
   "For sports authorities and federations: every academy's licence, standards and inspections, as one national picture.":
     "للهيئات والاتحادات الرياضية: ترخيص كل أكاديمية ومعاييرها وزيارات التفتيش في صورة وطنية واحدة.",
   "Beta · by invitation": "تجريبي · بدعوة",
@@ -103,7 +103,7 @@ export const STRINGS: Record<string, string> = {
   "Staff and workforce": "الموظفون والقوى العاملة",
   "Roles, credentials, photos": "الأدوار والمؤهلات والصور",
   "Money and growth": "المال والنمو",
-  "Academorix Pay": "Academorix Pay",
+  "Academorix Pay": "أكاديموريكس Pay",
   "Memberships and invoices": "الاشتراكات والفواتير",
   "Payroll, WPS file, expenses": "الرواتب وملف WPS والمصروفات",
   "Guardians copied on threads": "أولياء الأمور في نسخة من كل محادثة",
@@ -115,7 +115,7 @@ export const STRINGS: Record<string, string> = {
   "Coaching and the app": "التدريب والتطبيق",
   "Assessments and cards": "التقييمات والبطاقات",
   "Drills and session plans": "التمارين وخطط الحصص",
-  "The Academorix app": "تطبيق Academorix",
+  "The Academorix app": "تطبيق أكاديموريكس",
   "Families, coaches, staff": "العائلات والمدرّبون والموظفون",
   "Answers with their sources": "إجابات مع مصادرها",
   "Platform and scale": "المنصة والتوسّع",
@@ -246,7 +246,9 @@ export const STRINGS: Record<string, string> = {
     "نظام تشغيل الأكاديميات الرياضية: الجداول وسجلات الحضور والعائلات والسلامة والمدفوعات، لكل رياضة ولكل فرع.",
   "opens {host}": "يفتح {host}",
   // 15 Nov, late (canvas v43): Shop in the Product menu, the Sports menu, the product bar's new topics
-  Shop: "المتجر",
+  // Shop is a family product like Pay, Studio and Sites: its name stays Latin (brand-family README;
+  // "Shop by Academorix" above), so it is never read as the store app or the App Store (ACA-3144).
+  Shop: "Shop",
   "Kit and equipment, one stock": "الأطقم والمعدات بمخزون واحد",
   "Ten sports built in, and any other": "عشر رياضات جاهزة، وأي رياضة أخرى",
   "Live on the touchline": "مباشرة عند خط الملعب",
@@ -258,6 +260,8 @@ export const STRINGS: Record<string, string> = {
   "In the app and on your site": "في التطبيق وعلى موقعك",
   "Sell kit and equipment in the app, on your website and at the desk, from one catalogue and one stock.":
     "بِع الأطقم والمعدات في التطبيق وعلى موقعك وعند الاستقبال، من كتالوج واحد ومخزون واحد.",
+  "Coming: kit and equipment in the app, on your website and at the desk, from one catalogue and one stock.":
+    "قريباً: الأطقم والمعدات في التطبيق وعلى موقعك وعند الاستقبال، من كتالوج واحد ومخزون واحد.",
   // The "by Academorix" lockups' accessible names: Arabic keeps the Latin product words; only "by" is translated (brand-family README, for the Arabic reviewer)
   "Pay by Academorix": "Pay من أكاديموريكس",
   "Studio by Academorix": "Studio من أكاديموريكس",

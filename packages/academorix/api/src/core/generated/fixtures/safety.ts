@@ -42,6 +42,7 @@ export const updateMedicalCardFixture: Res<medical.ServiceClient, "updateMedical
   card: null,
   cardScope: "full",
   canEdit: false,
+  readReason: null,
 };
 
 /** `GET /safety/access-log/:athleteId` (safety.accessLog) */
@@ -553,6 +554,20 @@ export const consentCenterFixture: Res<safety.ServiceClient, "consentCenter"> = 
       adultToAnswer: false,
       notCountedAfterAdult: 1,
     },
+    community_video: {
+      granted: false,
+      at: null,
+      byName: null,
+      textVersion: null,
+      askAgain: false,
+      graceUntil: null,
+      basis: "person",
+      paperForm: null,
+      pendingPaper: null,
+      decisionsThrough: null,
+      adultToAnswer: false,
+      notCountedAfterAdult: 1,
+    },
   },
   visibleKinds: ["visibleKinds"],
   history: [
@@ -740,6 +755,20 @@ export const consentReportFixture: Res<safety.ServiceClient, "consentReport"> = 
           adultToAnswer: false,
           notCountedAfterAdult: 1,
         },
+        community_video: {
+          granted: false,
+          at: null,
+          byName: null,
+          textVersion: null,
+          askAgain: false,
+          graceUntil: null,
+          basis: "person",
+          paperForm: null,
+          pendingPaper: null,
+          decisionsThrough: null,
+          adultToAnswer: false,
+          notCountedAfterAdult: 1,
+        },
       },
     },
   ],
@@ -810,6 +839,12 @@ export const consentReportFixture: Res<safety.ServiceClient, "consentReport"> = 
       paperLegacy: 1,
       total: 1,
     },
+    community_video: {
+      granted: 1,
+      paper: 1,
+      paperLegacy: 1,
+      total: 1,
+    },
   },
 };
 
@@ -840,6 +875,8 @@ export const credentialBoardFixture: Res<safety.ServiceClient, "credentialBoard"
     blocked: 1,
   },
   kinds: ["kinds"],
+  scope: "academy",
+  scopePath: null,
 };
 
 /** `PUT /safety/emergency-broadcasts/:id/discard` (safety.discardEmergencyBroadcast) */
@@ -1278,6 +1315,7 @@ export const pickupOverviewFixture: Res<safety.ServiceClient, "pickupOverview"> 
       addedBy: "addedBy",
       addedAt: "addedAt",
       revokedAt: null,
+      suspendedAt: null,
       state: "state",
     },
   ],
@@ -1468,6 +1506,7 @@ export const revokePickupPersonFixture: Res<safety.ServiceClient, "revokePickupP
   addedBy: "addedBy",
   addedAt: "addedAt",
   revokedAt: null,
+  suspendedAt: null,
   state: "state",
 };
 
@@ -1709,6 +1748,7 @@ export const savePickupPersonFixture: Res<safety.ServiceClient, "savePickupPerso
   addedBy: "addedBy",
   addedAt: "addedAt",
   revokedAt: null,
+  suspendedAt: null,
   state: "state",
 };
 
@@ -2152,6 +2192,20 @@ export const setConsentFixture: Res<safety.ServiceClient, "setConsent"> = {
       adultToAnswer: false,
       notCountedAfterAdult: 1,
     },
+    community_video: {
+      granted: false,
+      at: null,
+      byName: null,
+      textVersion: null,
+      askAgain: false,
+      graceUntil: null,
+      basis: "person",
+      paperForm: null,
+      pendingPaper: null,
+      decisionsThrough: null,
+      adultToAnswer: false,
+      notCountedAfterAdult: 1,
+    },
   },
   visibleKinds: ["visibleKinds"],
   history: [
@@ -2240,6 +2294,7 @@ export const updateSafeguardingCaseFixture: Res<safety.ServiceClient, "updateSaf
 export const verifyPickupFixture: Res<safety.ServiceClient, "verifyPickup"> = {
   outcome: "outcome",
   reason: "reason",
+  reasonCode: null,
   athleteId: null,
   athleteName: null,
   collector: null,

@@ -1,5 +1,9 @@
 import {
+  activeCloudRegion,
+  isSelfhostMarker,
+  SELFHOST_MARKER_NAME,
   DATA_REGION_REGISTRY,
+  hostedRegistry,
   regionForEncoreEnv,
   WHATSAPP_PHONE_NUMBER_ID,
   type DataRegion,
@@ -8,12 +12,14 @@ import {
 import { appMeta } from "encore.dev";
 
 import { isPreview } from "./seed/policy";
+import { readSelfhostRegion } from "./selfhost-region";
 
 /*
  * Per-environment configuration — NON-secret values only, in code.
  *
  * Encore Cloud does not hand arbitrary process environment variables to a deployed service, so
- * nothing here (or anywhere in `services/`) reads `process.env`. Secrets stay in Encore `secret(…)` declarations
+ * nothing here reads `process.env` (the self-hosted image's few host variables are read in their own
+ * files: ./selfhost-region.ts, ./runtime-memory.ts). Secrets stay in Encore `secret(…)` declarations
  * (a human sets each value); everything else that differs per environment lives in this one file,
  * selected by `appMeta().environment`:
  *
@@ -51,6 +57,13 @@ export type EnvName = "local" | "test" | "staging" | "production";
 
 export interface EnvConfig {
   readonly name: EnvName;
+  /**
+   * The ONE active cloud region of this cell (ACA-3982, `activeCloudRegion` in @academorix/domain):
+   * every runtime region here (`email.ses.region`) derives from it. Null on a self-hosted cell whose
+   * host region (`ACADEMORIX_SELFHOST_REGION`) is unset or unknown: email is then refused
+   * (`region_unknown`), never sent from a default region.
+   */
+  readonly activeRegion: string | null;
   /**
    * This environment's public API origin, no trailing slash: the custom domain when one is set
    * (PUBLIC_API_ORIGIN — same site as the console, so Better Auth's session cookie is first-party),
@@ -306,13 +319,22 @@ export interface EnvConfig {
       readonly topic: string;
     };
     /**
-     * ACA-2738, the Academorix Assistant by email: `address` is where people write to the assistant
-     * (SES receives it in `email.ses.region`; a receipt rule for that address publishes the whole
-     * message, UTF-8, to the SNS topic named `topic` in the same account), and the Reply-To of its
-     * answers. The SES webhook hands that topic's "Received" notifications to the assistant and
-     * nothing else's. "" = off (received mail is ignored; the assistant answers none). Not a secret.
+     * ACA-2738 / ACA-3137, the Academorix Assistant by email: `address` is where people write to the
+     * assistant, and the Reply-To of its answers. SES Mail Manager in the configured self-host region
+     * receives it (an
+     * OPEN ingress point whose traffic policy admits that address only) and its rule set's one
+     * action writes the raw message to the private bucket NAMED `bucket` under `prefix`
+     * (infra/selfhost/src/mail-ingress.ts); the assistant polls that prefix and deletes each object
+     * after its parse, in the ACTIVE self-host region (`activeSelfHostRegion`: the host's
+     * `ACADEMORIX_SELFHOST_REGION`, `AWS_REGION` only as a check that must agree, ACA-3982; unset,
+     * unknown or disagreeing = off). Any "" = off (no mail
+     * is read; the assistant answers none). Names only, not secrets.
      */
-    readonly assistantInbound: { readonly address: string; readonly topic: string };
+    readonly assistantInbound: {
+      readonly address: string;
+      readonly bucket: string;
+      readonly prefix: string;
+    };
   };
 }
 
@@ -359,8 +381,12 @@ const EMAIL_ACADEMY_DOMAIN: Record<EmailEnvKey, string> = {
   stagingAws: EMAIL_SENDING_DOMAIN,
   prodAws: EMAIL_SENDING_DOMAIN,
 };
-/** `email.ses.region`. Whether SES is offered in this region is for the owner to confirm in the SES console. */
-const EMAIL_SES_REGION = "me-central-1";
+/*
+ * `email.ses.region` is the cell's active region (ACA-3982, `EnvConfig.activeRegion`), never a fixed
+ * one: production-selfhost in eu-south-1 sends from eu-south-1 (SES sending and Mail Manager are both
+ * offered there), a cell with no known region sends nothing (`ses:bad_region`, and `sendEmail` refuses
+ * `region_unknown` first).
+ */
 /** `email.ses.configurationSet`: the SES configuration set that publishes Bounce / Complaint / Delivery to SNS. */
 const EMAIL_SES_CONFIGURATION_SET: Record<EmailEnvKey, string> = {
   staging: "",
@@ -383,16 +409,20 @@ const EMAIL_SES_TOPIC: Record<EmailEnvKey, string> = {
   prodAws: "",
 };
 /**
- * `email.assistantInbound` (ACA-2738): the assistant's inbound address and the SNS topic NAME its
- * SES receipt rule publishes to, per environment. "" = off. The owner fills them once SES receiving
- * is set up (apps/academorix/docs/src/internal/runbooks/integrations-and-secrets.md, "Assistant email"); production stays off
- * while `ai.channels.email` is off.
+ * `email.assistantInbound` (ACA-2738, ACA-3137): the assistant's inbound address, the NAME of the
+ * private bucket SES Mail Manager writes to (in the configured self-host region) and the rule's prefix, per environment
+ * (the CDK app's outputs `AssistantMailBucket` / `AssistantMailPrefix`, infra/selfhost/RUNBOOK-PROD.md
+ * §11). "" = off. The owner fills them once the self-host mail ingress is applied; production stays
+ * off while `ai.channels.email` is off.
  */
-const EMAIL_ASSISTANT_INBOUND: Record<EmailEnvKey, { address: string; topic: string }> = {
-  staging: { address: "", topic: "" },
-  production: { address: "", topic: "" },
-  stagingAws: { address: "", topic: "" },
-  prodAws: { address: "", topic: "" },
+const EMAIL_ASSISTANT_INBOUND: Record<
+  EmailEnvKey,
+  { address: string; bucket: string; prefix: string }
+> = {
+  staging: { address: "", bucket: "", prefix: "" },
+  production: { address: "", bucket: "", prefix: "" },
+  stagingAws: { address: "", bucket: "", prefix: "" },
+  prodAws: { address: "", bucket: "", prefix: "" },
 };
 
 // --- Values the owner fills in (empty = off) -----------------------------------------------
@@ -404,9 +434,11 @@ const EMAIL_ASSISTANT_INBOUND: Record<EmailEnvKey, { address: string; topic: str
  * the declared fallback), never set here. An environment without an entry refuses the "cloudrun-gpu"
  * runner, whatever its flags say.
  *
- * EMPTY (ACA-3083): the only entry was `staging-gcp` (academorix-staging, ACA-2506), and Google Cloud
- * is retired (owner, 1 Dec: no GCP rolls). No AWS environment runs on Google Cloud, so none has a
- * Cloud Run GPU job and the "cloudrun-gpu" runner is refused everywhere; the fake stays in use.
+ * EMPTY in every environment (ACA-3996, CTO ruling 3 Dec 2026; ACA-3083): the only entry was
+ * `staging-gcp` (academorix-staging, ACA-2506), and Google Cloud is retired (owner, 1 Dec: no GCP
+ * rolls). No video job, frame, clip or URL goes to Google Cloud; the video service refuses any entry put
+ * back here (`cloudRunDispatchTarget`, worker-target.function.ts) until the Milan video lane lands its
+ * own target, so the "cloudrun-gpu" runner is refused everywhere and the fake stays in use.
  */
 export interface VideoGpuJobIds {
   /** The GCP project id. */
@@ -501,6 +533,14 @@ export const STAGING_AWS_DENIED_HOSTS: readonly string[] = [
   `360.${STAGING_AWS_APEX}`,
   `pitch.${STAGING_AWS_APEX}`,
 ];
+
+/**
+ * ACA-3137 FLAG 1: academorix.online stopped being a site apex (staging-aws's platform domain), which
+ * took it out of every environment's refused hosts. Production and the Encore `staging` environment
+ * keep refusing everything under it, as before, as an Origin and as a return address: it is another
+ * environment's domain, and their own trusted origins never named it.
+ */
+export const OTHER_ENV_DENIED_HOSTS: readonly string[] = [STAGING_AWS_APEX];
 
 /**
  * Seeded demo academies whose slug is older than the slug rules (the demo world's `ace`, 3
@@ -698,8 +738,10 @@ export function cfAccessConfig(key: CfAccessEnvKey): CfAccessConfig {
  * a public site shares no cookie or wildcard with the signed-in console. Staging's primary host is
  * `<slug>-sites-staging.academorix.com` (ACA-2171, CTO 27 Nov), a join apex (leading "-": the
  * slug and the suffix share one DNS label, so the Universal SSL `*.academorix.com` certificate
- * covers it; platform/service-kit/site-hosts.ts); its 25 Nov `<slug>.academorix.online` is now a former apex. The
- * interim hosts of 2026-11-11 under `academorix.com` (`<slug>.sites.academorix.com`,
+ * covers it; platform/service-kit/site-hosts.ts). Its 25 Nov `<slug>.academorix.online` previews are no
+ * site apex any more (ACA-3137 FLAG 1, CTO 3 Dec): academorix.online is staging-aws's platform domain
+ * (console., auth., `<slug>.` workspace hosts), and its academy websites live under
+ * `sites.academorix.online`, which stays a site apex. The interim hosts of 2026-11-11 under `academorix.com` (`<slug>.sites.academorix.com`,
  * `<slug>.sites-staging.academorix.com`) are `formerApexes` too: they still find the academy and
  * answer a permanent redirect to the primary host. The labels `sites` and `sites-staging` and
  * every `-staging` label stay reserved workspace slugs, and `apps/sites/sites` still drops Cookie /
@@ -722,14 +764,17 @@ const SITES = {
   // routes an academy's own domain to the sites Worker; today it would reach the console.
   // ACA-2171 (CTO 27 Nov): the staging primary host is `<slug>-sites-staging.academorix.com` (one
   // label under academorix.com, Universal SSL; the staging edge owns `*-sites-staging.academorix.com/*`
-  // and hands it to the staging sites Worker). Nothing redirects to `.online` any more: the 25 Nov
-  // previews `<slug>.academorix.online` and the never-certified two-level
-  // `<slug>.sites-staging.academorix.com` still find their academy and answer a permanent redirect
-  // to the primary host until they retire. Both stay site apexes (ALL_SITE_APEXES), so no host
-  // under them is ever a trusted origin.
+  // and hands it to the staging sites Worker). The never-certified two-level
+  // `<slug>.sites-staging.academorix.com` still finds its academy and answers a permanent redirect
+  // to the primary host until it retires; it stays a site apex (ALL_SITE_APEXES), so no host under
+  // it is ever a trusted origin. ACA-3137 FLAG 1 (CTO 3 Dec): the 25 Nov `<slug>.academorix.online`
+  // previews are NOT a former apex any more. academorix.online is staging-aws's own platform domain
+  // (console., auth., `<slug>.` workspace hosts, trusted by its `https://*.academorix.online`);
+  // as a site apex it made every one of those hosts a site host, so staging-aws sign-in refused its
+  // own console. Its academy websites stay refused under `sites.academorix.online` (stagingAws).
   staging: {
     apex: "-sites-staging.academorix.com",
-    formerApexes: ["academorix.online", "sites-staging.academorix.com"],
+    formerApexes: ["sites-staging.academorix.com"],
     domainTarget: "",
     purgeOrigin: "",
     localApex: "",
@@ -903,24 +948,30 @@ function originsFor(hosts: HostSet, encoreEnvName: string, apiBaseUrl: string): 
         sessionCookieDomain: "",
         rpId: "academorix.com",
         trustedOrigins: STAGING_TRUSTED_ORIGINS,
-        untrustedHosts: [],
+        untrustedHosts: OTHER_ENV_DENIED_HOSTS,
         secureCookies: true,
         // Its own cookie names: production's domain-wide cookies reach staging's hosts too.
         cookiePrefix: STAGING_COOKIE_PREFIX,
       };
     // The production host map on its own registrable domain (owner direction 2026-11-13): the
-    // session cookie is `Domain=academorix.online`, shared by `auth.`, `app.` and `<slug>.`, and
+    // session cookie is `Domain=academorix.online`, shared by `auth.`, `console.` and `<slug>.`, and
     // never reaches academorix.com (another site). Academy websites under `sites.` stay refused
-    // (isTrustedCallbackURL / site-origin-guard).
+    // (isTrustedCallbackURL / site-origin-guard). ACA-3137 FLAG 3 (CTO 3 Dec): `console.` is the
+    // console here too, as in production; the retired `app.` only 301s to it (the console Worker's
+    // hosts.ts) and stays a named trusted origin, like production's `app.`, for links already out.
     case "stagingAws":
       return {
-        consoleUrl: `https://app.${STAGING_AWS_APEX}`,
+        consoleUrl: `https://console.${STAGING_AWS_APEX}`,
         authUrl: `https://auth.${STAGING_AWS_APEX}`,
         opsUrl: `https://ops.${STAGING_AWS_APEX}`,
         siteUrl: `https://${STAGING_AWS_APEX}`,
         sessionCookieDomain: STAGING_AWS_APEX,
         rpId: STAGING_AWS_APEX,
-        trustedOrigins: [`https://*.${STAGING_AWS_APEX}`, ...STAGING_AWS_DEMO_ORIGINS],
+        trustedOrigins: [
+          `https://*.${STAGING_AWS_APEX}`,
+          `https://app.${STAGING_AWS_APEX}`,
+          ...STAGING_AWS_DEMO_ORIGINS,
+        ],
         untrustedHosts: STAGING_AWS_DENIED_HOSTS,
         secureCookies: true,
         // Another site (academorix.online): production's cookies never arrive here.
@@ -937,7 +988,7 @@ function originsFor(hosts: HostSet, encoreEnvName: string, apiBaseUrl: string): 
         sessionCookieDomain: "academorix.com",
         rpId: "academorix.com",
         trustedOrigins: PRODUCTION_TRUSTED_ORIGINS,
-        untrustedHosts: [],
+        untrustedHosts: OTHER_ENV_DENIED_HOSTS,
         secureCookies: true,
         cookiePrefix: DEFAULT_COOKIE_PREFIX,
       };
@@ -1020,6 +1071,7 @@ export function configFor(
   apiBaseUrl: string,
   encoreEnvName = "",
   ownOrigin = false,
+  activeRegion: string | null = activeRegionFor(encoreEnvName),
 ): EnvConfig {
   const hosts = hostSetFor(name, encoreEnvName, ownOrigin);
   const api = (PUBLIC_API_ORIGIN[hosts] || apiBaseUrl).replace(/\/+$/, "");
@@ -1033,6 +1085,7 @@ export function configFor(
       : FOOTBAR_PRODUCTION_CLIENT_ID;
   return {
     name,
+    activeRegion,
     apiBaseUrl: api,
     consoleUrl: origins.consoleUrl,
     authUrl: origins.authUrl,
@@ -1123,13 +1176,13 @@ export function configFor(
         academy: `${EMAIL_FROM_LOCAL}@${sandbox ? EMAIL_ACCOUNT_DOMAIN : EMAIL_ACADEMY_DOMAIN[emailKey]}`,
       },
       ses: {
-        region: EMAIL_SES_REGION,
+        region: activeRegion ?? "",
         configurationSet: sandbox ? "" : EMAIL_SES_CONFIGURATION_SET[emailKey],
         accountId: sandbox ? "" : EMAIL_SES_ACCOUNT_ID[emailKey],
         topic: sandbox ? "" : EMAIL_SES_TOPIC[emailKey],
       },
       assistantInbound: sandbox
-        ? { address: "", topic: "" }
+        ? { address: "", bucket: "", prefix: "" }
         : { ...EMAIL_ASSISTANT_INBOUND[emailKey] },
     },
     // Never from a developer machine or a test run.
@@ -1154,16 +1207,48 @@ export function shortLinkUrl(c: Pick<EnvConfig, "shortLinkOrigin" | "apiBaseUrl"
 export function regionFor(
   encoreEnvName: string,
   registry: readonly DataRegion[] = DATA_REGION_REGISTRY,
+  selfhostRegion?: string | null,
 ): DataRegion {
-  return regionForEncoreEnv(encoreEnvName, registry);
+  return regionForEncoreEnv(encoreEnvName, registry, selfhostRegion);
 }
 
 /**
  * The region this cell serves. A cell only ever holds its own region's academies and accounts:
  * `provisionTenant` refuses any other region, and sign-up accepts only this one.
+ *
+ * A self-hosted cell whose host runs in an interim place (ACA-3137: `ACADEMORIX_SELFHOST_REGION`
+ * eu-south-1 or eu-west-3, ./selfhost-region.ts) reports the same region id with the interim cloud
+ * region, hosting place and processor policy (`regionForEncoreEnv`): Milan or Paris never reports as
+ * me-central-1 or Doha. Everywhere else the host says nothing and the answer is as before.
  */
 export function currentRegion(): DataRegion {
-  return regionFor(appMeta().environment.name);
+  return regionFor(appMeta().environment.name, DATA_REGION_REGISTRY, readSelfhostRegion());
+}
+
+/**
+ * The active cloud region of a cell running under `encoreEnvName` here (ACA-3982): the region model's
+ * one answer (`activeCloudRegion`) from the environment name, the host's `ACADEMORIX_SELFHOST_REGION`
+ * and the self-host marker (a marked container is self-hosted whatever its name). Null = unknown on a
+ * self-host: the caller refuses (`region_unknown`), it never picks a region.
+ */
+export function activeRegionFor(encoreEnvName: string): string | null {
+  return activeCloudRegion(encoreEnvName, readSelfhostRegion(), {
+    selfHosted: isSelfhostMarker(process.env[SELFHOST_MARKER_NAME]),
+  });
+}
+
+/** This process's active cloud region (`activeRegionFor` the running Encore environment). */
+export function currentActiveRegion(): string | null {
+  return activeRegionFor(appMeta().environment.name);
+}
+
+/**
+ * The region registry as this cell reports it (ACA-3137): its own region as `currentRegion()` answers
+ * it (an interim EU cell names Milan or Paris), every other region as registered (`hostedRegistry`).
+ * The registry itself everywhere else.
+ */
+export function currentRegistry(): readonly DataRegion[] {
+  return hostedRegistry(currentRegion());
 }
 
 /** The running environment's configuration. */

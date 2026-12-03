@@ -1,6 +1,7 @@
 import type { SessionSummary } from "@academorix/identity";
 import * as Haptics from "@/src/functions/haptics.function";
-import { Button, Spinner } from "heroui-native";
+import { Button } from "heroui-native";
+import { BusyButton } from "@/src/components/ui/busy-button";
 import { LogOut, Smartphone } from "lucide-react-native";
 import { useState } from "react";
 import { Alert, Pressable, View } from "react-native";
@@ -122,7 +123,8 @@ export function DeviceList({ sessions }: { sessions: readonly SessionSummary[] }
         );
       })}
       {others.length > 0 ? (
-        <Button
+        <BusyButton
+          busy={all}
           size="lg"
           variant="secondary"
           testID="security.devices.signOutOthers"
@@ -130,11 +132,10 @@ export function DeviceList({ sessions }: { sessions: readonly SessionSummary[] }
           isDisabled={all || removing !== null}
           onPress={signOutOthers}
         >
-          {all ? <Spinner size="sm" /> : null}
           <Button.Label className="font-body-semibold">
             {t("auth.security.signOutOthers")}
           </Button.Label>
-        </Button>
+        </BusyButton>
       ) : null}
     </View>
   );

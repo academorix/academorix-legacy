@@ -1,6 +1,12 @@
+import { activeCloudRegion } from "@academorix/domain";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { deleteObject, objectTags, s3Host } from "../functions/s3.function";
-import { SCAN_BUCKET_BY_ENV_NAME, scanBucketFor, scanTarget } from "../actions/scan.action";
+import {
+  LEGACY_SCAN_BUCKET_BY_ENV_NAME,
+  SCAN_BUCKET_BY_ENV_NAME,
+  scanBucketFor,
+  scanTarget,
+} from "../actions/scan.action";
 
 describe("scan bucket per Encore environment", () => {
   it.each([
@@ -27,12 +33,38 @@ describe("scan bucket per Encore environment", () => {
     expect(scanTarget(name)).toBeNull();
   });
 
-  it("no me-central-1 bucket can resolve to eu-west-1, and the name decides the region", () => {
-    for (const [name, b] of Object.entries(SCAN_BUCKET_BY_ENV_NAME)) {
+  it("the legacy pair stays in eu-west-1; the AWS buckets take the cell's active region", () => {
+    for (const [name, b] of Object.entries(LEGACY_SCAN_BUCKET_BY_ENV_NAME)) {
       expect(scanBucketFor(name)).toBe(b);
-      expect(b.region).toBe(b.bucket.endsWith("-aws") ? "me-central-1" : "eu-west-1");
+      expect(b.region).toBe("eu-west-1");
+    }
+    for (const [name, bucket] of Object.entries(SCAN_BUCKET_BY_ENV_NAME)) {
+      expect(bucket.endsWith("-aws")).toBe(true);
+      // off a self-host: the region the model gives the name (its data region's cloud region)
+      expect(scanBucketFor(name)).toEqual({ bucket, region: activeCloudRegion(name, undefined) });
     }
     expect(scanTarget("staging-aws")).toBeNull(); // no secrets in tests
+  });
+
+  // ACA-3982: the production-aws scan bucket's region derives from the ONE active region.
+  it.each([
+    ["production-selfhost", "eu-south-1"],
+    ["staging-selfhost", "eu-north-1"],
+    ["production-selfhost", "me-central-1"],
+  ] as const)("the production-aws bucket follows %s + %s", (cell, host) => {
+    expect(scanBucketFor("production-aws", activeCloudRegion(cell, host))).toEqual({
+      bucket: "academorix-scan-prod-aws",
+      region: host,
+    });
+  });
+
+  it("no active region (an unknown host region) = no bucket, never me-central-1", () => {
+    for (const host of [undefined, "", "us-east-1", "eu-west-1"]) {
+      const active = activeCloudRegion("production-selfhost", host);
+      expect(active).toBeNull();
+      expect(scanBucketFor("production-aws", active)).toBeNull();
+      expect(scanBucketFor("staging-aws", active)).toBeNull();
+    }
   });
 });
 

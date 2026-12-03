@@ -24,6 +24,7 @@ export namespace audit {
             this.auditSummary = this.auditSummary.bind(this)
             this.exportAiActivity = this.exportAiActivity.bind(this)
             this.myAiActivity = this.myAiActivity.bind(this)
+            this.readmissionAudit = this.readmissionAudit.bind(this)
             this.recordHistory = this.recordHistory.bind(this)
             this.revealAuditEvent = this.revealAuditEvent.bind(this)
             this.verifyAuditChain = this.verifyAuditChain.bind(this)
@@ -132,6 +133,22 @@ export namespace audit {
         }
 
         /**
+         * The guardian returns staff confirmed or declined, newest first, for the safeguarding lead.
+         */
+        public async readmissionAudit(params: ReadmissionAuditRequest): Promise<ReadmissionAuditPageWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                cursor:   params.cursor,
+                inviteId: params.inviteId,
+                limit:    params.limit === undefined ? undefined : String(params.limit),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/audit/readmissions`, undefined, {query})
+            return await resp.json() as ReadmissionAuditPageWire
+        }
+
+        /**
          * Every event on one record; an athlete's also includes records that belong to them.
          */
         public async recordHistory(targetType: string, targetId: string): Promise<RecordHistoryWire> {
@@ -236,6 +253,65 @@ export namespace audit {
         limit?: number
     }
 
+    /**
+     * One confirmed or declined return as the safeguarding lead sees it: ids, category, day.
+     */
+    export interface ReadmissionAuditItemWire {
+        /**
+         * The audit event (`aev_…`).
+         */
+        id: string
+
+        outcome: ReadmissionOutcome
+        /**
+         * The family invite the return was about.
+         */
+        inviteId: string
+
+        /**
+         * Who confirmed or declined it (`usr_…`), never a name; null for a system write.
+         */
+        actorUserId: string | null
+
+        /**
+         * The earlier end's category; null when the event did not record one.
+         */
+        category: ReadmissionCategory | null
+
+        /**
+         * The day it happened (YYYY-MM-DD, UTC); never a time.
+         */
+        on: string
+    }
+
+    /**
+     * A page of the view, newest first.
+     */
+    export interface ReadmissionAuditPageWire {
+        items: ReadmissionAuditItemWire[]
+        nextCursor: string | null
+    }
+
+    export interface ReadmissionAuditRequest {
+        /**
+         * Only this invite's events; not_found when the caller sees none.
+         */
+        inviteId?: string
+
+        cursor?: string
+        limit?: number
+    }
+
+    /**
+     * The earlier end's category, as staff saw it. Written out: it reaches an Encore response.
+     */
+    export type ReadmissionCategory = "removed" | "left" | "deprovisioned" | "account_deleted"
+
+    /**
+     * What staff did with the return. Written out: it reaches an Encore response.
+     */
+    export type ReadmissionOutcome = "confirmed" | "declined"
+
     export interface RevealRequest {
         idempotencyKey: string
         eventId: string
@@ -328,11 +404,14 @@ export namespace audit {
         } | null
     }
 
+    /**
+     * The chain as a reader sees it: ok or broken, and the event count (ACA-4009: no head hash, not even
+     * a prefix; the server verifies the chain over the stored events).
+     */
     export interface AuditChainStatusWire {
         ok: boolean
         count: number
         headSeq: number | null
-        headHash: string | null
         checkedAt: string
         broken: {
             seq: number
@@ -356,14 +435,9 @@ export namespace audit {
         revealable: string | null
         requestId: string
         idempotencyKey: string | null
-        ipHash: string | null
-        uaHash: string | null
         occurredAt: string
         retention: string
         retainUntil: string
-        contentDigest: string
-        prevHash: string
-        hash: string
     }
 
     export interface AuditLogPageWire {

@@ -1,0 +1,9 @@
+[Unit]
+Description=Nightly e2e on box 2, in the quiet window (01:30 UTC)
+
+[Timer]
+OnCalendar=*-*-* 01:30:00 UTC
+Persistent=false
+
+[Install]
+WantedBy=timers.target

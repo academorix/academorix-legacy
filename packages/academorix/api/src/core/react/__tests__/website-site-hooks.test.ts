@@ -87,7 +87,7 @@ describe("generated ops website hooks", () => {
   });
 
   it("the hand file keeps the bulk import and the export, each with a reason", () => {
-    const src = read("ops-website.tsx");
+    const src = read("../ops-website.tsx");
     expect(src).toContain("Stays here, with its reason");
     for (const name of ["useOpsImportSiteWords", "useOpsExportSiteTemplate"])
       expect(src).toContain(`export function ${name}`);

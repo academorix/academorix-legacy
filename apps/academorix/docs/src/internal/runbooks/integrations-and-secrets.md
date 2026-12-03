@@ -249,7 +249,9 @@ offered there, stop and ask which region to use. Never pick one without deciding
    - `EMAIL_SES_TOPIC` → the topic name `academorix-ses-events-<env>` (default `""` = any topic of the account;
      set it, so no other topic of the account can talk to the webhook).
    The lines, one per environment: `staging-aws`, `production-aws`, `staging` (Encore Cloud), `production`
-   (Encore Cloud). Local and test always stay on Resend with nothing set. `EMAIL_SES_REGION` is the region.
+   (Encore Cloud). Local and test always stay on Resend with nothing set. There is no region line: SES sends
+   from the cell's active region (`email.ses.region` = `EnvConfig.activeRegion`, `activeCloudRegion` in the
+   region model, ACA-3982), and a self-host with no known host region sends no email (`region_unknown`).
    Deploy.
    Do staging first. The SNS subscription confirms on its own once the deploy is live (SNS → resend the
    confirmation if it was refused earlier).

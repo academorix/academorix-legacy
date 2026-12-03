@@ -3,6 +3,9 @@
 - This database is isolated by design. Never add `SQLDatabase.named("medical")` elsewhere and
   never copy card / profile values into another service or the audit chain (counts and the fact
   of a change only).
+- An audit `target.label` is never clinical (ACA-4003): an injury or a clearance is labelled
+  `NEUTRAL_AUDIT_LABEL` ("Injury record", "Clearance record") with the record id as the target id;
+  the injury's own label (its diagnosis) and the clearance kind go only in the special-category diff.
 - Clinical notes are read / written only inside `withClinical`, after the permission check.
 - Every read path must call `auditRead`.
 - Read-only academy: reads are GETs and never refused; `updateMedicalCard`, `updateMedicalProfile`
@@ -24,7 +27,7 @@
 | Clinical notes                                                                     | `clinical_notes`                                              | **special**             | medical staff only; restrictive RLS                                                                                                                                            |
 | Injuries (coach-safe label), clearances (+ clinic reference)                       | `injuries`, `clearances`                                      | **special**             | references hidden from status-level viewers; clearances append-only                                                                                                            |
 | Clearance cron marks (clearance id, step, time)                                    | `clearance_reminders`                                         | none (ids only)         | tenant-owned, RLS ENABLE + FORCE; the reminder intents carry ids and the date, never an outcome, restriction or child's name                                                   |
-| Injury timeline: diagnosis, treatment, scan / photo file refs                      | `injury_entries`                                              | **special**             | medical staff only; restrictive RLS; the scan is the medic's own `medical_media` upload, attached to the entry and downloadable with `medical.profile.read` only               |
+| Injury timeline: diagnosis, treatment, scan / photo file refs                      | `injury_entries`                                              | **special**             | medical staff only; restrictive RLS; the scan is the medic's own `medical_media` upload, attached to the entry and opened only inside the reason-gated, audited, family-logged profile read (ACA-3992 f5), never with `medical.profile.read` alone |
 | Injury timeline: restrictions, recovery updates                                    | `injury_entries`                                              | **special**             | coach-safe words; whoever sees the injury history                                                                                                                              |
 | Medical-card prompt answer (child id, confirmed / later, who, when, reminder date) | `card_prompts`                                                | none (ids + times only) | tenant-owned, RLS ENABLE + FORCE; J3 first-sign-in prompt, no card value stored; the guardian enters the card themselves, never an import; never in notifications or analytics |
 | Account data export part (spec 057 V.30)                                           | `account-export.ts` (`POST /internal/medical/account-export`) | **special**             | identity job only; card + profile of the member's guarded athletes, never clinical notes, injuries or clearances; each athlete audited `record.exported`; nothing stored       |

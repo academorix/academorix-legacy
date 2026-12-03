@@ -108,6 +108,9 @@ async function seedThread(tenantID: string, who: AuthData, ageDays: number) {
       updatedAt: at,
       lastMessageAt: at,
     });
+    // thread_id is a plain column (no relation), so MikroORM can't order one flush holding both:
+    // the thread first, then its message, as the product does (ACA-3140, 2b38766856).
+    await em.flush();
     const message = em.create(AssistantMessageRow, {
       id: newPublicId("aiMessage"),
       tenantId: tenantID,
@@ -512,7 +515,10 @@ describe("an organization's ceiling", () => {
     );
     expect(view.version).toBe(1);
     const e = await effectivePolicyOf(tenantId);
-    expect(e.connectRoles).toEqual([]);
+    // The academy's default lets every role connect; the ceiling keeps owner and admin only
+    // (effectivePolicy is the intersection, pinned in @academorix/domain ai-policy.test.ts since
+    // e4f5877cbb, which wrote [] here): every family and staff role below them is cut at once.
+    expect(e.connectRoles).toEqual(["owner", "admin"]);
     expect(e.approvalMode).toBe("app_only");
     expect(e.brief.enabled).toBe(false);
     expect(e.transcriptDays).toBe(30);

@@ -10,6 +10,9 @@ import {
   readOnlyAuthInternal,
   suspendedGuard,
 } from "#lib/read-only";
+import { assertSelfhostBoot } from "#lib/selfhost-boot";
+
+assertSelfhostBoot("wallet");
 
 /**
  * wallet — Apple Wallet and Google Wallet passes (row 2.21, ADR 0023). The QR on a pass is an

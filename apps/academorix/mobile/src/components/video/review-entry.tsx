@@ -60,6 +60,22 @@ export function VideoReviewEntry({ fixtureId }: { fixtureId: Id<"fixture"> }) {
       />
     );
   }
+  if (m.status === "processing" && m.waitingForCapacity === true) {
+    // Queued with no video worker yet (ACA-3996): an honest wait, never an error or an ETA.
+    return (
+      <StripeRow
+        testID="match.video.entry"
+        programme={programme}
+        title={t("mobile.video.entry.waitingTitle")}
+        subtitle={t("mobile.video.entry.waitingBody")}
+        subtitleLines={2}
+        accessibilityLabel={`${t("mobile.video.entry.waitingTitle")}. ${t(
+          "mobile.video.entry.waitingBody",
+        )}`}
+        leading={<Icon as={Clock} size={20} color="muted" />}
+      />
+    );
+  }
   if (m.status === "processing") {
     return (
       <StripeRow

@@ -1,10 +1,14 @@
 import { Service } from "encore.dev/service";
 
+import { assertSelfhostBoot } from "#lib/selfhost-boot";
+
 import { impersonationGuard } from "#lib/impersonation";
 import { retryAfterHeader } from "#lib/rate-limit";
 import { humanOnly, readOnlyGuard } from "#lib/read-only";
 import { supportRecorder } from "./src/modules/community/functions/support-recorder.function";
 import { principalGuard } from "#lib/principal-guard";
+
+assertSelfhostBoot("community");
 
 /**
  * community (spec 055) — the academy's members-only space: a feed (posts, status posts, shares

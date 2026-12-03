@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 const read = (file: string) => readFileSync(join(here, file), "utf8");
-const cameras = read("cameras.tsx");
+const cameras = read("../cameras.tsx");
 const hookOf = (name: string) =>
   cameras.slice(cameras.indexOf(`export function ${name}(`)).slice(0, 500);
 

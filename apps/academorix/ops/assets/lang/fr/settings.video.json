@@ -1,0 +1,5 @@
+{
+  "cloudRunMicrosPerHour": {
+    "description": "Le coût d'une heure du traitement vidéo sur CPU (8 vCPU, 32 Gio). Milan, en attente de capacité : aucun traitement CPU ne tourne encore. Vide tant qu'aucun tarif n'est relevé : d'ici là, les exécutions CPU ne sont pas tarifées."
+  }
+}

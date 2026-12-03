@@ -3,6 +3,10 @@
 
 import { Service } from "encore.dev/service";
 
+import { assertSelfhostBoot } from "#lib/selfhost-boot";
+
+assertSelfhostBoot("cron-gateway");
+
 /**
  * cron-gateway — runs an Encore cron job by name for a scheduler outside Encore Cloud (ACA-3137).
  * Self-hosted production runs the services but no cron trigger, and every cron endpoint is private, so

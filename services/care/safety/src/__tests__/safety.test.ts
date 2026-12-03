@@ -1052,6 +1052,33 @@ describe("consent center + access log", () => {
     ).toBe(true);
     expect(log.summary[0]?.actorName).toBeDefined();
   });
+
+  it("each medical opening is a line; the same line again is not (ACA-3500 f7)", async () => {
+    const line = (dedupeKey: string, reason: string) =>
+      onMedicalAccessed({
+        version: 1,
+        dedupeKey,
+        tenantId: w.tenantId,
+        athleteId: adam,
+        actorUserId: w.medic.userID,
+        actorName: "Noor Medic",
+        actorRole: "medical",
+        reason,
+        eventId: null,
+        occurredAt: new Date().toISOString(),
+      });
+    const lines = async (reason: string) =>
+      (await safety.accessLog({ athleteId: adam }, { authData: w.guardian })).entries.filter(
+        (e) => e.actorUserId === w.medic.userID && e.reason === reason,
+      ).length;
+    await line("f7-1", "Medical staff · Pre-session check (f7)");
+    // Another reason minutes later is another opening: the family sees why, both times.
+    await line("f7-2", "Medical staff · Emergency (f7)");
+    // A redelivery (or the same reason again inside 10 minutes) is the same line.
+    await line("f7-2", "Medical staff · Emergency (f7)");
+    expect(await lines("Medical staff · Pre-session check (f7)")).toBe(1);
+    expect(await lines("Medical staff · Emergency (f7)")).toBe(1);
+  });
 });
 
 describe("safeguarding (DSL rota only)", () => {

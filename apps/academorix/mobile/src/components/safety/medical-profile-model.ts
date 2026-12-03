@@ -38,3 +38,17 @@ export function isMedicalCardMissing(
   if (!view.access.allowed) return false;
   return view.empty ?? !hasMedicalCard(view.card);
 }
+
+/**
+ * Whether the profile screen shows the status chips (injury status + clearance). The on-duty
+ * coach's card (board ShotMedicalCardPhone, ACA-3195) drops them only when there is nothing to
+ * flag: the child is available AND the eligibility clearance is valid. An expired or unknown
+ * clearance always shows (coaches see "clearance in date"), and every other reader sees both.
+ */
+export function showsStatusChips(
+  p: Pick<MedicalProfileView, "access" | "status" | "clearance">,
+): boolean {
+  return (
+    p.access.scope !== "emergency" || p.status.status !== "available" || p.clearance !== "valid"
+  );
+}

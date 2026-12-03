@@ -103,6 +103,10 @@ export function encoreService(d, id) {
   const lib = `${servicesPrefix(id)}lib/`;
   const im = imports({ id, from: home.service });
   im.add("encore.dev/service", "Service");
+  // The self-host boot assertion (ACA-3982 r2): every service refuses to start when the self-host marker and the
+  // Encore environment name disagree, at module load before the Service is declared (service-kit selfhost-boot.ts).
+  im.add(`${lib}selfhost-boot`, "assertSelfhostBoot");
+  const boot = `assertSelfhostBoot(${q(d.name)});`;
   const names = [];
   for (const token of d.middlewares) {
     const m = MIDDLEWARES[token];
@@ -123,6 +127,7 @@ export function encoreService(d, id) {
   }
   return join(
     im.render(),
+    boot,
     edge,
     `/**\n${commentLines(d.summary)}\n */\nexport default new Service(${q(d.name)}, {\n  middlewares: [\n${names.map((n) => `    ${n},`).join("\n")}\n  ],\n});`,
   );

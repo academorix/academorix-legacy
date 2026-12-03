@@ -85,6 +85,26 @@
           }
         },
         {
+          "id": "academorix.care.medical",
+          "files": {
+            "ar": "apps/academorix/console/assets/lang/ar/care.medical.json",
+            "bn": "apps/academorix/console/assets/lang/bn/care.medical.json",
+            "de": "apps/academorix/console/assets/lang/de/care.medical.json",
+            "en": "apps/academorix/console/assets/lang/en/care.medical.json",
+            "es": "apps/academorix/console/assets/lang/es/care.medical.json",
+            "fa": "apps/academorix/console/assets/lang/fa/care.medical.json",
+            "fil": "apps/academorix/console/assets/lang/fil/care.medical.json",
+            "fr": "apps/academorix/console/assets/lang/fr/care.medical.json",
+            "hi": "apps/academorix/console/assets/lang/hi/care.medical.json",
+            "ml": "apps/academorix/console/assets/lang/ml/care.medical.json",
+            "pt-BR": "apps/academorix/console/assets/lang/pt-BR/care.medical.json",
+            "ru": "apps/academorix/console/assets/lang/ru/care.medical.json",
+            "tr": "apps/academorix/console/assets/lang/tr/care.medical.json",
+            "ur": "apps/academorix/console/assets/lang/ur/care.medical.json",
+            "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/care.medical.json"
+          }
+        },
+        {
           "id": "academorix.care.safety",
           "files": {
             "ar": "apps/academorix/console/assets/lang/ar/care.safety.json",
@@ -172,6 +192,26 @@
           }
         },
         {
+          "id": "academorix.medical.reason",
+          "files": {
+            "ar": "apps/academorix/console/assets/lang/ar/medical.reason.json",
+            "bn": "apps/academorix/console/assets/lang/bn/medical.reason.json",
+            "de": "apps/academorix/console/assets/lang/de/medical.reason.json",
+            "en": "apps/academorix/console/assets/lang/en/medical.reason.json",
+            "es": "apps/academorix/console/assets/lang/es/medical.reason.json",
+            "fa": "apps/academorix/console/assets/lang/fa/medical.reason.json",
+            "fil": "apps/academorix/console/assets/lang/fil/medical.reason.json",
+            "fr": "apps/academorix/console/assets/lang/fr/medical.reason.json",
+            "hi": "apps/academorix/console/assets/lang/hi/medical.reason.json",
+            "ml": "apps/academorix/console/assets/lang/ml/medical.reason.json",
+            "pt-BR": "apps/academorix/console/assets/lang/pt-BR/medical.reason.json",
+            "ru": "apps/academorix/console/assets/lang/ru/medical.reason.json",
+            "tr": "apps/academorix/console/assets/lang/tr/medical.reason.json",
+            "ur": "apps/academorix/console/assets/lang/ur/medical.reason.json",
+            "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/medical.reason.json"
+          }
+        },
+        {
           "id": "academorix.organization.sso",
           "files": {
             "ar": "apps/academorix/console/assets/lang/ar/organization.sso.json",
@@ -209,6 +249,26 @@
             "tr": "apps/academorix/console/assets/lang/tr/people.json",
             "ur": "apps/academorix/console/assets/lang/ur/people.json",
             "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/people.json"
+          }
+        },
+        {
+          "id": "academorix.reports.export",
+          "files": {
+            "ar": "apps/academorix/console/assets/lang/ar/reports.export.json",
+            "bn": "apps/academorix/console/assets/lang/bn/reports.export.json",
+            "de": "apps/academorix/console/assets/lang/de/reports.export.json",
+            "en": "apps/academorix/console/assets/lang/en/reports.export.json",
+            "es": "apps/academorix/console/assets/lang/es/reports.export.json",
+            "fa": "apps/academorix/console/assets/lang/fa/reports.export.json",
+            "fil": "apps/academorix/console/assets/lang/fil/reports.export.json",
+            "fr": "apps/academorix/console/assets/lang/fr/reports.export.json",
+            "hi": "apps/academorix/console/assets/lang/hi/reports.export.json",
+            "ml": "apps/academorix/console/assets/lang/ml/reports.export.json",
+            "pt-BR": "apps/academorix/console/assets/lang/pt-BR/reports.export.json",
+            "ru": "apps/academorix/console/assets/lang/ru/reports.export.json",
+            "tr": "apps/academorix/console/assets/lang/tr/reports.export.json",
+            "ur": "apps/academorix/console/assets/lang/ur/reports.export.json",
+            "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/reports.export.json"
           }
         },
         {
@@ -290,6 +350,26 @@
     "mobile": {
       "namespaces": [
         {
+          "id": "academorix.card.share",
+          "files": {
+            "ar": "apps/academorix/mobile/assets/lang/ar/card.share.json",
+            "bn": "apps/academorix/mobile/assets/lang/bn/card.share.json",
+            "de": "apps/academorix/mobile/assets/lang/de/card.share.json",
+            "en": "apps/academorix/mobile/assets/lang/en/card.share.json",
+            "es": "apps/academorix/mobile/assets/lang/es/card.share.json",
+            "fa": "apps/academorix/mobile/assets/lang/fa/card.share.json",
+            "fil": "apps/academorix/mobile/assets/lang/fil/card.share.json",
+            "fr": "apps/academorix/mobile/assets/lang/fr/card.share.json",
+            "hi": "apps/academorix/mobile/assets/lang/hi/card.share.json",
+            "ml": "apps/academorix/mobile/assets/lang/ml/card.share.json",
+            "pt-BR": "apps/academorix/mobile/assets/lang/pt-BR/card.share.json",
+            "ru": "apps/academorix/mobile/assets/lang/ru/card.share.json",
+            "tr": "apps/academorix/mobile/assets/lang/tr/card.share.json",
+            "ur": "apps/academorix/mobile/assets/lang/ur/card.share.json",
+            "zh-Hans": "apps/academorix/mobile/assets/lang/zh-Hans/card.share.json"
+          }
+        },
+        {
           "id": "academorix.community.phone",
           "files": {
             "ar": "apps/academorix/mobile/assets/lang/ar/community.phone.json",
@@ -314,6 +394,63 @@
             "tr": "packages/academorix/domain/assets/lang/tr/errors.json",
             "ur": "packages/academorix/domain/assets/lang/ur/errors.json",
             "zh-Hans": "packages/academorix/domain/assets/lang/zh-Hans/errors.json"
+          }
+        },
+        {
+          "id": "academorix.medical",
+          "files": {
+            "ar": "apps/academorix/mobile/assets/lang/ar/medical.json",
+            "bn": "apps/academorix/mobile/assets/lang/bn/medical.json",
+            "de": "apps/academorix/mobile/assets/lang/de/medical.json",
+            "en": "apps/academorix/mobile/assets/lang/en/medical.json",
+            "es": "apps/academorix/mobile/assets/lang/es/medical.json",
+            "fa": "apps/academorix/mobile/assets/lang/fa/medical.json",
+            "fil": "apps/academorix/mobile/assets/lang/fil/medical.json",
+            "fr": "apps/academorix/mobile/assets/lang/fr/medical.json",
+            "hi": "apps/academorix/mobile/assets/lang/hi/medical.json",
+            "ml": "apps/academorix/mobile/assets/lang/ml/medical.json",
+            "pt-BR": "apps/academorix/mobile/assets/lang/pt-BR/medical.json",
+            "ru": "apps/academorix/mobile/assets/lang/ru/medical.json",
+            "tr": "apps/academorix/mobile/assets/lang/tr/medical.json",
+            "ur": "apps/academorix/mobile/assets/lang/ur/medical.json",
+            "zh-Hans": "apps/academorix/mobile/assets/lang/zh-Hans/medical.json"
+          }
+        },
+        {
+          "id": "academorix.medical.access",
+          "files": {
+            "ar": "apps/academorix/mobile/assets/lang/ar/medical.access.json",
+            "bn": "apps/academorix/mobile/assets/lang/bn/medical.access.json",
+            "de": "apps/academorix/mobile/assets/lang/de/medical.access.json",
+            "en": "apps/academorix/mobile/assets/lang/en/medical.access.json",
+            "es": "apps/academorix/mobile/assets/lang/es/medical.access.json",
+            "fa": "apps/academorix/mobile/assets/lang/fa/medical.access.json",
+            "fil": "apps/academorix/mobile/assets/lang/fil/medical.access.json",
+            "fr": "apps/academorix/mobile/assets/lang/fr/medical.access.json",
+            "hi": "apps/academorix/mobile/assets/lang/hi/medical.access.json",
+            "ml": "apps/academorix/mobile/assets/lang/ml/medical.access.json",
+            "pt-BR": "apps/academorix/mobile/assets/lang/pt-BR/medical.access.json",
+            "ru": "apps/academorix/mobile/assets/lang/ru/medical.access.json",
+            "tr": "apps/academorix/mobile/assets/lang/tr/medical.access.json",
+            "ur": "apps/academorix/mobile/assets/lang/ur/medical.access.json",
+            "zh-Hans": "apps/academorix/mobile/assets/lang/zh-Hans/medical.access.json"
+          }
+        },
+        {
+          "id": "academorix.video.phone",
+          "files": {
+            "ar": "apps/academorix/mobile/assets/lang/ar/video.phone.json",
+            "de": "apps/academorix/mobile/assets/lang/de/video.phone.json",
+            "en": "apps/academorix/mobile/assets/lang/en/video.phone.json",
+            "es": "apps/academorix/mobile/assets/lang/es/video.phone.json",
+            "fa": "apps/academorix/mobile/assets/lang/fa/video.phone.json",
+            "fil": "apps/academorix/mobile/assets/lang/fil/video.phone.json",
+            "fr": "apps/academorix/mobile/assets/lang/fr/video.phone.json",
+            "hi": "apps/academorix/mobile/assets/lang/hi/video.phone.json",
+            "pt-BR": "apps/academorix/mobile/assets/lang/pt-BR/video.phone.json",
+            "ru": "apps/academorix/mobile/assets/lang/ru/video.phone.json",
+            "tr": "apps/academorix/mobile/assets/lang/tr/video.phone.json",
+            "ur": "apps/academorix/mobile/assets/lang/ur/video.phone.json"
           }
         },
         {
@@ -402,6 +539,43 @@
           "files": {
             "ar": "packages/academorix/domain/assets/lang/ar/residency.json",
             "en": "packages/academorix/domain/assets/lang/en/residency.json"
+          }
+        },
+        {
+          "id": "academorix.settings.video",
+          "files": {
+            "ar": "apps/academorix/ops/assets/lang/ar/settings.video.json",
+            "de": "apps/academorix/ops/assets/lang/de/settings.video.json",
+            "en": "apps/academorix/ops/assets/lang/en/settings.video.json",
+            "es": "apps/academorix/ops/assets/lang/es/settings.video.json",
+            "fa": "apps/academorix/ops/assets/lang/fa/settings.video.json",
+            "fil": "apps/academorix/ops/assets/lang/fil/settings.video.json",
+            "fr": "apps/academorix/ops/assets/lang/fr/settings.video.json",
+            "hi": "apps/academorix/ops/assets/lang/hi/settings.video.json",
+            "pt-BR": "apps/academorix/ops/assets/lang/pt-BR/settings.video.json",
+            "ru": "apps/academorix/ops/assets/lang/ru/settings.video.json",
+            "tr": "apps/academorix/ops/assets/lang/tr/settings.video.json",
+            "ur": "apps/academorix/ops/assets/lang/ur/settings.video.json"
+          }
+        },
+        {
+          "id": "academorix.video.ops",
+          "files": {
+            "ar": "apps/academorix/ops/assets/lang/ar/video.ops.json",
+            "bn": "apps/academorix/ops/assets/lang/bn/video.ops.json",
+            "de": "apps/academorix/ops/assets/lang/de/video.ops.json",
+            "en": "apps/academorix/ops/assets/lang/en/video.ops.json",
+            "es": "apps/academorix/ops/assets/lang/es/video.ops.json",
+            "fa": "apps/academorix/ops/assets/lang/fa/video.ops.json",
+            "fil": "apps/academorix/ops/assets/lang/fil/video.ops.json",
+            "fr": "apps/academorix/ops/assets/lang/fr/video.ops.json",
+            "hi": "apps/academorix/ops/assets/lang/hi/video.ops.json",
+            "ml": "apps/academorix/ops/assets/lang/ml/video.ops.json",
+            "pt-BR": "apps/academorix/ops/assets/lang/pt-BR/video.ops.json",
+            "ru": "apps/academorix/ops/assets/lang/ru/video.ops.json",
+            "tr": "apps/academorix/ops/assets/lang/tr/video.ops.json",
+            "ur": "apps/academorix/ops/assets/lang/ur/video.ops.json",
+            "zh-Hans": "apps/academorix/ops/assets/lang/zh-Hans/video.ops.json"
           }
         },
         {
@@ -587,6 +761,26 @@
           }
         },
         {
+          "id": "academorix.care.medical",
+          "files": {
+            "ar": "apps/academorix/console/assets/lang/ar/care.medical.json",
+            "bn": "apps/academorix/console/assets/lang/bn/care.medical.json",
+            "de": "apps/academorix/console/assets/lang/de/care.medical.json",
+            "en": "apps/academorix/console/assets/lang/en/care.medical.json",
+            "es": "apps/academorix/console/assets/lang/es/care.medical.json",
+            "fa": "apps/academorix/console/assets/lang/fa/care.medical.json",
+            "fil": "apps/academorix/console/assets/lang/fil/care.medical.json",
+            "fr": "apps/academorix/console/assets/lang/fr/care.medical.json",
+            "hi": "apps/academorix/console/assets/lang/hi/care.medical.json",
+            "ml": "apps/academorix/console/assets/lang/ml/care.medical.json",
+            "pt-BR": "apps/academorix/console/assets/lang/pt-BR/care.medical.json",
+            "ru": "apps/academorix/console/assets/lang/ru/care.medical.json",
+            "tr": "apps/academorix/console/assets/lang/tr/care.medical.json",
+            "ur": "apps/academorix/console/assets/lang/ur/care.medical.json",
+            "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/care.medical.json"
+          }
+        },
+        {
           "id": "academorix.care.safety",
           "files": {
             "ar": "apps/academorix/console/assets/lang/ar/care.safety.json",
@@ -674,6 +868,26 @@
           }
         },
         {
+          "id": "academorix.medical.reason",
+          "files": {
+            "ar": "apps/academorix/console/assets/lang/ar/medical.reason.json",
+            "bn": "apps/academorix/console/assets/lang/bn/medical.reason.json",
+            "de": "apps/academorix/console/assets/lang/de/medical.reason.json",
+            "en": "apps/academorix/console/assets/lang/en/medical.reason.json",
+            "es": "apps/academorix/console/assets/lang/es/medical.reason.json",
+            "fa": "apps/academorix/console/assets/lang/fa/medical.reason.json",
+            "fil": "apps/academorix/console/assets/lang/fil/medical.reason.json",
+            "fr": "apps/academorix/console/assets/lang/fr/medical.reason.json",
+            "hi": "apps/academorix/console/assets/lang/hi/medical.reason.json",
+            "ml": "apps/academorix/console/assets/lang/ml/medical.reason.json",
+            "pt-BR": "apps/academorix/console/assets/lang/pt-BR/medical.reason.json",
+            "ru": "apps/academorix/console/assets/lang/ru/medical.reason.json",
+            "tr": "apps/academorix/console/assets/lang/tr/medical.reason.json",
+            "ur": "apps/academorix/console/assets/lang/ur/medical.reason.json",
+            "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/medical.reason.json"
+          }
+        },
+        {
           "id": "academorix.organization.sso",
           "files": {
             "ar": "apps/academorix/console/assets/lang/ar/organization.sso.json",
@@ -711,6 +925,26 @@
             "tr": "apps/academorix/console/assets/lang/tr/people.json",
             "ur": "apps/academorix/console/assets/lang/ur/people.json",
             "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/people.json"
+          }
+        },
+        {
+          "id": "academorix.reports.export",
+          "files": {
+            "ar": "apps/academorix/console/assets/lang/ar/reports.export.json",
+            "bn": "apps/academorix/console/assets/lang/bn/reports.export.json",
+            "de": "apps/academorix/console/assets/lang/de/reports.export.json",
+            "en": "apps/academorix/console/assets/lang/en/reports.export.json",
+            "es": "apps/academorix/console/assets/lang/es/reports.export.json",
+            "fa": "apps/academorix/console/assets/lang/fa/reports.export.json",
+            "fil": "apps/academorix/console/assets/lang/fil/reports.export.json",
+            "fr": "apps/academorix/console/assets/lang/fr/reports.export.json",
+            "hi": "apps/academorix/console/assets/lang/hi/reports.export.json",
+            "ml": "apps/academorix/console/assets/lang/ml/reports.export.json",
+            "pt-BR": "apps/academorix/console/assets/lang/pt-BR/reports.export.json",
+            "ru": "apps/academorix/console/assets/lang/ru/reports.export.json",
+            "tr": "apps/academorix/console/assets/lang/tr/reports.export.json",
+            "ur": "apps/academorix/console/assets/lang/ur/reports.export.json",
+            "zh-Hans": "apps/academorix/console/assets/lang/zh-Hans/reports.export.json"
           }
         },
         {

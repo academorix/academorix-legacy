@@ -1,11 +1,11 @@
 import { newPublicId } from "@academorix/db";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { audit, tenancy } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
 import { appendAuditEvent } from "../services/chain.service";
-import type { AuditRecordedV1 } from "../../../infra/topics";
+import { auditRecorded, type AuditRecordedV1 } from "../../../infra/topics";
 
 /*
  * Ported from packages/academorix/api/src/fixtures/audit.test.ts, against the real audit service. The
@@ -409,5 +409,185 @@ describe("audit log", () => {
       target: { type: "refund", id: refundId, parent: { type: "order", id: orderId } },
       reason: "Late kit delivery",
     });
+  });
+});
+
+describe("medical labels are special category (ACA-4003)", () => {
+  it("audit.view without reveal_special never sees nor finds an old injury row's diagnosis; a reveal with a reason shows it and is logged", async () => {
+    const hex = newPublicId("event").slice(-8);
+    // The diagnosis gets its own random token (as in the ACA-4009 case below): the ids are built
+    // from `hex`, and a masked view keeps `target.id` and `athleteId` (history also echoes its
+    // `targetId`), so a page check for `hex` would match the ids, not a leak (ACA-4009 wave h4).
+    const dxToken = newPublicId("event").slice(-8);
+    // An old row, written before the neutral label: the diagnosis is the target label.
+    const diagnosis = `Diagnosis-${dxToken} ACL tear`;
+    const athleteId = `ath_d${hex}`;
+    const injuryId = `inj_d${hex}`;
+    await appendAuditEvent(
+      msg(tenantId, rootPath, {
+        action: "injury.recorded",
+        target: {
+          type: "injury",
+          id: injuryId,
+          label: diagnosis,
+          athleteId,
+          eventId: null,
+          parent: null,
+        },
+        changes: [{ field: "label", after: diagnosis, class: "special" }],
+      }),
+    );
+    // Owner: audit.view, no reveal grant.
+    const log = await audit.auditLog({ athleteId }, { authData: owner });
+    const hist = await audit.recordHistory(
+      { targetType: "injury", targetId: injuryId },
+      { authData: owner },
+    );
+    for (const [name, page] of [
+      ["log", log],
+      ["history", hist],
+    ] as const) {
+      expect(JSON.stringify(page), name).not.toContain(dxToken);
+      expect(JSON.stringify(page), name).not.toContain("ACL");
+      const ev = page.items.find((e) => e.target.id === injuryId)!;
+      expect(ev.target.label, name).not.toBeNull();
+      expect(ev.target.label, name).not.toContain("ACL");
+      expect(ev.redacted, name).toBe(true);
+      expect(ev.revealable, name).toBe("special");
+    }
+    // Search never matches the masked label (no oracle), for a reveal holder neither: lists are
+    // masked for everyone (ACA-3192).
+    const holder = authAs({
+      tenantID: tenantId,
+      grants: [grant("owner", rootPath), grant("dsl", rootPath)],
+    });
+    for (const who of [owner, holder]) {
+      const found = await audit.auditLog({ q: `Diagnosis-${dxToken}` }, { authData: who });
+      expect(found.items.some((e) => e.target.id === injuryId)).toBe(false);
+    }
+    // The action label still finds it, masked.
+    const byAction = await audit.auditLog({ q: "injury.recorded", athleteId }, { authData: owner });
+    expect(byAction.items.map((e) => e.target.id)).toContain(injuryId);
+
+    // A reveal: reveal_special + a reason. The value shows; the reveal is itself logged, and its
+    // own record carries the neutral type label, never the diagnosis.
+    const eventId = log.items.find((e) => e.target.id === injuryId)!.id;
+    const published = vi.spyOn(auditRecorded, "publish");
+    try {
+      const shown = await audit.revealAuditEvent(
+        { idempotencyKey: idem(), eventId, reason: "Checking the injury record" },
+        { authData: holder },
+      );
+      expect(shown.target.label).toBe(diagnosis);
+      expect(shown.redacted).toBe(false);
+      const viewed = published.mock.calls
+        .map(([m]) => m)
+        .filter((m) => m.action === "record.viewed" && m.target.id === injuryId);
+      expect(viewed).toHaveLength(1);
+      expect(viewed[0]!.reason).toContain("Checking the injury record");
+      expect(JSON.stringify(viewed[0])).not.toContain(dxToken);
+      expect(viewed[0]!.target.label).toBe("Injury");
+    } finally {
+      published.mockRestore();
+    }
+  });
+});
+
+describe("no chain hashes on the wire (ACA-4009)", () => {
+  it("log, history, search and reveal carry no hash, prevHash or contentDigest; the server's chain check still passes; an incident's kind is masked", async () => {
+    const hex = newPublicId("event").slice(-8);
+    // The masked values get their own random tokens: the ids below are built from `hex` and a
+    // masked view keeps `target.id` and `athleteId`, so the page check looks for these instead.
+    const dxToken = newPublicId("event").slice(-8);
+    const kindToken = newPublicId("event").slice(-8);
+    const diagnosis = `Diagnosis-${dxToken} meniscus tear`;
+    const athleteId = `ath_h${hex}`;
+    const injuryId = `inj_h${hex}`;
+    const incidentId = `inc_h${hex}`;
+    // What the medical service writes (ACA-4003): a neutral label, the diagnosis in the diff.
+    await appendAuditEvent(
+      msg(tenantId, rootPath, {
+        action: "injury.recorded",
+        target: {
+          type: "injury",
+          id: injuryId,
+          label: "Injury record",
+          athleteId,
+          eventId: null,
+          parent: null,
+        },
+        changes: [{ field: "label", after: diagnosis, class: "special" }],
+      }),
+    );
+    // What the safety service writes: the incident's kind as its label.
+    const kind = `illness${kindToken}`;
+    await appendAuditEvent(
+      msg(tenantId, rootPath, {
+        action: "incident.reported",
+        target: {
+          type: "incident",
+          id: incidentId,
+          label: kind,
+          athleteId,
+          eventId: null,
+          parent: null,
+        },
+        changes: [{ field: "kind", after: kind, class: "internal" }],
+      }),
+    );
+    // A plain event after them: its prevHash would be the incident's hash.
+    await appendAuditEvent(msg(tenantId, rootPath));
+    const holder = authAs({
+      tenantID: tenantId,
+      grants: [grant("owner", rootPath), grant("dsl", rootPath)],
+    });
+    const noChain = (name: string, items: readonly object[]) => {
+      for (const ev of items)
+        for (const f of ["hash", "prevHash", "contentDigest"])
+          expect(Object.hasOwn(ev, f), `${name} ${f}`).toBe(false);
+    };
+    for (const who of [owner, holder]) {
+      const log = await audit.auditLog({}, { authData: who });
+      const mine = await audit.auditLog({ athleteId }, { authData: who });
+      const hist = await audit.recordHistory(
+        { targetType: "athlete", targetId: athleteId },
+        { authData: who },
+      );
+      const found = await audit.auditLog({ q: "Reem" }, { authData: who });
+      for (const [name, page] of [
+        ["log", log],
+        ["athlete", mine],
+        ["history", hist],
+        ["search", found],
+      ] as const) {
+        noChain(name, page.items);
+        const json = JSON.stringify(page.items);
+        expect(json, `${name} diagnosis`).not.toContain(dxToken);
+        expect(json, `${name} kind`).not.toContain(kindToken);
+      }
+      const inc = mine.items.find((e) => e.target.id === incidentId)!;
+      expect(inc.target.label).not.toBe(kind);
+      expect(inc.redacted).toBe(true);
+      expect(inc.revealable).toBe("special");
+      // Search never matches the masked kind, nor the diagnosis in a diff.
+      for (const q of [kind, `Diagnosis-${dxToken}`]) {
+        const hit = await audit.auditLog({ q }, { authData: who });
+        expect(hit.items.some((e) => e.target.athleteId === athleteId)).toBe(false);
+      }
+    }
+    // A reveal by a reveal_special holder shows the values, without the chain fields.
+    const injuryEvent = (await audit.auditLog({ athleteId }, { authData: holder })).items.find(
+      (e) => e.target.id === injuryId,
+    )!;
+    const shown = await audit.revealAuditEvent(
+      { idempotencyKey: idem(), eventId: injuryEvent.id, reason: "Checking the injury record" },
+      { authData: holder },
+    );
+    expect(JSON.stringify(shown)).toContain(diagnosis);
+    noChain("reveal", [shown]);
+    // The chain is verified on the server, unchanged.
+    const chain = await audit.verifyAuditChain({ authData: owner });
+    expect(chain.ok).toBe(true);
+    expect(chain.broken).toBeNull();
   });
 });

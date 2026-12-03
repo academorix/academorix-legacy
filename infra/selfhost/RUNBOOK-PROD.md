@@ -40,7 +40,8 @@ All of it runs in **one region** in the KS account: a GCC region, or for now an 
   me-central-1 "is currently unable to reliably support customer applications; customers must
   operate from alternate Regions". The owner chose Bahrain (via the CTO, FIG-88, 3 Dec). Every
   production command below passes `-c region=me-south-1` (CDK) or `REGION=me-south-1` (shell).
-- **The default stays me-central-1**, so a synth without `-c region` is unchanged. Move production
+- **There is no default region**: every cdk and bootstrap command passes it; without one the
+  synth/bootstrap refuses. Move production
   back only on the owner's word, as a new deploy into me-central-1 (§8 point 1: nothing is copied
   between regions).
 - **AZs** follow the region (`-c azs=` overrides, a comma list of suffixes or full names, at least
@@ -421,8 +422,8 @@ After the move back:
 
    ```bash
    pnpm --filter @academorix/infra-selfhost exec cdk synth -c account=<KS account id> -c region=me-south-1
-   # the default region, unchanged:
-   pnpm --filter @academorix/infra-selfhost exec cdk synth -c account=<KS account id>
+   # the region is required, there is no default (ACA-3987): every cdk command names it
+   pnpm --filter @academorix/infra-selfhost exec cdk synth -c account=<KS account id> -c region=me-central-1
    ```
 
    Add `-c azs=`, `-c instanceType=`, `-c rdsInstanceType=`, `-c cacheNodeType=` or `-c pgMajor=`
@@ -434,7 +435,7 @@ After the move back:
    (`account:EnableRegion` is denied by the selfhost boundary, so no stack can).
 
 2. **Bootstrap: PREPARED, AWAITING THE OWNER'S YES.** Selfhost has its own CDK bootstrap in the
-   KS account, per region (`bootstrap.sh me-south-1` for production; default me-central-1), so
+   KS account, per region (`bootstrap.sh me-south-1` for production; the region is required, no default), so
    CloudFormation runs these stacks with a narrower policy than
    `infra/platform`'s. `infra/platform`'s bootstrap files are not changed.
    - `bootstrap/selfhost-boundary.json` (IAM policy `academorix-selfhost-boundary`, IAM rulings
@@ -466,7 +467,7 @@ After the move back:
      the edge reader user `academorix-shp-brand-assets-reader` with the boundary and no policy or
      key (the boundary denies `iam:CreateUser` to CloudFormation; the Data stack only attaches its
      read policy by name), and runs `cdk bootstrap` in the region it is given (first argument or
-     `SELFHOST_REGION`, default me-central-1; anything outside the GCC is refused before any AWS
+     `SELFHOST_REGION`, required: without one it is refused, no default; anything outside the GCC is refused before any AWS
      call, except `eu-south-1 --interim-eu` / `eu-west-3 --interim-eu` for the interim EU regions, §1a) with qualifier `acashp`, toolkit stack
      `CDKToolkit-AcademorixSelfhost` and `--custom-permissions-boundary academorix-selfhost-boundary`.
      `cdk.json` already sets
@@ -687,6 +688,16 @@ Run in this order. Every step on the host goes through **SSM Run Command**, neve
    (`encore build docker --config infra-config.production.json academorix-backend:<sha>`). It makes
    two local images, `academorix-backend:<sha>` and the migration runner `academorix-migrate:<sha>`,
    and ends with three `ECR-TAG` lines (`build-image.sh --ecr-tags <sha>` prints them alone).
+   Always with **`--stack production --env-name production-selfhost`**
+   (`infra/selfhost/build-image.sh <sha> --stack production --env-name production-selfhost …`; ACA-3982):
+   both images bake that exact name (the backend as its infra config's `env_name`, which the boot check
+   reads; no variable sets it; the runner as `/migrations/env-name`). The stack has no default, and
+   `build-image.sh` refuses a `--stack production` build unless the generator targets exactly
+   `production-selfhost` (and a `--stack staging` build unless exactly `staging-selfhost`), before the
+   archive and again on the name the generator wrote, so an image for the wrong stack is never built.
+   The host checks it again: `academorix-up` runs the app with
+   `-e ACADEMORIX_SELFHOST_ENV_NAME=production-selfhost`, and the boot check refuses an image whose
+   baked name differs (§12 "Boot check"); any other name is refused at build.
 2. **Push ALL THREE images of the sha** to the ONE repository `academorix/backend-selfhost`, tags
    `<sha>`, `scheduler-<sha>` and `migrate-<sha>`. Tags are immutable: one sha, one tag each,
    forever. The scheduler is built from the same commit (its crontab is generated from it, so the
@@ -734,9 +745,14 @@ Run in this order. Every step on the host goes through **SSM Run Command**, neve
    unset MS
    export DB_ADMIN_USER DB_ADMIN_PASSWORD DB_APP_PASSWORD
    docker run --rm -e PGHOST="${DBH%:*}" -e PGPORT="${DBH##*:}" -e PGSSLMODE=require \
+     -e ACADEMORIX_SELFHOST=1 -e ACADEMORIX_SELFHOST_ENV_NAME=production-selfhost \
      -e DB_ADMIN_USER -e DB_ADMIN_PASSWORD -e DB_APP_PASSWORD "$REPO:migrate-<sha>"
    unset DB_ADMIN_USER DB_ADMIN_PASSWORD DB_APP_PASSWORD
    ```
+
+   The runner sets the self-host marker and the exact environment name itself, from the name baked
+   into its image (step 1), and refuses before any connection when the image is not a
+   `production-selfhost` build or the two `-e` values above disagree with it (ACA-3982).
 
    It must end with `migrate: done, <n> applied, <m> databases`. The admin is `rds_superuser`, not a
    real superuser: the runner creates `academorix_app` as `NOSUPERUSER NOBYPASSRLS`, grants itself
@@ -1102,7 +1118,8 @@ on. The code only says where it runs; it refuses nothing:
 
 | What | Where | Behaviour |
 | --- | --- | --- |
-| Environment name (pinned) | `env_name` **`production-selfhost`** in the production image's infra config: build it with `infra/selfhost/build-image.sh <sha> --env-name production-selfhost` (`gen-infra-config.mjs`; its default is `staging-selfhost`) | The forced-on rule needs BOTH a self-hosted environment name AND an EU `ACADEMORIX_SELFHOST_REGION`; either alone leaves `residency.interimEu` as stored (off by default). Tested: `services/platform/service-kit/__tests__/residency-interim-rule.test.ts`. |
+| Environment name (pinned) | `env_name` **`production-selfhost`** in the production image's infra config: build it with `infra/selfhost/build-image.sh <sha> --stack production --env-name production-selfhost` (`gen-infra-config.mjs`; its default is `staging-selfhost`, which a `--stack production` build refuses) | The forced-on rule needs BOTH a self-hosted environment name AND an EU `ACADEMORIX_SELFHOST_REGION`; either alone leaves `residency.interimEu` as stored (off by default). Tested: `services/platform/service-kit/__tests__/residency-interim-rule.test.ts`. |
+| Boot check | every service's `encore.service.ts` calls `assertSelfhostBoot` (`services/platform/service-kit/selfhost-boot.ts`, `selfhostBootRefusal` in the region model; ACA-3982) | The app refuses to start (one `[selfhost-boot]` error, nothing served) when `ACADEMORIX_SELFHOST=1` runs under any name but exactly `production-selfhost` / `staging-selfhost`, when one of those names runs without exactly `ACADEMORIX_SELFHOST=1`, when the variable holds any other value, or when `ACADEMORIX_SELFHOST_ENV_NAME` is set (even empty) and is not exactly the image's baked name (`host_env_name_mismatch`). `academorix-up` sets it to `production-selfhost` and the staging compose to `staging-selfhost`, so an image built under the other name never boots on either host. |
 | Host region | `academorix-up` passes `-e ACADEMORIX_SELFHOST_REGION="$REGION"` (the stack's region from `-c region`, `src/app-stack.ts`) | The backend reads it (`services/platform/service-kit/selfhost-region.ts`). Unset or a GCC region: nothing changes. |
 | Region entries | `INTERIM_REGION_REGISTRY` keys `eu-milan` (eu-south-1) and `eu-paris` (eu-west-3) (`packages/academorix/domain/src/core/platform/data-regions.ts`) | A self-hosted env in eu-south-1 or eu-west-3 reports the `uae` region id (academies keep their region) with that cloud region, hosting "Milan, Italy" or "Paris, France" and the `uae` processor policy copied use for use (nothing extra allowed; `in_region` rows inside the cell). The active entry is always the running one. |
 | Flag | `residency.interimEu` (`packages/academorix/api/src/core/flags.ts`), off by default everywhere | config holds it ON while the host rule applies (a stored OFF does not turn it off there); an operator can switch it ON anywhere. Ops lists it and shows a banner on every page naming the running region. |
@@ -1114,4 +1131,6 @@ on. The code only says where it runs; it refuses nothing:
 | Console / Ops | `GET /signup/data-regions` `cellInterim`, `GET /support/operator/flags` `interimRegion` | The console's and Ops' "data hosted in" chips and the Ops banner follow the running region. |
 | residency.json | `pnpm academorix gen residency-list --interim eu-milan --out <file>` | The same list plus `hostedIn` (Milan, eu-south-1) and `regions` (the display, en + ar words). The committed file stays the default list. |
 
-`EMAIL_SES_REGION` is not changed (inbound email is off).
+Email has no region setting of its own: SES sends from the cell's active region (`email.ses.region` =
+`EnvConfig.activeRegion`, `activeCloudRegion` in the region model, ACA-3982). With no known host region a
+self-host sends no email (`region_unknown`). Inbound email is off.

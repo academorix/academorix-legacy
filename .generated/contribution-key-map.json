@@ -95,6 +95,161 @@
     },
     {
       "kind": "locale",
+      "from": "mobile.cardShare.checks.drawn",
+      "to": "academorix.card.share::checks.drawn"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.cardShare.checks.firstName",
+      "to": "academorix.card.share::checks.firstName"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.cardShare.checks.label",
+      "to": "academorix.card.share::checks.label"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.cardShare.checks.link",
+      "to": "academorix.card.share::checks.link"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.cardShare.checks.noPicture",
+      "to": "academorix.card.share::checks.noPicture"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.cardShare.sheet.body",
+      "to": "academorix.card.share::sheet.body"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.cardShare.sheet.bodyText",
+      "to": "academorix.card.share::sheet.bodyText"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.cardShare.sheet.previewA11y",
+      "to": "academorix.card.share::sheet.previewA11y"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.cardShare.sheet.shareImage",
+      "to": "academorix.card.share::sheet.shareImage"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.cardShare.sheet.shareMessage",
+      "to": "academorix.card.share::sheet.shareMessage"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.cardShare.sheet.title",
+      "to": "academorix.card.share::sheet.title"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.medicalAccess.clinicalOnly",
+      "to": "academorix.care.medical::clinicalOnly"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.medicalAccess.immunisations.dueSoon",
+      "to": "academorix.care.medical::immunisations.dueSoon"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.medicalAccess.immunisations.given",
+      "to": "academorix.care.medical::immunisations.given"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.medicalAccess.immunisations.name",
+      "to": "academorix.care.medical::immunisations.name"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.medicalAccess.immunisations.nextDue",
+      "to": "academorix.care.medical::immunisations.nextDue"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.medicalAccess.immunisations.none",
+      "to": "academorix.care.medical::immunisations.none"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.medicalAccess.immunisations.overdue",
+      "to": "academorix.care.medical::immunisations.overdue"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.medicalAccess.logged",
+      "to": "academorix.care.medical::logged"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.medicalAccess.notKept",
+      "to": "academorix.care.medical::notKept"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.medicalAccess.reason.body",
+      "to": "academorix.care.medical::reason.body"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.medicalAccess.reason.cancel",
+      "to": "academorix.care.medical::reason.cancel"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.medicalAccess.reason.label",
+      "to": "academorix.care.medical::reason.label"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.medicalAccess.reason.open",
+      "to": "academorix.care.medical::reason.open"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.medicalAccess.reason.pickFirst",
+      "to": "academorix.care.medical::reason.pickFirst"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.medicalAccess.reason.placeholder",
+      "to": "academorix.care.medical::reason.placeholder"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.medicalAccess.reason.title",
+      "to": "academorix.care.medical::reason.title"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.medicalAccess.role.medicalStaff",
+      "to": "academorix.care.medical::role.medicalStaff"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.medicalAccess.rosterLogged",
+      "to": "academorix.care.medical::rosterLogged"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.medicalAccess.tabs.clearances",
+      "to": "academorix.care.medical::tabs.clearances"
+    },
+    {
+      "kind": "locale",
+      "from": "console.care.medicalAccess.tabs.profile",
+      "to": "academorix.care.medical::tabs.profile"
+    },
+    {
+      "kind": "locale",
       "from": "console.care.safetyMap.credentials.scopedNode",
       "to": "academorix.care.safety::credentials.scopedNode"
     },
@@ -570,6 +725,181 @@
     },
     {
       "kind": "locale",
+      "from": "mobile.medicalCard.callA11y",
+      "to": "academorix.medical::callA11y"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.medicalCard.notKept",
+      "to": "academorix.medical::notKept"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.medicalCard.onDutyUntil",
+      "to": "academorix.medical::onDutyUntil"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.medicalCard.viewRecorded",
+      "to": "academorix.medical::viewRecorded"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.medicalAccess.logged.openedAt",
+      "to": "academorix.medical.access::logged.openedAt"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.medicalAccess.logged.reason",
+      "to": "academorix.medical.access::logged.reason"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.medicalAccess.reason.body",
+      "to": "academorix.medical.access::reason.body"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.medicalAccess.reason.cancel",
+      "to": "academorix.medical.access::reason.cancel"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.medicalAccess.reason.label",
+      "to": "academorix.medical.access::reason.label"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.medicalAccess.reason.open",
+      "to": "academorix.medical.access::reason.open"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.medicalAccess.reason.pickFirst",
+      "to": "academorix.medical.access::reason.pickFirst"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.medicalAccess.reason.placeholder",
+      "to": "academorix.medical.access::reason.placeholder"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.medicalAccess.reason.title",
+      "to": "academorix.medical.access::reason.title"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.medicalAccess.reasons.clearanceReview",
+      "to": "academorix.medical.access::reasons.clearanceReview"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.medicalAccess.reasons.emergency",
+      "to": "academorix.medical.access::reasons.emergency"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.medicalAccess.reasons.familyRequest",
+      "to": "academorix.medical.access::reasons.familyRequest"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.medicalAccess.reasons.injuryFollowUp",
+      "to": "academorix.medical.access::reasons.injuryFollowUp"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.medicalAccess.reasons.preSessionCheck",
+      "to": "academorix.medical.access::reasons.preSessionCheck"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.medicalAccess.team.any",
+      "to": "academorix.medical.access::team.any"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.medicalAccess.team.expired",
+      "to": "academorix.medical.access::team.expired"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.medicalAccess.team.filter",
+      "to": "academorix.medical.access::team.filter"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.medicalAccess.team.injured",
+      "to": "academorix.medical.access::team.injured"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.medicalAccess.team.noMatch",
+      "to": "academorix.medical.access::team.noMatch"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.medicalAccess.team.subtitle",
+      "to": "academorix.medical.access::team.subtitle"
+    },
+    {
+      "kind": "locale",
+      "from": "console.medicalReason.logged.reason",
+      "to": "academorix.medical.reason::logged.reason"
+    },
+    {
+      "kind": "locale",
+      "from": "console.medicalReason.reason.body",
+      "to": "academorix.medical.reason::reason.body"
+    },
+    {
+      "kind": "locale",
+      "from": "console.medicalReason.reason.label",
+      "to": "academorix.medical.reason::reason.label"
+    },
+    {
+      "kind": "locale",
+      "from": "console.medicalReason.reason.open",
+      "to": "academorix.medical.reason::reason.open"
+    },
+    {
+      "kind": "locale",
+      "from": "console.medicalReason.reason.pickFirst",
+      "to": "academorix.medical.reason::reason.pickFirst"
+    },
+    {
+      "kind": "locale",
+      "from": "console.medicalReason.reason.title",
+      "to": "academorix.medical.reason::reason.title"
+    },
+    {
+      "kind": "locale",
+      "from": "console.medicalReason.reasons.clearanceReview",
+      "to": "academorix.medical.reason::reasons.clearanceReview"
+    },
+    {
+      "kind": "locale",
+      "from": "console.medicalReason.reasons.emergency",
+      "to": "academorix.medical.reason::reasons.emergency"
+    },
+    {
+      "kind": "locale",
+      "from": "console.medicalReason.reasons.familyRequest",
+      "to": "academorix.medical.reason::reasons.familyRequest"
+    },
+    {
+      "kind": "locale",
+      "from": "console.medicalReason.reasons.injuryFollowUp",
+      "to": "academorix.medical.reason::reasons.injuryFollowUp"
+    },
+    {
+      "kind": "locale",
+      "from": "console.medicalReason.reasons.preSessionCheck",
+      "to": "academorix.medical.reason::reasons.preSessionCheck"
+    },
+    {
+      "kind": "locale",
       "from": "console.settings.organization.ssoSetup.body",
       "to": "academorix.organization.sso::body"
     },
@@ -710,6 +1040,231 @@
     },
     {
       "kind": "locale",
+      "from": "console.reportsExport.dialog.cancel",
+      "to": "academorix.reports.export::dialog.cancel"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.dialog.chooseReason",
+      "to": "academorix.reports.export::dialog.chooseReason"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.dialog.confirm",
+      "to": "academorix.reports.export::dialog.confirm"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.dialog.confirmNoCount",
+      "to": "academorix.reports.export::dialog.confirmNoCount"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.dialog.confirmPrint",
+      "to": "academorix.reports.export::dialog.confirmPrint"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.dialog.kept",
+      "to": "academorix.reports.export::dialog.kept"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.dialog.names.athlete",
+      "to": "academorix.reports.export::dialog.names.athlete"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.dialog.names.coach",
+      "to": "academorix.reports.export::dialog.names.coach"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.dialog.names.payer",
+      "to": "academorix.reports.export::dialog.names.payer"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.dialog.namesPage.athlete",
+      "to": "academorix.reports.export::dialog.namesPage.athlete"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.dialog.namesPage.coach",
+      "to": "academorix.reports.export::dialog.namesPage.coach"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.dialog.namesPage.payer",
+      "to": "academorix.reports.export::dialog.namesPage.payer"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.dialog.noteLabel",
+      "to": "academorix.reports.export::dialog.noteLabel"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.dialog.noteRequired",
+      "to": "academorix.reports.export::dialog.noteRequired"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.dialog.noteTooLong",
+      "to": "academorix.reports.export::dialog.noteTooLong"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.dialog.passkey",
+      "to": "academorix.reports.export::dialog.passkey"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.dialog.passkeyDownload",
+      "to": "academorix.reports.export::dialog.passkeyDownload"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.dialog.passkeyPrint",
+      "to": "academorix.reports.export::dialog.passkeyPrint"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.dialog.printLocked",
+      "to": "academorix.reports.export::dialog.printLocked"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.dialog.title.athlete",
+      "to": "academorix.reports.export::dialog.title.athlete"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.dialog.title.coach",
+      "to": "academorix.reports.export::dialog.title.coach"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.dialog.title.payer",
+      "to": "academorix.reports.export::dialog.title.payer"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.dialog.titleNoCount",
+      "to": "academorix.reports.export::dialog.titleNoCount"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.dialog.titlePrint",
+      "to": "academorix.reports.export::dialog.titlePrint"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.dialog.what",
+      "to": "academorix.reports.export::dialog.what"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.dialog.whatNoScope",
+      "to": "academorix.reports.export::dialog.whatNoScope"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.dialog.whatPrint",
+      "to": "academorix.reports.export::dialog.whatPrint"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.dialog.whatPrintNoScope",
+      "to": "academorix.reports.export::dialog.whatPrintNoScope"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.dialog.why",
+      "to": "academorix.reports.export::dialog.why"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.history.noReason",
+      "to": "academorix.reports.export::history.noReason"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.history.reason",
+      "to": "academorix.reports.export::history.reason"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.history.rows",
+      "to": "academorix.reports.export::history.rows"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.page.label",
+      "to": "academorix.reports.export::page.label"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.page.next",
+      "to": "academorix.reports.export::page.next"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.page.previous",
+      "to": "academorix.reports.export::page.previous"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.page.showing",
+      "to": "academorix.reports.export::page.showing"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.page.why",
+      "to": "academorix.reports.export::page.why"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.reason.coach_planning",
+      "to": "academorix.reports.export::reason.coach_planning"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.reason.family_letters",
+      "to": "academorix.reports.export::reason.family_letters"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.reason.guardian_request",
+      "to": "academorix.reports.export::reason.guardian_request"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.reason.other",
+      "to": "academorix.reports.export::reason.other"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.tooMuch.groupByTeam",
+      "to": "academorix.reports.export::tooMuch.groupByTeam"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.tooMuch.title",
+      "to": "academorix.reports.export::tooMuch.title"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.tooMuch.titleNoCount",
+      "to": "academorix.reports.export::tooMuch.titleNoCount"
+    },
+    {
+      "kind": "locale",
+      "from": "console.reportsExport.tooMuch.why",
+      "to": "academorix.reports.export::tooMuch.why"
+    },
+    {
+      "kind": "locale",
       "from": "settingGroup.incidents",
       "to": "academorix.settings.groups::incidents"
     },
@@ -730,8 +1285,48 @@
     },
     {
       "kind": "locale",
+      "from": "setting.video.metering.cloudRunMicrosPerHour.description",
+      "to": "academorix.settings.video::cloudRunMicrosPerHour.description"
+    },
+    {
+      "kind": "locale",
       "from": "console.video.upload.unavailable",
       "to": "academorix.video::upload.unavailable"
+    },
+    {
+      "kind": "locale",
+      "from": "console.video.waiting.body",
+      "to": "academorix.video::waiting.body"
+    },
+    {
+      "kind": "locale",
+      "from": "console.video.waiting.title",
+      "to": "academorix.video::waiting.title"
+    },
+    {
+      "kind": "locale",
+      "from": "ops.video.runs.kind.blur",
+      "to": "academorix.video.ops::runs.kind.blur"
+    },
+    {
+      "kind": "locale",
+      "from": "ops.video.runs.runner.waiting",
+      "to": "academorix.video.ops::runs.runner.waiting"
+    },
+    {
+      "kind": "locale",
+      "from": "ops.video.runs.workerNote",
+      "to": "academorix.video.ops::runs.workerNote"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.video.entry.waitingBody",
+      "to": "academorix.video.phone::entry.waitingBody"
+    },
+    {
+      "kind": "locale",
+      "from": "mobile.video.entry.waitingTitle",
+      "to": "academorix.video.phone::entry.waitingTitle"
     },
     {
       "kind": "locale",

@@ -4,6 +4,7 @@ import { SITE_LOCALES } from "../core/site/site";
 import { SPORTS, type SportKey } from "../core/sports/sports";
 
 import {
+  cardShareName,
   DEFAULT_SHARE_TTL_DAYS,
   publicShareName,
   shareAccentOf,
@@ -19,6 +20,14 @@ describe("share links", () => {
     expect(publicShareName("Omar Saeed", "al-Khalil", true)).toBe("Omar A.");
     expect(publicShareName(" Lina ", "", true)).toBe("Lina");
     expect(publicShareName("Sara", "Haddad", false)).toBe("Sara Haddad");
+  });
+
+  it("names a shared card by the first given name alone, an adult's own in full (ACA-3607)", () => {
+    expect(cardShareName("Omar", "Khalil", true)).toBe("Omar");
+    expect(cardShareName("Omar Saeed", "al-Khalil", true)).toBe("Omar");
+    expect(cardShareName(" Lina ", "", true)).toBe("Lina");
+    expect(cardShareName("Omar", "Khalil", true)).not.toContain("K");
+    expect(cardShareName("Sara", "Haddad", false)).toBe("Sara Haddad");
   });
 
   it("defaults the lifetime to 30 days and caps it at 90", () => {

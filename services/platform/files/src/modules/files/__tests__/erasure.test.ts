@@ -14,7 +14,6 @@ import { SITE_IMAGE_VARIANTS } from "../../images/listeners/derive.listener";
 import { ErasureStorageIncomplete, onTenantErasure } from "../listeners/erasure.listener";
 import { FakeS3 } from "../../../__tests__/fake-s3";
 import { getOrm } from "../../../database/orm";
-import { VIDEO_BUCKET_REGION } from "../../video/services/video-bucket.service";
 import {
   S3MultipartVideoStorage,
   setVideoStorageForTests,
@@ -386,7 +385,7 @@ describe("files tenant erasure keeps storage out of transactions (ACA-1700)", ()
 describe("files tenant erasure proves the video bucket empty before the receipt", () => {
   const TARGET = {
     bucket: "academorix-video-erasure-test",
-    region: VIDEO_BUCKET_REGION,
+    region: "eu-south-1",
     accessKeyId: "fake-erasure-test-key-id",
     secretAccessKey: "fake-erasure-test-not-a-secret",
   };

@@ -27,7 +27,6 @@ import {
 import { getOrm } from "../../../database/orm";
 import {
   gcsVideoBucketFor,
-  VIDEO_BUCKET_REGION,
   VIDEO_GCS_BUCKET_BY_ENV_NAME,
   videoBucketFor,
   videoTarget,
@@ -62,6 +61,8 @@ import {
 const MIB = 1024 * 1024;
 const GIB = 1024 * MIB;
 const BUCKET = "academorix-video-test-bucket";
+/** The region the made-up targets below use (any region: the fake S3 checks only that it signs for it). */
+const VIDEO_BUCKET_REGION = "eu-south-1";
 const KEY_ID = "AKIAFAKEVIDEOTEST000";
 const KEY_SECRET = "sentinel-video-secret-0f1e2d3c-never-printed";
 const TARGET = {
@@ -203,14 +204,24 @@ describe("the real video bucket refuses until it may run", () => {
     expect(videoBucketFor("staging-aws", {})).toBeNull();
   });
 
-  it("the bucket is the environment's own and always in the UAE", () => {
-    expect(VIDEO_BUCKET_REGION).toBe("me-central-1");
+  it("the bucket is the environment's own, in its active region (ACA-3982)", () => {
     const t = videoTarget("e2e", {
       buckets: { e2e: BUCKET },
       accessKeyId: KEY_ID,
       secretAccessKey: KEY_SECRET,
+      env: {},
     });
-    expect(t).toEqual(TARGET);
+    // e2e is not self-hosted: its region is its data region's (the registry), never a literal here
+    expect(t).toEqual({ ...TARGET, region: "me-central-1" });
+    // a self-host with no known host region has no target at all
+    expect(
+      videoTarget("production-selfhost", {
+        buckets: { "production-selfhost": BUCKET },
+        accessKeyId: KEY_ID,
+        secretAccessKey: KEY_SECRET,
+        env: { ACADEMORIX_SELFHOST: "1" },
+      }),
+    ).toBeNull();
     // Exact names only: a prefix of a real name is not that environment.
     expect(videoBucketFor("e2e-x", { e2e: BUCKET })).toBeNull();
     expect(videoBucketFor("toString", { e2e: BUCKET })).toBeNull();

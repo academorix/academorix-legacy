@@ -23,6 +23,7 @@ import {
   type LineupEntity,
   type Plan,
 } from "../../../database/entities/entities";
+import { playerAvailability } from "../functions/availability.function";
 import type {
   BoardPlanContextWire,
   BoardContentWire,
@@ -415,21 +416,11 @@ export async function squadPlayers(
   return team.roster
     .map((r): StudioPlayerWire => {
       const m = med.get(r.athleteId);
-      let availability = "available";
-      let note: string | null = null;
-      if (declined.has(r.athleteId)) {
-        availability = "unavailable";
-        note = "Not coming";
-      } else if (m?.status === "injured") {
-        availability = "unavailable";
-        note = m.statusNote ?? "Injured";
-      } else if (m?.clearance === "expired") {
-        availability = "unavailable";
-        note = "Medical clearance expired";
-      } else if (m?.clearance === "unknown") {
-        availability = "doubtful";
-        note = "No medical clearance on file";
-      }
+      // ACA-3992: every coach of the team reads the note, so never the injury's label.
+      const { availability, note } = playerAvailability({
+        declined: declined.has(r.athleteId),
+        medical: m ?? null,
+      });
       return {
         athleteId: r.athleteId,
         name: `${r.firstName} ${r.lastName}`,
@@ -444,7 +435,7 @@ export async function squadPlayers(
               : "pending"
           : null,
         availability,
-        availabilityNote: note ?? (m?.status === "cleared" ? (m.statusNote ?? null) : null),
+        availabilityNote: note,
         medicalStatus: m?.status ?? null,
         // From scheduling's roster (medical clearance); "ineligible" blocks a lineup slot.
         eligibility: r.eligibility ?? null,

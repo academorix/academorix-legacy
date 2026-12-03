@@ -239,9 +239,10 @@ describe("Connected apps with OAuth on and the consent off (a kept token stays r
   it("the kept token is listed, revoke works, then the token is told to connect with OAuth", async () => {
     await override(A, "ai.connectors.consent", false);
     try {
-      // The kept token still reaches the tools through its live grant.
-      expect(await toolNames(A.guardian, consentOffRevoke.token)).toHaveLength(3);
-      // So Connected apps still lists it (not not_found, which the phone reads as "none").
+      // The kept token's grant is still live (not refused), but with the family side off no scope
+      // is in force for it (c31979fd67: layers 1 to 3 are read on every use), so it lists no tool.
+      expect(await toolNames(A.guardian, consentOffRevoke.token)).toEqual([]);
+      // Connected apps still lists it (not not_found, which the phone reads as "none").
       const listed = await assistant.connectorGrants({ authData: A.guardian });
       expect(listed.grants.map((g) => g.id)).toContain(consentOffRevoke.id);
       // Consent and minting stay closed with the consent off.

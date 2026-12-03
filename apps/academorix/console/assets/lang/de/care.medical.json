@@ -1,0 +1,30 @@
+{
+  "reason": {
+    "title": "Warum öffnest du dieses medizinische Profil?",
+    "body": "Das wird mit deinem Namen protokolliert. Die Erziehungsberechtigten des Kindes sehen es unter „Wer hat es angesehen“.",
+    "label": "Grund",
+    "placeholder": "Grund auswählen",
+    "pickFirst": "Wähle einen Grund, um das Profil zu öffnen.",
+    "open": "Profil öffnen",
+    "cancel": "Abbrechen"
+  },
+  "logged": "Dieses Öffnen wird mit deinem Namen und dem Grund „{reason}“ protokolliert. Die Erziehungsberechtigten des Kindes sehen es unter „Wer hat es angesehen“.",
+  "notKept": "Wird nach dem Schließen nicht auf diesem Gerät gespeichert.",
+  "role": {
+    "medicalStaff": "Medizinisches Personal"
+  },
+  "tabs": {
+    "profile": "Profil",
+    "clearances": "Freigaben und Verletzungen"
+  },
+  "immunisations": {
+    "name": "Name",
+    "given": "Verabreicht",
+    "nextDue": "Nächste Fälligkeit",
+    "overdue": "Überfällig",
+    "dueSoon": "Bald fällig",
+    "none": "Keine"
+  },
+  "clinicalOnly": "Nur medizinisches Personal",
+  "rosterLogged": "Das Öffnen eines Athleten wird mit deinem Namen und dem angegebenen Grund in seinem Zugriffsprotokoll festgehalten."
+}

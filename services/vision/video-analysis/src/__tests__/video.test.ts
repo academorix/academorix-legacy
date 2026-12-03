@@ -546,15 +546,22 @@ describe("the runner seam", () => {
       await setGlobal("video.privacy.assessmentSigned", true);
       try {
         expect((await runnerChoice(coachCaller(), "match")).assessmentSigned).toBe(true);
-        // Signed, but no Cloud Run job in the test environment: refused all the same.
-        await expect(
-          video_analysis.matchUploaded({ idempotencyKey: idem(), id: m.id }, as()),
-        ).rejects.toThrow(CLOUDRUN_UNAVAILABLE);
+        // Signed, but no worker target (ACA-3996: no Doha / GCP job, the Milan worker not landed):
+        // the request queues, honestly, as waiting for processing capacity. Nothing is dispatched.
+        const waiting = await video_analysis.matchUploaded(
+          { idempotencyKey: idem(), id: m.id },
+          as(),
+        );
+        expect(waiting.status).toBe("processing");
+        expect(waiting.waitingForCapacity).toBe(true);
+        expect(waiting.job).toMatchObject({ runner: "waiting", status: "queued", attempts: 0 });
       } finally {
         await setGlobal("video.privacy.assessmentSigned", null);
       }
-      expect((await rows()).jobs.length).toBe(before);
-      expect((await video_analysis.videoMatch({ id: m.id }, as())).status).toBe("awaiting_upload");
+      expect((await rows()).jobs.length).toBe(before + 1);
+      const job = (await rows()).jobs.find((j) => j.matchId === m.id);
+      expect(job).toMatchObject({ runner: "waiting", status: "queued", externalId: null });
+      expect((await video_analysis.videoMatch({ id: m.id }, as())).waitingForCapacity).toBe(true);
       await video_analysis.deleteVideoMatch({ idempotencyKey: idem(), id: m.id }, as());
     } finally {
       await setGlobal("video.analysis.runner", null);

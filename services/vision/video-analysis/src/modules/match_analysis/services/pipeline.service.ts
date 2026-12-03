@@ -78,6 +78,7 @@ import {
   type VideoConsentSnapshot,
 } from "../../consent/functions/consent-snapshot.function";
 import { CLOUDRUN_GPU } from "../functions/runner-choice.function";
+import { isWaitingRunner, WAITING_RUNNER } from "../../cloudrun/functions/worker-target.function";
 import { trackingAfterResult } from "../../video_analysis/functions/tracking-hold";
 import {
   forgetPlatformAthlete,
@@ -231,6 +232,8 @@ export async function matchWire(em: Em, m: VideoMatch): Promise<VideoMatchWire> 
     confidenceThreshold: VIDEO_FAMILY_CONFIDENCE,
     sample,
     processedIn: where,
+    // ACA-3996: the latest run is queued with no worker target ("Waiting for processing capacity").
+    waitingForCapacity: !!job && job.status === "queued" && isWaitingRunner(job.runner),
   };
 }
 
@@ -437,6 +440,67 @@ async function coachPeriodMarks(
 
 /** The refusal of a second first start of one match (two upload calls at once): reload. */
 export const ANALYSIS_ALREADY_STARTED = "This match's analysis has already started: reload";
+
+/**
+ * A match whose runner would need the remote video worker while there is no worker target (ACA-3996,
+ * worker-target.function.ts): its request queues, honestly. One job row, `queued`, with the runner
+ * `WAITING_RUNNER`, no external id, no spec, no deadline and no allowance reserved (nothing runs, so
+ * nothing is metered); the match is `processing` and its view reads `waitingForCapacity`. Nothing is
+ * dispatched: a waiting row is not a remote runner, so the worker protocol (404), the poll and the
+ * open-job cap never see it. The coach may cancel it like any open run.
+ */
+export async function queueWaitingJob(
+  a: Caller,
+  matchId: string,
+  opts: { firstJob?: boolean } = {},
+): Promise<string> {
+  const jobId = newPublicId("videoJob");
+  await inTenant(a.tenantID, async (em) => {
+    if (opts.firstJob) {
+      // The same once-only start as `startWorkflow`: two upload calls create one job.
+      await em.execute("select pg_advisory_xact_lock(hashtext(?))", [
+        `video-match-start:${matchId}`,
+      ]);
+      if ((await em.count(VideoJobRow, { matchId, kind: "match" })) > 0)
+        throw APIError.aborted(ANALYSIS_ALREADY_STARTED);
+    }
+    const m = await em.findOneOrFail(VideoMatchRow, { id: matchId as never });
+    em.create(VideoJobRow, {
+      id: jobId,
+      tenantId: a.tenantID as never,
+      matchId: m.id,
+      kind: "match",
+      ownerId: m.id,
+      footageSeconds: footageSecondsOf(m.durationS),
+      // Nothing ran: no footage minutes are metered for a waiting request.
+      footageMinutes: 0,
+      stage: "frames",
+      status: "queued",
+      attempts: 0,
+      runner: WAITING_RUNNER,
+      gpuSeconds: 0,
+      credits: 0,
+      errorCode: null,
+      createdAt: new Date(),
+      startedAt: null,
+      finishedAt: null,
+      externalId: null,
+      startedBy: a.userID as never,
+      deadlineAt: null,
+      workerSpec: null,
+      rosterSnapshot: null,
+      outputsClearedAt: null,
+      blurId: null,
+      blurVersion: null,
+      // Read when (if ever) a worker picks it up, never kept from now.
+      consentRecord: null,
+      consentReadAt: null,
+    });
+    m.status = "processing";
+    await em.flush();
+  });
+  return jobId;
+}
 
 /**
  * Create the job and run it. The local fake answers at once; the local worker runs in the

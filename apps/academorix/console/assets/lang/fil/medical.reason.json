@@ -1,0 +1,19 @@
+{
+  "reason": {
+    "title": "Bakit mo bubuksan ang card na ito?",
+    "body": "Itinatala ito kasama ang pangalan mo. Nakikita ito ng mga guardian ng bata sa Sino ang tumingin.",
+    "label": "Dahilan",
+    "pickFirst": "Pumili ng dahilan para buksan ang card.",
+    "open": "Buksan ang card"
+  },
+  "reasons": {
+    "preSessionCheck": "Tsek bago ang session",
+    "injuryFollowUp": "Follow-up sa pinsala",
+    "clearanceReview": "Pagsusuri ng clearance",
+    "emergency": "Emerhensiya",
+    "familyRequest": "Hiniling ng pamilya"
+  },
+  "logged": {
+    "reason": "Dahilan: {reason}. Ipinapakita sa Sino ang tumingin ng pamilya."
+  }
+}

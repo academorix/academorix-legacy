@@ -22,8 +22,10 @@ const keys = {
   accessKeyId: "sentinel-ocr-key-0a1b-never-printed",
   secretAccessKey: "sentinel-ocr-secret-0c2d-never-printed",
 };
-const ALL: OcrSelfhostRegion[] = ["me-central-1", "me-south-1", "eu-south-1", "eu-west-3"];
-const NOT_OFFERED: OcrSelfhostRegion[] = ["me-central-1", "me-south-1", "eu-south-1"];
+// ACA-3982 wave r6: eu-west-3 is no self-host region (refused until a new owner signature), so no
+// self-host region offers Textract and the engine is off on every self-host.
+const ALL: OcrSelfhostRegion[] = ["me-central-1", "me-south-1", "eu-south-1"];
+const NOT_OFFERED: OcrSelfhostRegion[] = ALL;
 
 describe("textractEngineAllowed", () => {
   it("is false on a self-host whose region does not offer Textract, even with flag and secrets", () => {
@@ -33,21 +35,16 @@ describe("textractEngineAllowed", () => {
       );
   });
 
-  it("on a self-host in a Textract region still needs the flag AND both secrets", () => {
-    const region = "eu-west-3";
-    expect(textractEngineAllowed({ allowed: false, selfHosted: true, region, ...keys })).toBe(
-      false,
-    );
-    expect(
-      textractEngineAllowed({
-        allowed: true,
-        selfHosted: true,
-        region,
-        accessKeyId: "",
-        secretAccessKey: "",
-      }),
-    ).toBe(false);
-    expect(textractEngineAllowed({ allowed: true, selfHosted: true, region, ...keys })).toBe(true);
+  it("is false on every self-host, whatever the flag and secrets (no self-host region offers it)", () => {
+    for (const region of [...ALL, null])
+      for (const allowed of [true, false])
+        expect(textractEngineAllowed({ allowed, selfHosted: true, region, ...keys })).toBe(false);
+  });
+
+  it("refuses eu-west-3 even if a caller passes it (not a self-host region, ACA-3982 wave r6)", () => {
+    const region = "eu-west-3" as unknown as OcrSelfhostRegion;
+    expect(textractOfferedIn(region)).toBe(false);
+    expect(textractEngineAllowed({ allowed: true, selfHosted: true, region, ...keys })).toBe(false);
   });
 
   it("elsewhere needs the flag AND both secrets (empty = off, not a crash)", () => {
@@ -65,15 +62,15 @@ describe("textractEngineAllowed", () => {
 });
 
 describe("Textract regions", () => {
-  it("records which self-host regions offer Textract (eu-west-3 only, checked 3 Dec 2026)", () => {
-    expect([...TEXTRACT_SELFHOST_REGIONS]).toEqual(["eu-west-3"]);
-    for (const r of ALL) expect(textractOfferedIn(r)).toBe(r === "eu-west-3");
+  it("records which self-host regions offer Textract: none (ACA-3982 wave r6)", () => {
+    expect([...TEXTRACT_SELFHOST_REGIONS]).toEqual([]);
+    for (const r of ALL) expect(textractOfferedIn(r)).toBe(false);
     expect(textractOfferedIn(null)).toBe(false);
   });
 
   it("calls the configured self-host region on a self-host, eu-west-1 elsewhere", () => {
     expect(TEXTRACT_REGION).toBe("eu-west-1");
-    expect(textractRegionFor(true, "eu-west-3")).toBe("eu-west-3");
+    expect(textractRegionFor(true, "eu-south-1")).toBe("eu-south-1");
     expect(textractRegionFor(false, null)).toBe(TEXTRACT_REGION);
   });
 });
@@ -86,13 +83,10 @@ describe("ocrNotConfiguredReason", () => {
       expect(r).toContain(`not offered in the configured self-host region (${region})`);
     }
     expect(ocrNotConfiguredReason(true, { region: null })).toMatch(
-      /no configured self-host region/,
+      /no active self-host region \(ACADEMORIX_SELFHOST_REGION unset, unknown or not agreeing with AWS_REGION\)/,
     );
-    expect(ocrNotConfiguredReason(true, { region: "eu-west-3", allowed: false })).toMatch(
-      /documents\.ocr\.textract is off/,
-    );
-    expect(ocrNotConfiguredReason(true, { region: "eu-west-3", allowed: true })).toMatch(
-      /no IAM user key/,
+    expect(ocrNotConfiguredReason(true, { region: "eu-south-1", allowed: true })).toMatch(
+      /not offered in the configured self-host region \(eu-south-1\)/,
     );
   });
 

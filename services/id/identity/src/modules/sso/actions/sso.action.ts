@@ -8,10 +8,11 @@ import {
   isAuthorityRole,
   lapsedDomainAllows,
   parseAuthorityReach,
+  STEP_UP_POLICY_FLAG,
   type AuthorityRole,
   type OrgReach,
 } from "@academorix/domain";
-import { toPublicId, tryFromPublicId, uuidv7 } from "@academorix/db";
+import { fromPublicId, toPublicId, tryFromPublicId, uuidv7 } from "@academorix/db";
 import { normalizeEmail } from "@academorix/identity";
 import type * as NodeSaml from "@node-saml/node-saml";
 import type { CacheProvider, Profile, SAML } from "@node-saml/node-saml";
@@ -19,7 +20,7 @@ import { appMeta } from "encore.dev";
 import { api, type Header } from "encore.dev/api";
 import { error as logError, warn } from "encore.dev/log";
 import { createRemoteJWKSet, jwtVerify } from "jose";
-import { identity, tenancy } from "~encore/clients";
+import { config, identity, tenancy } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { authorityCaller, requirePermission, tenantCaller } from "#lib/authz";
@@ -29,10 +30,17 @@ import { idempotent, idempotencyActor } from "#lib/idempotency";
 import { lazyRequire } from "#lib/lazy-require";
 import { hitIp, type RateLimitRule } from "#lib/rate-limit";
 import { readAppSecret } from "#lib/secrets";
+import { requireStepUpFor, type StepUpPolicyReaders } from "#lib/step-up-policy";
 import { assertPublicHost, systemResolverTxt } from "../functions/sso-dns.function";
+import {
+  ssoPrivilegedMappingChanges,
+  type SsoGroupMapping,
+} from "../functions/sso-privileged-mapping.function";
 import { idempotencyStore, signupAttempts } from "../../../infra/cache";
 import { db } from "../../../infra/database";
 import { isOperatorCached } from "../../identity/actions/impersonation.action";
+import { accountHasFactor } from "../../identity/actions/member-factor-guard";
+import { claimStepUpProofFor } from "../../step_up/actions/step-up-claim.action";
 import { activeMembershipsOf } from "../../identity/services/membership-store.service";
 import { requireOrgPermission } from "../../org/functions/org-guard.function";
 import { recordSecurityEvent } from "../../security/services/security-events-store.service";
@@ -86,7 +94,10 @@ import { ssoSecretKeyring as ssoKeyring } from "../../../infra/secrets";
  *     never sign someone in on an address its realm does not own;
  *   - a directory group gives a role only through the realm's mapping; no group, no role (an
  *     existing official or member keeps their own rows, never widened);
- *   - single sign-on never gives an organization `owner` nor an authority administrator.
+ *   - single sign-on never gives an organization `owner` nor an authority administrator;
+ *   - setting or changing a group mapping that gives organization admin asks the member saving it
+ *     to confirm it's them (the always-asked `privilegedRole` act, CTO 3 Dec, ACA-3565) and is
+ *     counted in the save's security event; applying a saved mapping at sign-in asks nothing.
  * Secrets: the OIDC client secret is sealed under `SsoSecretKeyring`, never returned or logged;
  * the SAML certificate is public material, shown by fingerprint ending.
  */
@@ -495,12 +506,31 @@ interface SaveConnectionInput {
   groupToRole: GroupRoleWire[];
 }
 
+/**
+ * The "Confirm it's you" readers for an identity act (as api-keys.action.ts reads them): the
+ * platform flag, whether the member has a factor, and identity's own step-up ledger, in process.
+ */
+const stepUpReadersFor = (a: AuthData): StepUpPolicyReaders => ({
+  flag: () => config.platformCapabilityFlag({ key: STEP_UP_POLICY_FLAG }),
+  enrolled: async () => ({ enrolled: await accountHasFactor(fromPublicId("user", a.userID)) }),
+  claim: (r) => claimStepUpProofFor(a, r),
+});
+
+/** A connection's saved group mapping (none before its first save). */
+async function savedGroupRoles(connectionId: string | null): Promise<SsoGroupMapping[]> {
+  if (!connectionId) return [];
+  const rows = await db.queryAll<{ group_name: string; role: string; reach: unknown }>`
+    SELECT group_name, role, reach FROM sso_group_roles WHERE connection_id = ${connectionId}`;
+  return rows.map((r) => ({ group: r.group_name, role: r.role, reach: r.reach }));
+}
+
 async function saveConnection(
   realm: SsoRealm,
   input: SaveConnectionInput,
-  by: string,
+  a: AuthData,
   saver: OrgSaver | null,
 ): Promise<SsoConnectionWire> {
+  const by = a.userID;
   if (input.protocol !== "saml" && input.protocol !== "oidc")
     throw coded.invalidArgument("identity_sso_invalid", "protocol: saml or oidc");
   const label = typeof input.label === "string" ? input.label.trim() : "";
@@ -529,6 +559,15 @@ async function saveConnection(
       if (problem) throw coded.permissionDenied("identity_sso_group_above_you", problem);
     }
   }
+  // CTO 3 Dec (ACA-3565): SETTING or CHANGING a mapping that gives organization admin is the
+  // always-asked `privilegedRole` act: "Confirm it's you" for the member saving it, before anything
+  // is written, and the save's security event counts those mappings. Applying a saved mapping at
+  // sign-in (settleClaims) or through SCIM asks nothing: no person is saving anything there.
+  const privileged =
+    realm.kind === "organization"
+      ? ssoPrivilegedMappingChanges(await savedGroupRoles(existing?.id ?? null), groups)
+      : [];
+  if (privileged.length) await requireStepUpFor(a, "privilegedRole", stepUpReadersFor(a));
   // An academy's connection makes no accounts: only its members sign in through it.
   const jit = realm.kind !== "academy" && input.jit === true;
 
@@ -615,6 +654,7 @@ async function saveConnection(
     details: {
       protocol: input.protocol,
       groups: groups.length,
+      privilegedGroups: privileged.length,
       jit,
       certificateChanged: !!saml?.cert,
       secretChanged: !!oidc?.sealed,
@@ -896,7 +936,7 @@ export const saveOrganizationSso = api(
         () => org,
         "saveSso",
         req.idempotencyKey,
-        (realm, a) => saveConnection(realm, req, a.userID, org),
+        (realm, a) => saveConnection(realm, req, a, org),
       );
     }),
 );
@@ -955,7 +995,7 @@ export const saveAuthoritySso = api(
   async (req: SaveConnectionInput & Idem): Promise<SsoConnectionWire> =>
     guard(() =>
       manage(authorityAdmin, "saveSso", req.idempotencyKey, (realm, a) =>
-        saveConnection(realm, req, a.userID, null),
+        saveConnection(realm, req, a, null),
       ),
     ),
 );
@@ -1036,7 +1076,7 @@ export const saveAcademySso = api(
         () => academyAdmin(),
         "saveSso",
         req.idempotencyKey,
-        (realm, a) => saveConnection(realm, req, a.userID, null),
+        (realm, a) => saveConnection(realm, req, a, null),
       ),
     ),
 );

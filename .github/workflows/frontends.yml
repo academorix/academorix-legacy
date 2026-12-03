@@ -146,6 +146,8 @@ jobs:
       statuses: read
     with:
       sha: ${{ github.sha }}
+      # Staging only may pass on the box's fast build-line verdict (owner, 3 Dec 2026); dev and prod stay strict.
+      target: ${{ (inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging')) == 'staging' && 'staging' || 'production' }}
 
   deploy:
     name: deploy ${{ inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging') }} (${{ inputs.target || 'all' }})

@@ -18,8 +18,11 @@ import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
 import {
   BOX_GATE_CONTEXT,
+  BOX_GATE_STAGING_FAST_CONTEXT,
   boxGateVerdict,
+  boxGateVerdictFor,
   parsePosters,
+  parseTarget,
 } from "../../src/core/scripts/ci/box-gate-status.script.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -254,6 +257,24 @@ test("each box-gate caller reads the commit it ships, with statuses: read and no
   assert.doesNotMatch(text("box-gate.yml"), /secrets\./);
   assert.match(runsOf(job), /box-gate-status\.script\.mjs "\$SHA"/);
   assert.equal(job.steps.find((s) => s.run).env.SHA, "${{ inputs.sha }}");
+  // Staging only (owner, 3 Dec 2026): the target input defaults to production and reaches the script.
+  const target = g.on.workflow_call.inputs.target;
+  assert.equal(target.required, false);
+  assert.equal(target.default, "production");
+  assert.equal(job.steps.find((s) => s.run).env.BOX_GATE_TARGET, "${{ inputs.target }}");
+});
+
+test("only frontends and backend may pass target staging, and only when the env is exactly staging", () => {
+  const STAGING_ONLY =
+    "${{ (inputs.env || (github.ref == 'refs/heads/integrate/launch' && 'dev' || 'staging')) == 'staging' && 'staging' || 'production' }}";
+  for (const f of files)
+    for (const [id, job] of Object.entries(wf[f].jobs ?? {}))
+      if (job.uses === BOX_GATE) {
+        const t = job.with?.target;
+        if (f === "frontends.yml" || f === "backend.yml")
+          assert.equal(t, STAGING_ONLY, `${f} ${id}: target`);
+        else assert.equal(t, undefined, `${f} ${id}: no target, so production rules apply`);
+      }
 });
 
 test("no workflow can post a commit status (so no run can fake box-gate/green)", () => {
@@ -348,6 +369,46 @@ test("the guard decides from the newest box-gate/green only", () => {
   assert.equal(boxGateVerdict(/** @type {any} */ ({ message: "Not Found" })).ok, false);
   assert.deepEqual(parsePosters(" a, b  c,"), ["a", "b", "c"]);
   assert.deepEqual(parsePosters(undefined), []);
+});
+
+test("staging may pass on box-gate/staging-fast; production never does", () => {
+  const s = (state, context, login = "relay") => ({
+    context,
+    state,
+    description: "",
+    creator: { login },
+  });
+  const fastOk = [s("success", BOX_GATE_STAGING_FAST_CONTEXT)];
+  assert.equal(BOX_GATE_STAGING_FAST_CONTEXT, "box-gate/staging-fast");
+  // Production (the default, and any unknown or misspelt target) ignores the fast verdict.
+  assert.equal(boxGateVerdictFor(fastOk).ok, false);
+  assert.equal(boxGateVerdictFor(fastOk, { target: "production" }).ok, false);
+  assert.equal(boxGateVerdictFor(fastOk, { target: "Staging" }).ok, false);
+  assert.equal(boxGateVerdictFor(fastOk, { target: "staging-ish" }).ok, false);
+  assert.equal(parseTarget(undefined), "production");
+  assert.equal(parseTarget(" staging "), "staging");
+  // Staging accepts either verdict, newest-wins per context, posters still apply.
+  assert.equal(boxGateVerdictFor(fastOk, { target: "staging" }).ok, true);
+  assert.equal(boxGateVerdictFor([s("success", BOX_GATE_CONTEXT)], { target: "staging" }).ok, true);
+  assert.equal(
+    boxGateVerdictFor(
+      [s("failure", BOX_GATE_STAGING_FAST_CONTEXT), s("success", BOX_GATE_STAGING_FAST_CONTEXT)],
+      {
+        target: "staging",
+      },
+    ).ok,
+    false,
+    "the newest fast verdict is a failure",
+  );
+  assert.equal(
+    boxGateVerdictFor(fastOk, { target: "staging", posters: ["someone-else"] }).ok,
+    false,
+  );
+  // The full gate keeps its meaning for production.
+  assert.equal(
+    boxGateVerdictFor([s("success", BOX_GATE_CONTEXT)], { target: "production" }).ok,
+    true,
+  );
 });
 
 test("the guard script refuses a short sha and a missing token before any call", () => {
@@ -466,4 +527,78 @@ test("box-gate-verdict and box-gate-checks.sh hold no credential and call nothin
   ])
     assert.match(c, new RegExp(`^    ${step}\\)`, "m"), step);
   assert.match(c, /STEPS=\(verify security plumbing secrets video-worker infra-platform edge\)/);
+});
+
+test("box-gate-verdict staging-fast: only a green fast gate on the tip, and only the box's own clean merge of it", () => {
+  const dir = mkdtempSync(join(tmp, "sf-"));
+  const hub = join(dir, "hub");
+  const env = {
+    ...process.env,
+    GIT_AUTHOR_NAME: "t",
+    GIT_AUTHOR_EMAIL: "t@example.invalid",
+    GIT_COMMITTER_NAME: "t",
+    GIT_COMMITTER_EMAIL: "t@example.invalid",
+  };
+  const git = (...a) => spawnSync("git", a, { cwd: hub, encoding: "utf8", env });
+  const head = () => git("rev-parse", "HEAD").stdout.trim();
+  mkdirSync(hub);
+  git("init", "-q", "-b", "development");
+  writeFileSync(join(hub, "a"), "a\n");
+  git("add", "a");
+  git("commit", "-q", "-m", "base");
+  const base = head();
+  git("checkout", "-q", "-b", "train");
+  writeFileSync(join(hub, "t"), "train\n");
+  git("add", "t");
+  git("commit", "-q", "-m", "train tip");
+  const tip = head();
+  git("checkout", "-q", "development");
+  writeFileSync(join(hub, "d"), "dev moved\n");
+  git("add", "d");
+  git("commit", "-q", "-m", "dev moved");
+  git("merge", "-q", "--no-ff", "-m", "merge train", "train");
+  const merge = head();
+  // A merge whose tree is NOT the clean merge (an extra file sneaked into the merge commit).
+  git("checkout", "-q", "-b", "evil", `${merge}^1`);
+  git("merge", "-q", "--no-ff", "--no-commit", "train");
+  writeFileSync(join(hub, "x"), "not reviewed\n");
+  git("add", "x");
+  git("commit", "-q", "-m", "merge train plus x");
+  const evil = head();
+  const state = join(dir, "state");
+  mkdirSync(join(state, "box-gate", "fast"), { recursive: true });
+  const run = (...args) =>
+    spawnSync("bash", [VERDICT, ...args], {
+      encoding: "utf8",
+      env: { ...process.env, BOX_STATE: state, BOX_HUB: join(hub, ".git") },
+    });
+  const out = () => {
+    try {
+      return readFileSync(join(state, "box-gate-staging-status.tsv"), "utf8");
+    } catch {
+      return "";
+    }
+  };
+  // No tip argument, no record, a record that is not green: refused, nothing written.
+  assert.match(run(merge, "staging-fast", "d", "t1").stderr, /gated train tip as argument 5/);
+  assert.match(run(merge, "staging-fast", "d", "t1", tip).stderr, /no fast gate record/);
+  writeFileSync(join(state, "box-gate", "fast", `${tip}.log`), `FASTGATE HOLD ${tip}\n`);
+  assert.match(run(merge, "staging-fast", "d", "t1", tip).stderr, /did not end green/);
+  assert.equal(out(), "");
+  writeFileSync(join(state, "box-gate", "fast", `${tip}.log`), `x\nFASTGATE GREEN ${tip}\n`);
+  // The base is neither the tip nor a merge of it; the evil merge is not the box's clean merge.
+  assert.match(
+    run(base, "staging-fast", "d", "t1", tip).stderr,
+    /neither the tip nor a merge commit/,
+  );
+  assert.match(run(evil, "staging-fast", "d", "t1", tip).stderr, /is not the box's clean merge/);
+  assert.equal(out(), "");
+  // The tip itself and the clean merge pass, each one line, never in box-gate-status.tsv.
+  assert.equal(run(tip, "staging-fast", "fast gate green", "t1", tip).status, 0);
+  assert.equal(run(merge, "staging-fast", "fast gate green", "t2", tip).status, 0);
+  assert.equal(
+    out(),
+    `${tip}\tsuccess\tfast gate green\tt1\n${merge}\tsuccess\tfast gate green\tt2\n`,
+  );
+  assert.throws(() => readFileSync(join(state, "box-gate-status.tsv"), "utf8"));
 });

@@ -55,7 +55,11 @@ const CORPUS_SOURCES = [
   (await import(`${LAND}/safety.constant.ts`)).DOCS,
 ];
 
-const AR_CHAR = "\\u0600-\\u06FF";
+/**
+ * Arabic letters and vowel marks only: the Arabic comma, semicolon, question mark, full stop and digits
+ * end a word, so "الدوحة، قطر،" is two place names (the whole Arabic block hid them).
+ */
+const AR_CHAR = "\\u0621-\\u065F\\u0670-\\u06D3";
 /** Doha, Qatar (never "Qatari", a currency) or a GCC-only promise, in English and Arabic. */
 const PLACE = new RegExp(
   [
@@ -74,7 +78,7 @@ const HOSTING =
   /\bhost|\bstor(?:e|ed|es|age|ing)\b|\bkept\b|\bkeeps?\b|\blives?\b|\bstays?\b|data cent|\bbackups?\b|residen|يُستضاف|تُستضاف|مستضاف|استضاف|تخزين|مخزن|مخزّن|تُخزَّن|تخزَّن|احتياط|تبقى|يبقى|تُحفظ|محفوظ/i;
 /** Words that put the place in the past, on hold or in a currency: never an active claim. */
 const NOT_ACTIVE =
-  /Qatari|\bQAR\b|riyal|ريال|paused|متوقّف|متوقف|\bbefore\b|\buntil\b|previously|\bwas hosted|\bwere hosted|archive|retired|earlier|\bno longer\b|قبل|سابق/i;
+  /Qatari|\bQAR\b|riyal|ريال|paused|متوقّف|متوقف|\bbefore\b|previously|\bwas hosted|\bwere hosted|archive|retired|\bno longer\b|سابق/i;
 
 /** The sentences of `text` that claim Doha, Qatar or the GCC only as where data is hosted now. */
 export function activeGulfClaims(text) {
@@ -144,6 +148,11 @@ describe("the rule itself", () => {
       "Records, files and backups stay in the GCC only.",
       "The Academy's data is hosted in the GCC only, in one of three locations.",
       "تُستضاف بياناتك على Google Cloud في الدوحة، قطر.",
+      // Common words that once bypassed the rule ("until", "earlier", and "قبل" inside "مستقبل"):
+      "Records are stored in Doha, Qatar, until you close your account.",
+      "Your data is hosted in Doha, Qatar, and kept until you delete it.",
+      "تُخزَّن بياناتك في الدوحة، قطر، ويمكنك طلب نسخة منها في المستقبل.",
+      "Backups are made earlier each night and stored in Doha.",
     ])
       assert.equal(activeGulfClaims(s).length, 1, s);
   });

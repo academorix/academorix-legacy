@@ -23,23 +23,73 @@ export type GccRegion = "me-central-1" | "me-south-1";
  */
 export const GCC_REGIONS = ["me-central-1", "me-south-1"] as const satisfies readonly GccRegion[];
 
+/**
+ * The interim EU region: eu-west-3 (Paris). AWS me-south-1 is unreachable and me-central-1 is
+ * impaired (3 Dec), so the owner ruled, through the CTO on FIG-88 (3 Dec), that production goes to
+ * an EU region "until we figure this out". It is OUTSIDE the GCC residency rule, so it is accepted
+ * only with `-c interimEu=true` and every synth with it carries {@link INTERIM_EU_WARNING}.
+ */
+export type InterimRegion = "eu-west-3";
+
+/** Every interim (non-GCC) region; each needs `-c interimEu=true`. */
+export const INTERIM_REGIONS = ["eu-west-3"] as const satisfies readonly InterimRegion[];
+
+/** A region a production-selfhost stack may be synthesised for: a GCC region, or the interim EU region. */
+export type SelfhostRegion = GccRegion | InterimRegion;
+
+/**
+ * Every region the bootstrap policies allow (`aws:RequestedRegion`): the two GCC regions and the
+ * interim EU region. The IAM policies are global, so the interim gate lives in the scripts and in
+ * {@link parseRegion}, not in the policies.
+ */
+export const SELFHOST_REGIONS = [
+  ...GCC_REGIONS,
+  ...INTERIM_REGIONS,
+] as const satisfies readonly SelfhostRegion[];
+
 /** The region when `-c region=` is not given. */
 export const DEFAULT_REGION: GccRegion = "me-central-1";
+
+/** True for the interim EU region (outside the GCC). */
+export const isInterimRegion = (r: SelfhostRegion): r is InterimRegion =>
+  INTERIM_REGIONS.some((i) => i === r);
+
+/**
+ * The residency gap of the interim EU region, printed to stderr and attached as a CDK warning to
+ * every stack of an interim synth. It names no GCC region id on purpose: an eu-west-3 synth names
+ * no me-* region anywhere.
+ */
+export const INTERIM_EU_WARNING =
+  "INTERIM EU REGION eu-west-3 (owner ruling via the CTO, FIG-88, 3 Dec): personal data is stored OUTSIDE THE GCC, a gap in the residency rule. No real academy data (no Oryx import) goes into this stack until the owner signs the interim wording. Moving back to a GCC region is a new deploy, never a copy (RUNBOOK-PROD.md section 1a).";
 
 /**
  * Reads `-c region=` (default {@link DEFAULT_REGION}).
  * @param v - the raw context value.
- * @throws when the value is not a GCC region (residency rule: personal data stays in the GCC).
+ * @param interimEu - `-c interimEu=true`: admits the interim EU region (and only that region).
+ * @throws when the value is neither a GCC region nor, with `interimEu`, the interim EU region
+ *   (residency rule: personal data stays in the GCC), or when `interimEu` is set for a GCC region.
  */
-export function parseRegion(v: unknown): GccRegion {
-  if (v === undefined || v === "") return DEFAULT_REGION;
-  const r = String(v).trim();
-  const found = GCC_REGIONS.find((g) => g === r);
-  if (found === undefined)
-    throw new Error(
-      `region: ${r} is refused. Production-selfhost holds personal data and runs in the GCC only: ${GCC_REGIONS.join(" or ")}`,
-    );
-  return found;
+export function parseRegion(v: unknown, interimEu = false): SelfhostRegion {
+  const r = v === undefined || v === "" ? DEFAULT_REGION : String(v).trim();
+  const gcc = GCC_REGIONS.find((g) => g === r);
+  if (gcc !== undefined) {
+    if (interimEu)
+      throw new Error(
+        `interimEu: -c interimEu=true is only for the interim EU region (${INTERIM_REGIONS.join(", ")}); ${gcc} is a GCC region, drop the flag`,
+      );
+    return gcc;
+  }
+  const interim = INTERIM_REGIONS.find((g) => g === r);
+  if (interim !== undefined) {
+    if (!interimEu)
+      throw new Error(
+        `region: ${interim} is refused without -c interimEu=true. Residency rule: production-selfhost holds personal data and runs in the GCC only (${GCC_REGIONS.join(" or ")}); ${interim} is the owner's interim EU region (FIG-88, 3 Dec), outside the GCC, and needs the explicit flag`,
+      );
+    return interim;
+  }
+  throw new Error(
+    `region: ${r} is refused. Production-selfhost holds personal data and runs in the GCC only: ${GCC_REGIONS.join(" or ")} (the interim EU region ${INTERIM_REGIONS.join(", ")} only with -c interimEu=true)`,
+  );
 }
 
 /** Stack ids. Each starts with `Academorix` so the bootstrap's PassRole / role-name rules admit its roles. */
@@ -209,16 +259,17 @@ export const edgeReaderUserName = (bucket: string) => `${NAME_PREFIX}-${bucket}-
 /** The ECR repository the production image is pushed to (immutable tags). */
 export const ECR_REPOSITORY = "academorix/backend-selfhost";
 
-/** One AZ suffix of a GCC region. */
+/** One AZ suffix of a selfhost region. */
 export type AzSuffix = "a" | "b" | "c";
 
 /**
  * Every AZ suffix of each region. They are recorded as the region's AZs in context, so synth never
  * looks them up.
  */
-export const REGION_AZ_SUFFIXES: Record<GccRegion, readonly AzSuffix[]> = {
+export const REGION_AZ_SUFFIXES: Record<SelfhostRegion, readonly AzSuffix[]> = {
   "me-central-1": ["a", "b", "c"],
   "me-south-1": ["a", "b", "c"],
+  "eu-west-3": ["a", "b", "c"],
 };
 
 /**
@@ -228,10 +279,12 @@ export const REGION_AZ_SUFFIXES: Record<GccRegion, readonly AzSuffix[]> = {
  *   "Availability Zone mec1-az2 is unavailable", even though describe-availability-zones listed it
  *   as available. That rolled back the production Data deploy (CTO, ACA-3137).
  * - me-south-1: a, b and c (no AZ known to refuse subnets).
+ * - eu-west-3 (interim EU, only with `-c interimEu=true`): a, b and c.
  */
-export const DEFAULT_AZ_SUFFIXES: Record<GccRegion, readonly AzSuffix[]> = {
+export const DEFAULT_AZ_SUFFIXES: Record<SelfhostRegion, readonly AzSuffix[]> = {
   "me-central-1": ["a", "c"],
   "me-south-1": ["a", "b", "c"],
+  "eu-west-3": ["a", "b", "c"],
 };
 
 /** Full AZ names, at least two (the first holds the app host). */
@@ -245,7 +298,7 @@ export type AzList = [string, string, ...string[]];
  * @param region - the region the AZs belong to (`-c region=`).
  * @throws when a name is not an AZ of the region, is repeated, or fewer than two are given.
  */
-export function parseAzs(v: unknown, region: GccRegion): AzList {
+export function parseAzs(v: unknown, region: SelfhostRegion): AzList {
   const raw =
     v === undefined || v === ""
       ? [...DEFAULT_AZ_SUFFIXES[region]]
@@ -294,16 +347,25 @@ export interface SelfhostConfig {
   account: string;
   /**
    * The region of every stack (`-c region=`, default me-central-1; GCC only). Production runs in
-   * me-south-1 while me-central-1 is impaired (RUNBOOK-PROD.md §1).
+   * me-south-1 while me-central-1 is impaired (RUNBOOK-PROD.md §1), or in the interim EU region
+   * eu-west-3 with `-c interimEu=true` (§1a).
    */
-  region: GccRegion;
+  region: SelfhostRegion;
+  /**
+   * `-c interimEu=true`: the stacks run in the interim EU region, outside the GCC. Only valid with
+   * an interim region; every stack then carries {@link INTERIM_EU_WARNING}.
+   */
+  interimEu: boolean;
   /**
    * The AZs the VPC spans, as full names (`-c azs=a,c`; default per region: me-central-1 a,c,
-   * me-south-1 a,b,c). The app host runs in the first one.
+   * me-south-1 a,b,c, eu-west-3 a,b,c). The app host runs in the first one.
    */
   azs: AzList;
   vpcCidr: string;
-  /** EC2 host size (`-c instanceType=`): m7i.xlarge = 4 vCPU (me-central-1's quota is 5). */
+  /**
+   * EC2 host size (`-c instanceType=`): m7i.xlarge = 4 vCPU (me-central-1's quota is 5; the KS
+   * account's eu-west-3 headroom is probably 4). The host is the only EC2 instance of the stacks.
+   */
   instanceType: string;
   /** Optional pinned AMI id; without it CloudFormation resolves the current Amazon Linux 2023 at deploy. */
   amiId: string | undefined;
@@ -364,10 +426,12 @@ export function configFromContext(ctx: (k: string) => unknown): SelfhostConfig {
     throw new Error(
       "context `account` (12 digits) is required: cdk synth -c account=<KS account id> (or CDK_DEFAULT_ACCOUNT)",
     );
-  const region = parseRegion(ctx("region"));
+  const interimEu = bool(ctx, "interimEu");
+  const region = parseRegion(ctx("region"), interimEu);
   const c: SelfhostConfig = {
     account,
     region,
+    interimEu,
     azs: parseAzs(ctx("azs"), region),
     vpcCidr: str(ctx, "vpcCidr") ?? "10.60.0.0/16",
     instanceType: str(ctx, "instanceType") ?? "m7i.xlarge",

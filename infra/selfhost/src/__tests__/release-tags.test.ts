@@ -76,6 +76,32 @@ describe("release images: <sha>, scheduler-<sha>, migrate-<sha> in one repositor
     assert.equal(foreign.stdout, "");
   });
 
+  it("build-image.sh takes the interim EU region eu-west-3 only with INTERIM_EU=1", () => {
+    const script = fileURLToPath(new URL("build-image.sh", ROOT));
+    const PATH = process.env.PATH ?? "/usr/bin:/bin";
+    const tags = (env: Record<string, string>) =>
+      spawnSync("bash", [script, "--ecr-tags", SHA], { encoding: "utf8", env: { PATH, ...env } });
+    const eu = tags({ SELFHOST_REGION: "eu-west-3", INTERIM_EU: "1" });
+    assert.equal(eu.status, 0, eu.stderr);
+    assert.ok(
+      eu.stdout.includes(`<account>.dkr.ecr.eu-west-3.amazonaws.com/${ECR_REPOSITORY}:${SHA}`),
+    );
+    assert.ok(!/me-(central|south)-1/.test(eu.stdout));
+    for (const [env, why] of [
+      [{ SELFHOST_REGION: "eu-west-3" }, /needs INTERIM_EU=1/],
+      [{ SELFHOST_REGION: "eu-west-3", INTERIM_EU: "yes" }, /needs INTERIM_EU=1/],
+      [{ SELFHOST_REGION: "me-south-1", INTERIM_EU: "1" }, /only for the interim EU region/],
+      [{ INTERIM_EU: "1" }, /only for the interim EU region/],
+      [{ SELFHOST_REGION: "eu-west-1", INTERIM_EU: "1" }, /not a GCC region/],
+    ] as [Record<string, string>, RegExp][]) {
+      const r = tags(env);
+      assert.equal(r.status, 2, JSON.stringify(env));
+      assert.match(r.stderr, why, JSON.stringify(env));
+      assert.equal(r.stdout, "");
+    }
+    assert.equal(tags({ INTERIM_EU: "0" }).status, 0, "INTERIM_EU=0 is the same as unset");
+  });
+
   it("build-image.sh prints them after every build", () => {
     const script = read("build-image.sh");
     assert.match(script, /^ecr_tags "\$SHA"$/m);

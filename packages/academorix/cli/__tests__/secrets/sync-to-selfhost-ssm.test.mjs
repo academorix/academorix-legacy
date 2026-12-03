@@ -2,7 +2,9 @@
 // `aws ssm put-parameter` on stdin and never in any argv, environment or output; an empty or absent value is skipped
 // and reported missing; --check calls describe-parameters only (no GetParameter, no Infisical); --dry-run calls
 // nothing; a wrong stage, a foreign AWS profile / region, xtrace and an undeclared name are refused before any read;
-// --region me-south-1 moves every call to Bahrain and a non-GCC --region is refused (ACA-3137, owner FIG-88 3 Dec).
+// --region me-south-1 moves every call to Bahrain and a non-GCC --region is refused (ACA-3137, owner FIG-88 3 Dec);
+// --region eu-west-3 (the interim EU region) works only together with --interim-eu, warns on stderr, and --interim-eu
+// with any other region is refused.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
@@ -405,6 +407,85 @@ test("--region me-south-1 (Bahrain) writes and checks there; a non-GCC or empty 
     run(["--stage", "production", "--region", "eu-west-1", A]).stderr,
     /refused: region 'eu-west-1' is not a GCC region/,
   );
+});
+
+test("--region eu-west-3 (interim EU) only with --interim-eu; --interim-eu only with eu-west-3", () => {
+  const values = { [A]: VALUES[A] };
+  const present = [A];
+  for (const args of [
+    ["--stage", "production", "--region", "eu-west-3", "--interim-eu", A],
+    ["--stage", "production", "--interim-eu", "--region=eu-west-3", A],
+  ]) {
+    const r = run(args, { values, present, env: { AWS_REGION: "eu-west-3" } });
+    assert.equal(r.status, 0, r.out);
+    const puts = r.calls.filter((c) => c.startsWith("aws|ssm|put-parameter|"));
+    assert.equal(puts.length, 1, r.argv);
+    const a = puts[0].split("|");
+    assert.equal(a[a.indexOf("--region") + 1], "eu-west-3");
+    assert.equal(a[a.indexOf("--profile") + 1], "ks-admin");
+    assert.equal(/me-(central|south)-1/.test(r.argv), false, "no call names a GCC region");
+    assert.match(r.stderr, /WARNING: interim EU region eu-west-3: .*OUTSIDE THE GCC/);
+  }
+
+  const check = run(
+    ["--stage", "production", "--check", "--region", "eu-west-3", "--interim-eu", A],
+    {
+      ssm: [`/academorix/selfhost/production/secrets/${A}`],
+    },
+  );
+  assert.equal(check.status, 0, check.out);
+  assert.match(
+    check.calls[0],
+    /^aws\|ssm\|describe-parameters\|--profile\|ks-admin\|--region\|eu-west-3\|/,
+  );
+  assert.match(check.stderr, /OUTSIDE THE GCC/);
+
+  const dry = run([
+    "--stage",
+    "production",
+    "--dry-run",
+    "--region",
+    "eu-west-3",
+    "--interim-eu",
+    A,
+  ]);
+  assert.equal(dry.status, 0, dry.out);
+  assert.equal(dry.argv, "");
+  assert.match(dry.stdout, /profile ks-admin, region eu-west-3/);
+
+  // Refused before any Infisical or AWS call.
+  for (const [args, why] of [
+    [["--stage", "production", "--region", "eu-west-3", A], /needs --interim-eu/],
+    [["--stage", "production", "--region=eu-west-3", "--dry-run"], /needs --interim-eu/],
+    [["--stage", "production", "--interim-eu", A], /only for the interim EU region eu-west-3/],
+    [
+      ["--stage", "production", "--region", "me-south-1", "--interim-eu", A],
+      /'me-south-1' is a GCC region/,
+    ],
+    [
+      ["--stage", "production", "--region", "me-central-1", "--interim-eu", "--check"],
+      /is a GCC region/,
+    ],
+    [["--stage", "production", "--region", "eu-west-1", "--interim-eu", A], /not a GCC region/],
+    [
+      ["--stage", "production", "--region", "eu-central-1", "--interim-eu", "--dry-run"],
+      /not a GCC region/,
+    ],
+  ]) {
+    const r = run(args, { values, present });
+    assert.equal(r.status, 2, `${args.join(" ")}: ${r.out}`);
+    assert.equal(r.argv, "", "no infisical or aws call");
+    assert.match(r.stderr, why, args.join(" "));
+  }
+
+  // The interim region in the environment without --region is refused (the default stays me-central-1).
+  const mismatch = run(["--stage", "production", A], {
+    values,
+    present,
+    env: { AWS_REGION: "eu-west-3" },
+  });
+  assert.equal(mismatch.status, 2, mismatch.out);
+  assert.equal(mismatch.argv, "");
 });
 
 test("writes are refused in CI", () => {

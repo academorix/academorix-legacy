@@ -16,13 +16,22 @@ Part B reuses all of them. It adds only the AWS side.
 
 ## 1. What runs where
 
-All of it runs in **one GCC region** in the KS account. The account is context `-c account=<id>`,
-never hard-coded; the region is context `-c region=<region>`:
+All of it runs in **one region** in the KS account: a GCC region, or for now the interim EU region
+(§1a). The account is context `-c account=<id>`, never hard-coded; the region is context
+`-c region=<region>`:
+
+- **INTERIM, 3 Dec: production goes to eu-west-3 (Paris), §1a.** AWS me-south-1 is unreachable
+  (every endpoint times out from the Mac and build box 1) and me-central-1 is impaired. The owner
+  ruled, through the CTO on FIG-88 (3 Dec), that production goes to an EU region "until we figure
+  this out". eu-west-3 is **outside the GCC**: it needs `-c interimEu=true`, every synth with it
+  warns, and no real academy data goes in until the owner signs interim wording. The me-south-1
+  commands below stay valid for the move back.
 
 - **Residency rule: GCC only.** `-c region=` accepts `me-central-1` (UAE) or `me-south-1` (Bahrain)
   and refuses anything else at synth (`src/config.ts` `GCC_REGIONS`). The bootstrap policies,
   `bootstrap.sh`, `sync-to-selfhost-ssm.sh`, `build-image.sh`, `up.sh` and the edge reader refuse a
-  non-GCC region the same way.
+  non-GCC region the same way. The one exception is the interim EU region eu-west-3, accepted only
+  with its explicit flag (§1a); `up.sh` (staging) does not accept it.
 - **Production runs in me-south-1 (Bahrain)** while me-central-1 is impaired. AWS notice, 3 Dec:
   me-central-1 "is currently unable to reliably support customer applications; customers must
   operate from alternate Regions". The owner chose Bahrain (via the CTO, FIG-88, 3 Dec). Every
@@ -88,6 +97,85 @@ parameters under `/academorix/selfhost/production/endpoints/`: `db-host`, `cache
 | Secrets                        | `{"$env": "SECRET_JSON"}`                                                   |
 | metadata.cloud / env_type      | `aws` / `production`                                                        |
 
+## 1a. Interim EU region: eu-west-3 (Paris)
+
+**The ruling.** On 3 Dec AWS me-south-1 (Bahrain) did not answer: every endpoint timed out from the
+Mac and from build box 1. me-central-1 (UAE) is impaired (§1). The owner ruled, through the CTO on
+FIG-88 (3 Dec), that production goes to an EU region "until we figure this out". The region is
+eu-west-3 (Paris).
+
+**The gap.** eu-west-3 is outside the GCC. Personal data stored there breaks the residency rule
+(§8 point 1; ADR 0044 §1) until the owner signs interim wording (sub-processor list, privacy
+notice, DPIA). Until that wording is signed:
+
+- **no real academy data** goes into this stack: no Oryx import, no real family, athlete or staff
+  record, only test data;
+- the stack runs as an interim production that is not open to academies;
+- the move back to a GCC region (below) stays the plan.
+
+**How the code holds the line.** Every tool refuses eu-west-3 unless its interim flag is given.
+`--interim-eu` (or `INTERIM_EU=1`) given with a GCC region is refused too.
+
+| Tool | Interim flag | Without the flag |
+| --- | --- | --- |
+| CDK app (`src/config.ts`) | `-c region=eu-west-3 -c interimEu=true` | refused at synth, naming the residency rule |
+| `bootstrap/bootstrap.sh` | `eu-west-3 --interim-eu` (or `INTERIM_EU=1`) | refused before any AWS call |
+| `sync-to-selfhost-ssm.sh` | `--region eu-west-3 --interim-eu` | refused before any Infisical or AWS call |
+| `build-image.sh` | `SELFHOST_REGION=eu-west-3 INTERIM_EU=1` | refused |
+| edge reader (`edge-reader/wrangler.jsonc`) | `"REGION": "eu-west-3"` with `"INTERIM_EU": "true"` | answers 502 and makes no S3 request |
+| `pnpm synth` | `SELFHOST_REGION=eu-west-3 SELFHOST_INTERIM_EU=true` | refused |
+
+With the flag, the CDK synth prints the warning to stderr inside a frame of `!` characters. Every
+stack also carries the CDK warning `@academorix/selfhost:interim-eu-residency-gap`: it is printed at
+each synth and deploy, and `--strict` would turn it into an error, so the interim deploy runs
+without `--strict`. The Data stack's description says `INTERIM EU, OUTSIDE THE GCC`. The bootstrap
+and the SSM sync print their own warning. The bootstrap policies are global IAM documents and
+allow eu-west-3 next to the two GCC regions (§2). The interim gate lives in the tools above, not in
+IAM.
+
+**Defaults.** AZs `a,b,c` (`-c azs=` overrides). Sizes and engine as in §1. eu-west-3 is not an
+opt-in region.
+
+**vCPU headroom: 4.** The KS account's EC2 on-demand standard vCPU quota in eu-west-3 is probably
+4. The defaults fit: the host (m7i.xlarge, 4 vCPU) is the **only EC2 instance** the stacks create.
+The NAT is a managed NAT gateway, not an instance, and RDS and ElastiCache run under their own
+quotas. `region.test.ts` checks that there is exactly one `AWS::EC2::Instance` and no Auto Scaling
+group or fleet. A bigger `-c instanceType=` needs a quota increase first, which the CTO
+decides.
+
+The interim production deploy, every override spelled out (§10 gives the order and the gate):
+
+```bash
+# eu-west-3: 4 vCPU headroom; m7i.xlarge (4 vCPU) is the only EC2 instance of the stacks.
+pnpm --filter @academorix/infra-selfhost exec cdk deploy <stack> \
+  -c account=<KS account id> -c region=eu-west-3 -c interimEu=true -c azs=a,b,c \
+  -c instanceType=m7i.xlarge -c rdsInstanceType=t4g.large -c cacheNodeType=cache.t4g.small \
+  -c pgMajor=18
+```
+
+The other commands use the same region and flag. Every `REGION=me-south-1` in §2 to §5 becomes
+`REGION=eu-west-3`.
+
+```bash
+OWNER_YES_FIG88=<entry> ACCOUNT=<KS account id> bash infra/selfhost/bootstrap/bootstrap.sh eu-west-3 --interim-eu
+bash packages/academorix/cli/src/core/scripts/secrets/sync-to-selfhost-ssm.sh --stage production --region eu-west-3 --interim-eu --check
+SELFHOST_REGION=eu-west-3 INTERIM_EU=1 infra/selfhost/build-image.sh --ecr-tags <sha>
+```
+
+**Moving back to a GCC region.** The move back is a new deploy, never a copy (§8 point 1). When
+me-south-1 answers again, or me-central-1 recovers, and the owner gives his word:
+
+1. bootstrap the GCC region (`bootstrap.sh me-south-1`), sync the secrets there
+   (`--region me-south-1`), build and push the image to that region's ECR;
+2. deploy the stacks there with `-c region=me-south-1` and no `interimEu` (§1, §10);
+3. move the tunnel to the new host, then destroy the eu-west-3 stacks. Turn off deletion
+   protection and termination protection only for that teardown. Delete the eu-west-3 snapshots,
+   SSM parameters and ECR images, so that no personal data stays outside the GCC;
+4. record the move and the teardown in FIG-88.
+
+If the owner has signed the interim wording and real data went into eu-west-3, moving that data is
+a separate owner decision and gets its own runbook. Until then nothing is copied between regions.
+
 ## 2. Before the first apply (CTO)
 
 1. **Synth and review.** The account id here is a placeholder; synth only.
@@ -112,7 +200,8 @@ parameters under `/academorix/selfhost/production/endpoints/`: `db-host`, `cache
    - `bootstrap/selfhost-boundary.json` (IAM policy `academorix-selfhost-boundary`, IAM rulings
      CTO 2 Dec): the permissions boundary of the CloudFormation execution role **and of every
      role the stacks create**. It allows the services below only with `aws:RequestedRegion` in
-     `me-central-1` or `me-south-1` (the GCC regions) and denies every other region for everything
+     `me-central-1` or `me-south-1` (the GCC regions) or `eu-west-3` (the interim EU region, §1a)
+     and denies every other region for everything
      except `iam:*` and `sts:*`
      (global); it denies `organizations:*`, `account:*`, `billing:*`, `aws-portal:*`, `ce:*`, the
      budget write actions, `iam:CreateUser`, `iam:CreateAccessKey`, `iam:CreateLoginProfile` (and
@@ -123,19 +212,19 @@ parameters under `/academorix/selfhost/production/endpoints/`: `db-host`, `cache
      (`PermissionsBoundary`), so every role CloudFormation creates carries it. It is separate from
      `infra/platform`'s `academorix-cdk-boundary`, which selfhost neither uses nor changes.
    - `bootstrap/cdk-execution-policy.json` (IAM policy `academorix-selfhost-cdk-execution`):
-     allows, in me-central-1 and me-south-1 only, EC2, SNS, SQS, ECR, SSM parameters, RDS, ElastiCache, S3,
+     allows, in me-central-1, me-south-1 and eu-west-3 (interim EU, §1a) only, EC2, SNS, SQS, ECR, SSM parameters, RDS, ElastiCache, S3,
      CloudWatch, Logs, KMS, Secrets Manager, Firehose and Lambda (the VPC default-security-group
      custom resource); IAM only for `Academorix*` roles and instance profiles and the inline
      policies of the `academorix-shp-*` reader users. Its denies: no users, access keys or other
      long-lived credentials, every new role carries `academorix-selfhost-boundary`, pass only our
      roles, no managed-policy changes, no CDK bootstrap role changes, no account or Organizations
-     changes, secret values only of `academorix/*` in the two GCC regions.
+     changes, secret values only of `academorix/*` in those three regions.
    - `bootstrap/bootstrap.sh`: creates or updates the boundary and the execution policy, creates
      the edge reader user `academorix-shp-brand-assets-reader` with the boundary and no policy or
      key (the boundary denies `iam:CreateUser` to CloudFormation; the Data stack only attaches its
      read policy by name), and runs `cdk bootstrap` in the region it is given (first argument or
      `SELFHOST_REGION`, default me-central-1; anything outside the GCC is refused before any AWS
-     call) with qualifier `acashp`, toolkit stack
+     call, except `eu-west-3 --interim-eu` for the interim EU region, §1a) with qualifier `acashp`, toolkit stack
      `CDKToolkit-AcademorixSelfhost` and `--custom-permissions-boundary academorix-selfhost-boundary`.
      `cdk.json` already sets
      `@aws-cdk/core:bootstrapQualifier` to `acashp`, so a deploy before this bootstrap fails
@@ -183,7 +272,8 @@ parameters under `/academorix/selfhost/production/endpoints/`: `db-host`, `cache
    db.t4g.large, cache.t4g.small, RDS PostgreSQL 18 and Valkey 7.2; when one is missing, the CTO
    names the replacement and it goes in as `-c instanceType=` / `-c rdsInstanceType=` /
    `-c cacheNodeType=` / `-c pgMajor=` (§1). Also check: 1 NAT gateway with its Elastic IP, RDS,
-   ElastiCache.
+   ElastiCache. In the interim EU region eu-west-3 the headroom is probably 4 vCPU. The host is
+   the only EC2 instance, so m7i.xlarge (4 vCPU) fits (§1a).
 4. **Pin the AMI.** After the first deploy, pin it with `-c amiId=<ami-…>`. Without a pin,
    CloudFormation resolves the newest AL2023 on each deploy, and a new AMI replaces the host. The
    host is stateless, but the replacement is still an outage.
@@ -263,8 +353,9 @@ parameters under `/academorix/selfhost/production/endpoints/`: `db-host`, `cache
 
   Always in the stack's region (me-south-1 for production). The bulk copy from Infisical takes the
   same region: `packages/academorix/cli/src/core/scripts/secrets/sync-to-selfhost-ssm.sh --stage
-  production --region me-south-1` (default me-central-1; any non-GCC region is refused; the
-  manifest's per-row `region` is the default and is not rewritten).
+  production --region me-south-1` (default me-central-1; any non-GCC region is refused, except
+  `--region eu-west-3 --interim-eu` for the interim EU region, §1a; the manifest's per-row `region`
+  is the default and is not rewritten).
 
   - `/academorix/selfhost/production/secrets/<Name>` for each Encore `secret("Name")`.
     `encore-resources.json` → `secrets` lists all 119 names. A name left unset makes that
@@ -519,9 +610,10 @@ A failed restore test blocks the next release.
 ## 8. PII rules (special-category data lives here)
 
 1. **Region.** Everything stays in the stack's region, a GCC region only (me-south-1 for
-   production while me-central-1 is impaired; §1). Snapshots and backups are never copied or
-   shared to another region or account; a move between the two GCC regions is a new deploy, never
-   a copy, and needs the owner's word.
+   production while me-central-1 is impaired; §1). The interim EU region eu-west-3 (§1a) is the
+   one exception, by the owner's ruling. It holds no real academy data until the owner signs the
+   interim wording. Snapshots and backups are never copied or shared to another region or account.
+   A move between regions is a new deploy, never a copy, and needs the owner's word.
 2. **Encryption.** RDS, snapshots, caches, buckets, logs, generated secrets, SecureStrings, SNS
    and SQS are all encrypted with the stack CMKs (`academorix-shp-data`,
    `academorix-shp-messaging`), with rotation on.
@@ -617,6 +709,9 @@ A failed restore test blocks the next release.
   ```
 
   A deploy without `-c region=me-south-1` targets me-central-1: never mix the two for one stack set.
+  **Interim EU (§1a):** `CTX="-c account=<KS account id> -c region=eu-west-3 -c interimEu=true"`.
+  Each stack then prints the residency-gap warning, which is expected. Deploy without `--strict`.
+  No real academy data goes in until the owner signs the interim wording.
 
   The tunnel ingress (`cloudflare/tunnel-ingress.production.json`, with the 404 rule for
   `/internal/cron/*` before the app rule) is set by the CTO through the Cloudflare API (§3) with the

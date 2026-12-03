@@ -10,17 +10,21 @@
 # child's environment. Names come from the secret("…") declarations in services/ at the checked-out
 # commit, so a new secret is picked up without editing this script.
 #
-#   bash packages/academorix/cli/src/core/scripts/secrets/sync-to-selfhost-ssm.sh --stage <staging|production> [--region <me-central-1|me-south-1>] [--check | --dry-run] [NAME…]
+#   bash packages/academorix/cli/src/core/scripts/secrets/sync-to-selfhost-ssm.sh --stage <staging|production> [--region <me-central-1|me-south-1>] [--region eu-west-3 --interim-eu] [--check | --dry-run] [NAME…]
 #   bash packages/academorix/cli/src/core/scripts/secrets/sync-to-selfhost-ssm.sh --stage staging --dry-run
 #   bash packages/academorix/cli/src/core/scripts/secrets/sync-to-selfhost-ssm.sh --stage staging
 #   bash packages/academorix/cli/src/core/scripts/secrets/sync-to-selfhost-ssm.sh --stage production --check
 #   bash packages/academorix/cli/src/core/scripts/secrets/sync-to-selfhost-ssm.sh --stage production StripeSecretKey
 #   bash packages/academorix/cli/src/core/scripts/secrets/sync-to-selfhost-ssm.sh --stage production --region me-south-1 --check
+#   bash packages/academorix/cli/src/core/scripts/secrets/sync-to-selfhost-ssm.sh --stage production --region eu-west-3 --interim-eu --check
 #
 # Stages: --stage staging reads Infisical env `staging`; --stage production reads `prod`. Nothing
 # else is accepted. AWS is always --profile ks-admin and the region of --region: me-central-1 by
 # default, or me-south-1 (Bahrain), where production-selfhost runs while AWS reports me-central-1
-# impaired (owner FIG-88, 3 Dec). Residency rule: GCC only, so any other --region is refused. The
+# impaired (owner FIG-88, 3 Dec). Residency rule: GCC only, so any other --region is refused, with
+# one exception: eu-west-3 (Paris), the owner's INTERIM EU region while me-south-1 is unreachable
+# (FIG-88, 3 Dec), accepted only together with --interim-eu and announced with a warning on stderr
+# (outside the GCC; RUNBOOK-PROD.md §1a). --interim-eu with any other region is refused. The
 # manifest's per-row ssm `region` (packages/academorix/cli/src/config/secrets/manifest.yaml) records
 # the default; --region overrides it for this run and the manifest is not rewritten. An AWS_PROFILE /
 # AWS_REGION naming anything other than the profile / the chosen region is refused.
@@ -51,12 +55,13 @@ case "$-" in
 esac
 
 usage() {
-  echo "usage: sync-to-selfhost-ssm.sh --stage <staging|production> [--region <me-central-1|me-south-1>] [--check | --dry-run] [NAME…]" >&2
+  echo "usage: sync-to-selfhost-ssm.sh --stage <staging|production> [--region <me-central-1|me-south-1> | --region eu-west-3 --interim-eu] [--check | --dry-run] [NAME…]" >&2
   exit 2
 }
 
 stage=""
 region_arg=""
+interim_eu=""
 mode="apply"
 requested=()
 while [[ $# -gt 0 ]]; do
@@ -78,6 +83,10 @@ while [[ $# -gt 0 ]]; do
     --region=*)
       region_arg="${1#--region=}"
       [[ -n "$region_arg" ]] || usage
+      shift
+      ;;
+    --interim-eu)
+      interim_eu=1
       shift
       ;;
     --check)
@@ -119,14 +128,29 @@ case "$stage" in
     ;;
 esac
 
-# The profile is fixed per the ruling; the region is one of the GCC regions (default me-central-1).
-# Every aws call names both, and an environment pointing elsewhere is refused rather than silently
-# overridden, so nobody believes they wrote to another account or region.
+# The profile is fixed per the ruling; the region is one of the GCC regions (default me-central-1)
+# or, with --interim-eu only, the interim EU region eu-west-3. Every aws call names both, and an
+# environment pointing elsewhere is refused rather than silently overridden, so nobody believes
+# they wrote to another account or region.
 aws_profile="ks-admin"
 case "${region_arg:-me-central-1}" in
-  me-central-1 | me-south-1) aws_region="${region_arg:-me-central-1}" ;;
+  me-central-1 | me-south-1)
+    if [[ -n "$interim_eu" ]]; then
+      echo "refused: --interim-eu is only for the interim EU region eu-west-3; '${region_arg:-me-central-1}' is a GCC region (drop --interim-eu)" >&2
+      exit 2
+    fi
+    aws_region="${region_arg:-me-central-1}"
+    ;;
+  eu-west-3)
+    if [[ -z "$interim_eu" ]]; then
+      echo "refused: region 'eu-west-3' is not a GCC region (residency rule: me-central-1 or me-south-1); it is the owner's interim EU region and needs --interim-eu" >&2
+      exit 2
+    fi
+    aws_region="eu-west-3"
+    echo "WARNING: interim EU region eu-west-3: these secrets are stored OUTSIDE THE GCC (residency gap; no real academy data until the owner signs the interim wording, RUNBOOK-PROD.md §1a)" >&2
+    ;;
   *)
-    echo "refused: region '$region_arg' is not a GCC region; self-host secrets go to me-central-1 or me-south-1 only" >&2
+    echo "refused: region '$region_arg' is not a GCC region; self-host secrets go to me-central-1 or me-south-1 only (eu-west-3 only with --interim-eu)" >&2
     exit 2
     ;;
 esac

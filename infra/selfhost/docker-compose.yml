@@ -162,7 +162,8 @@ services:
       # "staging" lets them follow files.careFiles.requireScanner without a scanner (compose.env.example).
       ACADEMORIX_ALLOW_CARE_UPLOADS_WITHOUT_SCANNER: ${ACADEMORIX_ALLOW_CARE_UPLOADS_WITHOUT_SCANNER:-}
       # The staging box's cloud region (ACA-3137 wave h4; compose.env.example). eu-north-1 here makes the
-      # public GET /platform/residency answer "EU (Sweden), staging" (test data); empty = the registry's.
+      # public GET /platform/residency answer "EU (Sweden), staging" (test data); empty = no active region;
+      # services refuse to send email or accept uploads.
       ACADEMORIX_SELFHOST_REGION: ${ACADEMORIX_SELFHOST_REGION:-}
       # Sentry (optional): up.sh writes SENTRY_DSN from the SSM SecureString /academorix/selfhost/staging/sentry-dsn
       # by name; empty = Sentry off. The tags are value-free (ADR 0008: no user, IP or request data).

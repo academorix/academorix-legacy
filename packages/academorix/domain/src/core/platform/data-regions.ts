@@ -265,7 +265,7 @@ export const DATA_REGION_REGISTRY: readonly DataRegion[] = [
       fileScan: {
         use: "in_region",
         location: "me-central-1",
-        note: "Malware scanning must run inside the region; the scan bucket moves into me-central-1 (ADR 0046 §8).",
+        note: "Malware scanning runs where the data is hosted: the scan location follows the active region (ADR 0046 §8).",
       },
       sentry: {
         use: "no_personal_data",

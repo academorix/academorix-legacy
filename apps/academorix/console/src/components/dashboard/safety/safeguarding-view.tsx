@@ -246,6 +246,8 @@ function CasesTable({
         bulkActions={bulkActions}
         columns={cols}
         csvFilename="safeguarding-cases"
+        // ACA-3192 (CTO 3 Dec): the case queue has no CSV export; its rows never leave as a file.
+        exportable={false}
         empty={{
           title: closed
             ? t("console.care.safety.safeguarding.noClosedCases")

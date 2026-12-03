@@ -25,7 +25,7 @@ import {
   toPublicId,
   withTenant,
 } from "@academorix/db";
-import { canOpenConsolePath } from "@academorix/iam";
+import { canOpenConsolePath, type AcademorixPermission } from "@academorix/iam";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { files, identity, scheduling } from "~encore/clients";
 
@@ -98,6 +98,7 @@ import {
   RecipientRow,
   StaffRow,
   type Case,
+  type Staff,
 } from "../../../database/entities/entities";
 import { visibleKindsFor } from "../../safety/listeners/consent-features.listener";
 import {
@@ -182,6 +183,41 @@ function requireCredentialsPage(a: Caller) {
       "missing_permission",
       "missing permission safety.manage or reception.checkin",
     );
+}
+
+/**
+ * The permissions a credential row is read under, node by node: the Staff credentials page's own
+ * (console area "credentials"). Written out here, not read from the area, so a later widening of
+ * the page for presentation never widens whose rows a caller gets.
+ */
+const CREDENTIAL_READERS = [
+  "safety.manage",
+  "reception.checkin",
+] as const satisfies readonly AcademorixPermission[];
+
+/**
+ * ACA-3192 follow-up (CTO 3 Dec): whose credentials the caller may see, by node (grants and
+ * scope), decided here and never by the client. One of `perms` held on the academy's root (owner,
+ * admin, the academy's front desk): every staff member. Otherwise (a head coach, whose grant sits
+ * on their team's node; any role granted on a branch or a team) only staff on a team whose node
+ * such a grant covers. Staff with no team, or whose teams have no node here, are the academy's:
+ * root holders only (fail closed). RLS keeps every other academy's staff out first.
+ */
+async function staffReach(
+  em: Em,
+  a: Caller,
+  perms: readonly AcademorixPermission[],
+): Promise<(s: Staff) => boolean> {
+  const root = academyRootOf(a);
+  if (root && perms.some((p) => can(a, p, root))) return () => true;
+  const nodes = new Map(
+    (await em.find(AthleteTeamRow, {})).map((r) => [r.teamId as string, r.teamPath]),
+  );
+  return (s) =>
+    s.teamIds.some((t) => {
+      const path = nodes.get(t);
+      return !!path && perms.some((p) => can(a, p, path));
+    });
 }
 
 // --- safeguarding cases (restricted) ------------------------------------------------------------
@@ -607,7 +643,8 @@ export const credentialBoard = api(
       await gate.requireModule("credentials", a.tenantID);
       requireCredentialsPage(a);
       return withTenant(await getOrm(), a, async (em) => {
-        const staff = await em.find(StaffRow, {}, { orderBy: { name: "asc" } });
+        const inReach = await staffReach(em, a, CREDENTIAL_READERS);
+        const staff = (await em.find(StaffRow, {}, { orderBy: { name: "asc" } })).filter(inReach);
         const creds = await credentialsOf(
           em,
           staff.map((s) => s.id),
@@ -645,7 +682,10 @@ export const saveCredential = api(
       return write(a, "saveCredential", req.idempotencyKey, async (em) => {
         fromPublicId("staff", req.staffId);
         const s = await em.findOne(StaffRow, { id: req.staffId as never });
-        if (!s) throw coded.notFound("safety_staff_member_not_found", "staff member not found");
+        // ACA-3192 follow-up: a staff member outside the caller's safety.manage reach is not found
+        // (the answer is their credential row), as one in another academy is.
+        if (!s || !(await staffReach(em, a, ["safety.manage"]))(s))
+          throw coded.notFound("safety_staff_member_not_found", "staff member not found");
         if (!(req.kind in CREDENTIAL_LABELS))
           throw coded.invalidArgument("safety_choose_credential", "Choose the credential");
         if (!/^\d{4}-\d{2}-\d{2}$/.test(req.issuedOn) || !/^\d{4}-\d{2}-\d{2}$/.test(req.expiresOn))

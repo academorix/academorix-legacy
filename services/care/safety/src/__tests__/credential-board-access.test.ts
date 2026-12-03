@@ -1,9 +1,10 @@
+import { newPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { safety } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
-import { authAs, grant } from "#lib/testing";
-import { careWorld, code, type CareWorld } from "./test-world";
+import { authAs, grant, idem } from "#lib/testing";
+import { careWorld, code, inYears, type CareWorld } from "./test-world";
 
 /*
  * ACA-3192: `GET /safety/credentials` is the Staff credentials page's data (every staff member's
@@ -11,6 +12,12 @@ import { careWorld, code, type CareWorld } from "./test-world";
  * page, by the same console-area rule the console's nav and route gate read: `safety.manage`, or
  * `reception.checkin` (the front desk, a head coach; board SafetyMapP1). Before, any console role
  * read it (`console.access` only): a coach, finance, medical staff.
+ *
+ * Follow-up (CTO 3 Dec): the rows are narrowed by node on the server. A reader whose page
+ * permission sits on the academy's root (owner, admin, the academy's front desk) sees every staff
+ * member; a head coach (their grant is on their team's node) sees only their own teams' staff.
+ * Another team's staff, office staff with no team and another academy's staff are not listed, and
+ * a direct write-and-read of one outside the caller's reach answers not_found.
  */
 
 let w: CareWorld;
@@ -48,5 +55,99 @@ describe("who reads the staff credential board", () => {
       code: "permission_denied",
       details: { fields: [{ field: "code", message: "missing_permission" }] },
     });
+  });
+});
+
+describe("whose credentials a reader sees (by node, on the server)", () => {
+  /** Staff on U12 (not the head coach's team) and office staff on no team, synced into safety. */
+  let u12Staff: string;
+  let officeStaff: string;
+  /** The other academy's world (its own tenant). */
+  let other: CareWorld;
+  beforeAll(async () => {
+    const o = { authData: w.owner };
+    u12Staff = w.staff.u12;
+    officeStaff = newPublicId("staff");
+    await safety.syncStaff(
+      { staffId: u12Staff, name: "Rana U12", title: "coach", teamIds: [w.u12.id] },
+      o,
+    );
+    await safety.syncStaff({ staffId: officeStaff, name: "Fadi Office", title: "registrar" }, o);
+    other = await careWorld("credboard-other");
+  });
+
+  const ids = async (who: AuthData) =>
+    (await safety.credentialBoard({ authData: who })).rows.map((r) => r.staffId);
+  const save = (who: AuthData, staffId: string) =>
+    code(
+      safety.saveCredential(
+        {
+          idempotencyKey: idem(),
+          staffId,
+          kind: "first_aid",
+          issuer: "Red Crescent",
+          referenceLast4: "0001",
+          issuedOn: "2024-01-01",
+          expiresOn: inYears(2),
+        },
+        { authData: who },
+      ),
+    );
+
+  it("owner, admin and the academy's front desk keep the whole academy", async () => {
+    for (const reader of [w.owner, w.admin, w.frontDesk]) {
+      const seen = await ids(reader);
+      expect(seen).toEqual(
+        expect.arrayContaining([w.staff.head, w.staff.assistant, u12Staff, officeStaff]),
+      );
+    }
+  });
+
+  it("a head coach of U10 sees U10's staff only: not U12's, not office staff", async () => {
+    const seen = await ids(w.headCoach);
+    expect(seen).toEqual(expect.arrayContaining([w.staff.head, w.staff.assistant]));
+    expect(seen).not.toContain(u12Staff);
+    expect(seen).not.toContain(officeStaff);
+    const narrowed = await safety.credentialBoard({ authData: w.headCoach });
+    // The counts are over the narrowed rows, never the academy's.
+    expect(narrowed.counts.verified + narrowed.counts.blocked).toBe(narrowed.rows.length);
+  });
+
+  it("a head coach granted on U12 sees U12's staff and not U10's", async () => {
+    const u12Head = authAs({
+      tenantID: w.tenantId,
+      grants: [grant("head_coach", w.u12.path)],
+      name: "U12 Head",
+    });
+    const seen = await ids(u12Head);
+    expect(seen).toContain(u12Staff);
+    expect(seen).not.toContain(w.staff.head);
+    expect(seen).not.toContain(w.staff.assistant);
+    expect(seen).not.toContain(officeStaff);
+  });
+
+  it("another academy's staff are never listed, for its head coach or its owner", async () => {
+    for (const reader of [w.headCoach, w.owner]) {
+      const seen = await ids(reader);
+      expect(seen).not.toContain(other.staff.head);
+      expect(seen).not.toContain(other.staff.assistant);
+    }
+  });
+
+  it("a direct read outside the reach is not_found: another team's, another academy's", async () => {
+    // safety.manage on U10's node only: U10 staff are in reach, U12 and office staff are not.
+    const u10Manager = authAs({
+      tenantID: w.tenantId,
+      grants: [grant("branch_manager", w.u10.path)],
+      name: "U10 Manager",
+    });
+    expect(await save(u10Manager, w.staff.assistant)).toBe("ok");
+    expect(await save(u10Manager, u12Staff)).toBe("not_found");
+    expect(await save(u10Manager, officeStaff)).toBe("not_found");
+    expect(await ids(u10Manager)).not.toContain(u12Staff);
+    // The owner's academy-wide grant never reaches another academy's staff member.
+    expect(await save(w.owner, other.staff.head)).toBe("not_found");
+    // A head coach does not write credentials at all.
+    expect(await save(w.headCoach, w.staff.head)).toBe("permission_denied");
   });
 });

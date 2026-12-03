@@ -31,6 +31,36 @@ export const DOCUMENT_OPEN_NOTE_MAX = 120;
 /** Fewest characters an "Other reason" note needs, once cleaned. */
 export const DOCUMENT_OPEN_NOTE_MIN = 3;
 
+/**
+ * The request header that carries the "Other reason" note (ACA-3225 p2). Never the query string:
+ * a URL reaches logs (the edge, proxies, the browser's history), a header does not. A header
+ * carries Latin-1 only and the note may be in any of the fifteen languages, so the value is
+ * percent-encoded UTF-8 (`encodeDocumentOpenNote`, `decodeDocumentOpenNote`).
+ */
+export const DOCUMENT_OPEN_NOTE_HEADER = "X-Document-Open-Note";
+
+/** The note as the header carries it: percent-encoded UTF-8 (a lone surrogate becomes U+FFFD). */
+export function encodeDocumentOpenNote(note: string): string {
+  return encodeURIComponent(
+    note.replace(
+      /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g,
+      "\uFFFD",
+    ),
+  );
+}
+
+/** The header's note decoded; `{ ok: false }` when it is not percent-encoded UTF-8. */
+export function decodeDocumentOpenNote(
+  raw: string | null | undefined,
+): { ok: true; note: string | undefined } | { ok: false } {
+  if (raw == null || raw === "") return { ok: true, note: undefined };
+  try {
+    return { ok: true, note: decodeURIComponent(raw) };
+  } catch {
+    return { ok: false };
+  }
+}
+
 /** The access-log resource word for an opened document (`AccessResource`). */
 export const DOCUMENT_OPEN_RESOURCE = "documents" as const satisfies AccessResource;
 

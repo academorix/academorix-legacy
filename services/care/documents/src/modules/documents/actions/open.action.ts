@@ -3,9 +3,14 @@
 // Boundary: what open.action declares and nothing the rest of the documents module owns.
 // Runtime: node
 // Governing contract: apps/academorix/docs/src/internal/standards/member-standard-2026-11.md
-import { checkDocumentOpen, documentOpenLine, isDocumentOpenReason } from "@academorix/domain";
+import {
+  checkDocumentOpen,
+  decodeDocumentOpenNote,
+  documentOpenLine,
+  isDocumentOpenReason,
+} from "@academorix/domain";
 import { fromPublicId, withTenant } from "@academorix/db";
-import { api, type Query } from "encore.dev/api";
+import { api, type Header, type Query } from "encore.dev/api";
 import { files, safety } from "~encore/clients";
 
 import { can, tenantCaller } from "#lib/authz";
@@ -38,6 +43,9 @@ import { careAthletes } from "../services/views.service";
  *
  * A GET, like the medical card's reasoned read: it is a read, so a read-only academy may still
  * open a document (a suspended one may not), and it is never cached by the client (`gcTime: 0`).
+ * Only the closed-list reason rides in the query string. The "Other reason" note is a staff
+ * member's own words, so it travels in the `X-Document-Open-Note` header (percent-encoded UTF-8),
+ * never in the URL: URLs reach logs (ACA-3225 p2).
  * With the platform flag `documents.openWithReason` ON, the generic signed download refuses a
  * `document` file to staff, so this is the one way staff open it.
  */
@@ -53,21 +61,28 @@ export const openDocument = api(
     documentId: string;
     /** "checking_upload" | "family_asked" | "other" (`DOCUMENT_OPEN_REASONS`). */
     reason: Query<string>;
-    /** A few words; needed with "other", dropped with the other two. */
-    note?: Query<string>;
+    /**
+     * A few words; needed with "other", dropped with the other two. A header, never the query
+     * string (URLs reach logs): percent-encoded UTF-8 (`encodeDocumentOpenNote`).
+     */
+    note?: Header<"X-Document-Open-Note">;
   }): Promise<OpenedDocumentWire> =>
     guard(async () => {
       const a = tenantCaller();
       await gate.requireModule("documents", a.tenantID);
       fromPublicId("document", req.documentId);
-      const refusal = checkDocumentOpen(req.reason, req.note);
+      const decoded = decodeDocumentOpenNote(req.note);
+      const given = decoded.ok ? decoded.note : undefined;
+      const refusal = decoded.ok
+        ? checkDocumentOpen(req.reason, given)
+        : "Say in a few words why you are opening this document";
       if (refusal || !isDocumentOpenReason(req.reason))
         throw coded.invalidArgument(
           "documents_say_why_you_open_it",
           refusal ?? "Say why you are opening this document",
         );
       const reason = req.reason;
-      const note = reason === "other" ? (req.note ?? null) : null;
+      const note = reason === "other" ? (given ?? null) : null;
       const d = await withTenant(await getOrm(), a, (em) =>
         em.findOne(DocRow, { id: req.documentId as never }),
       );

@@ -184,6 +184,9 @@ export namespace documents {
          * *
          * * A GET, like the medical card's reasoned read: it is a read, so a read-only academy may still
          * * open a document (a suspended one may not), and it is never cached by the client (`gcTime: 0`).
+         * * Only the closed-list reason rides in the query string. The "Other reason" note is a staff
+         * * member's own words, so it travels in the `X-Document-Open-Note` header (percent-encoded UTF-8),
+         * * never in the URL: URLs reach logs (ACA-3225 p2).
          * * With the platform flag `documents.openWithReason` ON, the generic signed download refuses a
          * * `document` file to staff, so this is the one way staff open it.
          */
@@ -194,18 +197,22 @@ export namespace documents {
     reason: string
 
     /**
-     * A few words; needed with "other", dropped with the other two.
+     * A few words; needed with "other", dropped with the other two. A header, never the query
+     * string (URLs reach logs): percent-encoded UTF-8 (`encodeDocumentOpenNote`).
      */
     note?: string
 }): Promise<OpenedDocumentWire> {
             // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "x-document-open-note": params.note,
+            })
+
             const query = makeRecord<string, string | string[]>({
-                note:   params.note,
                 reason: params.reason,
             })
 
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("GET", `/documents/${encodeURIComponent(documentId)}/open`, undefined, {query})
+            const resp = await this.baseClient.callTypedAPI("GET", `/documents/${encodeURIComponent(documentId)}/open`, undefined, {headers, query})
             return await resp.json() as OpenedDocumentWire
         }
 

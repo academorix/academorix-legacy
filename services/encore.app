@@ -3,7 +3,7 @@
   "id": "academorix-xt52",
   "lang": "typescript",
   "global_cors": {
-    "allow_headers": ["Idempotency-Key", "X-Scope-Path", "X-Request-Id", "If-None-Match", "X-Tenant-Hint"],
+    "allow_headers": ["Idempotency-Key", "X-Scope-Path", "X-Request-Id", "If-None-Match", "X-Tenant-Hint", "X-Document-Open-Note"],
     "expose_headers": ["X-Request-Id", "set-auth-token", "ETag", "Retry-After"],
     "allow_origins_with_credentials": [
       "http://localhost:5173",

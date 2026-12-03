@@ -120416,8 +120416,8 @@
     },
     {
      "name": "note",
-     "wireName": "note",
-     "in": "query",
+     "wireName": "X-Document-Open-Note",
+     "in": "header",
      "required": false,
      "schema": {
       "type": "string"
@@ -120448,7 +120448,7 @@
     ],
     "name": "OpenedDocumentWire"
    },
-   "source": "services/care/documents/src/modules/documents/actions/open.action.ts:44"
+   "source": "services/care/documents/src/modules/documents/actions/open.action.ts:52"
   },
   {
    "service": "documents",
@@ -142290,7 +142290,7 @@
     ],
     "name": "StoredFileWire"
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1004"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1005"
   },
   {
    "service": "files",
@@ -143064,7 +143064,7 @@
      "files"
     ]
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1132"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1133"
   },
   {
    "service": "files",
@@ -143115,7 +143115,7 @@
      "base64"
     ]
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1367"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1368"
   },
   {
    "service": "files",
@@ -143907,7 +143907,7 @@
      "file"
     ]
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1431"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1432"
   },
   {
    "service": "files",
@@ -144006,7 +144006,7 @@
      "files"
     ]
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1323"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1324"
   },
   {
    "service": "files",
@@ -144450,7 +144450,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1606"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1607"
   },
   {
    "service": "files",
@@ -144547,7 +144547,7 @@
      "urls"
     ]
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1679"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1680"
   },
   {
    "service": "files",
@@ -144604,7 +144604,7 @@
      "owners"
     ]
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1341"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1342"
   },
   {
    "service": "files",
@@ -144702,7 +144702,7 @@
      "files"
     ]
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1228"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1229"
   },
   {
    "service": "files",
@@ -145174,7 +145174,7 @@
      "removed"
     ]
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1257"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1258"
   },
   {
    "service": "files",
@@ -146996,7 +146996,7 @@
      "file"
     ]
    },
-   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1550"
+   "source": "services/platform/files/src/modules/files/actions/api.action.ts:1551"
   },
   {
    "service": "files",

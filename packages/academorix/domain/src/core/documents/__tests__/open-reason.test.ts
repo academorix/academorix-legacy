@@ -3,10 +3,13 @@ import { describe, expect, it } from "vitest";
 import {
   checkDocumentOpen,
   cleanOpenNote,
+  decodeDocumentOpenNote,
+  DOCUMENT_OPEN_NOTE_HEADER,
   DOCUMENT_OPEN_NOTE_MAX,
   DOCUMENT_OPEN_REASONS,
   documentKindWords,
   documentOpenLine,
+  encodeDocumentOpenNote,
   isDocumentOpenReason,
 } from "../index";
 
@@ -51,5 +54,39 @@ describe("document open reason", () => {
     );
     expect(documentOpenLine("other", null, "nonsense")).toBe("Document: Other reason");
     expect(documentKindWords("birth_certificate")).toBe("Birth certificate");
+  });
+});
+
+/* ACA-3225 p2: the Other note travels in a header (URLs reach logs), percent-encoded UTF-8. */
+describe("document open note header", () => {
+  it("names the header", () => {
+    expect(DOCUMENT_OPEN_NOTE_HEADER).toBe("X-Document-Open-Note");
+  });
+
+  it("encodes any language into Latin-1-safe text and back", () => {
+    for (const note of [
+      "Coach asked for the birth date",
+      "ولي الأمر سأل عن الوثيقة",
+      "50% done, ok?",
+    ]) {
+      const raw = encodeDocumentOpenNote(note);
+      expect(raw).toMatch(/^[\x21-\x7e]*$/);
+      expect(decodeDocumentOpenNote(raw)).toEqual({ ok: true, note });
+    }
+  });
+
+  it("keeps a lone surrogate from breaking the request", () => {
+    expect(() => encodeDocumentOpenNote("a\uD800b")).not.toThrow();
+    expect(decodeDocumentOpenNote(encodeDocumentOpenNote("a\uD800b"))).toEqual({
+      ok: true,
+      note: "a\uFFFDb",
+    });
+  });
+
+  it("reads no header as no note, and refuses one that is not percent-encoded UTF-8", () => {
+    expect(decodeDocumentOpenNote(undefined)).toEqual({ ok: true, note: undefined });
+    expect(decodeDocumentOpenNote("")).toEqual({ ok: true, note: undefined });
+    expect(decodeDocumentOpenNote("%E0%A4%A")).toEqual({ ok: false });
+    expect(decodeDocumentOpenNote("100%")).toEqual({ ok: false });
   });
 });

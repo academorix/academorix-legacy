@@ -960,8 +960,9 @@ export const downloadUrl = api(
       if (!f || !mayRead(a, f) || f.status === REMOVING_STATUS)
         throw coded.notFound("files_file_not_found", "file not found");
       // ACA-3225: staff open a child's document from its record (documents' `openDocument`),
-      // reason first; this route answers only its uploader and its granted readers. The flag is
-      // read only for a reader the gate could refuse.
+      // reason first; this route answers only its granted readers, and its uploader until it is
+      // attached (a staff uploader too goes through the record once it is). The flag is read only
+      // for a reader the gate could refuse.
       if (
         f.purpose === DOCUMENT_PURPOSE &&
         !readsWithoutPermission(f, a.userID) &&

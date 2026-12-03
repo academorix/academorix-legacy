@@ -15,8 +15,16 @@ import { MOBILE_CATALOGS } from "../catalogs.function";
  */
 
 const root = join(__dirname, "..", "..", "..", "..", "..", "..");
-const readJson = (rel: string): Record<string, string> =>
-  JSON.parse(readFileSync(join(root, rel), "utf8")) as Record<string, string>;
+const files = new Map<string, Record<string, string>>();
+/** Each file is parsed once: the fifteen flat catalogues are large. */
+const readJson = (rel: string): Record<string, string> => {
+  let words = files.get(rel);
+  if (!words) {
+    words = JSON.parse(readFileSync(join(root, rel), "utf8")) as Record<string, string>;
+    files.set(rel, words);
+  }
+  return words;
+};
 
 /** The moved keys: old dotted key → [unit, namespace, path in its file]. */
 const MOVED: Record<string, readonly [string, string, string]> = {
@@ -70,7 +78,9 @@ describe("the public namespaces on the phone", () => {
         expect(catalogs[code]?.[key], `${code} ${key}`).toBe(word);
       }
     }
-  });
+    // It builds all fifteen catalogues and parses each flat file, so a loaded test box needs more
+    // than the 5 s default (ACA-4043: red on development 48473e686b with no content difference).
+  }, 60_000);
 
   it("imports no other app's words: the public words come from @academorix/i18n", () => {
     const src = readFileSync(join(__dirname, "..", "catalogs.function.ts"), "utf8");

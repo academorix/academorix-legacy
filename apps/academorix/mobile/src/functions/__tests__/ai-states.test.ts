@@ -70,7 +70,8 @@ describe("AiThinking", () => {
     expect(aiThinkingMotion(true)).toBe("still");
     for (const file of [
       "apps/academorix/mobile/src/components/ui/ai-thinking.tsx",
-      "apps/academorix/console/src/components/platform/ai-thinking.tsx",
+      // The console's AiThinking re-exports the shared web kit's (05fee3deef, the R1 web-ui extraction).
+      "packages/platform/web-ui/src/core/ai/ai-thinking.tsx",
     ])
       expect(read(file)).toContain('t("ai.status.thinking")');
   });
@@ -87,7 +88,8 @@ describe("AiAction edge", () => {
   it("both wrappers take their motion from the model", () => {
     for (const file of [
       "apps/academorix/mobile/src/components/ui/ai-action.tsx",
-      "apps/academorix/console/src/components/platform/ai-action.tsx",
+      // The console's AiAction re-exports the shared web kit's (05fee3deef, the R1 web-ui extraction).
+      "packages/platform/web-ui/src/core/ai/ai-action.tsx",
     ])
       expect(read(file)).toContain("aiEdgeMotion(");
   });

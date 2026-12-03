@@ -2719,7 +2719,7 @@
       "unit": "services/platform/support",
       "product": "platform",
       "entities": 9,
-      "fields": 105
+      "fields": 107
     },
     {
       "service": "platform/tenancy",

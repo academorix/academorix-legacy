@@ -52,6 +52,7 @@ export namespace support {
             this.endTenantAddOn = this.endTenantAddOn.bind(this)
             this.enterGrant = this.enterGrant.bind(this)
             this.exitSession = this.exitSession.bind(this)
+            this.exportOperatorSessions = this.exportOperatorSessions.bind(this)
             this.extendTrial = this.extendTrial.bind(this)
             this.getTicket = this.getTicket.bind(this)
             this.grantActivity = this.grantActivity.bind(this)
@@ -111,6 +112,8 @@ export namespace support {
             this.operatorRoster = this.operatorRoster.bind(this)
             this.operatorSafeguardingLeadConfirmations = this.operatorSafeguardingLeadConfirmations.bind(this)
             this.operatorSalesLeads = this.operatorSalesLeads.bind(this)
+            this.operatorSession = this.operatorSession.bind(this)
+            this.operatorSessions = this.operatorSessions.bind(this)
             this.operatorStarterPolicies = this.operatorStarterPolicies.bind(this)
             this.operatorStatusNoticePreview = this.operatorStatusNoticePreview.bind(this)
             this.operatorStatusNoticeSend = this.operatorStatusNoticeSend.bind(this)
@@ -140,6 +143,7 @@ export namespace support {
             this.resendOwnerEmail = this.resendOwnerEmail.bind(this)
             this.resetOperatorFactor = this.resetOperatorFactor.bind(this)
             this.resolveCountryReview = this.resolveCountryReview.bind(this)
+            this.resumeSupportSession = this.resumeSupportSession.bind(this)
             this.revokeAcademyInvite = this.revokeAcademyInvite.bind(this)
             this.revokeGrant = this.revokeGrant.bind(this)
             this.saveOperatorNotificationCopyDraft = this.saveOperatorNotificationCopyDraft.bind(this)
@@ -156,6 +160,7 @@ export namespace support {
             this.setTenantTypeModules = this.setTenantTypeModules.bind(this)
             this.setUserFlag = this.setUserFlag.bind(this)
             this.startOperatorErasure = this.startOperatorErasure.bind(this)
+            this.startOperatorSession = this.startOperatorSession.bind(this)
             this.supportChatIdentity = this.supportChatIdentity.bind(this)
             this.supportRouting = this.supportRouting.bind(this)
             this.supportSession = this.supportSession.bind(this)
@@ -752,6 +757,12 @@ export namespace support {
             return await resp.json() as {
     ended: boolean
 }
+        }
+
+        public async exportOperatorSessions(): Promise<SessionLogExportWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/sessions/export`)
+            return await resp.json() as SessionLogExportWire
         }
 
         public async extendTrial(id: string, params: {
@@ -1658,6 +1669,18 @@ export namespace support {
 }
         }
 
+        public async operatorSession(id: string): Promise<OperatorSessionDetailWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/sessions/${encodeURIComponent(id)}`)
+            return await resp.json() as OperatorSessionDetailWire
+        }
+
+        public async operatorSessions(): Promise<OperatorSessionsWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/sessions`)
+            return await resp.json() as OperatorSessionsWire
+        }
+
         public async operatorStarterPolicies(): Promise<OperatorStarterPoliciesWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/starter-policies`)
@@ -2214,6 +2237,12 @@ export namespace support {
 }
         }
 
+        public async resumeSupportSession(id: string): Promise<EnteredSessionWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/sessions/${encodeURIComponent(id)}/resume`)
+            return await resp.json() as EnteredSessionWire
+        }
+
         public async revokeAcademyInvite(id: string): Promise<{
     revoked: boolean
 }> {
@@ -2595,6 +2624,24 @@ export namespace support {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/tenants/${encodeURIComponent(id)}/erasure`, JSON.stringify(body), {headers})
             return await resp.json() as OperatorErasureStartWire
+        }
+
+        public async startOperatorSession(params: StartSessionRequest): Promise<StartedSessionWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                grantId: params.grantId,
+                minutes: params.minutes,
+                reason:  params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/sessions`, JSON.stringify(body), {headers})
+            return await resp.json() as StartedSessionWire
         }
 
         /**
@@ -3899,6 +3946,24 @@ export namespace support {
          * ISO date the academy's agreement ended (optional).
          */
         endedAt?: string | null
+    }
+
+    export interface StartSessionRequest {
+        idempotencyKey: string
+        /**
+         * The open grant to work under (from the open grants list).
+         */
+        grantId: string
+
+        /**
+         * 30, 60 or 240; the session never runs past the grant.
+         */
+        minutes: number
+
+        /**
+         * Why, 10–500 characters: the academy's owner reads it in the audit log.
+         */
+        reason: string
     }
 
     /**
@@ -5238,6 +5303,84 @@ export namespace support {
     }
 
     /**
+     * "What the academy sees": the session and the pages opened in it (newest first).
+     */
+    export interface OperatorSessionDetailWire {
+        session: OperatorSessionWire
+        pages: OperatorSessionPageWire[]
+    }
+
+    /**
+     * One page opened in a session; medical and safeguarding routes show their service only.
+     */
+    export interface OperatorSessionPageWire {
+        at: string
+        method: string
+        route: string
+        service: string
+        outcome: string | null
+        redacted: boolean
+    }
+
+    /**
+     * One support session in the Ops sessions list (ACA-2638, board OpsSupport). Names as the grants
+     * list shows them; never a record the operator opened (only the count of requests served).
+     */
+    export interface OperatorSessionWire {
+        id: string
+        grantId: string
+        scope: "account" | "academy"
+        tenantId: string | null
+        tenantName: string | null
+        operatorName: string
+        /**
+         * The caller's own session (they may continue or end it).
+         */
+        mine: boolean
+
+        /**
+         * The member the operator works as.
+         */
+        memberName: string
+
+        /**
+         * The operator's reason (sessions started from Ops); null for console entries.
+         */
+        reason: string | null
+
+        startedFrom: "console" | "ops"
+        /**
+         * The grant includes medical and safeguarding pages (Special Allowance).
+         */
+        special: boolean
+
+        startedAt: string
+        /**
+         * When it ends (active) or was due to end.
+         */
+        expiresAt: string
+
+        endedAt: string | null
+        state: "active" | "ended" | "expired"
+        /**
+         * Requests served in the session.
+         */
+        pages: number
+    }
+
+    /**
+     * The Ops sessions list: the last `days` days, newest first.
+     */
+    export interface OperatorSessionsWire {
+        sessions: OperatorSessionWire[]
+        days: number
+        /**
+         * `support.opsSessions` is on here and the caller holds `support`: Start a session and Export.
+         */
+        canStart: boolean
+    }
+
+    /**
      * An Ops stacking exception in force (ACA-2492): the academy is shown no comparison until `endsAt`.
      */
     export interface OperatorStackingExceptionWire {
@@ -5797,6 +5940,15 @@ export namespace support {
     }
 
     /**
+     * The support session log as CSV (recorded in the operator trail with its count).
+     */
+    export interface SessionLogExportWire {
+        csv: string
+        count: number
+        fileName: string
+    }
+
+    /**
      * Which sign-in screen a slide is for (Studio `signInSlide.context`, ACA-757).
      */
     export type SignInSlideContextWire = "signin" | "signup"
@@ -5841,6 +5993,17 @@ export namespace support {
     export interface SignInSlidesWire {
         context: SignInSlideContextWire
         slides: SignInSlideWire[]
+    }
+
+    /**
+     * A session started from Ops. No token: the console continues it (`resume`).
+     */
+    export interface StartedSessionWire {
+        sessionId: string
+        grantId: string
+        tenantId: string | null
+        memberName: string
+        expiresAt: string
     }
 
     export interface SupportActivityEntryWire {

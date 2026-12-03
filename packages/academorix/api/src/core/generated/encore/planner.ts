@@ -131,7 +131,8 @@ export namespace planner {
         venueId?: string | null
 
         /**
-         * `{ w, d, bearingDeg? }` in metres and degrees.
+         * `{ w, d, bearingDeg? }` in metres and degrees, plus the plot step's `source` (satellite, site_plan, typed), `trace`
+         * (satellite: corners in degrees; the server works out the sizes), `sitePlanFileId` (site_plan), `rented` and `gates`.
          */
         plot: any
 
@@ -300,9 +301,9 @@ export namespace planner {
          * The traced corners in degrees (satellite only); null otherwise.
          */
         trace: {
-    lat: number
-    lng: number
-}[] | null
+            lat: number
+            lng: number
+        }[] | null
 
         /**
          * The traced outline's area in square metres (satellite only, worked out by the server); null otherwise.

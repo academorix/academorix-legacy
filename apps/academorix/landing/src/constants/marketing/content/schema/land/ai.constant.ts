@@ -207,8 +207,11 @@ export interface AiAllowanceSection extends SectionBase {
 
 /** Where one part of Academorix AI runs. */
 export interface AiRegion {
-  /** The country or region drawn as a flag. */
-  flag: "qa" | "ae" | "us" | "eu";
+  /**
+   * The country or region drawn as a flag: `it` for Helsinki, Finland, where data is hosted for now
+   * (legal v1.0.5, the owner-signed interim EU hosting of 3 Dec 2026, ACA-3137).
+   */
+  flag: "it" | "qa" | "ae" | "us" | "eu";
   name: string;
   body: string;
   /** `stored` (a tick) or `processed` (a bolt). */

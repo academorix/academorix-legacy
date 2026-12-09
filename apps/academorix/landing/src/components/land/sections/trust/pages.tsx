@@ -671,15 +671,20 @@ export function TrustProviders({ section }: SectionProps<TrustProvidersSection>)
 
 /* -------------------------------------------------------------------------------- regions */
 
-/** `regionCells` — one card per data region; live or coming from the registry where it lists it. */
+/**
+ * `regionCells` — one card per data region; live or coming from the registry where it lists it. A
+ * cell marked paused (a hosting location paused due to current circumstances, ACA-3137) is paused
+ * whatever the registry says.
+ */
 export function RegionCells({ section }: SectionProps<RegionCellsSection>) {
   const id = section.anchor ?? section._key;
   const cells = section.cells.flatMap((c) => {
     const region = dataRegion(c.key);
     if (region?.status === "planned") return [];
-    const live = region ? region.status === "live" : c.status === "live";
+    const paused = c.status === "paused";
+    const live = !paused && (region ? region.status === "live" : c.status === "live");
     const code = (region?.country ?? c.flag)?.toUpperCase();
-    return [{ ...c, live, code: isFlagCode(code) ? code : undefined }];
+    return [{ ...c, live, paused, code: isFlagCode(code) ? code : undefined }];
   });
   return (
     <Sec id={id} tone={section.tone}>
@@ -695,7 +700,7 @@ export function RegionCells({ section }: SectionProps<RegionCellsSection>) {
           <li key={c.key} className="ld-feat">
             <span className="flex w-full items-start justify-between gap-3">
               <Picto icon="database" size="sm" />
-              <Status kind={c.live ? "ok" : "coming"}>{c.chip}</Status>
+              <Status kind={c.live ? "ok" : c.paused ? "paused" : "coming"}>{c.chip}</Status>
             </span>
             <h3 className="ld-h4 flex items-center gap-2">
               {c.code ? <Flag code={c.code} /> : null}

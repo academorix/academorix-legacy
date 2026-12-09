@@ -76,7 +76,7 @@ export function OrganizationOverviewCard({
       },
     },
     {
-      // Where its personal data is hosted: the map pin, then the place ("Doha, Qatar"), by the
+      // Where its personal data is hosted: the map pin, then the place ("Helsinki, Finland"), by the
       // one hosting label every console screen draws (ui.md "Flags").
       id: "hosting",
       header: t("dataRegion.personalDataHostedIn"),

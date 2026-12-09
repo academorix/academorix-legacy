@@ -132,10 +132,9 @@ export const STRINGS: Record<string, string> = {
     "مالك أو إداري أو مشاهد، يصل إلى كل الأكاديميات أو إلى أكاديميات محددة. ما هو خارج النطاق غير موجود: لا صف ولا إجمالي ولا تلميح.",
   "The organization's members: Khalid Al Mansoori, owner of every academy; Mariam Saleh, admin of every academy and new ones; Omar Haddad, viewer of the Abu Dhabi academy":
     "أعضاء المنظمة: خالد المنصوري، مالك كل الأكاديميات؛ مريم صالح، إدارية لكل الأكاديميات والجديدة منها؛ عمر حداد، مشاهد لأكاديمية أبوظبي",
-  "Data in Doha, Qatar": "البيانات في الدوحة، قطر",
-  [`Records, files and backups are stored ${DL_EN.short}. We give at least 14 days' written notice before data moves to another region.`]: `تُخزَّن السجلات والملفات والنسخ الاحتياطية ${DL_AR.short}. ونُقدّم إشعاراً كتابياً قبل 14 يوماً على الأقل من نقل البيانات إلى منطقة أخرى.`,
-  "Where your data is kept, checked today: records, files and video, backups and website form entries in Qatar; the Assistant, when on, in the US or EU":
-    "أين تُحفظ بياناتك، تم التحقق اليوم: السجلات والملفات والفيديو والنسخ الاحتياطية وإدخالات نماذج الموقع في قطر؛ والمساعد، عند تشغيله، في الولايات المتحدة أو الاتحاد الأوروبي",
+  "Data in Helsinki, Finland, for now": "البيانات حالياً في هلسنكي، فنلندا",
+  "Where your data is kept, checked today: records, files and video, backups and website form entries in Finland; the Assistant, when on, in the US or EU":
+    "أين تُحفظ بياناتك، تم التحقق اليوم: السجلات والملفات والفيديو والنسخ الاحتياطية وإدخالات نماذج الموقع في فنلندا؛ والمساعد، عند تشغيله، في الولايات المتحدة أو الاتحاد الأوروبي",
   Audit: "التدقيق",
   "Every change is written with who and when. Personal and special-category values stay hidden; a reveal needs a reason and is logged too.":
     "كل تغيير يُسجَّل مع من فعله ومتى. القيم الشخصية والحساسة تبقى مخفية، وكشفها يتطلب سبباً ويُسجَّل أيضاً.",
@@ -166,14 +165,16 @@ export const STRINGS: Record<string, string> = {
   "Academy records, files, video and backups": "سجلات الأكاديمية وملفاتها والفيديو والنسخ الاحتياطية",
   "For every academy in the group, in one region with its own databases, files and backups.":
     "لكل أكاديمية في المجموعة، في منطقة واحدة بقواعد بياناتها وملفاتها ونسخها الاحتياطية.",
-  "Google Cloud me-central1": "Google Cloud me-central1",
+  "Hetzner, Helsinki, Finland": "Hetzner, Helsinki, Finland",
   "The Assistant, on from day one until an academy switches it off":
     "المساعد، مفعّل من اليوم الأول حتى توقفه الأكاديمية",
   "The facts a request needs, with contact details removed. Switch it off and that processing stops; everything else keeps working.":
     "الوقائع التي يحتاجها الطلب فقط، بعد حذف بيانات التواصل. أوقفه فتتوقف هذه المعالجة، ويستمر كل شيء آخر.",
   "Processed in the US or EU": "تُعالَج في الولايات المتحدة أو الاتحاد الأوروبي",
   "Website forms": "نماذج الموقع",
-  [`Entries pass through the edge on the way and are stored only ${DL_EN.short}.`]: `تمرّ الإدخالات عبر الحافة في طريقها، ولا تُخزَّن إلا ${DL_AR.short}.`,
+  "Entries pass through the edge on the way to our own system.":
+    "تمرّ الإدخالات عبر الحافة في طريقها إلى نظامنا الخاص.",
+  "Our own system": "نظامنا الخاص",
   "Passes through the edge": "تمرّ عبر الحافة",
   "Academorix support": "دعم أكاديموريكس",
   "Sees an academy only after the academy allows it, for a set time, and every request is recorded.":
@@ -267,8 +268,7 @@ export const STRINGS: Record<string, string> = {
   "Academorix may contact me about this request. No newsletters unless I ask.":
     "يجوز لأكاديموريكس التواصل معي بشأن هذا الطلب. لا نشرات بريدية إلا إذا طلبتها.",
   "Send to our team": "أرسل إلى فريقنا",
-  "Your message is hosted on Google Cloud in Doha, Qatar.":
-    "تُستضاف رسالتك على Google Cloud في الدوحة، قطر.",
+  "Your message reaches our team in our own system.": "تصل رسالتك إلى فريقنا في نظامنا الخاص.",
   "Thank you, your message is with our team": "شكراً لك، رسالتك وصلت إلى فريقنا",
   "A person from our team reads it and replies to {email}.":
     "يقرأها شخص من فريقنا ويردّ على {email}.",
@@ -276,6 +276,7 @@ export const STRINGS: Record<string, string> = {
   "Choose how many academies.": "اختر عدد الأكاديميات.",
   "We need your permission to contact you about this request.":
     "نحتاج إذنك للتواصل معك بشأن هذا الطلب.",
+  [`Records, files and backups are stored ${DL_EN.short}. We give academies at least 14 days' written notice before a planned move to another location, naming the location and the date. If an outage or the impairment of a region forces a move, we tell them in writing within 72 hours after the move starts, naming the location and the reason.`]: `تُخزَّن السجلات والملفات والنسخ الاحتياطية ${DL_AR.short}. نُرسل إلى الأكاديميات إشعاراً كتابياً قبل ١٤ يوماً على الأقل من أي نقل مخطّط له إلى موقع آخر، نذكر فيه الموقع والتاريخ. وإذا فرض انقطاعٌ أو خللٌ في إحدى المناطق نقلَ البيانات، نُبلغها كتابياً خلال ٧٢ ساعة من بدء النقل، مع ذكر الموقع والسبب.`,
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */

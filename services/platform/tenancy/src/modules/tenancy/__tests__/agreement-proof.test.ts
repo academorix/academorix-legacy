@@ -180,9 +180,9 @@ describe("v1.0.3 is material: a v1.0, v1.0.1 or v1.0.2 acceptance is asked again
     at("1.0", "privacy_notice", "agc_p10"),
   ];
 
-  it("v1.0.4 (a non-material correction of v1.0.3) is in force, and an academy that accepted v1.0, v1.0.1 or v1.0.2 is asked again", () => {
-    expect(LEGAL_VERSION).toBe("1.0.4");
-    for (const version of ["1.0", "1.0.1", "1.0.2"]) {
+  it("v1.0.5 (the interim EU hosting, material) is in force, and an academy that accepted v1.0 to v1.0.4 is asked again", () => {
+    expect(LEGAL_VERSION).toBe("1.0.5");
+    for (const version of ["1.0", "1.0.1", "1.0.2", "1.0.3", "1.0.4"]) {
       const page = buildRequirements(
         pageInput(kinds.map((kind) => at(version, kind, `agc_${kind}_${version}`))),
       );
@@ -190,20 +190,20 @@ describe("v1.0.3 is material: a v1.0, v1.0.1 or v1.0.2 acceptance is asked again
         const g = page.agreements.find((a) => a.kind === kind);
         expect(g, `${version} ${kind}`).toMatchObject({
           status: "todo",
-          version: "1.0.4",
+          version: "1.0.5",
           acceptance: null,
           renewal: { previousVersion: version, previousAcceptedAt: "2026-11-26T10:00:00.000Z" },
         });
         expect(hash(kind, version, "en")).toMatch(/^[0-9a-f]{64}$/);
-        // What a signer is shown now is v1.0.4.
-        expect(g?.documents.find((d) => d.locale === "en")?.sha256).toBe(hash(kind, "1.0.4", "en"));
+        // What a signer is shown now is v1.0.5.
+        expect(g?.documents.find((d) => d.locale === "en")?.sha256).toBe(hash(kind, "1.0.5", "en"));
       }
     }
   });
 
-  it("an academy that accepted v1.0.3 is not asked again under v1.0.4 (ACA-3058, the brand in Arabic script)", () => {
+  it("an academy that accepted v1.0.5 is not asked again (ACA-3137, the interim EU hosting)", () => {
     const page = buildRequirements(
-      pageInput(kinds.map((kind) => at("1.0.3", kind, `agc_${kind}_1.0.3`))),
+      pageInput(kinds.map((kind) => at("1.0.5", kind, `agc_${kind}_1.0.5`))),
     );
     for (const kind of kinds)
       expect(
@@ -211,7 +211,7 @@ describe("v1.0.3 is material: a v1.0, v1.0.1 or v1.0.2 acceptance is asked again
         kind,
       ).toMatchObject({
         status: "done",
-        version: "1.0.4",
+        version: "1.0.5",
         renewal: null,
       });
   });
@@ -226,8 +226,8 @@ describe("v1.0.3 is material: a v1.0, v1.0.1 or v1.0.2 acceptance is asked again
     ]);
   });
 
-  it("a new acceptance names v1.0.4 and its hash: v1.0, v1.0.1, v1.0.2 and v1.0.3 are no longer offered", () => {
-    for (const version of ["1.0", "1.0.1", "1.0.2", "1.0.3"])
+  it("a new acceptance names v1.0.5 and its hash: v1.0 to v1.0.4 are no longer offered", () => {
+    for (const version of ["1.0", "1.0.1", "1.0.2", "1.0.3", "1.0.4"])
       expect(
         checkAcceptance(
           {
@@ -239,10 +239,10 @@ describe("v1.0.3 is material: a v1.0, v1.0.1 or v1.0.2 acceptance is asked again
           null,
         ),
       ).toEqual({ ok: false, refusal: "tenancy_requirements_document_changed" });
-    const v104 = hash("dpa", "1.0.4", "ar");
+    const v105 = hash("dpa", "1.0.5", "ar");
     expect(
-      checkAcceptance({ kind: "dpa", version: "1.0.4", locale: "ar", documentSha256: v104 }, null),
-    ).toEqual({ ok: true, version: "1.0.4", locale: "ar", sha256: v104 });
+      checkAcceptance({ kind: "dpa", version: "1.0.5", locale: "ar", documentSha256: v105 }, null),
+    ).toEqual({ ok: true, version: "1.0.5", locale: "ar", sha256: v105 });
   });
 
   it("a later material version still asks a v1.0 academy again", () => {

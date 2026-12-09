@@ -34,6 +34,9 @@ const PLACE_KINDS = [
 const FLAGS = [
   { title: "United Arab Emirates", value: "AE" },
   { title: "Qatar", value: "QA" },
+  { title: "Italy", value: "IT" },
+  { title: "Finland", value: "FI" },
+  { title: "Bahrain", value: "BH" },
   { title: "Saudi Arabia", value: "SA" },
   { title: "United States", value: "US" },
   { title: "European Union", value: "EU" },
@@ -90,7 +93,7 @@ export const trustHero = defineSection(
       obj(
         "hub",
         [
-          str("label", { required: true, description: '"Hosted in Doha, Qatar".' }),
+          str("label", { required: true, description: '"Hosted in Helsinki, Finland, for now".' }),
           str("title", { required: true }),
           text("body", { required: true, rows: 2 }),
           strList("chips", { required: true }),
@@ -102,7 +105,10 @@ export const trustHero = defineSection(
     obj(
       "card",
       [
-        str("title", { required: true, description: 'e.g. "Hosted in Doha, Qatar".' }),
+        str("title", {
+          required: true,
+          description: 'e.g. "Hosted in Helsinki, Finland, for now".',
+        }),
         text("body", { required: true, rows: 2 }),
         objList("lines", "trustLine", [iconField(), str("text", { required: true })], {
           required: true,
@@ -635,8 +641,10 @@ export const regionCells = defineSection(
           list: [
             { title: "Live", value: "live" },
             { title: "Dated (opens on the rollout's date)", value: "dated" },
+            { title: "Paused due to current circumstances", value: "paused" },
           ],
-          description: "Only for a region the registry does not list: live, or dated.",
+          description:
+            "Live or dated only for a region the registry does not list; paused for any hosting location paused due to current circumstances.",
         }),
         str("flag", { list: FLAGS }),
         text("body", { required: true, rows: 2 }),

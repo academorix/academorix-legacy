@@ -11,9 +11,10 @@ import type { CountryCode } from "../../kit/country-flag";
 export type FlagCode = CountryCode;
 
 /**
- * Where academy data is stored, for places the data-region registry does not list (ACA-2108, DPA
- * v1.0 §8): Google Cloud in Doha, Qatar. The UAE is where an academy operates, never a future
- * place for its data (CTO ruling 28 Nov, ACA-2543).
+ * Where academy data is stored, for places the data-region registry does not list: Amazon Web
+ * Services in Helsinki, Finland, for now (legal v1.0.5 DPA §8, the owner-signed interim EU hosting of
+ * 3 Dec 2026, ACA-3137; the place keeps its key `qa` from when it was Google Cloud in Doha, Qatar).
+ * The UAE is where an academy operates (CTO ruling 28 Nov, ACA-2543).
  */
 export const HOSTING_PLACES: Readonly<Record<string, "live" | "coming">> = {
   qa: "live",
@@ -46,7 +47,8 @@ export const PHONE_VIEW = { x0: 540, y0: 80, w: 470, h: 402 } as const;
 
 export const GEO: Record<string, Geo> = {
   uae: { x: 873.6, y: 345, side: "b", curve: [905, 420] },
-  qa: { x: 862.4, y: 343, side: "l" },
+  // Helsinki, Finland (the interim EU hosting, ACA-3137): the key stays `qa` (see HOSTING_PLACES).
+  qa: { x: 726.7, y: 116.8, side: "b" },
   ksa: { x: 828, y: 348, side: "l" },
   "us-ai": { x: 141.6, y: 262.4, side: "r", curve: [600, -160], pill: [563, 99] },
   "se-ai": { x: 691.2, y: 122.4, side: "r", curve: [640, 430], pill: [703, 380] },
@@ -60,7 +62,7 @@ export const GEO: Record<string, Geo> = {
 
 export const FLAG: Record<string, FlagCode> = {
   uae: "AE",
-  qa: "QA",
+  qa: "FI",
   ksa: "SA",
   "us-ai": "US",
   "se-ai": "SE",

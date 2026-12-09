@@ -209,7 +209,7 @@ export interface EntCrop {
 
 /**
  * A card's top without a screen: the place its words name, as a flag, the place and the provider
- * ("Doha, Qatar", "Google Cloud me-central1"). Used where no product screen shows that place yet.
+ * ("Helsinki, Finland", "Hetzner, Helsinki, Finland"). Used where no product screen shows that place yet.
  */
 export interface EntLevelPlace {
   /** ISO 3166 code of the flag (kit/country-flag.tsx). */

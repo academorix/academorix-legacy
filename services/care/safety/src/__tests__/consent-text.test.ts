@@ -35,10 +35,10 @@ describe("the AI consent text in the apps", () => {
       "shirt number",
       "register status",
       "invoice lines",
-      "outside Qatar",
+      "which processes it in Sweden and the United States",
       "Claude API in the United States",
       "Amazon Bedrock in the EU (Sweden)",
-      "is hosted on Google Cloud in Doha, Qatar",
+      "is hosted with Hetzner in Helsinki, Finland, for now",
       "directly in the app",
       // ACA-2499: the match video passage, in the athlete's own words.
       "If your academy turns it on",
@@ -99,9 +99,10 @@ describe("the AI consent text names no condition and no model (ACA-2872 r7)", ()
     }
   });
 
-  it("they are versioned with the ledger: one AI_CONSENT_TEXT_VERSION for both, 2026-11-30.2", () => {
-    // 2026-11-30.1 (r7) and the ACA-2499 match video passage together (ACA-2630).
-    expect(AI_CONSENT_TEXT_VERSION).toBe("2026-11-30.2");
+  it("they are versioned with the ledger: one AI_CONSENT_TEXT_VERSION for both, 2026-12-03.1", () => {
+    // 2026-11-30.1 (r7) and the ACA-2499 match video passage together (ACA-2630, 2026-11-30.2),
+    // then the interim EU location words (ACA-3137, 2026-12-03.1).
+    expect(AI_CONSENT_TEXT_VERSION).toBe("2026-12-03.1");
     expect(consentTextVersion("ai")).toBe(AI_CONSENT_TEXT_VERSION);
   });
 });
@@ -110,8 +111,8 @@ describe("the academy AI notice (A1, A9)", () => {
   it("says where the data is stored and both places it can be processed", () => {
     const to = en["console.assistant.notice.to"]!;
     for (const item of [
-      "hosted on Google Cloud in Doha, Qatar",
-      "outside Qatar",
+      // signed row 8, verbatim (ACA-3137, RULING-e5)
+      "The data itself is hosted with Hetzner in Helsinki, Finland, for now.",
       "Anthropic (the Claude API) in the United States",
       "Amazon Bedrock",
       "in the EU (Sweden)",

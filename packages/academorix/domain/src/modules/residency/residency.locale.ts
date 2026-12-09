@@ -4,7 +4,7 @@
  *
  * The names and status words of the regions /trust, residency.json and the Ops banner show while a
  * cell runs on interim EU hosting (`residencyDisplay`, `src/core/platform/residency-display.ts`):
- * "European Union (Milan, Italy)", Active (temporary); the UAE, Bahrain and Saudi Arabia, "Paused due to
+ * "European Union (Helsinki, Finland)", Active (temporary); the UAE, Bahrain and Saudi Arabia, "Paused due to
  * current circumstances"; and the banner line "Interim EU hosting (Milan, eu-south-1)". The region names,
  * the status words and `fallback.line` are the owner's SIGNED words (interim EU hosting package, 3 Dec
  * 2026), pinned by `src/core/platform/__tests__/residency-signed-words.test.ts`: change them only with a

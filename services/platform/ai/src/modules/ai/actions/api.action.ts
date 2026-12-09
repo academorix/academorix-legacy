@@ -26,7 +26,6 @@ import {
   providerShown,
   resolveProvider,
   PROVIDER_CHOICES,
-  selectableChoices,
   selectableProviders,
   type AiDataClass,
 } from "../../provider/functions/provider-policy.function";
@@ -1901,8 +1900,8 @@ export interface AiSettingsWire {
   /** The platform default (`ai.provider.default`, Claude API unless Bedrock is allowed). */
   defaultProvider: string | null;
   /**
-   * The academy may choose a provider (owners / admins, only while the operator's
-   * `ai.provider.bedrock` is on); otherwise the choice is hidden and a save keeps what is stored.
+   * Always false (owner ruling, 9 Dec 2026, ACA-4070): the platform chooses the provider and the
+   * model; an academy turns AI on or off, accepts the notice and sets its monthly limit only.
    */
   canChooseProvider: boolean;
   /** The choices a save may send right now. */
@@ -2027,8 +2026,9 @@ async function settingsWire(a: AuthData & { tenantID: string }): Promise<AiSetti
       providerChoice: choiceOf(cfg.provider),
       capabilityProviders: capabilityExceptions({ stored: cfg.provider, ...picked }),
       defaultProvider: picked.platformDefault,
-      canChooseProvider: canManage && allowBedrock,
-      choices: canManage && allowBedrock ? selectableChoices(true) : [],
+      // Owner ruling, 9 Dec 2026 (ACA-4070): never an academy choice.
+      canChooseProvider: false,
+      choices: [],
       monthlyCap: cfg.monthlyCap,
       providers,
       usage: {
@@ -2083,16 +2083,20 @@ export const updateAiSettings = api(
           "ai_missing_permission_settings_tenant_edit",
           "missing permission settings.tenant.edit",
         );
-      const asked = req.provider ?? null;
-      if (asked !== null && !PROVIDER_CHOICES.some((p) => p === asked))
+      // Owner ruling, 9 Dec 2026 (ACA-4070): the platform picks the provider and model, never an
+      // academy. "default" (follow the platform) or nothing is accepted; any other choice is refused.
+      const sent = req.provider ?? null;
+      if (sent !== null && !PROVIDER_CHOICES.some((p) => p === sent))
         throw coded.invalidArgument(
           "ai_provider_must_be_default_anthropic_or_bedrock",
           "provider must be default, anthropic or bedrock",
         );
-      if (asked === "bedrock" && !(await bedrockFlagOn()))
-        throw coded.failedPrecondition("ai_bedrock_off", BEDROCK_OFF);
-      if (asked === "bedrock" && !(await bedrockAllowed()))
-        throw coded.failedPrecondition("ai_bedrock_notice_first", BEDROCK_NOTICE_FIRST);
+      if (sent !== null && sent !== "default")
+        throw coded.failedPrecondition(
+          "ai_provider_platform_controlled",
+          "Academorix chooses the AI provider and model; an academy turns AI on or off only",
+        );
+      const asked: string | null = sent === null ? null : "default";
       const cap = req.monthlyCap;
       if (cap !== null && (!Number.isInteger(cap) || cap < 0 || cap > 1_000_000))
         throw coded.invalidArgument(

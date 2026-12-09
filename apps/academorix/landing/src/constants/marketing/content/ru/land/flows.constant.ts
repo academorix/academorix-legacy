@@ -81,8 +81,8 @@ export const STRINGS: Record<string, string> = {
   "Earlier in November": "Раньше в ноябре",
   "No other incidents.": "Других инцидентов нет.",
   "See the incident history": "История инцидентов",
-  "Every academy's personal data is hosted on Google Cloud in Doha, Qatar (me-central1). AI processing in the EU or US is the one exception.":
-    "Персональные данные каждой академии размещены в Google Cloud в Дохе (Катар), me-central1. Единственное исключение: обработка ИИ в ЕС или США.",
+  "Every academy's personal data is hosted with Hetzner in Helsinki, Finland, for now. Some features also process data in other places: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic).":
+    "Персональные данные каждой академии пока размещены в Hetzner в Хельсинки (Финляндия). Некоторые функции также обрабатывают данные в других местах: функции ИИ — в Швеции (Amazon Bedrock) и США (Anthropic).",
   "Times in Gulf Standard Time (GST) · Run on Better Stack":
     "Время по Персидскому заливу (GST) · работает на Better Stack",
 };

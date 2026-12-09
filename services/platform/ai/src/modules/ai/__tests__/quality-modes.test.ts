@@ -66,6 +66,7 @@ const tenantFlag = (key: string, value: boolean | null) =>
 beforeAll(async () => {
   orm = await getOrm();
   await globalFlag("ai.provider.bedrock", true);
+  await globalFlag("ai.provider.default", "bedrock"); // ACA-4070: the platform picks the provider, never an academy
   await globalFlag("ai.routing.smallModel", true);
   const t = await tenancy.provisionTenant({
     accountId: null,
@@ -95,7 +96,7 @@ beforeAll(async () => {
       idempotencyKey: idem(),
       acceptedNotice: AI_NOTICE_VERSION,
       enabled: true,
-      provider: "bedrock",
+      provider: "default",
       monthlyCap: null,
     },
     { authData: owner },
@@ -105,7 +106,8 @@ beforeAll(async () => {
 afterEach(() => llm.restore());
 afterAll(async () => {
   await tenantFlag("ai.assistant.qualityModes", null);
-  for (const k of ["ai.provider.bedrock", "ai.routing.smallModel"]) await globalFlag(k, null);
+  for (const k of ["ai.provider.bedrock", "ai.provider.default", "ai.routing.smallModel"])
+    await globalFlag(k, null);
 });
 
 /** One ai.step frame for a fresh Assistant question (the buffered twin of the stream). */

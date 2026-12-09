@@ -20,7 +20,7 @@ import type { ProductShot, ShipStatus } from "../land.constant";
 import type { PlayerCardData, PlayerCardLabels } from "./home.constant";
 
 /** A country flag drawn beside a fact (always with the country named in the words). */
-export type CompanyFlag = "AE" | "SA" | "QA";
+export type CompanyFlag = "AE" | "SA" | "QA" | "IT" | "FI";
 
 /**
  * Glyphs the company boards draw that the shared icon set lacks (help, a pencil, a picture, a
@@ -216,14 +216,20 @@ export interface CompanyFactsSection extends SectionBase {
 export interface CompanyFlight {
   /** The screen's name, read out ("Where we are: a flight map to our office in Dubai"). */
   screenLabel: string;
-  /** The map, read out, when there is no route (a Gulf time zone, or one the map does not know). */
+  /**
+   * The map, read out, when there is no route (a Gulf time zone, or one the map does not know): it
+   * frames where academy data is stored and our office.
+   */
   mapHome: string;
   /** The map, read out, with a route: `{origin}` (a region's name) and `{distance}` (km). */
   mapRoute: string;
   /** Our office's mark: the place ("Dubai") and what it is ("Our office"). */
   dubai: string;
   office: string;
-  /** Academy data's mark: the place ("Doha") and what it is ("Academy data stored"). */
+  /**
+   * Academy data's mark: the place ("Helsinki, Finland", for now: legal v1.0.5) and what it is ("Academy
+   * data stored"). The field keeps its old name `doha` so stored content still reads.
+   */
   doha: string;
   stored: string;
   /** Under the route's start ("Your time zone"). */

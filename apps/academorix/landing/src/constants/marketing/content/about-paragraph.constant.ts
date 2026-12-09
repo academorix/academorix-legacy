@@ -10,8 +10,8 @@
 
 /** The boilerplate paragraph of the press kit (its word count is counted on the page). */
 export const ABOUT_PARAGRAPH =
-  "Academorix is the operating system for sports academies. Owners, coaches, front desks and families share one place for schedules, attendance, player progress, guardian safety and payments, in English, Arabic and Russian. Built in the United Arab Emirates, it hosts every academy's personal data on Google Cloud in Doha, Qatar, with AI processing in the EU or US as the one exception, and works for any sport, from football and swimming to karate and padel.";
+  "Academorix is the operating system for sports academies. Owners, coaches, front desks and families share one place for schedules, attendance, player progress, guardian safety and payments, in English, Arabic and Russian. Built in the United Arab Emirates, it hosts every academy's personal data on Hetzner in Helsinki, Finland, for now, with AI features in Sweden (Amazon Bedrock) and the United States (Anthropic), and works for any sport, from football and swimming to karate and padel.";
 
 /** The same paragraph in Arabic. */
 export const ABOUT_PARAGRAPH_AR =
-  "أكاديموريكس هو نظام التشغيل للأكاديميات الرياضية. يجتمع المالكون والمدرّبون والاستقبال والعائلات في مكان واحد للجداول والحضور وتقدّم اللاعبين وسلامة الأطفال مع أولياء الأمور والمدفوعات، بالإنجليزية والعربية والروسية. بُني في الإمارات العربية المتحدة، ويستضيف البيانات الشخصية لكل أكاديمية على Google Cloud في الدوحة، قطر، والاستثناء الوحيد معالجة الذكاء الاصطناعي في الاتحاد الأوروبي أو الولايات المتحدة، ويناسب أي رياضة، من كرة القدم والسباحة إلى الكاراتيه والبادل.";
+  "أكاديموريكس هو نظام التشغيل للأكاديميات الرياضية. يجتمع المالكون والمدرّبون والاستقبال والعائلات في مكان واحد للجداول والحضور وتقدّم اللاعبين وسلامة الأطفال مع أولياء الأمور والمدفوعات، بالإنجليزية والعربية والروسية. بُني في الإمارات العربية المتحدة، ويستضيف البيانات الشخصية لكل أكاديمية حالياً لدى Hetzner في هلسنكي، فنلندا، مع ميزات الذكاء الاصطناعي في السويد (Amazon Bedrock) والولايات المتحدة (Anthropic)، ويناسب أي رياضة، من كرة القدم والسباحة إلى الكاراتيه والبادل.";

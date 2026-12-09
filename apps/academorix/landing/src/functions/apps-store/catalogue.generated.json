@@ -2541,7 +2541,7 @@
           "name": "Amazon Web Services (databases, files)",
           "where": "cell",
           "country": null,
-          "location": "me-central-1"
+          "location": null
         }
       ],
       "untracedProvider": false
@@ -2982,7 +2982,7 @@
           "name": "Amazon Web Services (databases, files)",
           "where": "cell",
           "country": null,
-          "location": "me-central-1"
+          "location": null
         }
       ],
       "untracedProvider": false
@@ -3793,7 +3793,7 @@
           "name": "Amazon Web Services (databases, files)",
           "where": "cell",
           "country": null,
-          "location": "me-central-1"
+          "location": null
         }
       ],
       "untracedProvider": false
@@ -4158,7 +4158,7 @@
           "name": "Amazon Web Services (databases, files)",
           "where": "cell",
           "country": null,
-          "location": "me-central-1"
+          "location": null
         },
         {
           "key": "outgoingWebhooks",
@@ -4387,7 +4387,7 @@
           "name": "Amazon Web Services (databases, files)",
           "where": "cell",
           "country": null,
-          "location": "me-central-1"
+          "location": null
         },
         {
           "key": "expoPush",
@@ -4763,7 +4763,7 @@
           "name": "Amazon Web Services (databases, files)",
           "where": "cell",
           "country": null,
-          "location": "me-central-1"
+          "location": null
         }
       ],
       "untracedProvider": true
@@ -4993,7 +4993,7 @@
           "name": "Amazon Web Services (databases, files)",
           "where": "cell",
           "country": null,
-          "location": "me-central-1"
+          "location": null
         }
       ],
       "untracedProvider": false
@@ -5509,7 +5509,7 @@
           "name": "Amazon Web Services (databases, files)",
           "where": "cell",
           "country": null,
-          "location": "me-central-1"
+          "location": null
         }
       ],
       "untracedProvider": true

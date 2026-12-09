@@ -14,16 +14,7 @@ import {
   aiProviderStatusKind,
   familyConsentDocumentUrl,
 } from "@academorix/domain";
-import {
-  Button,
-  Checkbox,
-  Description,
-  Input,
-  Label,
-  Radio,
-  RadioGroup,
-  TextField,
-} from "@heroui/react";
+import { Button, Checkbox, Description, Input, Label, TextField } from "@heroui/react";
 import { useState } from "react";
 
 import { AiMark } from "@/components/platform/ai-mark";
@@ -45,11 +36,9 @@ import { ReadOnlyNote, SettingsPage } from "./kit";
  * Settings → AI (row 20.23): the academy's AI switch, provider and monthly limit — moved out of
  * the Assistant drawer, which now only chats. Everyone can open it and see whether AI is on;
  * owners / admins (settings.tenant.edit, the server's `canManage`) turn it on or off and set the
- * limit. The provider choice (Platform default · Claude API · Amazon Bedrock) shows only when the
- * server says so (`canChooseProvider`: the operator allows Bedrock); otherwise the provider in
- * effect is shown read-only and a save keeps what is stored. The model, the Bedrock Region and the
- * capability notes (web search, image understanding and prompt caching are the Claude API's) come
- * from the server, read-only. A provider whose secret isn't set says which secret — the value is
+ * limit. Academorix picks the AI provider and the model (owner ruling, 9 Dec 2026, ACA-4070): the
+ * page shows no provider choice and no model, only the status of the provider in use and "Check
+ * now". A provider whose secret isn't set says which secret — the value is
  * set by a person in the secret manager, never here. The form is keyed by the saved values, so a
  * save elsewhere resets it. When the notice changed since an admin accepted it
  * (`noticeOutdated`, addendum D3) AI is paused, and the page says so and offers the new notice.
@@ -57,10 +46,6 @@ import { ReadOnlyNote, SettingsPage } from "./kit";
  * switch and words dialog, saved apart from this form.
  * Everyone who opens the page reads how long each provider keeps requests (`AiRetentionNote`,
  * ACA-2892) with a link to the published sub-processor list.
- * ACA-2554 gate (CTO, 2 Dec 2026): while the operator gate `ai.provider.anthropicAthleteData` is off
- * (the server's Member Config says so; nothing here decides it), a line under the Claude API choice
- * says athlete data stays on Amazon Bedrock in Sweden (EU) whichever provider is chosen; the choice
- * still steers every other request (`console.assistant.settings.provider.athleteDataNote`).
  */
 
 export function AiSettingsPage() {
@@ -140,6 +125,8 @@ const SUB_PROCESSORS_PATH =
  */
 function AiRetentionNote() {
   const { t, locale } = useI18n();
+  // The "athlete information runs on Amazon Bedrock" line is true only while the gate is off.
+  const athleteDataOnClaude = useFlag("ai.provider.anthropicAthleteData") === true;
   return (
     <section
       aria-labelledby="ai-retention-title"
@@ -152,7 +139,9 @@ function AiRetentionNote() {
       <ul className="list-disc space-y-0.5 ps-5 text-muted">
         <li>{t("console.assistant.settings.retention.claudeApi")}</li>
         <li>{t("console.assistant.settings.retention.amazonBedrock")}</li>
-        <li>{t("console.assistant.settings.retention.athleteData")}</li>
+        {athleteDataOnClaude ? null : (
+          <li>{t("console.assistant.settings.retention.athleteData")}</li>
+        )}
       </ul>
       <ExternalLink
         className="type-small"
@@ -165,19 +154,7 @@ function AiRetentionNote() {
   );
 }
 
-type Choice = "default" | "anthropic" | "bedrock";
 type ProviderInfo = AiSettings["providers"][number];
-
-const asChoice = (v: string | null | undefined): Choice =>
-  v === "anthropic" || v === "bedrock" ? v : "default";
-
-function useProviderName() {
-  const t = useT();
-  return (id: string | null | undefined) =>
-    id === "bedrock"
-      ? t("console.assistant.settings.bedrock")
-      : t("console.assistant.settings.anthropic");
-}
 
 /**
  * The provider's status line — the server's answer only: the secret, then the model status
@@ -201,44 +178,11 @@ function statusText(t: ReturnType<typeof useT>, p: ProviderInfo): string {
   }
 }
 
-/** Model and Region (read-only) and what the provider can't do (the capability matrix). */
-function ProviderDetails({ info }: { info: ProviderInfo }) {
-  const t = useT();
-  const missing = [
-    info.features.webSearch ? null : t("console.assistant.settings.note.webSearch"),
-    info.features.vision ? null : t("console.assistant.settings.note.vision"),
-    info.features.promptCaching ? null : t("console.assistant.settings.note.caching"),
-  ].filter((x): x is string => x !== null);
-  return (
-    <div
-      className="type-small space-y-1 rounded-surface border border-separator bg-surface px-3 py-2"
-      data-testid="ai-provider-details"
-    >
-      <p>{t("console.assistant.settings.model", { model: info.model })}</p>
-      {info.region ? (
-        <p>{t("console.assistant.settings.region", { region: info.region })}</p>
-      ) : null}
-      {missing.length ? (
-        <ul className="list-disc space-y-0.5 ps-5 text-muted">
-          {missing.map((m) => (
-            <li key={m}>{m}</li>
-          ))}
-        </ul>
-      ) : null}
-      <p className="text-muted">{t("console.assistant.settings.note.text")}</p>
-    </div>
-  );
-}
-
 function AiSettingsCard({ settings }: { settings: AiSettings }) {
   const t = useT();
   const tn = useTn();
-  const name = useProviderName();
   const update = useUpdateAiSettings();
   const check = useCheckAiProvider();
-  const [choice, setChoice] = useState<Choice>(asChoice(settings.providerChoice));
-  // The operator gate as the server resolved it (Member Config flags); the server enforces it.
-  const athleteDataOnClaude = useFlag("ai.provider.anthropicAthleteData") === true;
   const [cap, setCap] = useState(settings.monthlyCap === null ? "" : String(settings.monthlyCap));
 
   // Turning AI on: the notice is shown and must be accepted (recorded server-side).
@@ -252,8 +196,6 @@ function AiSettingsCard({ settings }: { settings: AiSettings }) {
     update.mutate(
       {
         enabled,
-        // Only while the choice is offered; otherwise the server keeps what is stored.
-        ...(settings.canChooseProvider ? { provider: choice } : {}),
         monthlyCap: capInvalid ? settings.monthlyCap : capValue,
         ...(acceptedNotice ? { acceptedNotice } : {}),
       },
@@ -263,13 +205,8 @@ function AiSettingsCard({ settings }: { settings: AiSettings }) {
       },
     );
 
-  // The provider a save would run on: the chosen one, or the platform default for "default".
-  const runsOn = settings.canChooseProvider
-    ? choice === "default"
-      ? settings.defaultProvider
-      : choice
-    : settings.provider;
-  const chosen = settings.providers.find((p) => p.id === runsOn);
+  // The provider in use, as the server decided it (never an academy choice).
+  const chosen = settings.providers.find((p) => p.id === settings.provider);
   return (
     <section
       aria-labelledby="ai-settings-title"
@@ -299,62 +236,13 @@ function AiSettingsCard({ settings }: { settings: AiSettings }) {
         </p>
       ) : null}
 
-      {settings.canChooseProvider ? (
-        <RadioGroup value={choice} onChange={(v) => setChoice(asChoice(v))}>
-          <Label>{t("console.assistant.settings.provider")}</Label>
-          {settings.choices.map((c) => {
-            const info = settings.providers.find(
-              (p) => p.id === (c === "default" ? settings.defaultProvider : c),
-            );
-            return (
-              <Radio key={c} value={c}>
-                <Radio.Content>
-                  <Radio.Control>
-                    <Radio.Indicator />
-                  </Radio.Control>
-                  <Label>
-                    {c === "default"
-                      ? t("console.assistant.settings.default", {
-                          provider: name(settings.defaultProvider),
-                        })
-                      : name(c)}
-                  </Label>
-                  {info ? <Description>{statusText(t, info)}</Description> : null}
-                  {c === "anthropic" && !athleteDataOnClaude ? (
-                    <Description data-testid="ai-athlete-data-note">
-                      {t("console.assistant.settings.provider.athleteDataNote")}
-                    </Description>
-                  ) : null}
-                </Radio.Content>
-              </Radio>
-            );
-          })}
-        </RadioGroup>
-      ) : (
-        <div className="space-y-0.5">
-          <p className="font-medium">{t("console.assistant.settings.provider")}</p>
-          <p className="type-small">
-            {t("console.assistant.settings.providerFixed", { provider: name(settings.provider) })}
-          </p>
-          {chosen ? <p className="type-small text-muted">{statusText(t, chosen)}</p> : null}
-        </div>
-      )}
-
-      {settings.capabilityProviders.length > 0 ? (
-        <div className="space-y-0.5" data-testid="ai-provider-exceptions">
-          <p className="type-small">{t("console.assistant.settings.exceptions")}</p>
-          <ul className="type-small space-y-0.5">
-            {settings.capabilityProviders.map((c) => (
-              <li key={c.capability} className="flex justify-between gap-2">
-                <code dir="ltr">{c.capability}</code>
-                <span>{name(c.provider)}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
+      {/* Owner ruling, 9 Dec 2026 (ACA-4070): Academorix picks the provider and the model; the
+          academy sees only whether AI is ready (the server's status of the provider in use). */}
+      {chosen ? (
+        <p className="type-small text-muted" data-testid="ai-provider-status">
+          {statusText(t, chosen)}
+        </p>
       ) : null}
-
-      {chosen ? <ProviderDetails info={chosen} /> : null}
 
       {/* Owners / admins check the provider in effect now (once a minute; no credit). */}
       {settings.canManage && chosen && chosen.configured ? (

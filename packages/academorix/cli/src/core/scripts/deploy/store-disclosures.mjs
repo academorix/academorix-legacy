@@ -73,6 +73,7 @@ export const REGION_COUNTRY = Object.freeze({
   "eu-west-1": "Ireland",
   "eu-central-1": "Germany",
   "eu-south-1": "Italy",
+  "eu-hel-1": "Finland",
   "eu-west-3": "France",
   "me-central-1": "United Arab Emirates",
   "me-south-1": "Bahrain",

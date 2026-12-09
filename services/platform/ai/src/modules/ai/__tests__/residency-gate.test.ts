@@ -77,7 +77,7 @@ const switchOn = (who: AuthData) =>
       idempotencyKey: idem(),
       acceptedNotice: AI_NOTICE_VERSION,
       enabled: true,
-      provider: "anthropic",
+      provider: "default",
       monthlyCap: null,
     },
     { authData: who },

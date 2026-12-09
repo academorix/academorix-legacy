@@ -500,7 +500,7 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     owner: "platform",
     expires: "2027-03-31",
     reason:
-      "refuses every care-files write where no malware scanner runs (ACA-3142): off everywhere by default; a self-host behaves as if it were on whatever it says (staging only with its .env override) until the self-host scan path exists; then removed",
+      "refuses every care-files write where no malware scanner runs (ACA-3142): on in production (ACA-4070, Hetzner self-host), off elsewhere by default; a self-host behaves as if it were on whatever it says (staging only with its .env override) until the self-host scan path exists; then removed",
     removal: "services/platform/files/AGENTS.md (Care-files writes refused without a scanner)",
   },
   "care.safeguardingTypeMinimum": {
@@ -683,7 +683,7 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     owner: "owner",
     expires: "2026-12-31",
     reason:
-      "ACA-2554: master gate for athlete data on the Claude API (academy's own choice only); off in production until the CTO switches it on (counsel approves Anthropic standard retention + no-training for athlete data)",
+      "ACA-2554: the only gate for athlete data on the Claude API; on in production since 9 Dec 2026 (owner, ACA-4070: live before counsel's written sign-off, counsel reviews after); a global off is the kill switch",
     removal: "apps/academorix/docs/src/internal/policies/ai-route-lineage.md section 1",
   },
   "ai.anthropic.inferenceGeo": {
@@ -1304,7 +1304,7 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     owner: "ai",
     permanent: true,
     reason:
-      "always on in staging and production (owner, 30 Nov 2026, ACA-2892); a global off is the incident kill switch only",
+      "on in staging (owner, 30 Nov 2026, ACA-2892); off in production since 9 Dec 2026 (owner, ACA-4070: Academorix AI runs on the Claude API; the Bedrock key is rejected); a global override switches it",
   },
   "tenancy.signup.regionPicker": {
     owner: "platform",

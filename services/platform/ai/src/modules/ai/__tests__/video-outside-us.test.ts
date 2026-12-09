@@ -53,7 +53,7 @@ const save = (
       idempotencyKey: idem(),
       acceptedNotice: AI_NOTICE_VERSION,
       enabled: true,
-      provider: "anthropic",
+      provider: "default",
       monthlyCap: null,
       videoOutsideUs,
       acceptedVideoWording,

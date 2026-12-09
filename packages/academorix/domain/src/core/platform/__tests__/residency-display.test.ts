@@ -34,12 +34,14 @@ const paris = INTERIM_REGION_REGISTRY.find((e) => e.key === "eu-paris")!;
 
 const ALL_KEYS: readonly ResidencyWordKey[] = [
   "region.eu_milan",
+  "region.fi_helsinki",
   "region.eu_paris",
   "region.uae",
   "region.bhr",
   "region.ksa",
   "region.eu_sweden_staging",
   "city.eu_milan",
+  "city.fi_helsinki",
   "city.eu_paris",
   "status.active",
   "status.active_temporary",

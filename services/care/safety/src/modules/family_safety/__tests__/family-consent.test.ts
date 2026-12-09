@@ -516,7 +516,14 @@ describe("nothing carries the consent text or a child's name", () => {
       expect(carried).not.toContain(k.lastName);
     }
     // The words live in the apps' catalogues; only versions and place codes travel.
-    for (const word of ["Doha, Qatar", "Anthropic", "Bedrock", "United States", "consent text"])
+    for (const word of [
+      "Doha, Qatar",
+      "Helsinki, Finland",
+      "Anthropic",
+      "Bedrock",
+      "United States",
+      "consent text",
+    ])
       expect(carried).not.toContain(word);
   });
 });

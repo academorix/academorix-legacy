@@ -134,11 +134,11 @@ test("API up, eu-milan active: the running place stands where Doha stood, IT fla
     milan.geo && milan.geo.x < 700 && milan.geo.y < 260,
     "the pin is in Europe, not the Gulf",
   );
-  assert.equal(milan.name, "European Union (Milan, Italy)");
+  assert.equal(milan.name, "European Union (Helsinki, Finland)");
   assert.equal(milan.short, "Milan");
   assert.equal(milan.chip, "Active (temporary)");
   assert.equal(milan.code, "eu-south-1");
-  assert.equal(milan.where, "European Union (Milan, Italy) · eu-south-1");
+  assert.equal(milan.where, "European Union (Helsinki, Finland) · eu-south-1");
   assert.doesNotMatch(JSON.stringify(milan), /Doha|Qatar|Google|me-central/);
   // the other places are the document's, unchanged
   for (const k of ["us-ai", "eu-subs", "demo"])
@@ -164,14 +164,21 @@ test("the owner's display: order, statuses and words in English and Arabic", () 
   assert.deepEqual(
     d.rows.map((r) => [r.key, r.status, r.temporary, r.flag, r.label, r.statusText]),
     [
-      ["eu-milan", "active", true, "IT", "European Union (Milan, Italy)", "Active (temporary)"],
+      [
+        "eu-milan",
+        "active",
+        true,
+        "IT",
+        "European Union (Helsinki, Finland)",
+        "Active (temporary)",
+      ],
       ["uae", "paused", false, "AE", "United Arab Emirates", "Paused due to current circumstances"],
       ["bhr", "paused", false, "BH", "Bahrain", "Paused due to current circumstances"],
       ["ksa", "paused", false, "SA", "Saudi Arabia", "Paused due to current circumstances"],
     ],
   );
   const a = resolveRegionDisplay({ residency: MILAN, words: ar, english: en });
-  assert.equal(a.rows[0].label, "الاتحاد الأوروبي (ميلانو، إيطاليا)");
+  assert.equal(a.rows[0].label, "الاتحاد الأوروبي (هلسنكي، فنلندا)");
   for (const r of a.rows) assert.match(`${r.label} ${r.statusText}`, /[؀-ۿ]/);
   // a language without the namespace yet reads English
   const ru = resolveRegionDisplay({ residency: MILAN, words: null, english: en });
@@ -207,7 +214,7 @@ test("API up: the active region is what the API says (Milan), the display follow
   assert.equal(calls[0].init.method, undefined);
   assert.deepEqual(Object.keys(calls[0].init.headers), ["accept"]);
   const d = resolveRegionDisplay({ residency: v, words: en, english: en });
-  assert.equal(d.rows[0].label, "European Union (Milan, Italy)");
+  assert.equal(d.rows[0].label, "European Union (Helsinki, Finland)");
   assert.equal(d.rows[0].statusText, "Active (temporary)");
   assert.equal(resolveResidencyFallback({ residency: v, words: en, english: en }), null);
   const places = resolvePlaces(map, { residency: v, words: en, english: en });
@@ -259,7 +266,7 @@ test("API down: the always-true fallback, in English and Arabic, and no Gulf reg
   const f = resolveResidencyFallback({ residency: DOWN, words: en, english: en });
   assert.deepEqual(f, {
     title: "Where academy data is hosted",
-    line: "Academy data, including backups, is hosted with Amazon Web Services (AWS), in one location at a time.",
+    line: "Academy data, including backups, is hosted in one location at a time.",
     status: "See current status",
   });
   const a = resolveResidencyFallback({ residency: DOWN, words: ar, english: en });
@@ -301,7 +308,8 @@ test("the build-time variable path is gone", () => {
   assert.throws(() =>
     readFileSync(join(WEB, "src/constants/marketing/regions/interim.constant.ts")),
   );
-  // the registry answer is the region's own (dataRegion unchanged)
+  // the registry answer is the region's own (dataRegion unchanged): the registry hosts the UAE cell
+  // in Helsinki, Finland, for now (legal v1.0.5, ACA-3137 wave e1)
   assert.equal(REGISTRY.kind, "registry");
-  assert.equal(dataRegion("uae").hosting.country, "QA");
+  assert.equal(dataRegion("uae").hosting.country, "IT");
 });

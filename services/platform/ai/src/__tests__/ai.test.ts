@@ -11,7 +11,6 @@ import {
   AI_NOTICE_REQUIRED,
   AI_OFF,
   AI_PLATFORM_OFF,
-  BEDROCK_OFF,
   PROVIDER_FAILED,
   callsByCapability,
   creditSource,
@@ -76,7 +75,7 @@ const set = (
       idempotencyKey: idem(),
       acceptedNotice: AI_NOTICE_VERSION,
       enabled: true,
-      provider: "anthropic",
+      provider: "default",
       monthlyCap: null,
       ...over,
     },
@@ -106,10 +105,12 @@ describe("ai engine", () => {
     await expect(set(A.owner, { provider: "openai" })).rejects.toMatchObject({
       code: "invalid_argument",
     });
-    await expect(set(A.owner, { provider: "bedrock" })).rejects.toMatchObject({
-      code: "failed_precondition",
-      message: BEDROCK_OFF,
-    });
+    // No academy chooses a provider (owner, 9 Dec 2026, ACA-4070): any choice but "default" is refused.
+    for (const provider of ["bedrock", "anthropic"])
+      await expect(set(A.owner, { provider })).rejects.toMatchObject({
+        code: "failed_precondition",
+        message: expect.stringContaining("Academorix chooses the AI provider"),
+      });
     await expect(set(A.owner, { monthlyCap: -1 })).rejects.toMatchObject({
       code: "invalid_argument",
     });
@@ -447,7 +448,7 @@ describe("turning AI on needs the notice accepted (owner decision, DPIA)", () =>
         {
           idempotencyKey: idem(),
           enabled: true,
-          provider: "anthropic",
+          provider: "default",
           monthlyCap: null,
           ...(acceptedNotice !== undefined ? { acceptedNotice } : {}),
         },
@@ -462,7 +463,7 @@ describe("turning AI on needs the notice accepted (owner decision, DPIA)", () =>
     expect((await turnOn(AI_NOTICE_VERSION)).enabled).toBe(true);
     // Already on: saving other settings needs no new acceptance.
     const saved = await ai.updateAiSettings(
-      { idempotencyKey: idem(), enabled: true, provider: "anthropic", monthlyCap: 50 },
+      { idempotencyKey: idem(), enabled: true, provider: "default", monthlyCap: 50 },
       { authData: N.owner },
     );
     expect(saved).toMatchObject({ enabled: true, monthlyCap: 50 });
@@ -616,7 +617,7 @@ describe("the academy switch lives in the Settings Service, behind the notice (r
     // Turning it on in Settings → AI still needs the notice.
     await expect(
       ai.updateAiSettings(
-        { idempotencyKey: idem(), enabled: true, provider: "anthropic", monthlyCap: null },
+        { idempotencyKey: idem(), enabled: true, provider: "default", monthlyCap: null },
         { authData: S.owner },
       ),
     ).rejects.toMatchObject({ message: AI_NOTICE_REQUIRED });
@@ -648,7 +649,7 @@ describe("the academy switch lives in the Settings Service, behind the notice (r
           {
             idempotencyKey: idem(),
             enabled: true,
-            provider: "anthropic",
+            provider: "default",
             monthlyCap: null,
             ...(acceptedNotice ? { acceptedNotice } : {}),
           },

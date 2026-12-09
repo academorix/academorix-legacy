@@ -45,15 +45,15 @@ describe("first-use family consent (owner decision 27 Nov 2026)", () => {
     expect([...FAMILY_CONSENT_FEATURES].sort()).toEqual(["ai", "video_analysis", "wearables"]);
   });
 
-  it("CTO ruling of 28 Nov 2026: stored in Qatar, AI in Sweden + US, video in the Netherlands", () => {
+  it("the signed interim EU package (3 Dec 2026): stored in Helsinki, Finland; AI in Sweden + US; no video place", () => {
     expect(FAMILY_CONSENT_LOCATIONS).toEqual({
-      storage: { provider: "google_cloud", region: "me-central1", place: "qa" },
+      storage: { provider: "aws", region: "eu-south-1", place: "it" },
       ai: ["se", "us"],
-      video: ["nl"],
+      video: [],
     });
-    // A yes to the earlier words (.3, .4 that named Ireland for Amazon Bedrock, and 2026-11-28.1
-    // with machine drafts in most languages) is asked again.
-    for (const version of ["2026-11-27.3", "2026-11-27.4", "2026-11-28.1"]) {
+    // A yes to the earlier words (.3, .4 that named Ireland for Amazon Bedrock, 2026-11-28.1 with
+    // machine drafts in most languages, and 2026-11-29.1 that named Qatar) is asked again.
+    for (const version of ["2026-11-27.3", "2026-11-27.4", "2026-11-28.1", "2026-11-29.1"]) {
       const prior = row(
         "ath_1",
         "usr_g",
@@ -66,8 +66,8 @@ describe("first-use family consent (owner decision 27 Nov 2026)", () => {
     }
   });
 
-  it("CTO ruling of 29 Nov 2026: version 2026-11-29.1; a German yes to the machine-translated points asks again", () => {
-    expect(FAMILY_CONSENT_VERSION).toBe(`${LEGAL_MATERIAL_VERSION}+2026-11-29.1`);
+  it("CTO ruling of 29 Nov 2026: a German yes to the machine-translated points asks again (wording 2026-12-03.1 since ACA-3137)", () => {
+    expect(FAMILY_CONSENT_VERSION).toBe(`${LEGAL_MATERIAL_VERSION}+2026-12-09.1`);
     // A German guardian agreed on 28 Nov to the machine-translated points (version 2026-11-28.1).
     // Since 29 Nov a German catalogue shows them in English, so that yes no longer counts: the step
     // shows again on their next open and the gated features pause for the child until they answer.
@@ -281,18 +281,24 @@ describe("the app answers only with the words it carries (round-1 review D1)", (
  * family consent version is built from the newest material version, never from `LEGAL_VERSION`.
  */
 describe("a non-material legal version asks no guardian again (ACA-3953)", () => {
-  it("with the real table: v1.0.4 (non-material) in force, the consent version is v1.0.3's", () => {
-    expect(LEGAL_VERSION).toBe("1.0.4");
-    expect(LEGAL_MATERIAL_VERSION).toBe("1.0.3");
-    expect(FAMILY_CONSENT_VERSION).toBe("1.0.3+2026-11-29.1");
-    expect(FAMILY_CONSENT_VERSION).toBe(familyConsentVersionFor("1.0.3"));
+  it("with the real table: v1.0.4 (non-material) kept v1.0.3's value; v1.0.5 (material, the interim EU hosting) moves it", () => {
+    // Under v1.0.4 the consent version was v1.0.3's, whatever the wording date.
+    expect(familyConsentVersionFor("1.0.4", LEGAL_VERSIONS, "2026-11-29.1")).toBe(
+      "1.0.3+2026-11-29.1",
+    );
+    // v1.0.5 is material (ACA-3137): its own value, with the signed words of 2026-12-03.1.
+    // v1.0.6 is material (ACA-4070, the Hetzner hosting): its own value, with the signed words of 2026-12-09.1.
+    expect(LEGAL_VERSION).toBe("1.0.6");
+    expect(LEGAL_MATERIAL_VERSION).toBe("1.0.6");
+    expect(FAMILY_CONSENT_VERSION).toBe("1.0.6+2026-12-09.1");
+    expect(FAMILY_CONSENT_VERSION).toBe(familyConsentVersionFor("1.0.6"));
     expect(FAMILY_CONSENT_VERSION).toBe(
       `${LEGAL_MATERIAL_VERSION}+${FAMILY_CONSENT_WORDING_VERSION}`,
     );
-    // A guardian's yes given under v1.0.3 still counts under v1.0.4: nobody is asked again.
+    // Every guardian is asked again: a yes given under v1.0.3 or v1.0.4 no longer counts.
     const underV103 = row("ath_1", "usr_g", "2026-12-02T10:00:00Z", true, "1.0.3+2026-11-29.1");
-    expect(familyConsentGrantCurrent(underV103)).toBe(true);
-    expect(guardianFamilyConsent([underV103], "usr_g", ["ath_1"]).state).toBe("given");
+    expect(familyConsentGrantCurrent(underV103)).toBe(false);
+    expect(guardianFamilyConsent([underV103], "usr_g", ["ath_1"]).state).toBe("ask_again");
     // A yes given under v1.0.2 (before the material v1.0.3) is still asked again.
     const underV102 = row("ath_2", "usr_g", "2026-11-30T10:00:00Z", true, "1.0.2+2026-11-29.1");
     expect(familyConsentGrantCurrent(underV102)).toBe(false);
@@ -302,9 +308,9 @@ describe("a non-material legal version asks no guardian again (ACA-3953)", () =>
     const now = familyConsentVersionFor(LEGAL_VERSION);
     const correction: readonly LegalVersionInfo[] = [
       ...LEGAL_VERSIONS,
-      { version: "1.0.5", material: false, supersedes: LEGAL_VERSION },
+      { version: "1.0.6", material: false, supersedes: LEGAL_VERSION },
     ];
-    expect(familyConsentVersionFor("1.0.5", correction)).toBe(now);
+    expect(familyConsentVersionFor("1.0.6", correction)).toBe(now);
     const material: readonly LegalVersionInfo[] = [
       ...LEGAL_VERSIONS,
       { version: "1.1", material: true, supersedes: LEGAL_VERSION },

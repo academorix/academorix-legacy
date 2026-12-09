@@ -1030,6 +1030,8 @@ export const PLATFORM_ERROR_CODES = [
   "ai_needs_lists_websearch_or_vision_only",
   "ai_web_search_runs_in_step_web_mode_only",
   "ai_provider_must_be_default_anthropic_or_bedrock",
+  // the platform picks the AI provider, never an academy (owner, 9 Dec 2026, ACA-4070)
+  "ai_provider_platform_controlled",
   "ai_bedrock_notice_first",
   "ai_model_check_never_runs_in_tests",
   "ai_model_unavailable",

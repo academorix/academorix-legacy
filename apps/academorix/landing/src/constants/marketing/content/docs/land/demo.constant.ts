@@ -29,9 +29,12 @@ const NEXT = [
   "On the call, we show Academorix with your own questions in mind.",
 ];
 
-/** Where the demo details are kept: the form's privacy line and the FAQ answer say it alike. */
-const HOSTED =
-  "We use these details only to arrange your demo, and store them on Google Cloud in Doha, Qatar";
+/**
+ * What the demo details are for: the form's privacy line and the FAQ answer say it alike. No place is
+ * named: form data on our website is not academy data, and the signed hosting texts do not cover it
+ * (CTO ruling, 3 Dec 2026, ACA-3137).
+ */
+const HOSTED = "We use these details only to arrange your demo";
 
 const DEMO: PageDoc = {
   _type: "page",
@@ -90,7 +93,7 @@ const DEMO: PageDoc = {
         consentName: "Permission to contact you",
         privacy: `${HOSTED}. Read the {link}.`,
         privacyLink: { label: "privacy notice", href: "/legal/privacy" },
-        flag: "Flag of Qatar",
+        flag: "Flag of Finland",
         done: {
           chip: "Request received",
           reference: "Reference",
@@ -232,8 +235,8 @@ const DEMO: PageDoc = {
       columns: 4,
       items: [
         {
-          title: "Stored in Doha, Qatar",
-          body: "Your demo details, on Google Cloud. Read the privacy notice.",
+          title: "Used only for your demo",
+          body: "We use your demo details only to arrange it. Read the privacy notice.",
           href: "/legal/privacy",
           pictogram: "venue",
         },

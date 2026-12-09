@@ -20,6 +20,13 @@
 # (unsigned-regions.txt: eu-west-3, me-south-1; ACA-3982 waves r6, r7), named here because the staging
 # host may hold only part of this folder (a test keeps the two lists equal). .env is read line by line
 # for these two names, never sourced.
+# Secrets from a host file instead of SSM (ACA-4070, owner 9 Dec 2026: production on Hetzner Helsinki,
+# where there is no AWS principal): SECRETS_SOURCE=file in .env reads every value BY NAME from one JSON
+# object in SECRETS_FILE (default /etc/academorix/secrets.json; it must be a regular file of this user or
+# root, mode 600 or 400, never in this repository). Its keys are the Encore secret names plus
+# CloudflareTunnelToken, SentryDsn, BetterstackLogsToken and BetterstackLogsEndpoint. The SSM region gate
+# does not apply to it (no SSM call is made). Values are made on the host by hetzner/secrets-init.sh
+# (generated keys) and hetzner/secret-set.sh (a value the owner types), never shown.
 # Env (names only): SELFHOST_SSM_REGION, SECRETS_PATH, SENTRY_DSN_PARAM,
 # TUNNEL_TOKEN_PARAM, BETTERSTACK_LOGS_TOKEN_PARAM and BETTERSTACK_LOGS_ENDPOINT_PARAM (defaults: the names
 # above), SELFHOST_RUN_DIR, SELFHOST_SECRET_NAMES (default src/generated/encore-resources.json: the declared
@@ -54,11 +61,28 @@ env_line() {
   case "$v" in \"*\" | \'*\') v=${v:1:${#v}-2} ;; esac
   printf '%s' "$v"
 }
+source_mode=$(env_line SECRETS_SOURCE)
+secrets_file=$(env_line SECRETS_FILE)
+secrets_file=${secrets_file:-/etc/academorix/secrets.json}
 region=${SELFHOST_SSM_REGION:-$(env_line SSM_REGION)}
 region=${region:-me-central-1}
 interim_eu=$(env_line INTERIM_EU)
 [ "$interim_eu" != 0 ] || interim_eu=""
-case "$region:$interim_eu" in
+if [ "$source_mode" = file ]; then
+  [ -f "$secrets_file" ] && [ ! -L "$secrets_file" ] || { echo "up: SECRETS_FILE $secrets_file is missing (hetzner/secrets-init.sh)" >&2; exit 1; }
+  case "$(stat -c %a -- "$secrets_file")" in 600 | 400) ;; *) echo "up: $secrets_file must be mode 600 or 400" >&2; exit 1 ;; esac
+  case "$(stat -c %u -- "$secrets_file")" in 0 | "$(id -u)") ;; *) echo "up: $secrets_file must belong to root or this user" >&2; exit 1 ;; esac
+  region="file"
+fi
+# One value by NAME: from the host file, or from SSM (the parameter path).
+param() { # $1 = SSM parameter path, $2 = the file key, $3 = --with-decryption or empty
+  if [ "$source_mode" = file ]; then
+    jq -r --arg k "$2" '.[$k] // empty' "$secrets_file" 2>/dev/null
+  else
+    aws ssm get-parameter --region "$region" --name "$1" ${3:-} --query Parameter.Value --output text 2>/dev/null
+  fi
+}
+[ "$source_mode" = file ] || case "$region:$interim_eu" in
   eu-west-3:* | me-south-1:*)
     echo "up: SSM region $region is refused: it needs a new owner signature before any use (runway.yaml regions.data does not list it; ACA-3982)" >&2
     exit 1
@@ -99,11 +123,15 @@ fi
 # Every Encore secret, by path: name = the parameter's last segment. The values live in shell variables
 # and pipes only (never an argument of another process, never echoed). The tunnel token sits under the
 # same path but is not an Encore secret: it is left out here and handled below.
+if [ "$source_mode" = file ]; then
+  sj=$(jq -c 'with_entries(select(.key | test("^(CloudflareTunnelToken|SentryDsn|BetterstackLogsToken|BetterstackLogsEndpoint)$") | not) | select(.value | type == "string"))' "$secrets_file" 2>/dev/null) || sj=""
+else
 sj=$(aws ssm get-parameters-by-path --region "$region" --path "$secrets_path" --with-decryption \
   --recursive --output json 2>/dev/null |
   jq -c --arg skip "${tunnel_param##*/}" \
     '[.Parameters[] | {key: (.Name | split("/") | last), value: .Value} | select(.key != $skip)] | from_entries') ||
   sj=""
+fi
 if [ -z "$sj" ] || [ "$sj" = "{}" ]; then
   echo "up: no Encore secret readable under $secrets_path in $region (unset, or the host's principal lacks ssm:GetParametersByPath / kms:Decrypt on it)" >&2
   exit 1
@@ -137,8 +165,7 @@ fi
 
 # Sentry (optional, by NAME): the owner places the DSN. Unset or unreadable = Sentry off (SENTRY_DSN empty),
 # never a stop. A value with characters a DSN never has is left out too (it would break the .env line).
-dsn=$(aws ssm get-parameter --region "$region" --name "$sentry_param" --with-decryption \
-  --query Parameter.Value --output text 2>/dev/null) || dsn=""
+dsn=$(param "$sentry_param" SentryDsn --with-decryption) || dsn=""
 if [ "$dsn" = "None" ]; then dsn=""; fi
 case "$dsn" in
   *[!A-Za-z0-9:/@._-]*) dsn="" ;;
@@ -156,8 +183,7 @@ fi
 
 # Cloudflare Tunnel token (token mode, by NAME): into a 0400 file for cloudflared's --token-file only.
 # Unset or unreadable = tunnel off (the file is removed; the `tunnel` profile stays off).
-tt=$(aws ssm get-parameter --region "$region" --name "$tunnel_param" --with-decryption \
-  --query Parameter.Value --output text 2>/dev/null) || tt=""
+tt=$(param "$tunnel_param" CloudflareTunnelToken --with-decryption) || tt=""
 if [ "$tt" = "None" ]; then tt=""; fi
 profiles=""
 if [ -n "$tt" ]; then
@@ -175,10 +201,8 @@ unset tt
 # Logs to Better Stack (by NAME): the source token into a 0400 tmpfs file the Vector shipper reads as
 # SECRET[betterstack.token]; the ingest URL (no token in it) into .env. Both set = the `logs` profile on;
 # otherwise shipping is off (the token file is removed) and the stack still starts.
-lt=$(aws ssm get-parameter --region "$region" --name "$logs_param" --with-decryption \
-  --query Parameter.Value --output text 2>/dev/null) || lt=""
-le=$(aws ssm get-parameter --region "$region" --name "$logs_endpoint_param" \
-  --query Parameter.Value --output text 2>/dev/null) || le=""
+lt=$(param "$logs_param" BetterstackLogsToken --with-decryption) || lt=""
+le=$(param "$logs_endpoint_param" BetterstackLogsEndpoint) || le=""
 if [ "$lt" = "None" ]; then lt=""; fi
 case "$le" in
   https://*) case "${le#https://}" in "" | *[!A-Za-z0-9./_-]*) le="" ;; esac ;;

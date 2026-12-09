@@ -145,7 +145,7 @@ export const STRINGS: Record<string, string> = {
     "فقط ما تسجّله أكاديميتك أصلاً، ومن قائمة ثابتة من المعلومات لكل نوع طلب: الحصص والحضور والتقييمات، وفي أسئلة الفواتير الأرصدة والفواتير. ولا يقرأ نص الرسائل ولا سجلات حماية الأطفال ولا السجلات الطبية أبداً.",
   "Only the person who asked. It uses the same permissions as the rest of Academorix, so a coach's brief covers their own teams.":
     "من سأل فقط. يعمل بالصلاحيات نفسها في بقية أكاديموريكس، فموجز المدرّب يغطي فرقه وحدها.",
-  [`No. Your data is hosted on Google Cloud in Doha, Qatar. ${AI_EN.where} Only the questions and the records needed to answer them are sent, and contact details and ID numbers are removed first.`]: `لا. بياناتك مستضافة على Google Cloud في الدوحة، قطر. ${AI_AR.where} ولا يُرسَل إلا الأسئلة والسجلات اللازمة للإجابة عنها، بعد إزالة بيانات التواصل وأرقام الهوية.`,
+  [`No. Your data is hosted with Hetzner in Helsinki, Finland. ${AI_EN.where} Only the questions and the records needed to answer them are sent, and contact details and ID numbers are removed first.`]: `لا. بياناتك مستضافة لدى Hetzner في هلسنكي، فنلندا. ${AI_AR.where} ولا يُرسَل إلا الأسئلة والسجلات اللازمة للإجابة عنها، بعد إزالة بيانات التواصل وأرقام الهوية.`,
   "English, Arabic and Russian. Each person gets drafts in the language they use Academorix in.":
     "العربية والإنجليزية والروسية. يحصل كل شخص على المسودات باللغة التي يستخدم بها أكاديموريكس.",
   "We show you the Assistant on a practice academy set up with your sports, then answer your questions.":
@@ -481,8 +481,8 @@ export const STRINGS: Record<string, string> = {
   "These hold on every plan, for every academy, in every step above.":
     "تسري هذه على كل خطة، ولكل أكاديمية، في كل خطوة مما سبق.",
   "Where data lives": "أين تُحفظ البيانات",
-  "Hosted in Doha, Qatar, with AI processed in the United States or the European Union":
-    "مستضافة في الدوحة، قطر، ومعالجة الذكاء الاصطناعي في الولايات المتحدة أو الاتحاد الأوروبي",
+  "Hosted in Helsinki, Finland, for now, with AI processed in the United States or the European Union":
+    "مستضافة حالياً في هلسنكي، فنلندا، ومعالجة الذكاء الاصطناعي في الولايات المتحدة أو الاتحاد الأوروبي",
   [`${DL_EN.long} ${DL_EN.processing} ${AI_EN.where}`]: `${DL_AR.long} ${DL_AR.processing} ${AI_AR.where}`,
   "AI requests processed in the United States or the European Union":
     "طلبات الذكاء الاصطناعي تُعالَج في الولايات المتحدة أو الاتحاد الأوروبي",
@@ -638,7 +638,7 @@ export const STRINGS: Record<string, string> = {
 
   // Stage: safety
   "AI processing": "معالجة الذكاء الاصطناعي",
-  "EU or US: the one exception": "الاتحاد الأوروبي أو الولايات المتحدة: الاستثناء الوحيد",
+  "Sweden or the United States": "السويد أو الولايات المتحدة",
   Request: "الطلب",
   "Safeguarding records": "سجلات الحماية",
   "Medical records": "السجلات الطبية",

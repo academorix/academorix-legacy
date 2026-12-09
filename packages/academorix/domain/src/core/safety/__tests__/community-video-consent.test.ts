@@ -57,7 +57,8 @@ const entry = (
 describe("community_video: its own Consent Centre kind and version", () => {
   it("is a Consent Centre kind with its own versioned wording", () => {
     expect(CONSENT_CENTER_KINDS).toContain("community_video");
-    expect(COMMUNITY_VIDEO_CONSENT_TEXT_VERSION).toBe("2026-12-03.1");
+    // 2026-12-03.2: the interim EU package's row 11 ("from its network around the world", ACA-3137).
+    expect(COMMUNITY_VIDEO_CONSENT_TEXT_VERSION).toBe("2026-12-03.2");
     expect(consentTextVersion("community_video")).toBe(COMMUNITY_VIDEO_CONSENT_TEXT_VERSION);
     expect(CONSENT_PURPOSES[consentPurposeForKind("community_video")!].kind).toBe(
       "community_video",
@@ -71,16 +72,19 @@ describe("community_video: its own Consent Centre kind and version", () => {
       label: "Video",
       description: "Your child may appear in training and match video used for coaching.",
     });
-    expect(AI_CONSENT_TEXT_VERSION).toBe("2026-11-30.2");
-    expect(VIDEO_ANALYSIS_CONSENT_TEXT_VERSION).toBe("2026-11-27.1");
-    expect(SKILLS_CHALLENGES_CONSENT_TEXT_VERSION).toBe("2026-11-27.1");
+    // The interim EU hosting (ACA-3137, signed 3 Dec 2026) moved the AI, video analysis and skills
+    // texts to 2026-12-03.1; photo is unchanged.
+    // The Hetzner pack (ACA-4070, 9 Dec 2026) moved them on to 2026-12-09.1.
+    expect(AI_CONSENT_TEXT_VERSION).toBe("2026-12-09.1");
+    expect(VIDEO_ANALYSIS_CONSENT_TEXT_VERSION).toBe("2026-12-09.1");
+    expect(SKILLS_CHALLENGES_CONSENT_TEXT_VERSION).toBe("2026-12-09.1");
     expect(PHOTO_CONSENT_TEXT_VERSION).toBe("2026-11-27.1");
     expect({ ...CONSENT_TEXT_VERSIONS }).toEqual({
       photo: "2026-11-27.1",
-      ai: "2026-11-30.2",
-      video_analysis: "2026-11-27.1",
-      skills_challenges: "2026-11-27.1",
-      community_video: "2026-12-03.1",
+      ai: "2026-12-09.1",
+      video_analysis: "2026-12-09.1",
+      skills_challenges: "2026-12-09.1",
+      community_video: "2026-12-03.2",
     });
   });
 

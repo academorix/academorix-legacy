@@ -94,9 +94,11 @@ regions:
       - me-central-1
       - me-central1
       - eu-south-1 # interim, owner-signed 3 Dec 2026, FIG-88
+      - eu-hel-1 # interim, Hetzner Helsinki (Finland), owner-signed 9 Dec 2026, ACA-4070
     special:
       - me-central-1
       - eu-south-1 # interim, owner-signed 3 Dec 2026, FIG-88
+      - eu-hel-1 # interim, Hetzner Helsinki (Finland), owner-signed 9 Dec 2026, ACA-4070
     none: [any]
   exceptions:
     - id: ai-processing

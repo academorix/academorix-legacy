@@ -740,7 +740,7 @@ export const CAPABILITY_FLAGS = {
    * the owner signed the interim EU package (3 Dec), so imports run and medical stays on. Global only.
    */
   "residency.interimEu": offEverywhere(
-    "Interim EU hosting (Milan eu-south-1 or Paris eu-west-3)",
+    "Interim EU hosting (Milan eu-south-1, Helsinki eu-hel-1 or Paris eu-west-3)",
     false,
   ),
   /**
@@ -1226,12 +1226,14 @@ export const CAPABILITY_FLAGS = {
    * check logs an error naming this key), so a production self-host never depends on a runbook step
    * to turn it on; a staging self-host follows it only with
    * `ACADEMORIX_ALLOW_CARE_UPLOADS_WITHOUT_SCANNER=staging` in its `.env`. Global only.
+   * ON in production since 9 Dec 2026 (ACA-4070: production runs self-hosted with Hetzner, where no
+   * scanner runs yet), so the stored value says what the self-host guard already does.
    */
   "files.careFiles.requireScanner": {
     label: "Refuse care-file uploads where no malware scanner runs (self-host)",
     kind: "capability",
     type: "boolean",
-    default: { development: false, staging: false, production: false },
+    default: { development: false, staging: false, production: true },
     tenantOverridable: false,
     userOverridable: false,
   },
@@ -1600,19 +1602,21 @@ export const CAPABILITY_FLAGS = {
    * Claude API. On: an academy that chose the Claude API itself has its athlete-data calls run
    * there (and Bedrock is their fallback); an academy on the platform default or on Amazon Bedrock
    * still never has athlete data sent there. The academy's choice always steers calls without
-   * athlete data. HIGH (athlete data, children): off in production until the CTO switches it on
-   * (counsel's written approval of Anthropic's standard retention and no-training terms for athlete
-   * data, ACA-2554); on in staging; on in development and `encore test`, where it keeps the
-   * academy's own Claude API choice working as before the gate (fake providers in tests). Read
+   * athlete data. HIGH (athlete data, children): ON in production since 9 Dec 2026 by the owner's
+   * decision, before counsel's written approval of Anthropic's standard retention and no-training
+   * terms (ACA-2554; counsel reviews after); academies no longer choose a provider, so this gate is
+   * the only condition (ACA-4070). On in staging, development and `encore test`. Read
    * from the flag store only (an unreadable store reads as off, provider-policy.ts
    * `flagOnFromStore`). Console Settings → AI reads it to say athlete data stays on the in-region
    * models while it is off. Global only.
    */
   "ai.provider.anthropicAthleteData": {
-    label: "Academorix AI: athlete data may use the Claude API (academy's own choice)",
+    label: "Academorix AI: athlete data may use the Claude API",
     kind: "capability",
     type: "boolean",
-    default: { development: true, staging: true, production: false },
+    // ON in production since 9 Dec 2026 (owner, ACA-4070 / ACA-2554): live before counsel's written
+    // sign-off, counsel reviews after. A global OFF stops athlete data going to the Claude API.
+    default: { development: true, staging: true, production: true },
     tenantOverridable: false,
     userOverridable: false,
   },
@@ -2613,7 +2617,9 @@ export const CAPABILITY_FLAGS = {
     label: "Academorix AI: Amazon Bedrock provider",
     kind: "capability",
     type: "boolean",
-    default: { development: false, staging: true, production: true },
+    // Production OFF since 9 Dec 2026 (owner, ACA-4070): Academorix AI runs on the Claude API; the
+    // Bedrock key is rejected and the AWS account is blocked. An operator's global ON brings it back.
+    default: { development: false, staging: true, production: false },
     tenantOverridable: false,
     userOverridable: false,
   },

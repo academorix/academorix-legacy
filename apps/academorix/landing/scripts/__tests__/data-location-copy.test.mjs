@@ -3,8 +3,10 @@
  * words of the legal texts, from one source, never says "hosting region", and never announces a move
  * of academy data ("we intend to move it to Amazon Web Services in the UAE", "moving to the UAE").
  *
- * Legal text v2.2 (owner-approved 27 Nov 2026): academy data is stored in Qatar (Doha); some AI and
- * video processing runs in the EU or the US, with consent. Those words are `DATA_LOCATION`
+ * Legal text v1.0.5 (the owner-signed interim EU hosting, 3 Dec 2026, FIG-88, ACA-3137): academy
+ * data is stored in Finland (Helsinki), for now, and returns to the Gulf when service there resumes;
+ * some AI and video processing runs in the EU or the US, with consent (v2.2, owner-approved 27 Nov
+ * 2026, said Qatar, Doha). Those words are `DATA_LOCATION`
  * (`@academorix/domain/company-facts`), in English, Arabic and Russian; every page builds its
  * sentence from them. Held here:
  *
@@ -41,13 +43,20 @@
  *   6. the UAE is where an academy operates, never where its data is stored (CTO ruling 28 Nov,
  *      ACA-2543 r4 b: no re-key, no migration): no user-facing string pairs "UAE" / "United Arab
  *      Emirates" (Arabic "الإمارات", Russian "ОАЭ" / "Эмираты") with stored, hosted, servers or a
- *      data location, in either order, unless the same string says Qatar (the hosting text:
- *      "Academy region: United Arab Emirates · data stored in Qatar"). Read: every served
+ *      data location, in either order, unless the same string names the hosting country (the
+ *      hosting text: "Academy region: United Arab Emirates · data stored in Finland, for now"; Qatar
+ *      before 3 Dec 2026). Read: every served
  *      document (and its Arabic and Russian drafts), every dictionary entry and language file,
  *      every app catalogue (`packages/figentra/i18n/assets/lang`, all fifteen languages), the
  *      data-region registry's display words and the region chip and sign-up card they make, the
  *      pitch deck, the help articles, the help corpora, the store listing and every live product
  *      screen as the site draws it. Each form fails as a planted fixture.
+ *
+ *   7. Qatar and Doha are no longer where academy data is stored (legal v1.0.5, ACA-3137): no
+ *      dictionary entry outside the legal part, in English, Arabic or Russian, and no served
+ *      language file pairs Qatar or Doha with stored, hosted or kept data, and an English line that
+ *      names Italy or Milan is translated with Italy or Milan, never Qatar or Doha (the
+ *      organisations page once said "في قطر" for "in Italy"). Each form fails as a planted entry.
  *
  * Legal text is not marketing copy: the terms, privacy notice and DPA are the owner-approved
  * `apps/academorix/docs/src/internal/policies/legal/v1.0/*.md`, served verbatim from the repository and changed only by a new approved
@@ -183,9 +192,10 @@ const ON_DEMAND_UAE_PLAN = [
  * announced move of academy data ("we intend to move it to Amazon Web Services in the UAE", "we plan
  * to move them to the UAE", "moving to AWS in the UAE", "a planned move to AWS", "Planned: video
  * kept in the UAE", "ونعتزم نقلها إلى …", "الانتقال إلى الإمارات", "перенос в ОАЭ", "переезд в AWS в
- * ОАЭ запланирован", "миграция в ОАЭ"). A notice before a move "to another region" is a commitment,
- * not a claim, and is not matched; nor is a move that is not of data to the UAE ("move to a
- * dedicated cell later").
+ * ОАЭ запланирован", "миграция в ОАЭ"). A notice before a move "to another region", or the signed
+ * notice before "a planned move to another location" (legal v1.0.5), is a commitment, not a claim,
+ * and is not matched; nor is a move that is not of data to the UAE ("move to a dedicated cell
+ * later").
  */
 const TERMS = [
   /\bhosting[\s-]+regions?\b/i,
@@ -197,7 +207,9 @@ const TERMS = [
     String.raw`\b(?:mov(?:e|es|ed|ing)|migrat\w*|relocat\w*)\b[^.;"]{0,40}?\bto ${TO_EN}`,
     "i",
   ),
-  /\bplanned (?:move|migration|relocation|home for (?:academy )?data)\b/i,
+  // (the signed notice before "a planned move to another location" is a commitment, not a claim:
+  // owner-signed interim EU hosting package, 3 Dec 2026, legal v1.0.5)
+  /\bplanned (?:move|migration|relocation)\b(?! to another location\b)|\bplanned home for (?:academy )?data\b/i,
   new RegExp(
     String.raw`\bplanned\b:?\s+[^.;"]{0,30}?\b(?:kept|stored|hosted|held)\s+in\s+${TO_EN}`,
     "i",
@@ -612,11 +624,16 @@ test("legal text is skipped by file only: the legal files, and nothing else", ()
 /* ------------------------------------------------------------------- 4. the single source */
 
 const FORMS = ["long", "processing", "label", "short", "outside"];
-const CITY = { en: "(Doha)", ar: "(الدوحة)", ru: "(Доха)" };
+const CITY = { en: "(Milan)", ar: "(ميلانو)", ru: "(Милан)" };
+/** The country's stem, in the cases the words use (Russian: «Италию», «в Италии»). */
+const COUNTRY_STEM = { en: "Italy", ar: "إيطاليا", ru: "Итали" };
 
-test("the source states the v2.2 wording, in English, Arabic and Russian", () => {
+test("the source states the interim EU wording (legal v1.0.5), in English, Arabic and Russian", () => {
   const en = DATA_LOCATION.en;
-  assert.equal(en.long, "Academy data is stored in Qatar (Doha).");
+  assert.equal(
+    en.long,
+    "Academy data is stored in Finland (Helsinki), for now. It returns to the Gulf when service there resumes.",
+  );
   assert.equal(
     en.processing,
     "Some AI and video processing runs in the EU or the US, with consent.",
@@ -627,11 +644,12 @@ test("the source states the v2.2 wording, in English, Arabic and Russian", () =>
   for (const [lang, w] of Object.entries(DATA_LOCATION)) {
     for (const f of ["short", "label", "long"]) {
       assert.ok(w[f].includes(CITY[lang]), `${lang}.${f}: the city`);
-      assert.ok(w[f].includes(w.country), `${lang}.${f}: the country`);
+      assert.ok(w[f].includes(COUNTRY_STEM[lang]), `${lang}.${f}: the country`);
     }
+    assert.ok(w.country.includes(COUNTRY_STEM[lang]), `${lang}.country`);
     assert.ok(w.long.includes(w.short), `${lang}.long holds the short form`);
     assert.ok(w.label.includes(w.short), `${lang}.label holds the short form`);
-    assert.ok(w.outside.includes(w.country), `${lang}.outside: the country`);
+    assert.ok(w.outside.includes(COUNTRY_STEM[lang]), `${lang}.outside: the country`);
     for (const v of Object.values(w)) assert.equal(termIn(v), null, `${lang}: ${v}`);
     // no planned region is named as where data lives
     for (const v of Object.values(w)) assert.doesNotMatch(v, /UAE|Emirates|الإمارات|ОАЭ/);
@@ -699,7 +717,7 @@ for (const locale of ["ar", "ru"])
       if (forms.length) built++;
       for (const f of forms)
         if (!tr.includes(w[f])) wrong.push(`${f}: "${key.slice(0, 70)}" -> "${tr.slice(0, 70)}"`);
-      if (/\bleaves? Qatar\b/.test(key) && !tr.includes(w.country))
+      if (/\bleaves? (?:Qatar|Italy)\b/.test(key) && !tr.includes(w.country))
         wrong.push(`country: "${key.slice(0, 70)}"`);
     }
     assert.ok(built >= 25, `${built} translated sentences built from the source`);
@@ -804,6 +822,7 @@ test("the guard catches every form of an announced move, and leaves the notice c
     "Personal data is hosted in Doha, moving to the UAE {{opensOn:uae}}.",
     "Google Cloud today; moving to AWS in the UAE",
     "with a planned move to the UAE",
+    "a planned move to another region in the UAE",
     "our planned home for academy data, opening {{opensOn:uae}}",
     "ونعتزم نقلها إلى Amazon Web Services في الإمارات العربية المتحدة",
     "وتنتقل إلى الإمارات {{opensOn:uae}}",
@@ -888,6 +907,10 @@ test("a move that is not of academy data to the UAE, and the notice commitment, 
     "لنقل أكاديمية، تواصل مع الدعم.",
     "Чтобы перенести академию, обратитесь в поддержку.",
     "Мы письменно уведомляем академии не менее чем за 14 дней до переноса их данных в другой регион.",
+    // the signed move promise (owner-signed interim EU hosting package, 3 Dec 2026, legal v1.0.5)
+    "We give academies at least 14 days' written notice before a planned move to another location, naming the location and the date. If an outage or the impairment of a region forces a move, we tell them in writing within 72 hours after the move starts, naming the location and the reason.",
+    "نُرسل إلى الأكاديميات إشعاراً كتابياً قبل ١٤ يوماً على الأقل من أي نقل مخطّط له إلى موقع آخر، نذكر فيه الموقع والتاريخ. وإذا فرض انقطاعٌ أو خللٌ في إحدى المناطق نقلَ البيانات، نُبلغها كتابياً خلال ٧٢ ساعة من بدء النقل، مع ذكر الموقع والسبب.",
+    "Мы письменно уведомляем академии не менее чем за 14 дней до планового переноса данных в другое место, указывая место и дату. Если перенос вызван сбоем или нарушением работы региона, мы письменно сообщаем об этом в течение 72 часов после начала переноса, указывая место и причину.",
     DATA_LOCATION.en.processing,
     DATA_LOCATION.ar.processing,
     DATA_LOCATION.ru.processing,
@@ -993,6 +1016,8 @@ test("the place, the operating country and other true UAE words pass in every la
     DATA_LOCATION.ru.long,
     "Academy data is stored in Doha, Qatar.",
     "Doha, Qatar",
+    "Academy data is stored in Helsinki, Finland, for now.",
+    "Helsinki, Finland",
     "Built in the UAE for GCC academies",
     "Sign in with UAE PASS",
     "Let adults sign in with their UAE PASS. A planned Nafath sign-in follows.",
@@ -1114,7 +1139,8 @@ const UAE_STORED = [
   either(UAE_RU, STORED_RU, "iu"),
 ];
 /** The hosting text's country: a string that names it says where data is stored. */
-const QATAR = /\b(?:Qatar|Doha)\b|قطر|الدوحة|Катар\p{L}*|Дох\p{L}*/u;
+const QATAR =
+  /\b(?:Qatar|Doha|Italy|Milan)\b|قطر|الدوحة|إيطاليا|ميلانو|Катар\p{L}*|Дох\p{L}*|Итали\p{L}*|Милан\p{L}*/u;
 
 /** The words that pair the UAE with storage in a user-facing string, or null. */
 export const uaeStoredIn = (text) => {
@@ -1233,13 +1259,13 @@ test("no app catalogue value, in any of the fifteen languages, pairs the UAE wit
   assert.deepEqual(found, []);
 });
 
-test("the region chip and the sign-up card name the UAE as the region and Qatar as the store", () => {
+test("the region chip and the sign-up card name the UAE as the region and Italy as the store", () => {
   const uae = DATA_REGION_REGISTRY.find((r) => r.id === "uae");
   assert.equal(
     chipLabel(APP_CATALOGUE.en, uae, "en"),
-    "Academy region: United Arab Emirates · data stored in Qatar",
+    "Academy region: United Arab Emirates · data stored in Finland, for now",
   );
-  assert.equal(dataRegionHosting(uae, "en").stored, "Data stored in Doha, Qatar");
+  assert.equal(dataRegionHosting(uae, "en").stored, "Data stored in Helsinki, Finland, for now");
   const found = [];
   for (const region of DATA_REGION_REGISTRY)
     for (const lang of ["en", "ar", "ru"]) {
@@ -1255,7 +1281,7 @@ test("the region chip and the sign-up card name the UAE as the region and Qatar 
           found.push(...found6(`${region.id} ${lang} hosting`, s));
         assert.ok(
           QATAR.test(h.stored) && QATAR.test(h.storedIn),
-          `${region.id} ${lang}: the stored lines name Qatar`,
+          `${region.id} ${lang}: the stored lines name the hosting country`,
         );
       }
     }
@@ -1346,6 +1372,7 @@ test("the region, Qatar's hosting text and other true UAE words are not claims",
     "Academy region: United Arab Emirates · data stored in Qatar",
     "منطقة الأكاديمية: الإمارات العربية المتحدة · البيانات مخزّنة في قطر",
     "Регион академии: Объединённые Арабские Эмираты · данные хранятся в Катаре",
+    "Academy region: United Arab Emirates · data stored in Finland, for now",
     "United Arab Emirates",
     "Where does your academy operate? United Arab Emirates",
     "UAE (me-central-1), planned",
@@ -1356,4 +1383,128 @@ test("the region, Qatar's hosting text and other true UAE words are not claims",
     "ОАЭ — планируется",
   ])
     assert.equal(uaeStoredIn(s), null, s);
+});
+
+/* ------------------------------- 7. Qatar and Doha are no longer where academy data is stored */
+
+// Legal v1.0.5 (the owner-signed interim EU hosting of 3 Dec 2026, ACA-3137): academy data is
+// stored in Finland (Helsinki), for now. Qatar and Doha may still be a country an academy is in, a
+// currency or a price list; never where data is stored, hosted or kept.
+const GULF_EN = String.raw`\b(?:Qatar|Doha)\b`;
+const GULF_AR = String.raw`(?:قطر(?!ي)|الدوحة)`;
+const KEPT_AR = String.raw`(?:${STORED_AR}|\p{L}*حفظ\p{L}*|بيانات\p{L}*)`;
+const GULF_RU = String.raw`(?:Катар(?!ск)\p{L}*|Дох[аеиуой](?!\p{L}))`;
+const GULF_STORED = [
+  either(GULF_EN, STORED_EN, "iu"),
+  either(GULF_AR, KEPT_AR, "u"),
+  either(GULF_RU, STORED_RU, "iu"),
+];
+const GULF_ANY = new RegExp(`${GULF_EN}|${GULF_AR}|${GULF_RU}`, "iu");
+/** The interim place in the dictionary's language: an English line naming it keeps it. */
+const INTERIM_IN = { ar: /إيطاليا|ميلانو/u, ru: /Итали\p{L}*|Милан\p{L}*/u };
+
+/** The words that put stored data in Qatar or Doha, or null. */
+export const gulfStoredIn = (text) => {
+  const s = bare(untagged(text));
+  for (const re of GULF_STORED) {
+    const m = s.match(re);
+    if (m) return m[0];
+  }
+  return null;
+};
+
+/** Entries of a dictionary that store data in Qatar or Doha, or turn Italy or Milan into either. */
+export function gulfStoredInDictionary(dict, name, locale, legal = {}) {
+  const out = [];
+  for (const [en, tr] of Object.entries(dict.strings ?? {})) {
+    if (Object.hasOwn(legal, en) && legal[en] === tr) continue;
+    const m = gulfStoredIn(en) ?? (typeof tr === "string" ? gulfStoredIn(tr) : null);
+    if (m) {
+      out.push(`${name}: "${en.slice(0, 60)}" stores data in "${m}"`);
+      continue;
+    }
+    if (typeof tr !== "string" || !/\b(?:Italy|Milan)\b/.test(en)) continue;
+    if (GULF_ANY.test(bare(tr))) out.push(`${name}: "${en.slice(0, 60)}" says Qatar or Doha`);
+    else if (INTERIM_IN[locale] && !INTERIM_IN[locale].test(bare(tr)))
+      out.push(`${name}: "${en.slice(0, 60)}" loses Italy or Milan`);
+  }
+  return out;
+}
+
+test("no dictionary entry or served language file puts stored data in Qatar or Doha", () => {
+  const found = ["ar", "ru"].flatMap((locale) =>
+    marketingParts(locale).flatMap(([file, part]) => gulfStoredInDictionary(part, file, locale)),
+  );
+  const legalOf = { "ar.json": legalPart("ar"), "ru.json": legalPart("ru") };
+  const files = readdirSync(I18N).filter((n) => n.endsWith(".json"));
+  assert.ok(files.length >= 14, `${files.length} language files`);
+  for (const f of files)
+    found.push(
+      ...gulfStoredInDictionary(
+        JSON.parse(readFileSync(join(I18N, f), "utf8")),
+        f,
+        f.replace(/\.json$/, ""),
+        legalOf[f],
+      ),
+    );
+  assert.deepEqual(found, []);
+});
+
+test("the Arabic organisations line keeps the data in Italy, as the English says", () => {
+  const en =
+    "Where your data is kept, checked today: records, files and video, backups and website form entries in Finland; the Assistant, when on, in the US or EU";
+  for (const [lang, dict] of [
+    ["ar", AR],
+    ["ru", RU],
+  ]) {
+    const tr = dict.strings[en];
+    if (tr === undefined && lang === "ru") continue;
+    assert.ok(tr, `${lang}: translated`);
+    assert.match(bare(tr), INTERIM_IN[lang], lang);
+    assert.doesNotMatch(bare(tr), GULF_ANY, lang);
+  }
+});
+
+test("the Qatar and Doha guard catches each form, planted, and passes the true Gulf words", () => {
+  for (const s of [
+    "Data hosted in Doha, Qatar",
+    "Academy data is stored in Qatar.",
+    "أين تُحفظ بياناتك: السجلات والملفات في قطر",
+    "البيانات مستضافة في الدوحة",
+    "Данные академий хранятся в Катаре",
+    "Серверы в Дохе",
+  ]) {
+    assert.ok(gulfStoredIn(s), s);
+    assert.equal(
+      gulfStoredInDictionary({ strings: { "Records stay safe.": s } }, "planted.json", "ar").length,
+      1,
+      s,
+    );
+  }
+  // an English line naming Italy or Milan, translated with Qatar or Doha, or without the place
+  for (const [locale, tr] of [
+    ["ar", "البيانات في قطر"],
+    ["ar", "البيانات في الدوحة"],
+    ["ru", "Данные в Катаре"],
+    ["ar", "البيانات هنا"],
+  ])
+    assert.equal(
+      gulfStoredInDictionary(
+        { strings: { "Data in Helsinki, Finland": tr } },
+        "planted.json",
+        locale,
+      ).length,
+      1,
+      tr,
+    );
+  for (const s of [
+    "Prices in Qatari riyals.",
+    "الأسعار بالريال القطري.",
+    "الخطط نفسها في الإمارات والسعودية وقطر والكويت والبحرين وسلطنة عمان، لكل بلد سعره بعملته.",
+    "Те же тарифы в ОАЭ, Саудовской Аравии, Катаре, Кувейте, Бахрейне и Омане.",
+    "Катарский риал",
+    "Qatar",
+    "قطر",
+  ])
+    assert.equal(gulfStoredIn(s), null, s);
 });

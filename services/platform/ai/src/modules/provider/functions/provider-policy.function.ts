@@ -255,12 +255,14 @@ export interface ProviderInputs {
 }
 
 /**
- * Whether a call's athlete data may go to the Claude API for this academy (ACA-2554 gate, CTO
- * 2 Dec 2026): only while the operator gate `ai.provider.anthropicAthleteData` is on AND the
- * academy chose the Claude API itself in Settings → AI. The gate is the master: while it is off,
- * no academy's choice, no operator route and no fallback sends athlete data there. An academy on
- * the platform default or on Amazon Bedrock never has athlete data sent there either way. A call
- * without athlete data may always go there.
+ * Whether a call's athlete data may go to the Claude API (ACA-2554 gate): exactly while the operator
+ * gate `ai.provider.anthropicAthleteData` is on. Owner, 9 Dec 2026 (ACA-4070): academies no longer
+ * choose a provider, so the gate is the only condition, and it is on in production (live before
+ * counsel's written sign-off, owner's decision; counsel reviews after). Off: no route and no
+ * fallback sends athlete data there. Every other guard stays where it is (the guardian AI consent
+ * per child, the accepted notice, the monthly limit, no medical / safeguarding / message text in a
+ * prompt, the audit). A call without athlete data may always go there. `stored` is kept on the
+ * input for callers and no longer read.
  */
 export function athleteDataMayUseAnthropic(i: {
   stored: string | null | undefined;
@@ -268,7 +270,7 @@ export function athleteDataMayUseAnthropic(i: {
   anthropicAthleteData?: boolean;
 }): boolean {
   if (!carriesAthleteData(i.dataClass)) return true;
-  return i.anthropicAthleteData === true && providerOf(i.stored) === "anthropic";
+  return i.anthropicAthleteData === true;
 }
 
 /**

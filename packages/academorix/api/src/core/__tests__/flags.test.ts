@@ -372,13 +372,13 @@ describe("Claude API inference location (owner decision: US)", () => {
   });
 });
 
-describe("Bedrock provider flag (owner ruling 30 Nov 2026: always on in staging and production)", () => {
+describe("Bedrock provider flag (on in staging; off in production since 9 Dec 2026, ACA-4070)", () => {
   const KEY = "ai.provider.bedrock";
 
-  it("is on in staging and production and off in development (no key in CI)", () => {
+  it("is on in staging, off in production (Claude API, owner 9 Dec) and off in development (no key in CI)", () => {
     expect(defaultFlags("development")[KEY]).toBe(false);
     expect(defaultFlags("staging")[KEY]).toBe(true);
-    expect(defaultFlags("production")[KEY]).toBe(true);
+    expect(defaultFlags("production")[KEY]).toBe(false);
     expect(FLAG_META[KEY]).toMatchObject({ permanent: true });
   });
 
@@ -392,13 +392,16 @@ describe("Bedrock provider flag (owner ruling 30 Nov 2026: always on in staging 
         ).toBe("not_overridable");
   });
 
-  it("a stored tenant or user OFF is ignored when read", () => {
-    for (const env of ["staging", "production"] as const) {
+  it("a stored tenant or user value is ignored when read", () => {
+    for (const [env, want] of [
+      ["staging", true],
+      ["production", false],
+    ] as const) {
       const v = layerFlags(FLAG_CATALOGUE, env, {
-        tenant: { [KEY]: false },
-        user: { [KEY]: false },
+        tenant: { [KEY]: !want },
+        user: { [KEY]: !want },
       });
-      expect(v[KEY], env).toBe(true);
+      expect(v[KEY], env).toBe(want);
     }
   });
 
@@ -436,11 +439,11 @@ describe("Bedrock provider flag (owner ruling 30 Nov 2026: always on in staging 
       );
   });
 
-  it("the athlete-data gate (the master over the academy's choice) is off in production until the CTO switches it on (ACA-2554, HIGH)", () => {
+  it("the athlete-data gate is on everywhere (owner, 9 Dec 2026, ACA-4070; counsel reviews after) and global only (ACA-2554, HIGH)", () => {
     const G = "ai.provider.anthropicAthleteData";
     expect(defaultFlags("development")[G]).toBe(true);
     expect(defaultFlags("staging")[G]).toBe(true);
-    expect(defaultFlags("production")[G]).toBe(false);
+    expect(defaultFlags("production")[G]).toBe(true);
     expect(overrideRefusal(FLAG_CATALOGUE, G, "tenant", true)).toBe("not_overridable");
     expect(overrideRefusal(FLAG_CATALOGUE, G, "user", true)).toBe("not_overridable");
     expect(overrideRefusal(FLAG_CATALOGUE, G, "global", true)).toBeNull();

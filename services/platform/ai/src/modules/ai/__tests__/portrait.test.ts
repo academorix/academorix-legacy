@@ -51,7 +51,7 @@ const settings = (who: AuthData, enabled: boolean, monthlyCap: number | null) =>
       idempotencyKey: idem(),
       acceptedNotice: AI_NOTICE_VERSION,
       enabled,
-      provider: "anthropic",
+      provider: "default",
       monthlyCap,
     },
     { authData: who },

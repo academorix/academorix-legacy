@@ -407,13 +407,18 @@ export interface RegionCellsSection extends SectionBase {
     key: string;
     name: string;
     /**
-     * The chip's word: "Live", or for a region not live yet its opening date as a rollout token
+     * The chip's word: "Live" (or a location's signed status, "Active (temporary)", "Paused due
+     * to current circumstances"), or for a region not live yet its opening date as a rollout token
      * (`{{opens:ksa}}`, ACA-2318), never a typed "Coming" or "Planned". The UAE is never dated
      * (legal v2.2, ACA-2523) and has no cell: no UAE token anywhere.
      */
     chip: string;
-    /** For a cell the registry does not list: live, or dated (opens on the rollout's date). */
-    status?: "live" | "dated";
+    /**
+     * For a cell the registry does not list: live, or dated (opens on the rollout's date). Any
+     * cell can be paused: a hosting location paused due to current circumstances (the owner-signed
+     * interim EU hosting package, 3 Dec 2026, ACA-3137), whatever the registry says.
+     */
+    status?: "live" | "dated" | "paused";
     /** ISO code of the flag (`AE`, `SA`, `EU`); a registry region gives its own. */
     flag?: string;
     body: string;

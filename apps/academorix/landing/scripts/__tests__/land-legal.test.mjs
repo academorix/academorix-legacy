@@ -700,7 +700,7 @@ const byKey = new Map(strings.map((s) => [s.key, s]));
  * translated by mistake.
  */
 const PLACE =
-  /\b(Qatar|Doha|United States|US|EU|European Union|the Kingdom|Saudi Arabia|Google Cloud|me-central1|Anthropic|PostHog|Cloudflare|Encore Cloud|regions?|cells?|our own servers)\b/;
+  /\b(Qatar|Doha|Italy|Milan|United States|US|EU|European Union|the Kingdom|Saudi Arabia|Google Cloud|me-central1|Anthropic|PostHog|Cloudflare|Encore Cloud|regions?|cells?|our own servers)\b/;
 const VERB =
   /\b(host(?:ed|s|ing)?|stor(?:ed|es|e|age)|kept|keeps?|process(?:es|ed|ing)?|analys(?:ed|es)|deploy(?:s|ing)?|leaves?|stays?|lives|moves?)\b/i;
 const looksLikeHostingClaim = (text) => PLACE.test(text) && VERB.test(text);
@@ -723,20 +723,32 @@ test("every hosting-claim tag names one landing string, has a reason, and adds w
 
 test("the lines the ruling names are tagged hosting claims", () => {
   for (const [key, english] of [
+    // ACA-3137 wave e5 (CTO ruling, 3 Dec 2026): website form data is not academy data, so the demo
+    // lines name no place; they stay tagged, so a dataset line cannot put one back.
     [
       "page.demo.sections[4:linkGrid].items[0].body",
-      "Your demo details, on Google Cloud. Read the privacy notice.",
+      "We use your demo details only to arrange it. Read the privacy notice.",
     ],
+    [
+      "page.demo.sections[3:faq].items[3].a",
+      "We use these details only to arrange your demo, as the privacy notice explains.",
+    ],
+    // ACA-3137: Saudi Arabia is a Gulf location, paused due to current circumstances (the
+    // owner-signed interim EU hosting package, 3 Dec 2026)
     [
       "page.trust.sections[2:dataResidency].map.places[3].where",
-      /^A region of its own: an academy there keeps its records, files and backups in that region\./,
+      "A Gulf location, paused due to current circumstances, like the UAE and Bahrain.",
     ],
-    ["page.data-residency.sections[0:residencyHero].map.pins[1].happens", /^A region of its own: /],
-    ["page.trust.sections[2:dataResidency].map.places[3].providerRegion", "A region of its own"],
     [
-      "page.data-residency.sections[0:residencyHero].map.lift.body",
-      "On Google Cloud (region me-central1)",
+      "page.data-residency.sections[0:residencyHero].map.pins[1].happens",
+      /^Paused due to current circumstances\. Academy data returns to the Gulf/,
     ],
+    ["page.trust.sections[2:dataResidency].map.places[3].providerRegion", "A Gulf location"],
+    [
+      "page.trust.sections[3:regionCells].lede",
+      /^Academy data, including backups, is hosted with Amazon Web Services \(AWS\), in one location at a time\./,
+    ],
+    ["page.data-residency.sections[0:residencyHero].map.lift.body", "With Hetzner Online GmbH"],
     [
       "page.data-residency.sections[6:trustSteps].lede",
       // ACA-2817: the signed AI processing sentence (AI_PROCESSING.en.where), tagged as a processing claim.

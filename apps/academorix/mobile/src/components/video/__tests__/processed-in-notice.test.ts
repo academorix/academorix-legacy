@@ -186,12 +186,14 @@ describe("the disclosure's words", () => {
     }
   });
 
-  it("say the video stays stored in Qatar (Doha) in en and ar, never a vague region word (CTO 28 Nov)", () => {
+  it("say the video is hosted in Helsinki, Finland, for now in en and ar (signed row 1), never a vague region word (CTO 28 Nov; interim EU, ACA-3137)", () => {
     const en = catalogue("en");
-    expect(en[BODY]).toMatch(/stays stored in Qatar \(Doha\)/);
+    expect(en[BODY]).toMatch(
+      /Video is hosted with Hetzner in Helsinki, Finland, for now\. It returns to the Gulf when service there resumes\./,
+    );
     for (const lang of ["en", ...REVIEWED]) {
       const body = catalogue(lang)[BODY] ?? "";
-      expect(body, lang).toMatch(/Doha|الدوحة|Доха/);
+      expect(body, lang).toMatch(/Milan|ميلانو|Милан/);
       expect(body.toLowerCase(), lang).not.toMatch(/hosting|الاستضافة/);
     }
   });
@@ -225,7 +227,9 @@ describe("the disclosure's words", () => {
       const body = shown(lang, BODY);
       expect(body, `${lang}: the body is the English line`).toBe(en[BODY]);
       expect(body, `${lang}: never the raw key`).not.toBe(BODY);
-      expect(body, lang).toMatch(/stays stored in Qatar \(Doha\)/);
+      expect(body, lang).toMatch(
+        /Video is hosted with Hetzner in Helsinki, Finland, for now\. It returns to the Gulf when service there resumes\./,
+      );
     }
   });
 });

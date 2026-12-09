@@ -38,7 +38,7 @@ describe("Settings: 'Data hosted in' shows the map pin, then the place", () => {
 });
 
 /*
- * ACA-2872 r4 (CTO 30 Nov 2026): the row names the place alone, "Doha, Qatar", from the registry's
+ * ACA-2872 r4 (CTO 30 Nov 2026): the row names the place alone, "Helsinki, Finland", from the registry's
  * member words; never the provider or a cloud region code (the provider is due to change, ACA-96).
  */
 describe("Settings: 'Data hosted in' names the place, never the provider", () => {
@@ -54,9 +54,9 @@ describe("Settings: 'Data hosted in' names the place, never the provider", () =>
     const uae = dataRegion("uae");
     expect(uae).toBeDefined();
     if (!uae) return;
-    expect(dataRegionHosting(uae, "en")?.name).toBe("Doha, Qatar");
-    expect(dataRegionHosting(uae, "ar")?.name).toBe("الدوحة، قطر");
-    expect(dataRegionHosting(uae, "ru")?.name).toBe("Доха, Катар");
+    expect(dataRegionHosting(uae, "en")?.name).toBe("Helsinki, Finland");
+    expect(dataRegionHosting(uae, "ar")?.name).toBe("هلسنكي، فنلندا");
+    expect(dataRegionHosting(uae, "ru")?.name).toBe("Милан, Италия");
   });
 
   it("the place has no provider or region code in any app language", () => {

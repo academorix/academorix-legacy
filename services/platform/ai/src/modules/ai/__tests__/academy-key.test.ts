@@ -68,7 +68,7 @@ async function academy(tag: string, opts: { tokenPriced?: boolean } = {}) {
       idempotencyKey: idem(),
       acceptedNotice: AI_NOTICE_VERSION,
       enabled: true,
-      provider: "anthropic",
+      provider: "default",
       monthlyCap: 0,
     },
     { authData: owner },
@@ -166,7 +166,7 @@ describe("the academy's own AI key", () => {
 
   it("guards stay: the academy's switch off still stops it", async () => {
     await ai.updateAiSettings(
-      { idempotencyKey: idem(), enabled: false, provider: "anthropic", monthlyCap: 0 },
+      { idempotencyKey: idem(), enabled: false, provider: "default", monthlyCap: 0 },
       { authData: A.owner },
     );
     await expect(gen(A.owner)).rejects.toMatchObject({ code: "failed_precondition" });
@@ -175,7 +175,7 @@ describe("the academy's own AI key", () => {
         idempotencyKey: idem(),
         acceptedNotice: AI_NOTICE_VERSION,
         enabled: true,
-        provider: "anthropic",
+        provider: "default",
         monthlyCap: 0,
       },
       { authData: A.owner },

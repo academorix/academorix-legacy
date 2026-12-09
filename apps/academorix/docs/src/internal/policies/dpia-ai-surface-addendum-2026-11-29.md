@@ -999,6 +999,8 @@ R4 to R7 and R10 cover six. This row covers the seventh, and the two AI chats th
 
 Storage does not move: transcripts, links, consent, grants, audit stay in Doha. These movements are new:
 
+> Interim EU hosting (3 Dec 2026, ACA-3137): the owner-signed interim EU hosting package (FIG-88) says the texts signed on 2 Dec need the same location change as its part 4, by its rule (name the current place and say "for now"). Academy data, these records included, is hosted with Amazon Web Services in Milan, Italy (eu-south-1), for now, while the Gulf locations (the UAE, Bahrain and Saudi Arabia) are paused due to current circumstances; it returns to the Gulf when service there resumes (legal v1.0.5). Where this text says Doha, Qatar or AWS UAE (me-central-1) as where data is stored, read that. The signed words above are kept as signed.
+
 | Movement | Data | From to | Basis question |
 | --- | --- | --- | --- |
 | Outside assistant (R1) | The person's tool results | Doha to the host's region (anywhere) | User-directed disclosure, or a transfer by us: counsel question 1 |

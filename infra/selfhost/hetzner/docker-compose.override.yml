@@ -1,0 +1,24 @@
+# Hetzner production (ACA-4070): Encore 1.58.8 does not read "secrets": {"$env": "SECRET_JSON"}, and env files can't
+# hold multi-line values, so /work/academorix-prod/split-secrets.sh writes the infra config WITH the secret values to
+# tmpfs (mode 600) and the app mounts it. Run split-secrets.sh after every ./up.sh --key-only.
+# The scheduler runs the FULL production crontab (every cron of the deployed build, out/crons.json) instead of the
+# staging minimum set (out/scheduler.crontab): deploy.sh writes /work/academorix-prod/scheduler.full.crontab with
+# hetzner/full-crontab.mjs after every build.
+# hotdeploy.sh copies this file to infra/selfhost/docker-compose.override.yml after every checkout.
+services:
+  app:
+    environment:
+      ENCORE_INFRA_CONFIG_PATH: /encore/infra.config.secrets.json
+    volumes:
+      - type: bind
+        source: ${SELFHOST_RUN_DIR:-/dev/shm/academorix-selfhost}/infra.config.json
+        target: /encore/infra.config.secrets.json
+        read_only: true
+  scheduler:
+    volumes:
+      - type: bind
+        source: /work/academorix-prod/scheduler.full.crontab
+        target: /etc/academorix/crontab
+        read_only: true
+        bind:
+          create_host_path: false

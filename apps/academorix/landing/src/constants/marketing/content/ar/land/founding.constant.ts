@@ -79,9 +79,7 @@ export const STRINGS: Record<string, string> = {
   "Then monthly or yearly": "ثم شهريا أو سنويا",
   "After the free months, {plan} is billed at its list price in your currency, monthly or yearly. Yearly billing keeps its {freeMonths} months free.":
     "بعد الأشهر المجانية، تُحاسب {plan} بسعر القائمة بعملتك، شهريا أو سنويا. وتحتفظ الفوترة السنوية بأشهرها المجانية الـ{freeMonths}.",
-  "Your data in Doha, Qatar": "بياناتك في الدوحة، قطر",
-  "Your academy's records, files and backups are hosted on Google Cloud in Doha, Qatar, like every academy's, with at least 14 days' written notice before any move.":
-    "تُستضاف سجلات أكاديميتك وملفاتها ونسخها الاحتياطية على Google Cloud في الدوحة، قطر، مثل كل الأكاديميات، مع إشعار كتابي قبل 14 يوماً على الأقل من أي نقل.",
+  "Your data in Helsinki, Finland, for now": "بياناتك حالياً في هلسنكي، فنلندا",
   "The plan step in set-up: Pro with your founding offer, {{plan:founding.founding_2026.lock_months}} months free before the first charge":
     "خطوة اختيار الخطة في الإعداد: خطة Pro مع عرضك التأسيسي، {{plan:founding.founding_2026.lock_months}} شهرا مجانا قبل أول تحصيل",
   "The plan step shows your free months as soon as you create your academy, before you pay anything.":
@@ -151,8 +149,8 @@ export const STRINGS: Record<string, string> = {
     "نحتاج إلى إذنك للتواصل معك بشأن العرض التأسيسي.",
   "Send application": "أرسل الطلب",
   "You will get an email with your reference.": "ستصلك رسالة بريد إلكتروني برقم مرجعك.",
-  "Your application reaches our team as a request in our own system, hosted on Google Cloud in Doha, Qatar. We use it only to reply about the founding offer. Read the {link}.":
-    "يصل طلبك إلى فريقنا كطلب في نظامنا الخاص، ويُستضاف على Google Cloud في الدوحة، قطر. نستخدمه فقط للرد بشأن العرض التأسيسي. اقرأ {link}.",
+  "Your application reaches our team as a request in our own system. We use it only to reply about the founding offer. Read the {link}.":
+    "يصل طلبك إلى فريقنا كطلب في نظامنا الخاص. نستخدمه فقط للرد بشأن العرض التأسيسي. اقرأ {link}.",
   "Application received": "استلمنا الطلب",
   "Reference {ref}": "المرجع {ref}",
   "Thanks, we have your application": "شكرا، وصلنا طلبك",
@@ -187,6 +185,8 @@ export const STRINGS: Record<string, string> = {
   "Rather see it first?": "تفضّل أن تراه أولا؟",
   "Book a 30-minute demo with our team, or create your academy now: while places remain, it is a founding academy.":
     "احجز عرضا توضيحيا لمدة 30 دقيقة مع فريقنا، أو أنشئ أكاديميتك الآن: ما دامت هناك مقاعد متاحة تكون أكاديمية مؤسسة.",
+  "Your academy's records, files and backups are hosted with Hetzner in Helsinki, Finland, like every academy's. We give academies at least 14 days' written notice before a planned move to another location, naming the location and the date. If an outage or the impairment of a region forces a move, we tell them in writing within 72 hours after the move starts, naming the location and the reason.":
+    "تُستضاف سجلات أكاديميتك وملفاتها ونسخها الاحتياطية لدى Hetzner في هلسنكي، فنلندا، مثل كل الأكاديميات. نُرسل إلى الأكاديميات إشعاراً كتابياً قبل ١٤ يوماً على الأقل من أي نقل مخطّط له إلى موقع آخر، نذكر فيه الموقع والتاريخ. وإذا فرض انقطاعٌ أو خللٌ في إحدى المناطق نقلَ البيانات، نُبلغها كتابياً خلال ٧٢ ساعة من بدء النقل، مع ذكر الموقع والسبب.",
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */

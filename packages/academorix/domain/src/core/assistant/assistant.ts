@@ -45,7 +45,13 @@ export const ASSISTANT_MAX_PROMPT = 2000;
  * Turning AI on without accepting this version is refused; the acceptance (who, when, version)
  * is recorded in the `ai_settings.changed` audit event. Bump it when the notice text changes.
  */
-export const AI_NOTICE_VERSION = "2026-11-30.1"; // processors and places as before; no model named
+export const AI_NOTICE_VERSION = "2026-12-09.1"; // Hetzner, Helsinki; the Claude API in the US only
+// 2026-12-09.1 (ACA-4070, D11 of the Hetzner pack; signed by the owner in the CTO session chat, 9 Dec
+// 2026 ~15:50Z: "okay draft publish where the data currently stored"): the "To whom" line says the
+// data is hosted with Hetzner in Helsinki, Finland, for now, and that the facts a request needs are
+// processed in the United States by one sub-processor, Anthropic (the Claude API); the Google Cloud
+// Doha and Amazon Bedrock (Sweden) clauses are gone. No training: unchanged. An academy that accepted
+// 2026-11-30.1 reads as off until an owner or admin accepts this one (addendum decision D3).
 // 2 Dec 2026 (owner, FIG-88): the Arabic product name changed from «ذكاء أكاديموريكس» to
 // «أكاديموريكس AI». Name only, non-material: no re-consent, the version stays 2026-11-30.1;
 // counsel confirms after launch.

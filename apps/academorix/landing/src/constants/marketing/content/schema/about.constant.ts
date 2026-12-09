@@ -50,7 +50,7 @@ export interface AboutCompanySection extends SectionBase {
      * Label/value facts drawn instead of the chips (2026-11 design), e.g. "Data" → "Stored in
      * the UAE" with the UAE flag.
      */
-    details?: { label: string; value: string; flag?: "AE" | "SA" | "QA" }[];
+    details?: { label: string; value: string; flag?: "AE" | "SA" | "QA" | "IT" | "FI" }[];
   };
   contact: {
     heading: string;

@@ -1,6 +1,7 @@
 {
   "region": {
     "eu_milan": "European Union (Milan, Italy)",
+    "fi_helsinki": "European Union (Helsinki, Finland)",
     "eu_paris": "Paris, France",
     "uae": "United Arab Emirates",
     "bhr": "Bahrain",
@@ -9,6 +10,7 @@
   },
   "city": {
     "eu_milan": "Milan",
+    "fi_helsinki": "Helsinki",
     "eu_paris": "Paris"
   },
   "status": {
@@ -24,7 +26,7 @@
     "title": "Where academy data is hosted"
   },
   "fallback": {
-    "line": "Academy data, including backups, is hosted with Amazon Web Services (AWS), in one location at a time.",
+    "line": "Academy data, including backups, is hosted in one location at a time.",
     "status": "See current status"
   }
 }

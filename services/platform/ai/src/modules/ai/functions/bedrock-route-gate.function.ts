@@ -14,14 +14,17 @@
  * default and Amazon Bedrock the fallback and the only route for athlete data) names the same two
  * places in the same words ("Processed in the United States", "Processed in the EU (Sweden)"), so it
  * gets the same list. v1.0.4 (3 Dec 2026, ACA-3058: only the brand written in Arabic script in the
- * Arabic privacy notice and DPA; every AI line is the v1.0.3 line) gets the same list again. Nothing
+ * Arabic privacy notice and DPA; every AI line is the v1.0.3 line) gets the same list again, and
+ * v1.0.5 (3 Dec 2026, ACA-3137: the owner-signed interim EU hosting; every AI line is the v1.0.3
+ * line) gets it too. Nothing
  * else runs under any of them. A later version
  * gets its own entry here only when its approved text is in the repository, and with exactly what
  * that text names (for example a text with "the EU or the US" wording lists those Regions then);
  * until then that version has no entry and every AI call fails closed.
  *
- * The "1.0.4" entry is the version in force (ACA-3058): the owner signed the AI texts on 2 Dec 2026
- * (FIG-88, "I sign the AI texts"; counsel reviews after launch), and v1.0.4 keeps v1.0.3's AI words.
+ * The "1.0.5" entry is the version in force (ACA-3137): the owner signed the AI texts on 2 Dec 2026
+ * (FIG-88, "I sign the AI texts"; counsel reviews after launch), and v1.0.4 and v1.0.5 keep v1.0.3's
+ * AI words (v1.0.5 changes only where academy data is hosted).
  * It moves with LEGAL_VERSION in the same commit (legal-route-order.test.ts).
  *
  * Status of the "1.0.2" entry (CTO ruling 2 Dec, ACA-3034): counsel has not signed the v1.0.2 text
@@ -33,7 +36,7 @@
  * The legal version in force is the server's one source of truth for the legal text: `LEGAL_VERSION`
  * in @academorix/domain (requirements.ts). It is the version academies accept, its hashes are the
  * approved `apps/academorix/docs/src/internal/policies/legal/v<version>/SHA256SUMS`, and the website serves the same text (today
- * `apps/academorix/docs/src/internal/policies/legal/v1.0.4`, v1.0.3 with the brand written in Arabic script; apps/academorix/landing
+ * `apps/academorix/docs/src/internal/policies/legal/v1.0.5`, v1.0.4 with the interim EU hosting; apps/academorix/landing
  * legal-pin.ts, packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs). It changes only with a new owner-approved
  * `apps/academorix/docs/src/internal/policies/legal/vX`, never with a flag. Versions are compared IN FULL (major.minor.patch; "1.0" is
  * 1.0.0), never by major.minor: 1.0.1 and 1.0.2 are different versions, and a version with no entry
@@ -64,7 +67,7 @@ export interface ApprovedRoute {
   place: string;
 }
 
-/** Legal v1.0's AI processors (apps/academorix/docs/src/internal/policies/legal/v1.0 privacy.en.md §8, dpa.en.md annex); v1.0.1, v1.0.2, v1.0.3 and v1.0.4 name the same places. */
+/** Legal v1.0's AI processors (apps/academorix/docs/src/internal/policies/legal/v1.0 privacy.en.md §8, dpa.en.md annex); v1.0.1 to v1.0.6 name the same places. */
 const V1_0_ROUTES: readonly ApprovedRoute[] = [
   { provider: "anthropic", location: "us", place: "the United States" },
   { provider: "bedrock", location: "eu-north-1", place: "the EU (Sweden)" },
@@ -80,6 +83,9 @@ export const LEGAL_AI_ROUTES: Readonly<Record<string, readonly ApprovedRoute[]>>
   "1.0.2": V1_0_ROUTES,
   "1.0.3": V1_0_ROUTES,
   "1.0.4": V1_0_ROUTES,
+  "1.0.5": V1_0_ROUTES,
+  // v1.0.6 (9 Dec 2026, ACA-4070: the owner-signed Hetzner hosting; P3 keeps every AI line).
+  "1.0.6": V1_0_ROUTES,
 };
 
 /** A legal version: major.minor or major.minor.patch, digits only. */

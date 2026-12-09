@@ -2187,6 +2187,11 @@
   flex: none;
   background: var(--surface-tertiary);
 }
+.axl .flag.fi {
+  background:
+    linear-gradient(90deg, transparent 0 28%, #002f6c 28% 44%, transparent 44%),
+    linear-gradient(180deg, #fff 0 36%, #002f6c 36% 64%, #fff 64%);
+}
 .axl .flag.ae {
   background:
     linear-gradient(90deg, #e4002b 0 26%, transparent 26%),

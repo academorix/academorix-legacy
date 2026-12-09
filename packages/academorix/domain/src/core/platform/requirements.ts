@@ -343,9 +343,13 @@ export const maskedLast4 = (last4: string): string => `•••• ${last4.slic
  * registered name corrected, a non-material correction), v1.0.2 (the Terms' trial clause and the
  * "pilot agreement" naming, a non-material change), v1.0.3 (the AI route in the privacy notice and
  * the DPA, 2 Dec 2026, ACA-3058, a MATERIAL change, so every academy is asked to accept again) and
- * v1.0.4 (current: the brand written in Arabic script in the Arabic privacy notice and DPA, 3 Dec
- * 2026, ACA-3058, a non-material correction, so a v1.0.3 acceptance still counts; `LEGAL_VERSIONS`
- * in `./legal-acceptance.ts`). v1.0.2's privacy notice and DPA are the v1.0.1 files byte for byte,
+ * v1.0.4 (the brand written in Arabic script in the Arabic privacy notice and DPA, 3 Dec 2026,
+ * ACA-3058, a non-material correction, so a v1.0.3 acceptance still counts), v1.0.5 (the
+ * owner-signed interim EU hosting, Milan, Italy, 3 Dec 2026, ACA-3137, material; a signed record never
+ * served) and v1.0.6 (current: the owner-signed Hetzner hosting, Helsinki, Finland, for now, 9 Dec 2026,
+ * ACA-4070, a MATERIAL change, so every academy is asked to accept again; `LEGAL_VERSIONS` in
+ * `./legal-acceptance.ts`).
+ * v1.0.2's privacy notice and DPA are the v1.0.1 files byte for byte,
  * v1.0.3's Terms are the v1.0.2 files, and v1.0.4's Terms, English privacy notice and English DPA
  * are the v1.0.3 files, so those hashes repeat. The founding agreement (the
  * order form) is not in the repository: its version, hash and link are platform settings
@@ -353,10 +357,11 @@ export const maskedLast4 = (last4: string): string => `•••• ${last4.slic
  * cannot be accepted (`requirements_agreement_unavailable`).
  */
 /** The version an academy accepts now (the last of `LEGAL_VERSIONS`; the site serves it alone). */
-export const LEGAL_VERSION = "1.0.4";
+export const LEGAL_VERSION = "1.0.6";
 /**
  * The newest material version the version in force rests on (ACA-3953, CTO ruling of 3 Dec 2026):
- * "1.0.3" while v1.0.4, a non-material correction of it, is in force. The keys that ask someone
+ * "1.0.3" while v1.0.4, a non-material correction of it, was in force; "1.0.6" itself now (a
+ * material version, the Hetzner hosting, ACA-4070). The keys that ask someone
  * again follow it, never `LEGAL_VERSION`: the first-use family consent version
  * (`FAMILY_CONSENT_VERSION`) and the academy re-acceptance (`renewal_due`, `agreementStanding`).
  * What a page shows as "the version in force" and what a new acceptance records stay `LEGAL_VERSION`.
@@ -550,8 +555,8 @@ export const LEGAL_DOCUMENTS: readonly AgreementDocument[] = [
     "a885ee6fed8bb75f34fdd78b6b5a763ada89993367622abb25e077550f554c87",
     "/legal/privacy",
   ),
-  // v1.0.4 (apps/academorix/docs/src/internal/policies/legal/v1.0.4/SHA256SUMS): current, the brand in
-  // Arabic script (ACA-3058, non-material). Only the Arabic privacy notice and DPA are new files.
+  // v1.0.4 (apps/academorix/docs/src/internal/policies/legal/v1.0.4/SHA256SUMS): the brand in Arabic
+  // script (ACA-3058, non-material). Only the Arabic privacy notice and DPA are new files.
   doc(
     "terms",
     "1.0.4",
@@ -592,6 +597,95 @@ export const LEGAL_DOCUMENTS: readonly AgreementDocument[] = [
     "1.0.4",
     "ar",
     "2a0f8c8463944554e30298aa6529870c476ad86604bc32b871c44bb3759f730f",
+    "/legal/privacy",
+  ),
+  // v1.0.5 (apps/academorix/docs/src/internal/policies/legal/v1.0.5/SHA256SUMS): a signed record, never
+  // served (Hetzner pack D1); the
+  // owner-signed interim EU hosting (ACA-3137, material). All six documents are new files.
+  doc(
+    "terms",
+    "1.0.5",
+    "en",
+    "1996f8cdd6c9454aa778f7e4a3810d977df82a70f4fdcec6e7424e47ad85c3a7",
+    "/legal/terms",
+  ),
+  doc(
+    "terms",
+    "1.0.5",
+    "ar",
+    "825bf452e46c07144a9cce30ac2725a2d17f1ab2c9c75156a23117a8a8e134c2",
+    "/legal/terms",
+  ),
+  doc(
+    "dpa",
+    "1.0.5",
+    "en",
+    "46736e6a7e4aee1e4413c07823a93b3e05e1b0cc6c24c097cfcf5ec5c30ffe24",
+    "/legal/dpa",
+  ),
+  doc(
+    "dpa",
+    "1.0.5",
+    "ar",
+    "1cd77de8f32eac1e819c38260879a37a96c4531b7d4899ba2e749b20dc1ae060",
+    "/legal/dpa",
+  ),
+  doc(
+    "privacy_notice",
+    "1.0.5",
+    "en",
+    "a0f348c8b4fd6018ff88c0158bde728a76f9d225aab0275d701aaee978153fee",
+    "/legal/privacy",
+  ),
+  doc(
+    "privacy_notice",
+    "1.0.5",
+    "ar",
+    "75ea437b2e6da9f47b5aa8ec500ffe0a850ca6d4a15191258209d20886e98202",
+    "/legal/privacy",
+  ),
+  // v1.0.6 (apps/academorix/docs/src/internal/policies/legal/v1.0.6/SHA256SUMS): current, the
+  // owner-signed Hetzner hosting in Helsinki, Finland (Hetzner pack, 9 Dec 2026, ACA-4070, material).
+  doc(
+    "terms",
+    "1.0.6",
+    "en",
+    "9ec056abdc7626fc11f725576a8e7f2dcc1b39ead8cc90faffeca0bdeba12338",
+    "/legal/terms",
+  ),
+  doc(
+    "terms",
+    "1.0.6",
+    "ar",
+    "fe8849295372a9e3f08f3c3ae98eaecbebe4dea0fa1cb1e06aaa09aafd031435",
+    "/legal/terms",
+  ),
+  doc(
+    "dpa",
+    "1.0.6",
+    "en",
+    "f26bd15e51ea1db99785d953d17debcefb219165ff15511fe3caf5da0836bee9",
+    "/legal/dpa",
+  ),
+  doc(
+    "dpa",
+    "1.0.6",
+    "ar",
+    "90ac5191b5d57827dac09b8f96eacad613ec7f43a3d9068890477ec0f8f4258c",
+    "/legal/dpa",
+  ),
+  doc(
+    "privacy_notice",
+    "1.0.6",
+    "en",
+    "8506864251b96805553df103d147d7256eb91521dfddeb0e78591863449a94b1",
+    "/legal/privacy",
+  ),
+  doc(
+    "privacy_notice",
+    "1.0.6",
+    "ar",
+    "ef60ea24edbe5a9ae5b1e5e8aaf03de0bdadfe5f915bcd39c628a24550c89aa3",
     "/legal/privacy",
   ),
 ];

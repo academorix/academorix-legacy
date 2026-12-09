@@ -17,6 +17,7 @@ import {
   Flask,
   Hourglass,
   Lock,
+  Pause,
   Play,
 } from "@gravity-ui/icons";
 import type { PictogramName } from "@academorix/brand/pictograms";
@@ -362,6 +363,8 @@ export function Picto({
 /** What a status chip says about a part of the product. Always an icon and a word. */
 export type StatusKind =
   | "coming"
+  /** A hosting location paused due to current circumstances (ACA-3137): a word, never a date. */
+  | "paused"
   /** Handed to a store and waiting for its review (the Android app): a word, never a link. */
   | "review"
   | "beta"
@@ -374,6 +377,7 @@ export type StatusKind =
 
 const STATUS_ICON: Record<StatusKind, ComponentType<SVGProps<SVGSVGElement>>> = {
   coming: Clock,
+  paused: Pause,
   review: Hourglass,
   beta: Flask,
   invitation: Lock,
@@ -385,6 +389,7 @@ const STATUS_ICON: Record<StatusKind, ComponentType<SVGProps<SVGSVGElement>>> = 
 };
 const STATUS_TONE: Record<StatusKind, string> = {
   coming: "coming",
+  paused: "warn",
   review: "warn",
   beta: "new",
   invitation: "new",

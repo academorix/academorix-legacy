@@ -90,13 +90,13 @@ export const POLICY_TEMPLATE_SEED: Record<SitePolicyRecordKind, SitePolicyConten
         },
         paragraphs: {
           en: [
-            "Only {academy} staff who need them see your details. Academorix, the service that runs this website, stores them in the United Arab Emirates. Every look by Academorix staff is logged.",
+            "Only {academy} staff who need them see your details. Academorix, the service that runs this website, stores them in Finland (Helsinki) for now. Every look by Academorix staff is logged.",
           ],
           ar: [
-            "لا يطّلع على بياناتك إلا موظفو {academy} الذين يحتاجون إليها. تخزّنها أكاديموريكس، الخدمة التي تشغّل هذا الموقع، في الإمارات العربية المتحدة. يُسجَّل كل اطلاع من موظفي أكاديموريكس.",
+            "لا يطّلع على بياناتك إلا موظفو {academy} الذين يحتاجون إليها. تخزّنها أكاديموريكس، الخدمة التي تشغّل هذا الموقع، حالياً في فنلندا (هلسنكي). يُسجَّل كل اطلاع من موظفي أكاديموريكس.",
           ],
           ru: [
-            "Ваши данные видят только сотрудники {academy}, которым они нужны. Academorix, сервис, на котором работает этот сайт, хранит их в Объединённых Арабских Эмиратах. Каждый просмотр сотрудниками Academorix записывается.",
+            "Ваши данные видят только сотрудники {academy}, которым они нужны. Academorix, сервис, на котором работает этот сайт, хранит их пока в Финляндии (Хельсинки). Каждый просмотр сотрудниками Academorix записывается.",
           ],
         },
       },

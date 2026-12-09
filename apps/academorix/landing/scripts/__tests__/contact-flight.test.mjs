@@ -2,7 +2,8 @@
  * Pins the Contact page's night-flight map (ACA-2941, board ContactMap B): the geometry and the
  * clock in components/land/sections/company/flight-geo.ts, and the section's words in the
  * snapshot (the local-options sentence exactly, the worldwide line, no country drawn as where
- * academies are, the map marking only our office in Dubai and academy data in Doha).
+ * academies are, the map marking only our office in Dubai and academy data in Helsinki, Finland, for
+ * now: legal v1.0.5, the owner-signed interim EU hosting of 3 Dec 2026, ACA-3137).
  *
  * Run: `pnpm --filter @academorix/web test` (or `node scripts/run-node-tests.mjs` on this file).
  */
@@ -96,28 +97,30 @@ describe("the route and its view", () => {
     }
   });
 
-  it("frames the Gulf with no route, Dubai and Doha clear", () => {
+  it("puts academy data at Helsinki, Finland (legal v1.0.5), and no mark at Doha", () => {
+    assert.deepEqual(G.MILAN, G.project(45.4642, 9.19));
+    assert.equal(G.DOHA, undefined, "no Doha point is left to draw");
+    assert.equal(G.showDoha, undefined);
+  });
+
+  it("frames Milan and Dubai with no route, both clear, the academy-data mark shown", () => {
     for (const kind of ["desktop", "phone"]) {
       const v = G.homeView(kind);
       assert.ok(G.clearOfEdges(v, G.DUBAI, kind));
-      assert.ok(G.clearOfEdges(v, G.DOHA, kind));
-      assert.equal(G.showDoha(null, kind, G.BOX[kind].w / v.vw), true, `${kind}: Doha shown`);
+      assert.ok(G.clearOfEdges(v, G.MILAN, kind));
+      assert.equal(G.showDataPlace(null, kind, v), true, `${kind}: Milan shown`);
     }
   });
 
-  it("draws Doha's mark only where it stays clear (London desktop yes; phone route, Riyadh, far routes no)", () => {
-    const s = (v, kind) => G.BOX[kind].w / v.vw;
-    const london = G.originOf("Europe/London").at;
-    const riyadh = G.originOf("Asia/Riyadh").at;
-    const tokyo = G.originOf("Asia/Tokyo").at;
-    const ld = G.routeView(london, "desktop");
-    assert.equal(G.showDoha(london, "desktop", s(ld, "desktop")), true);
-    const lp = G.routeView(london, "phone");
-    assert.equal(G.showDoha(london, "phone", s(lp, "phone")), false);
-    const rd = G.routeView(riyadh, "desktop");
-    assert.equal(G.showDoha(riyadh, "desktop", s(rd, "desktop")), false);
-    const td = G.routeView(tokyo, "desktop");
-    assert.equal(G.showDoha(tokyo, "desktop", s(td, "desktop")), false);
+  it("draws the academy-data mark only where it stays clear (London desktop yes; phone route, Zurich, Riyadh, Tokyo no)", () => {
+    const at = (zone) => G.originOf(zone).at;
+    const shown = (zone, kind) => G.showDataPlace(at(zone), kind, G.routeView(at(zone), kind));
+    assert.equal(shown("Europe/London", "desktop"), true);
+    assert.equal(shown("Europe/London", "phone"), false);
+    // Zurich sits beside Milan: the mark would meet the route's start
+    assert.equal(shown("Europe/Zurich", "desktop"), false);
+    assert.equal(shown("Asia/Riyadh", "desktop"), false);
+    assert.equal(shown("Asia/Tokyo", "desktop"), false);
   });
 
   it("places a point in percent of the box", () => {
@@ -199,10 +202,17 @@ describe("the section's words (landing truth)", () => {
     assert.doesNotMatch(JSON.stringify(contact), /\b(?:VAT|tax) invoices?\b/i);
   });
 
-  it("marks only our office (Dubai) and academy data (Doha), and works Monday to Friday", () => {
+  it("marks only our office (Dubai) and academy data (Helsinki, Finland), and works Monday to Friday", () => {
     const f = facts.flight;
     assert.equal(f.dubai, "Dubai");
-    assert.equal(f.doha, "Doha");
+    // the academy-data mark's label (the field keeps its old name `doha` for stored content)
+    assert.equal(f.doha, "Helsinki, Finland");
+    assert.equal(f.stored, "Academy data stored");
+    assert.equal(
+      f.mapHome,
+      "Map from Helsinki, Finland, where academy data is stored, to our office in Dubai.",
+    );
+    assert.doesNotMatch(JSON.stringify(f), /\b(?:Doha|Qatar)\b|\bof the Gulf\b/);
     assert.deepEqual(
       f.week.days.map((d) => Boolean(d.on)),
       [true, true, true, true, true, false, false],
@@ -232,5 +242,21 @@ describe("the section's words (landing truth)", () => {
     // spelled out, or their Latin codes) and adds VAT only where the law requires it
     assert.match(AR.strings[LOCAL_OPTIONS], /AED|الدرهم/);
     assert.match(AR.strings[LOCAL_OPTIONS], /SAR|الريال/);
+  });
+
+  it("labels the academy-data mark Helsinki, Finland in Arabic and Russian, never Doha or Qatar", () => {
+    const f = facts.flight;
+    assert.equal(AR.strings[f.doha], "هلسنكي، فنلندا");
+    assert.equal(RU.strings[f.doha], "Милан (Италия)");
+    for (const [lang, dict, place, gulf] of [
+      ["ar", AR, /ميلانو/, /قطر|الدوحة/],
+      ["ru", RU, /Милан/, /Катар|Дох/],
+    ]) {
+      for (const k of ["doha", "mapHome"]) {
+        assert.match(dict.strings[f[k]], place, `${lang} ${k}`);
+        assert.doesNotMatch(dict.strings[f[k]], gulf, `${lang} ${k}`);
+      }
+      assert.equal(dict.strings.Doha, undefined, `${lang}: no Doha label left`);
+    }
   });
 });

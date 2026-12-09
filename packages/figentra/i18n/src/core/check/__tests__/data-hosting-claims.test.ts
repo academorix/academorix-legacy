@@ -19,10 +19,12 @@ import { legalTextWords } from "../../define-locales";
 import { icuArguments } from "../check.ts";
 
 /*
- * ACA-2125: academy data, backups included, is hosted on Google Cloud in Doha, Qatar
- * (me-central1) until the announced move to AWS in the UAE (DPA v1.0 section 8, Privacy section
- * 10). No catalogue value may say the data is stored, kept or hosted in the UAE or "in this
- * country". A key that names the UAE for another true reason is allow-listed below by name.
+ * ACA-2125, then ACA-3137: academy data, backups included, is hosted with Amazon Web Services in
+ * Helsinki, Finland, for now (the owner-signed interim EU hosting package of 3 Dec 2026, FIG-88; legal
+ * v1.0.5, DPA section 8, Privacy section 10), while the Gulf locations are paused; it returns to the
+ * Gulf when service there resumes. Until then it was Google Cloud in Doha, Qatar (me-central1). No
+ * catalogue value may say the data is stored, kept or hosted in the UAE or "in this country". A
+ * key that names the UAE for another true reason is allow-listed below by name.
  *
  * Covered: every catalogue whose words this test can read (CLAIMS below: en / ar / ru), every
  * other catalogue (a hosting text there must fall back to English until a native reader
@@ -118,7 +120,8 @@ const prose = (s: string) => s.replace(/\*\*|__/g, "").replace(/\s+/g, " ");
 
 /**
  * The residency switch (ACA-3074; ACA-3104): `residency.hostingAwsUae` in the flags registry. Off,
- * or not declared yet, members read today's place, Doha, Qatar (ACA-2125). On in production, the
+ * or not declared yet, members read today's place, Helsinki, Finland (the interim EU hosting, ACA-3137;
+ * Doha, Qatar before it, ACA-2125). On in production, the
  * place is the UAE (the provider and its region, AWS me-central-1, stay on the operators' providers
  * page, never in a member label: ACA-2872 r4 below). The state is read from the registry's text
  * (this package does not depend on `@academorix/api`), never assumed here.
@@ -144,19 +147,26 @@ const residencyState = (source: string): ResidencyState => {
 
 const RESIDENCY = residencyState(readFileSync(join(ROOT, FLAGS_FILE), "utf8"));
 
-/** Today's member place (flag off or absent), as the registry's member words give it (ACA-2125). */
-const TODAY_PLACE = { en: "Doha, Qatar", ar: "الدوحة، قطر", ru: "Доха, Катар" } as const;
+/** Today's member place (flag off or absent), as the registry's member words give it (ACA-3137). */
+const TODAY_PLACE = {
+  en: "Helsinki, Finland",
+  ar: "هلسنكي، فنلندا",
+  ru: "Хельсинки, Финляндия",
+} as const;
 
-/** The English place a member reads, per flag state: Doha while off or absent, the UAE once on. */
+/**
+ * The English place a member reads, per flag state: Helsinki, Finland (for now) while off or absent, the
+ * UAE once on.
+ */
 const MEMBER_PLACE: Readonly<Record<ResidencyState, RegExp>> = {
-  absent: /^Doha, Qatar$/,
-  off: /^Doha, Qatar$/,
-  on: /^(?!.*\bDoha\b).*\b(?:United Arab Emirates|UAE)\b/,
+  absent: /^Helsinki, Finland(?:, for now)?$/,
+  off: /^Helsinki, Finland(?:, for now)?$/,
+  on: /^(?!.*\b(?:Doha|Milan)\b).*\b(?:United Arab Emirates|UAE)\b/,
 };
 
 describe("no catalogue value claims academy data is hosted in the UAE (ACA-2125)", () => {
   for (const lang of CLAIMS_LANGUAGES)
-    it(`${lang}: every storage or hosting claim names Doha, Qatar, not the UAE`, () => {
+    it(`${lang}: every storage or hosting claim names Helsinki, Finland, not the UAE`, () => {
       const offenders = Object.entries(CATALOGS[lang])
         .filter(([key]) => !(key in ALLOWED))
         .filter(([, value]) => typeof value === "string" && claims(lang, value))
@@ -203,13 +213,20 @@ describe("no catalogue value claims academy data is hosted in the UAE (ACA-2125)
     // A key that takes the place as `{region}` (dataRegionHosting) carries no fixed phrase, and a
     // member-facing label names the place alone (ACA-2872 r4, below).
     const PHRASE: Record<Lang, string> = {
-      en: "hosted on Google Cloud in Doha, Qatar",
-      ar: "على Google Cloud في الدوحة، قطر",
-      ru: "в Google Cloud в Дохе, Катар",
+      en: "hosted with Hetzner in Helsinki, Finland",
+      ar: "لدى Hetzner في هلسنكي، فنلندا",
+      ru: "в Amazon Web Services в Милане, Италия",
     };
+    // The AI notice's "To whom" line is versioned notice text (`AI_NOTICE_VERSION`) the signed
+    // interim EU package did not reword: it keeps its words until a new notice version (ACA-3137, a
+    // CTO point), so it is held to no phrase here.
+    const VERSIONED_NOTICE = "console.assistant.notice.to";
     for (const key of HOSTING_KEYS.filter(
       (k) =>
-        !k.startsWith("dataRegion.") && !MEMBER_HOSTING_LABEL_KEYS.includes(k) && !/signup/.test(k),
+        !k.startsWith("dataRegion.") &&
+        !MEMBER_HOSTING_LABEL_KEYS.includes(k) &&
+        !/signup/.test(k) &&
+        k !== VERSIONED_NOTICE,
     ))
       for (const lang of KEEPS_OWN_WORDS)
         expect(CATALOGS[lang][key], `${lang} ${key}`).toContain(PHRASE[lang]);
@@ -221,7 +238,7 @@ describe("no catalogue value claims academy data is hosted in the UAE (ACA-2125)
  * console Settings > Data and privacy (its row label, help link, helper and row body), the
  * organisation tables' and the switcher's "Personal data hosted in", the website widgets' "hosted
  * in" line, the family consent's "Where it is stored" point (console and phone) and the phone's
- * "Data hosted in" row. They name the place alone, "Doha, Qatar"; the place they take as an
+ * "Data hosted in" row. They name the place alone, "Helsinki, Finland"; the place they take as an
  * argument is the registry's member words (`dataRegionHosting(...).name`). The provider is due to
  * change (ACA-96), so none of them names it or a cloud region code: the provider detail stays on
  * the operators' providers page and in the sub-processor list. The consent descriptions (versioned
@@ -285,20 +302,23 @@ describe("member-facing hosting labels name the place only, never the provider (
       }
   });
 
-  it("the hosting lines as members read them say 'Doha, Qatar' and no provider", () => {
+  it("the hosting lines as members read them say 'Helsinki, Finland' and no provider", () => {
     const uae = DATA_REGION_REGISTRY.find((r) => r.id === "uae");
     const place = uae ? dataRegionHosting(uae, "en")?.name : undefined;
-    expect(place).toBe("Doha, Qatar");
+    expect(place).toBe("Helsinki, Finland");
     const widgets = String(en["console.website.widgets.usage.how.hosting"]).replace(
       "{region}",
       place ?? "",
     );
-    expect(widgets).toBe("Counted and kept with the academy's data, hosted in Doha, Qatar");
+    expect(widgets).toBe("Counted and kept with the academy's data, hosted in Helsinki, Finland");
     expect(`${en["dataRegion.personalDataHostedIn"]} ${place}`).toBe(
-      "Personal data hosted in Doha, Qatar",
+      "Personal data hosted in Helsinki, Finland",
     );
-    expect(en["console.settings.privacy.regionHelper"]).toContain("is hosted in Doha, Qatar.");
-    expect(CATALOGS.ar["console.settings.privacy.regionHelper"]).toContain("في الدوحة، قطر");
+    // Signed row 4, verbatim (RULING-e5 2(b)); it names the place alone, never the provider.
+    expect(en["console.settings.privacy.regionHelper"]).toContain(
+      "Your data is stored in Helsinki, Finland, for now. It returns to the Gulf when service there resumes.",
+    );
+    expect(CATALOGS.ar["console.settings.privacy.regionHelper"]).toContain("في هلسنكي، فنلندا");
     // ru has no native review recorded (CTO ruling 29 Nov): it shows the English. Once a review is
     // recorded this fails on purpose; then assert "в Дохе, Катар" here again (ACA-2630).
     expect(KEEPS_OWN_WORDS).not.toContain("ru");
@@ -314,6 +334,7 @@ describe("member-facing hosting labels name the place only, never the provider (
     ])
       expect(planted).toMatch(PROVIDER);
     expect("Doha, Qatar").not.toMatch(PROVIDER);
+    expect("Helsinki, Finland").not.toMatch(PROVIDER);
   });
 });
 
@@ -364,10 +385,13 @@ const RULED_IN_EVERY_LANGUAGE: ReadonlySet<string> = new Set([
   "familyConsent.point.processing.body",
 ]);
 
-/** An English text that names Doha: its translation must be read before it is shown. */
+/**
+ * An English text that names where data is hosted (Doha before 3 Dec 2026, Milan since the interim
+ * EU hosting, Helsinki since the Hetzner pack of 9 Dec 2026): its translation must be read before it is shown.
+ */
 const namesDoha = (key: string) => {
   const v = en[key];
-  return typeof v === "string" && /\bDoha\b/.test(v);
+  return typeof v === "string" && /\b(?:Doha|Milan|Helsinki)\b/.test(v);
 };
 
 /**
@@ -556,7 +580,7 @@ describe("lifting the English fallback for one reviewed language (ACA-2624)", ()
   });
 });
 
-describe("the Help Centre and the assistant's help corpora say Doha, not the UAE (ACA-2125)", () => {
+describe("the Help Centre and the assistant's help corpora say Milan, not the UAE (ACA-2125, ACA-3137)", () => {
   const mdx = (dir: string): string[] =>
     readdirSync(dir, { withFileTypes: true }).flatMap((d) =>
       d.isDirectory() ? mdx(join(dir, d.name)) : d.name.endsWith(".mdx") ? [join(dir, d.name)] : [],
@@ -576,8 +600,11 @@ describe("the Help Centre and the assistant's help corpora say Doha, not the UAE
         "utf8",
       ),
     );
-    expect(page).toContain("hosted on Google Cloud in Doha, Qatar (me-central1)");
-    expect(page).toContain("with at least 14 days' written notice");
+    expect(page).toContain(
+      "hosted with Hetzner Online GmbH, a German company, in Helsinki, Finland, for now",
+    );
+    expect(page).toContain("Paused due to current circumstances");
+    expect(page).not.toContain("Doha");
   });
 
   /** The string literals of a generated corpus file, by name (`en: "…"`, `PUBLIC_HELP_CORPUS = "…"`). */
@@ -604,7 +631,7 @@ describe("the Help Centre and the assistant's help corpora say Doha, not the UAE
         .map((l) => `${lang}: ${l}`),
     );
     expect(offenders).toEqual([]);
-    expect(corpus.en).toContain("hosted on Google Cloud in Doha, Qatar");
+    expect(corpus.en).toContain("hosted with Hetzner in Helsinki, Finland, for now");
   });
 
   // The public help corpus is generated from the marketing site's pages (apps/academorix/landing), whose hosting
@@ -706,7 +733,7 @@ describe("the hosting wording follows residency.hostingAwsUae (ACA-3074, ACA-310
     );
   });
 
-  it("each state rules its own place: Doha, Qatar while off or absent, the UAE once on", () => {
+  it("each state rules its own place: Helsinki, Finland while off or absent, the UAE once on", () => {
     for (const state of ["absent", "off"] as const) {
       expect(TODAY_PLACE.en).toMatch(MEMBER_PLACE[state]);
       expect("United Arab Emirates").not.toMatch(MEMBER_PLACE[state]);
@@ -714,6 +741,7 @@ describe("the hosting wording follows residency.hostingAwsUae (ACA-3074, ACA-310
     expect("Abu Dhabi, United Arab Emirates").toMatch(MEMBER_PLACE.on);
     expect(TODAY_PLACE.en).not.toMatch(MEMBER_PLACE.on);
     expect("UAE (moving from Doha)").not.toMatch(MEMBER_PLACE.on);
+    expect("UAE (moving from Milan)").not.toMatch(MEMBER_PLACE.on);
   });
 
   it(`members read the place the registry's state rules (${RESIDENCY_FLAG} ${RESIDENCY} today)`, () => {
@@ -721,7 +749,7 @@ describe("the hosting wording follows residency.hostingAwsUae (ACA-3074, ACA-310
     const place = uae ? dataRegionHosting(uae, "en")?.name : undefined;
     expect(place).toMatch(MEMBER_PLACE[RESIDENCY]);
     const helper = String(en["console.settings.privacy.regionHelper"]);
-    const said = /\bis hosted in ([^.]+)\./.exec(helper)?.[1];
+    const said = /\bis (?:hosted|stored) in ([^.]+)\./.exec(helper)?.[1];
     expect(said, helper).toMatch(MEMBER_PLACE[RESIDENCY]);
   });
 });

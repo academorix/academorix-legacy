@@ -61,11 +61,11 @@ const BILLING = `One invoice from us, in ${planValue("plans.currency")}`;
 /* ─── The data region ───────────────────────────────────────────────────────────────────── */
 
 /**
- * Where academy data is hosted today: Google Cloud in Doha, Qatar (DPA v1.0 §8, ACA-2108). The
+ * Where academy data is hosted today: Hetzner in Helsinki, Finland (DPA v1.0 §8, ACA-2108). The
  * registry's default region id (`uae`, AWS me-central-1 in its logic fields) is not the host
  * (ACA-2342).
  */
-const STORED = "Hosted in Doha, Qatar";
+const STORED = "Hosted in Helsinki, Finland, for now";
 
 /* ─── Pictures (captured from the boards with apps/academorix/landing/scripts/land-shot.mjs) ─────────── */
 
@@ -227,7 +227,7 @@ const ENTERPRISE_PAGE: PageDoc = {
           text: "Above every academy you run, with one switcher and one place to add the next one.",
         },
         {
-          title: "Hosted in Doha, Qatar",
+          title: "Hosted in Helsinki, Finland, for now",
           text: "Records, files, video and backups, for every academy in the group.",
         },
         {
@@ -384,11 +384,11 @@ const ENTERPRISE_PAGE: PageDoc = {
           ),
         },
         {
-          title: "Data in Doha, Qatar",
-          body: `Records, files and backups are stored ${DL_EN.short}. We give at least 14 days' written notice before data moves to another region.`,
+          title: "Data in Helsinki, Finland, for now",
+          body: `Records, files and backups are stored ${DL_EN.short}. We give academies at least 14 days' written notice before a planned move to another location, naming the location and the date. If an outage or the impairment of a region forces a move, we tell them in writing within 72 hours after the move starts, naming the location and the reason.`,
           shot: part(
             "level-residency",
-            "Where your data is kept, checked today: records, files and video, backups and website form entries in Qatar; the Assistant, when on, in the US or EU",
+            "Where your data is kept, checked today: records, files and video, backups and website form entries in Finland; the Assistant, when on, in the US or EU",
             1020,
             627,
           ),
@@ -447,7 +447,7 @@ const ENTERPRISE_PAGE: PageDoc = {
           title: "Academy records, files, video and backups",
           body: "For every academy in the group, in one region with its own databases, files and backups.",
           where: STORED,
-          whereNote: "Google Cloud me-central1",
+          whereNote: "Hetzner, Helsinki, Finland",
           flag: true,
         },
         {
@@ -458,8 +458,8 @@ const ENTERPRISE_PAGE: PageDoc = {
         },
         {
           title: "Website forms",
-          body: `Entries pass through the edge on the way and are stored only ${DL_EN.short}.`,
-          where: STORED,
+          body: "Entries pass through the edge on the way to our own system.",
+          where: "Our own system",
           whereNote: "Passes through the edge",
         },
         {
@@ -601,7 +601,7 @@ const ENTERPRISE_PAGE: PageDoc = {
           "Three academies in Dubai, Abu Dhabi and Riyadh. We want one view of attendance and fees, with each academy kept separate.",
         consent: "Academorix may contact me about this request. No newsletters unless I ask.",
         submit: "Send to our team",
-        note: "Your message is hosted on Google Cloud in Doha, Qatar.",
+        note: "Your message reaches our team in our own system.",
         successTitle: "Thank you, your message is with our team",
         successBody: "A person from our team reads it and replies to {email}.",
         errors: {

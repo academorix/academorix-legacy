@@ -56,7 +56,7 @@ function interimPlace(
   opts: ResolveOptions,
 ): ResolvedPlace {
   const w = interimWords(active, opts);
-  // The signed label already carries its own brackets ("European Union (Milan, Italy)"), so the
+  // The signed label already carries its own brackets ("European Union (Helsinki, Finland)"), so the
   // cloud region follows a middle dot, never a second pair of brackets.
   const where = `${w.label} · ${active.cloudRegion}`;
   const country = active.hosting.country;

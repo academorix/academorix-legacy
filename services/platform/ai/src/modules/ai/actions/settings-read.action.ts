@@ -102,8 +102,10 @@ export function resolveAiConfig(
     return e && e.rowVersion > 0 ? e : null;
   };
   const enabled = saved(KEYS.enabled)?.value ?? legacy?.enabled ?? false;
-  // "default" = follow the platform (`ai.provider.default`); an explicit choice is kept as saved.
-  const provider = saved(KEYS.provider)?.value ?? legacy?.provider ?? "default";
+  // Owner ruling, 9 Dec 2026 (ACA-4070): academies do not choose the AI provider or model; the
+  // platform does (`ai.provider.default`, `ai.provider.byCapability`, operators in Ops). A choice an
+  // academy saved before is kept in the store but never read: every academy follows the platform.
+  const provider = "default";
   const cap = saved(KEYS.cap);
   const notice = saved(KEYS.notice)?.value;
   const wording = saved(KEYS.videoWording)?.value;

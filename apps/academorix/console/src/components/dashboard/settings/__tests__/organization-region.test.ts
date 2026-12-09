@@ -64,7 +64,7 @@ test("'Personal data hosted in': the map pin, then the place, by the shared host
   assert.doesNotMatch(page, /\bMapPin\b|dataRegionHosting\(|country-flag-icons/);
   const uae = dataRegion("uae");
   assert.ok(uae);
-  assert.match(dataRegionHosting(uae, "en")?.name ?? "", /Doha, Qatar/);
+  assert.match(dataRegionHosting(uae, "en")?.name ?? "", /Helsinki, Finland/);
 });
 
 test("the old chip and its combined label are gone; the words are the accessible text", () => {

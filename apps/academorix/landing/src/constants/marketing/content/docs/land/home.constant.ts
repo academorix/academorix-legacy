@@ -173,7 +173,7 @@ const FACTS: HomeFactsSection = {
     },
   ],
   built: "Built with academies in the UAE",
-  residency: "Personal data hosted in Doha, Qatar",
+  residency: "Personal data hosted in Helsinki, Finland, for now",
   pilot: "Piloting with an academy in the UAE",
 };
 

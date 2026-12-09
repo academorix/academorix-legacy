@@ -295,7 +295,7 @@ export const aiConsent = defineSection(
       [
         str("flag", {
           required: true,
-          list: ["qa", "ae", "us", "eu"].map((v) => ({ title: v, value: v })),
+          list: ["it", "qa", "ae", "us", "eu"].map((v) => ({ title: v, value: v })),
         }),
         str("name", { required: true }),
         text("body", { required: true, rows: 2 }),

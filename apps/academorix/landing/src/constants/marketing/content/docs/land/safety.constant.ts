@@ -10,9 +10,9 @@
  * links to the anchors pickup, medical, incidents, safeguarding and access-log; the earlier "On this
  * page" strip is gone.
  *
- * Where data lives (legal v2.2, ACA-2543): `DATA_LOCATION` — academy data is stored in Qatar; AI
- * processing in the United States or the European Union is the one exception, and it is not used to
- * train models.
+ * Where data lives (legal v1.0.5, ACA-3137): `DATA_LOCATION` — academy data is stored in Helsinki, Finland,
+ * for now; AI features process data in Sweden (Amazon Bedrock) and the United States (Anthropic), and
+ * nothing is used to train models.
  *
  * Children appear by first name only; staff are the sample cast.
  */
@@ -176,7 +176,7 @@ const SAFETY: PageDoc = {
   seo: {
     title: "Guardian safety: the safest place your child trains",
     description:
-      "Pickup by one-time code, photo consent checked before sharing, verified coaches, ratio guard and an access log families read. Personal data is hosted in Doha, Qatar.",
+      "Pickup by one-time code, photo consent checked before sharing, verified coaches, ratio guard and an access log families read. Personal data is hosted in Helsinki, Finland, for now.",
   },
   sections: [
     {
@@ -528,7 +528,7 @@ const SAFETY: PageDoc = {
       eyebrow: "Data protection",
       title: "Less data, kept closer, never sold",
       titleMark: "never",
-      lede: "A child's record holds what the academy needs to run a session safely, and nothing it doesn't. Personal data is hosted on Google Cloud in Doha, Qatar, it never feeds analytics, and families can take it or erase it.",
+      lede: "A child's record holds what the academy needs to run a session safely, and nothing it doesn't. Personal data is hosted with Hetzner in Helsinki, Finland, it never feeds analytics, and families can take it or erase it.",
       keptLabel: "Kept",
       neverLabel: "Never",
       record: [
@@ -549,7 +549,7 @@ const SAFETY: PageDoc = {
         },
         {
           icon: "pin",
-          title: "Hosted in Doha, Qatar",
+          title: "Hosted in Helsinki, Finland, for now",
           body: `Records, files and backups are stored ${DL_EN.short}. ${AI_EN.where}`,
         },
         {

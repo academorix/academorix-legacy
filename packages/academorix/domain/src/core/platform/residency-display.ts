@@ -30,7 +30,7 @@ import {
 } from "./data-regions";
 
 /**
- * A row's key: an interim entry (`eu-milan`, `eu-paris`) or a paused GCC region. Written out, not
+ * A row's key: an interim entry (`eu-milan`, `fi-helsinki`, `eu-paris`) or a paused GCC region. Written out, not
  * computed, so Encore's parser can read it on a wire type.
  */
 export type ResidencyDisplayKey = InterimRegionKey | "uae" | "bhr" | "ksa";
@@ -41,12 +41,14 @@ export type ResidencyDisplayStatus = "active" | "paused";
 /** The locale keys of the namespace's words (`residency.json`, nested by path). */
 export type ResidencyWordKey =
   | "region.eu_milan"
+  | "region.fi_helsinki"
   | "region.eu_paris"
   | "region.uae"
   | "region.bhr"
   | "region.ksa"
   | "region.eu_sweden_staging"
   | "city.eu_milan"
+  | "city.fi_helsinki"
   | "city.eu_paris"
   | "status.active"
   | "status.active_temporary"
@@ -106,11 +108,13 @@ export const RESIDENCY_PAUSED_REGIONS: readonly ResidencyDisplayRow[] = [
 
 const LABEL_KEY = {
   "eu-milan": "region.eu_milan",
+  "fi-helsinki": "region.fi_helsinki",
   "eu-paris": "region.eu_paris",
 } as const satisfies Record<InterimRegionKey, ResidencyWordKey>;
 
 const CITY_KEY = {
   "eu-milan": "city.eu_milan",
+  "fi-helsinki": "city.fi_helsinki",
   "eu-paris": "city.eu_paris",
 } as const satisfies Record<InterimRegionKey, ResidencyWordKey>;
 
@@ -196,7 +200,7 @@ export type ResidencyStatusKey = ResidencyDisplayKey | StagingRegionKey;
 /** Where academy data is served from now: the one active row of `GET /platform/residency`. */
 export interface ResidencyStatusActive {
   /**
-   * The running interim entry (`eu-milan`, `eu-paris`), else the staging place label on the staging
+   * The running interim entry (`eu-milan`, `fi-helsinki`, `eu-paris`), else the staging place label on the staging
    * self-hosted cell (`eu-sweden-staging`, test data), else the cell's own data region.
    */
   readonly key: ResidencyStatusKey;

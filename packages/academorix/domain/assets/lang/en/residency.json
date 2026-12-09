@@ -1,6 +1,7 @@
 {
   "region": {
     "eu_milan": "European Union (Milan, Italy)",
+    "fi_helsinki": "European Union (Helsinki, Finland)",
     "eu_paris": "Paris, France",
     "uae": "United Arab Emirates",
     "bhr": "Bahrain",
@@ -9,6 +10,7 @@
   },
   "city": {
     "eu_milan": "Milan",
+    "fi_helsinki": "Helsinki",
     "eu_paris": "Paris"
   },
   "status": {

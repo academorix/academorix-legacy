@@ -489,7 +489,7 @@ export const INTERIM_REGION_REGISTRY: readonly InterimRegion[] = [
       // A place, not a legal sentence.
       note: {
         en: "Data stored in Helsinki, Finland (temporary)",
-        ar: "البيانات مخزّنة في هلسنكي، فنلندا (مؤقتًا)",
+        ar: "البيانات مخزّنة في هلسنكي، فنلندا (مؤقتاً)",
         ru: "Данные хранятся в Хельсинки, Финляндия (временно)",
       },
       stored: {

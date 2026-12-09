@@ -31,6 +31,8 @@ import {
 const milan = interimRegion("eu-milan")!;
 // ACA-3982 wave r6: the unsigned entry, read from the registry (interimRegion never answers it).
 const paris = INTERIM_REGION_REGISTRY.find((e) => e.key === "eu-paris")!;
+// ACA-4070 (owner, 9 Dec 2026): Hetzner Helsinki, Finland, signed for data; region code eu-hel-1.
+const helsinki = interimRegion("fi-helsinki")!;
 const uae = dataRegion("uae")!;
 const both: readonly [InterimRegion, string, string, string][] = [
   [milan, "eu-south-1", "IT", "Milan, Italy"],
@@ -38,9 +40,32 @@ const both: readonly [InterimRegion, string, string, string][] = [
 ];
 
 describe("the interim entries", () => {
-  it("are Milan first (the owner's choice), then Paris (the fallback), both serving uae", () => {
-    expect(INTERIM_REGION_REGISTRY.map((r) => r.key)).toEqual(["eu-milan", "eu-paris"]);
-    expect(INTERIM_REGION_REGISTRY.map((r) => r.cloudRegion)).toEqual(["eu-south-1", "eu-west-3"]);
+  it("are Milan first (the owner's choice), then Helsinki (Hetzner), then Paris (the fallback), all serving uae", () => {
+    expect(INTERIM_REGION_REGISTRY.map((r) => r.key)).toEqual([
+      "eu-milan",
+      "fi-helsinki",
+      "eu-paris",
+    ]);
+    expect(INTERIM_REGION_REGISTRY.map((r) => r.cloudRegion)).toEqual([
+      "eu-south-1",
+      "eu-hel-1",
+      "eu-west-3",
+    ]);
+    expect(helsinki).toMatchObject({
+      interim: true,
+      cloud: "hetzner",
+      cloudRegion: "eu-hel-1",
+      serves: "uae",
+      flag: "residency.interimEu",
+      signed: true,
+    });
+    expect(helsinki.hosting.country).toBe("FI");
+    expect(helsinki.label.en).toBe("EU (Finland)");
+    expect(helsinki.hosting.name).toEqual({
+      en: "Helsinki, Finland",
+      ar: "هلسنكي، فنلندا",
+      ru: "Хельсинки, Финляндия",
+    });
     for (const [entry, cloudRegion, country, place] of both) {
       expect(entry).toMatchObject({
         interim: true,
@@ -191,11 +216,13 @@ describe("regionForEncoreEnv with the host's region", () => {
  * regions.data does not list it). Until then its entry is refused everywhere, fail closed.
  */
 describe("wave r6: the unsigned interim entry (eu-west-3) is refused everywhere", () => {
-  it("only the entry whose region runway.yaml lists is signed", () => {
+  it("only the entries whose region runway.yaml lists are signed", () => {
     expect(INTERIM_REGION_REGISTRY.filter((e) => e.signed).map((e) => e.cloudRegion)).toEqual([
       "eu-south-1",
+      "eu-hel-1",
     ]);
     expect(isSignedInterimRegion(milan)).toBe(true);
+    expect(isSignedInterimRegion(helsinki)).toBe(true);
     expect(isSignedInterimRegion(paris)).toBe(false);
     expect(isSignedInterimRegion(null)).toBe(false);
     expect(isSignedInterimRegion(undefined)).toBe(false);

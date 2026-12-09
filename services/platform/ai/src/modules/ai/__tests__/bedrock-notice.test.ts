@@ -5,7 +5,6 @@ import { ai, config, tenancy } from "~encore/clients";
 
 import type { AuthData } from "#lib/auth-data";
 import { authAs, grant, idem, testSlug } from "#lib/testing";
-import { BEDROCK_NOTICE_FIRST } from "../actions/api.action";
 import { athleteDataGateForFile, setAthleteDataGate } from "../../../__tests__/test-fixtures";
 import { fakeAi } from "../../../__tests__/fake-ai";
 import { ATHLETE_DATA_REFUSED } from "../../provider/functions/provider-policy.function";
@@ -16,8 +15,9 @@ import { saveAiConfig } from "../actions/settings-read.action";
  * section 5). This file pins the platform to the last notice that said only "Anthropic's Claude
  * API, in the United States" (2026-11-11.3), whatever the real constant is today, and turns every
  * Bedrock switch on: the operator flag, the platform default, a per-capability override and an
- * academy's stored choice. Nothing may reach Bedrock, Settings → AI must not offer it and a save
- * of "bedrock" is refused. bedrock.test.ts pins the two-provider notice and covers Bedrock itself.
+ * academy's stored choice (kept in the store, never read since ACA-4070). Nothing may reach
+ * Bedrock, Settings → AI must not offer it and a save of "bedrock" is refused (no academy chooses
+ * a provider since ACA-4070, owner 9 Dec 2026). bedrock.test.ts pins the two-provider notice and covers Bedrock itself.
  * Since ACA-2892 a call with athlete data is refused here (Bedrock is not allowed and neither
  * academy chose the Claude API); a call without athlete data runs on the Claude API. The ACA-2554
  * athlete-data gate is set explicitly (CTO 2 Dec 2026, g2): off for the file, and the routing case
@@ -112,12 +112,15 @@ describe("Bedrock while the AI notice names only the Claude API (2026-11-11.3)",
       for (const on of [false, true] as const) {
         await setAthleteDataGate(on);
         llm.scriptBedrock([{ text: "should not run" }]);
-        // A coach brief carries athlete data: refused, never moved to the Claude API (ACA-2892).
+        // A coach brief carries athlete data: gate off, refused (ACA-2892); gate on, the Claude API
+        // takes it (ACA-4070, the gate alone decides). Never Bedrock.
         for (const who of [B.coach, D.coach])
-          await expect(gen(who)).rejects.toMatchObject({
-            code: "failed_precondition",
-            message: ATHLETE_DATA_REFUSED,
-          });
+          if (on) expect((await gen(who)).provider).not.toBe("bedrock");
+          else
+            await expect(gen(who)).rejects.toMatchObject({
+              code: "failed_precondition",
+              message: ATHLETE_DATA_REFUSED,
+            });
         // A call without athlete data runs on the Claude API path (the fake engine), never Bedrock.
         expect((await gen(B.coach, "onboarding.structure")).provider).not.toBe("bedrock");
         expect((await gen(D.coach, "onboarding.structure")).provider).not.toBe("bedrock");
@@ -139,7 +142,10 @@ describe("Bedrock while the AI notice names only the Claude API (2026-11-11.3)",
         { idempotencyKey: idem(), enabled: true, provider: "bedrock", monthlyCap: null },
         { authData: D.owner },
       ),
-    ).rejects.toMatchObject({ code: "failed_precondition", message: BEDROCK_NOTICE_FIRST });
+    ).rejects.toMatchObject({
+      code: "failed_precondition",
+      message: expect.stringContaining("Academorix chooses the AI provider"),
+    });
     const d = await ai.aiSettings({ authData: D.owner });
     expect(d.providerChoice).toBe("default");
   });

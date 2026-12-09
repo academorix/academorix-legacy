@@ -83,7 +83,7 @@ async function academy(tag: string) {
       idempotencyKey: idem(),
       acceptedNotice: AI_NOTICE_VERSION,
       enabled: true,
-      provider: "anthropic",
+      provider: "default",
       monthlyCap: null,
     },
     { authData: owner },

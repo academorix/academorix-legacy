@@ -124,7 +124,7 @@ beforeAll(async () => {
   await globalFlag("ai.provider.bedrock", true);
   await globalFlag("ai.provider.default", "anthropic");
   D = await academy("aifbd", "default");
-  A = await academy("aifba", "anthropic");
+  A = await academy("aifba", "default"); // ACA-4070: no academy chooses a provider; A follows the platform
 });
 
 beforeEach(() => {

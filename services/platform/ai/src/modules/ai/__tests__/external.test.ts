@@ -114,7 +114,7 @@ describe("GPU work is admitted before it starts (switches, cap, allowance)", () 
         idempotencyKey: idem(),
         acceptedNotice: AI_NOTICE_VERSION,
         enabled,
-        provider: "anthropic",
+        provider: "default",
         monthlyCap,
       },
       { authData: who },

@@ -124,7 +124,9 @@ const usageCount = (tenantId: string) =>
   withTenant(orm, { tenantID: tenantId }, (em) => em.count(AiUsageRow, {}));
 
 let D: Academy; // follows the platform default
-let A: Academy; // chose the Claude API itself
+// Before ACA-4070 A chose the Claude API itself; since then no academy chooses a provider (owner,
+// 9 Dec 2026) and A follows the platform like D: the athlete-data gate alone decides (3dd6051bb2).
+let A: Academy;
 
 /** Both gate states, for the cases the gate must not change (`it.each`). */
 const GATE_STATES = [false, true] as const;
@@ -136,7 +138,7 @@ beforeAll(async () => {
   await globalFlag("ai.provider.bedrock", false);
   await globalFlag("ai.provider.default", null);
   D = await academy("aiz2d", "default");
-  A = await academy("aiz2a", "anthropic");
+  A = await academy("aiz2a", "default");
 });
 
 beforeEach(() => {

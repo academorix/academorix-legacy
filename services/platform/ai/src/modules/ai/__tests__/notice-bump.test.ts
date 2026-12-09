@@ -25,7 +25,8 @@ const on = (noticeAccepted: string | null): AiConfig => ({
 
 describe("the notice bump needs a re-acceptance (ACA-2872 r6, addendum D3)", () => {
   it("the current version is the new one", () => {
-    expect(AI_NOTICE_VERSION).toBe("2026-11-30.1");
+    // D11 of the Hetzner pack (ACA-4070) moved it on to 2026-12-09.1.
+    expect(AI_NOTICE_VERSION).toBe("2026-12-09.1");
     expect(AI_NOTICE_VERSION).not.toBe(PREVIOUS);
   });
 
@@ -50,7 +51,7 @@ describe("the notice bump needs a re-acceptance (ACA-2872 r6, addendum D3)", () 
   });
 
   it("every earlier notice version reads as outdated, so one bump re-asks everyone once", () => {
-    for (const old of ["2026-11-11.3", "2026-11-13.1", PREVIOUS]) {
+    for (const old of ["2026-11-11.3", "2026-11-13.1", PREVIOUS, "2026-11-30.1"]) {
       expect(aiRuns(on(old)), old).toBe(false);
       expect(noticeOutdated(on(old)), old).toBe(true);
     }

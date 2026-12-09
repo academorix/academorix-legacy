@@ -1004,3 +1004,104 @@ asked twice.
   Helsinki pin and an FI flag (`geo.ts`, `country-flag.tsx`); the wire types `CellInterimWire` and
   `OperatorInterimRegionWire` add `fi-helsinki`; `residency-signed-words.test.ts` pins the new signed words.
 - Record the signature in Linear ACA-4070 and in the decision log.
+
+---
+
+## D11: Academorix AI notice 2026-12-09.1
+
+**Status: DRAFT. Not signed. Not live.** The live strings (`console.assistant.notice.*` in
+`packages/figentra/i18n/assets/lang/{en,ar}.json`) and `AI_NOTICE_VERSION` (`2026-11-30.1`,
+`packages/academorix/domain/src/core/assistant/assistant.ts`) are unchanged on `production/hetzner`. Nothing below
+reaches a screen until the owner signs it.
+
+**Why.** The notice an owner or admin accepts before turning on Academorix AI still says the data is hosted on Google
+Cloud in Doha, Qatar, and names Amazon Bedrock (AWS) in Sweden as a second processor. The facts on 9 Dec 2026:
+
+- Production is hosted with Hetzner in Helsinki, Finland: interim EU hosting, owner ruling 9 Dec 2026 (ACA-4070).
+- AI requests go only to Anthropic (the Claude API) in the United States. Bedrock is off in production
+  (`ai.provider.bedrock` defaults off since 9 Dec, commit 90e54b0ccd), and academies no longer choose a provider.
+- Data sent to AI is not used to train models.
+
+**This replaces A1.** A1 (part 6) changed only the hosting sentence and kept "Amazon Bedrock in the EU, Sweden",
+which is no longer true. Sign D11 instead of A1. The version in part 15 ("Academy AI notice", `2026-12-09.1`) is the
+version of D11.
+
+**What was checked.** Every key of the notice: `console.assistant.notice.title`, `.sent`, `.to`, `.children`,
+`.staff`, `.accept`, `.confirm`, `.cancel`. Only `.to` names Doha, Google Cloud or Bedrock. The other seven stay
+word for word.
+
+### D11.1 `console.assistant.notice.to`, the "To whom" line
+
+| | English | العربية |
+|---|---|---|
+| Now (live, 2026-11-30.1) | To whom: your data is hosted on Google Cloud in Doha, Qatar. To answer a request, the facts it needs are processed outside Qatar by Academorix's sub-processors: Anthropic (the Claude API) in the United States, or Amazon Bedrock (AWS) in the EU (Sweden). It is not used to train AI models. | إلى من: تُستضاف بياناتك على Google Cloud في الدوحة، قطر. وللإجابة عن الطلب، تُعالَج الحقائق التي يحتاجها خارج قطر لدى معالجين فرعيين لأكاديموريكس: Anthropic (واجهة Claude البرمجية) في الولايات المتحدة، أو Amazon Bedrock (من AWS) في الاتحاد الأوروبي (السويد). ولا تُستخدم لتدريب نماذج الذكاء الاصطناعي. |
+| New (proposed, 2026-12-09.1) | To whom: your data is hosted with Hetzner in Helsinki, Finland, for now. To answer a request, the facts it needs are processed in the United States by Academorix's sub-processor Anthropic (the Claude API). It is not used to train AI models. | إلى من: تُستضاف بيانات الأكاديمية حالياً لدى Hetzner في هلسنكي، فنلندا. وللإجابة عن الطلب، تُعالَج الحقائق التي يحتاجها في الولايات المتحدة لدى معالج فرعي لأكاديموريكس هو Anthropic (واجهة Claude البرمجية). ولا تُستخدَم لتدريب نماذج الذكاء الاصطناعي. |
+
+What changes in the words:
+
+- Place and provider: "Google Cloud in Doha, Qatar" becomes "Hetzner in Helsinki, Finland, for now", built like the
+  other Hetzner lines in this pack (D9: name the provider; "for now" because the hosting is interim).
+- One processor, not two: the Bedrock clause goes, and "sub-processors" becomes "sub-processor".
+- "outside Qatar" goes. The sentence now says where the facts are processed: the United States.
+- "It is not used to train AI models." stays word for word.
+
+Arabic notes:
+
+- This is screen text, not a voice script. The repo's rule for full vowels covers Arabic voice scripts
+  (`apps/academorix/docs/src/internal/standards/docs.md`, Video). For screen text the AI voice guide asks for vowel
+  marks only where a word could be misread (`apps/academorix/docs/src/internal/standards/ai-voice-and-tone.md`), so
+  the catalogue line marks the passive verbs (تُستضاف، تُعالَج، تُستخدَم), as the signed line does.
+- The possessive «بياناتك» becomes «بيانات الأكاديمية». A possessive ending would need a mark, and the mark would
+  choose a gender for the reader. The academy wording avoids both and matches who accepts the notice (an owner or
+  admin, for the academy).
+- Brand and provider names stay in Latin letters (Hetzner, Anthropic, Claude), and «أكاديموريكس» stays as in the
+  signed line.
+
+Fully vowelled reading copy, for a voice-over or a native read only (the catalogue keeps the line above):
+
+> إِلَى مَنْ: تُسْتَضَافُ بَيَانَاتُ الْأَكَادِيمِيَّةِ حَالِيًّا لَدَى Hetzner فِي هِلْسِنْكِي، فِنْلَنْدَا. وَلِلْإِجَابَةِ عَنِ الطَّلَبِ، تُعَالَجُ الْحَقَائِقُ الَّتِي يَحْتَاجُهَا فِي الْوِلَايَاتِ الْمُتَّحِدَةِ لَدَى مُعَالِجٍ فَرْعِيٍّ لِأَكَادِيمُورِيكْس هُوَ Anthropic (وَاجِهَةُ Claude الْبَرْمَجِيَّةُ). وَلَا تُسْتَخْدَمُ لِتَدْرِيبِ نَمَاذِجِ الذَّكَاءِ الِاصْطِنَاعِيِّ.
+
+### D11.2 Facts to confirm before signing
+
+- **Athlete data.** Requests that use athlete data still need the operator gate `ai.provider.anthropicAthleteData`
+  (off in production, counsel-gated, ACA-2554), so today they are refused, not sent. The proposed line stays true
+  either way: it says where facts go when a request is answered. The `.sent` line (a child's first name, age and
+  teams) describes what may be sent once that gate is on.
+- **No training.** Anthropic's commercial terms for the Claude API are the basis of "not used to train AI models".
+  CTO confirms the account is on those terms.
+- **Hosting.** Same as D6 and D8: the Hetzner DPA accepted on our account, and backups kept in Helsinki.
+
+### D11.3 What changes when signed
+
+1. `console.assistant.notice.to` in `en.json` and `ar.json` takes the "New" words above, word for word.
+2. `AI_NOTICE_VERSION` moves from `2026-11-30.1` to **`2026-12-09.1`**, in the same commit as the words, with a dated
+   comment: hosting Hetzner Helsinki, Finland; one processor, Anthropic (Claude API) in the United States; Bedrock
+   removed; no training unchanged.
+3. **Re-acceptance.** AI runs for an academy only while its accepted version equals `AI_NOTICE_VERSION` (`aiRuns`).
+   An academy that accepted `2026-11-30.1` reads as paused (`noticeOutdated: true` in `GET /ai/settings`) until an
+   owner or admin accepts `2026-12-09.1` in Settings, AI. Each acceptance is recorded (who, when, version) in the
+   `ai_settings.changed` audit event. Production on Hetzner started empty and the demo seed does not accept the
+   notice, so if no academy has accepted yet, nobody is asked twice.
+4. The pin test `packages/figentra/i18n/src/core/check/__tests__/ai-notice-model-neutral.test.ts` holds the
+   `2026-11-30.1` words. It gets a new baseline (`2026-11-30.1` as old, `2026-12-09.1` as new) in the same commit.
+5. Other languages: only `en` and `ar` carry this key today. Any other language gets native text after signing, never
+   a copy of the English.
+6. Records: `apps/academorix/docs/src/internal/policies/ai-consent-texts.md` (A9), the US inference DPIA addendum,
+   the decision log and Linear ACA-4070.
+
+### D11.4 Not in D11: other texts that still name Bedrock or Doha for AI
+
+These are separate signed texts with their own versions, and they need their own decision (a D12) if Bedrock is
+dropped from them:
+
+- AI consent for families and adult athletes (C4): `mobile.safety.consentKind.ai.description` and `.descriptionSelf`
+  name "Amazon Bedrock in the EU (Sweden)" and "outside Qatar" (`AI_CONSENT_TEXT_VERSION`).
+- First-use family consent, processing point: `familyConsent.point.processing.body` names "AI features in Sweden
+  (Amazon Bedrock)" (`FAMILY_CONSENT_WORDING_VERSION`).
+- The Bedrock sub-processor line (P3), the website and Trust lines that name Bedrock (S10 and others), and the store
+  disclosures (part 14).
+- Product notes in Settings, AI (not signed text, but no longer true with Bedrock off):
+  `console.assistant.settings.retention.athleteData` ("Requests that use athlete information run on Amazon Bedrock")
+  and `console.assistant.settings.retention.amazonBedrock`.
+
+Signature for D11: ______________________ Date: __________

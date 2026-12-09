@@ -1602,19 +1602,21 @@ export const CAPABILITY_FLAGS = {
    * Claude API. On: an academy that chose the Claude API itself has its athlete-data calls run
    * there (and Bedrock is their fallback); an academy on the platform default or on Amazon Bedrock
    * still never has athlete data sent there. The academy's choice always steers calls without
-   * athlete data. HIGH (athlete data, children): off in production until the CTO switches it on
-   * (counsel's written approval of Anthropic's standard retention and no-training terms for athlete
-   * data, ACA-2554); on in staging; on in development and `encore test`, where it keeps the
-   * academy's own Claude API choice working as before the gate (fake providers in tests). Read
+   * athlete data. HIGH (athlete data, children): ON in production since 9 Dec 2026 by the owner's
+   * decision, before counsel's written approval of Anthropic's standard retention and no-training
+   * terms (ACA-2554; counsel reviews after); academies no longer choose a provider, so this gate is
+   * the only condition (ACA-4070). On in staging, development and `encore test`. Read
    * from the flag store only (an unreadable store reads as off, provider-policy.ts
    * `flagOnFromStore`). Console Settings → AI reads it to say athlete data stays on the in-region
    * models while it is off. Global only.
    */
   "ai.provider.anthropicAthleteData": {
-    label: "Academorix AI: athlete data may use the Claude API (academy's own choice)",
+    label: "Academorix AI: athlete data may use the Claude API",
     kind: "capability",
     type: "boolean",
-    default: { development: true, staging: true, production: false },
+    // ON in production since 9 Dec 2026 (owner, ACA-4070 / ACA-2554): live before counsel's written
+    // sign-off, counsel reviews after. A global OFF stops athlete data going to the Claude API.
+    default: { development: true, staging: true, production: true },
     tenantOverridable: false,
     userOverridable: false,
   },

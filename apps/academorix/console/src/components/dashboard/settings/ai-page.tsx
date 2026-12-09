@@ -3,6 +3,7 @@ import {
   useAiSettings,
   useAssistantAvailability,
   useCheckAiProvider,
+  useFlag,
   useUpdateAiSettings,
 } from "@academorix/api/react";
 import { CircleCheck, TriangleExclamation } from "@gravity-ui/icons";
@@ -124,6 +125,8 @@ const SUB_PROCESSORS_PATH =
  */
 function AiRetentionNote() {
   const { t, locale } = useI18n();
+  // The "athlete information runs on Amazon Bedrock" line is true only while the gate is off.
+  const athleteDataOnClaude = useFlag("ai.provider.anthropicAthleteData") === true;
   return (
     <section
       aria-labelledby="ai-retention-title"
@@ -136,7 +139,9 @@ function AiRetentionNote() {
       <ul className="list-disc space-y-0.5 ps-5 text-muted">
         <li>{t("console.assistant.settings.retention.claudeApi")}</li>
         <li>{t("console.assistant.settings.retention.amazonBedrock")}</li>
-        <li>{t("console.assistant.settings.retention.athleteData")}</li>
+        {athleteDataOnClaude ? null : (
+          <li>{t("console.assistant.settings.retention.athleteData")}</li>
+        )}
       </ul>
       <ExternalLink
         className="type-small"

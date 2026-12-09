@@ -439,11 +439,11 @@ describe("Bedrock provider flag (on in staging; off in production since 9 Dec 20
       );
   });
 
-  it("the athlete-data gate (the master over the academy's choice) is off in production until the CTO switches it on (ACA-2554, HIGH)", () => {
+  it("the athlete-data gate is on everywhere (owner, 9 Dec 2026, ACA-4070; counsel reviews after) and global only (ACA-2554, HIGH)", () => {
     const G = "ai.provider.anthropicAthleteData";
     expect(defaultFlags("development")[G]).toBe(true);
     expect(defaultFlags("staging")[G]).toBe(true);
-    expect(defaultFlags("production")[G]).toBe(false);
+    expect(defaultFlags("production")[G]).toBe(true);
     expect(overrideRefusal(FLAG_CATALOGUE, G, "tenant", true)).toBe("not_overridable");
     expect(overrideRefusal(FLAG_CATALOGUE, G, "user", true)).toBe("not_overridable");
     expect(overrideRefusal(FLAG_CATALOGUE, G, "global", true)).toBeNull();

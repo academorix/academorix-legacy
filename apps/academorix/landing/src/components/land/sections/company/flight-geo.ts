@@ -7,7 +7,7 @@
  * - The map is the Trust kit's outline (`../trust/world.ts`, an equirectangular world in a
  *   1200 × 643 space, cropped). `project` places a latitude and longitude in that space (a
  *   least-squares fit to the board's places); our office (Dubai) keeps the board's own point, and
- *   where academy data is stored (Milan, Italy, for now: legal v1.0.5, the owner-signed interim EU
+ *   where academy data is stored (Helsinki, Finland, for now: legal v1.0.5, the owner-signed interim EU
  *   hosting of 3 Dec 2026, ACA-3137) is its latitude and longitude through `project`. Geography
  *   never mirrors in right-to-left layouts.
  * - The route starts from the device's time zone (`originOf`: an IANA zone → a place table). Nothing
@@ -28,10 +28,16 @@ export interface MapPoint {
 /** Our office: Dubai, United Arab Emirates (the board's point). */
 export const DUBAI: MapPoint = { x: 872.5, y: 344.2 };
 /**
- * Where academy data is stored: Milan, Italy, for now (DATA_LOCATION, legal v1.0.5, ACA-3137):
+ * Where academy data is stored: Helsinki, Finland, for now (DATA_LOCATION, legal v1.0.5, ACA-3137):
  * `project(45.4642, 9.19)`, written out (the test pins it against `project`).
  */
 export const MILAN: MapPoint = { x: 650.3, y: 218.5 };
+
+/**
+ * Where academy data is stored since ACA-4070 (owner-signed, 9 Dec 2026): Helsinki, Finland, for now.
+ * `project(60.1699, 24.9384)`, written out.
+ */
+export const HELSINKI: MapPoint = { x: 727.6, y: 129.4 };
 /** Dubai's latitude and longitude, for distances. */
 export const DUBAI_LAT_LON = [25.2048, 55.2708] as const;
 /** Dubai's offset from UTC in minutes: Gulf Standard Time, GMT+4, no daylight saving. */
@@ -279,7 +285,7 @@ export function clearOfEdges(v: View, p: MapPoint, kind: BoxKind): boolean {
 
 /** No route: the view that frames where academy data is stored (Milan) and our office (Dubai). */
 export function homeView(kind: BoxKind): View {
-  return routeView(MILAN, kind);
+  return routeView(HELSINKI, kind);
 }
 
 /** The view that frames the route from `o` to Dubai, both ends clear of the edges. */
@@ -328,11 +334,11 @@ const CURVE_STEPS = 48;
  */
 export function showDataPlace(o: MapPoint | null, kind: BoxKind, v: View): boolean {
   const s = BOX[kind].w / v.vw;
-  if (!clearOfEdges(v, MILAN, kind)) return false;
-  if (Math.hypot(DUBAI.x - MILAN.x, DUBAI.y - MILAN.y) * s < 30) return false;
+  if (!clearOfEdges(v, HELSINKI, kind)) return false;
+  if (Math.hypot(DUBAI.x - HELSINKI.x, DUBAI.y - HELSINKI.y) * s < 30) return false;
   if (!o) return true;
   if (kind === "phone") return false;
-  if (Math.hypot(o.x - MILAN.x, o.y - MILAN.y) * s < 60) return false;
+  if (Math.hypot(o.x - HELSINKI.x, o.y - HELSINKI.y) * s < 60) return false;
   const c = controlPoint(o, DUBAI);
   for (let i = 0; i <= CURVE_STEPS; i++) {
     const p = quadAt(o, c, DUBAI, i / CURVE_STEPS);

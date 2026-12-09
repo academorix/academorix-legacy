@@ -389,7 +389,7 @@ export function DemoFields({
       </div>
 
       <p className="ld-fine flex items-start gap-2.5 border-t border-separator pt-4 text-muted">
-        <CountryFlag className="mt-0.5" code="IT" label={booking.flag} size="sm" />
+        <CountryFlag className="mt-0.5" code="FI" label={booking.flag} size="sm" />
         <LegalSpan>
           {privacyBefore}
           <SmartLink

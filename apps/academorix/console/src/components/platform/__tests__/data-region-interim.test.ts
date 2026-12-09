@@ -18,16 +18,19 @@ test("the hosted place for the cell's region follows cellInterim; nothing change
   const uae = dataRegion("uae")!;
   assert.equal(hostedDataRegion("uae", null), uae);
   assert.equal(hostedDataRegion("uae", undefined), uae);
-  assert.equal(dataRegionHosting(hostedDataRegion("uae", "eu-milan")!, "en")?.name, "Milan, Italy");
+  assert.equal(
+    dataRegionHosting(hostedDataRegion("uae", "eu-milan")!, "en")?.name,
+    "Helsinki, Finland",
+  );
   // ACA-3982 wave r6: the unsigned entry (eu-paris) is refused: the registry's own region, unchanged
   assert.equal(hostedDataRegion("uae", "eu-paris"), uae);
   assert.equal(
     dataRegionHosting(hostedDataRegion("uae", "eu-milan")!, "en")?.stored,
-    "Data stored in Milan, Italy",
+    "Data stored in Helsinki, Finland",
   );
   assert.equal(
     dataRegionHosting(hostedDataRegion("uae", "eu-milan")!, "ar")?.name,
-    "ميلانو، إيطاليا",
+    "هلسنكي، فنلندا",
   );
   // the region's own name and country (where the academy operates) never change
   assert.equal(hostedDataRegion("uae", "eu-milan")!.country, uae.country);

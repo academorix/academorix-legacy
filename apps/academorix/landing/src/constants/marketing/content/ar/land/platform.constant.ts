@@ -265,7 +265,7 @@ export const STRINGS: Record<string, string> = {
   "Prices in AED, SAR, QAR, KWD, BHD, OMR and USD": "الأسعار بـ AED وSAR وQAR وKWD وBHD وOMR وUSD",
   "UAE PASS sign-in": "تسجيل الدخول عبر UAE PASS",
   "WPS file for UAE payroll": "ملف WPS لرواتب الإمارات",
-  "Data hosted in Milan, Italy, for now": "البيانات مستضافة حالياً في ميلانو، إيطاليا",
+  "Data hosted in Helsinki, Finland, for now": "البيانات مستضافة حالياً في هلسنكي، فنلندا",
   "Saudi Arabia and EU regions next": "المنطقتان السعودية والأوروبية بعد ذلك",
   "Made for children": "مصمّم للأطفال",
   "Guardians copied on threads with a child": "أولياء الأمور في نسخة من كل محادثة مع طفل",
@@ -406,8 +406,8 @@ export const STRINGS: Record<string, string> = {
     "شجرة نطاقات، ومبدّل للفروع، وأدوار على مستوى الفرع، وأرقام مجمّعة. ومنظمة فوق الأكاديميات للمجموعات.",
   "API and webhooks": "API وwebhooks",
   "Underneath everything": "تحت كل شيء",
-  "Personal data hosted in Milan, Italy, for now. See where each kind of data lives.":
-    "البيانات الشخصية مستضافة حالياً في ميلانو، إيطاليا. اطّلع على مكان حفظ كل نوع من البيانات.",
+  "Personal data hosted in Helsinki, Finland, for now. See where each kind of data lives.":
+    "البيانات الشخصية مستضافة حالياً في هلسنكي، فنلندا. اطّلع على مكان حفظ كل نوع من البيانات.",
   "A child, a coach and a payment are written once and read everywhere":
     "يُكتب الطفل والمدرّب والدفعة مرة واحدة ويُقرأون في كل مكان",
   "Terms, card fields and boards follow your sport": "المصطلحات وحقول البطاقة واللوحات تتبع رياضتك",

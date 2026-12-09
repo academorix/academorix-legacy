@@ -385,7 +385,7 @@ describe("where AI data goes (the admin view)", () => {
       academySwitchOn: true,
     });
     // ACA-3982 wave r6: eu-west-3 (unsigned) is no interim cell: never Paris (see the test below)
-    for (const [host, country, place] of [["eu-south-1", "IT", "Milan, Italy"]] as const) {
+    for (const [host, country, place] of [["eu-south-1", "IT", "Helsinki, Finland"]] as const) {
       const cell = regionForEncoreEnv("production-selfhost", DATA_REGION_REGISTRY, host);
       const flow = aiDataFlow(
         { academyRegion: "uae", servedRegion: cell.id, records: [], academySwitchOn: true },

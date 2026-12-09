@@ -254,7 +254,7 @@ export const STRINGS: Record<string, string> = {
   "Minimised by default": "بالحد الأدنى افتراضياً",
   "First name, age group, guardians, consents and medical notes. No school, no home address unless billing needs it.":
     "الاسم الأول، والفئة العمرية، وأولياء الأمور، والموافقات، والملاحظات الطبية. لا مدرسة، ولا عنوان منزل ما لم تحتجه الفوترة.",
-  "Hosted in Milan, Italy, for now": "مستضافة حالياً في ميلانو، إيطاليا",
+  "Hosted in Helsinki, Finland, for now": "مستضافة حالياً في هلسنكي، فنلندا",
   "No child PII in analytics": "لا بيانات شخصية للأطفال في التحليلات",
   "Product analytics never receive a child's name, face or medical data. Events use opaque ids.":
     "لا تتلقى تحليلات المنتج أبداً اسم طفل أو وجهه أو بياناته الطبية. والأحداث تستخدم معرّفات مجهولة.",

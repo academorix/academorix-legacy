@@ -544,7 +544,7 @@ export function FoundingApplyForm({
       </div>
 
       <p className="ld-fine flex items-start gap-2.5 border-t border-separator pt-4">
-        <CountryFlag className="mt-0.5" code="IT" label={hostingFlag} size="xs" />
+        <CountryFlag className="mt-0.5" code="FI" label={hostingFlag} size="xs" />
         <LegalSpan>
           {fillNodes(form.privacyNote, {
             link: (

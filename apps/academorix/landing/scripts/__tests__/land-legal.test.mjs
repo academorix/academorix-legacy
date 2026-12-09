@@ -748,10 +748,7 @@ test("the lines the ruling names are tagged hosting claims", () => {
       "page.trust.sections[3:regionCells].lede",
       /^Academy data, including backups, is hosted with Amazon Web Services \(AWS\), in one location at a time\./,
     ],
-    [
-      "page.data-residency.sections[0:residencyHero].map.lift.body",
-      "On Amazon Web Services (region eu-south-1)",
-    ],
+    ["page.data-residency.sections[0:residencyHero].map.lift.body", "With Hetzner Online GmbH"],
     [
       "page.data-residency.sections[6:trustSteps].lede",
       // ACA-2817: the signed AI processing sentence (AI_PROCESSING.en.where), tagged as a processing claim.

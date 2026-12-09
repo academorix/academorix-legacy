@@ -199,14 +199,15 @@ export const DATA_REGION_REGISTRY: readonly DataRegion[] = [
       { name: "staging", stage: "staging", role: "demo" },
       { name: "prod", stage: "production", role: "legacy" },
     ],
-    // The interim EU hosting (owner-signed package, 3 Dec 2026, FIG-88, ACA-3137): the data is in
-    // Milan, Italy (AWS eu-south-1) for now, and returns to the Gulf when service there resumes.
+    // The interim EU hosting (owner-signed Hetzner pack W2, 9 Dec 2026, ACA-4070; replaces the Milan
+    // words of ACA-3137): the data is in Helsinki, Finland (Hetzner) for now, and returns to the Gulf
+    // when service there resumes.
     hosting: {
-      country: "IT",
+      country: "FI",
       name: {
-        en: "Milan, Italy",
-        ar: "ميلانو، إيطاليا",
-        ru: "Милан, Италия",
+        en: "Helsinki, Finland",
+        ar: "هلسنكي، فنلندا",
+        ru: "Хельсинки, Финляндия",
       },
       note: {
         en: DATA_LOCATION.en.processing,
@@ -214,14 +215,14 @@ export const DATA_REGION_REGISTRY: readonly DataRegion[] = [
         ru: DATA_LOCATION.ru.processing,
       },
       stored: {
-        en: "Data stored in Milan, Italy, for now",
-        ar: "البيانات مخزّنة حالياً في ميلانو، إيطاليا",
-        ru: "Данные пока хранятся в Милане, Италия",
+        en: "Data stored in Helsinki, Finland, for now",
+        ar: "البيانات مخزّنة حالياً في هلسنكي، فنلندا",
+        ru: "Данные пока хранятся в Хельсинки, Финляндия",
       },
       storedIn: {
-        en: "data stored in Italy, for now",
-        ar: "البيانات مخزّنة حالياً في إيطاليا",
-        ru: "данные пока хранятся в Италии",
+        en: "data stored in Finland, for now",
+        ar: "البيانات مخزّنة حالياً في فنلندا",
+        ru: "данные пока хранятся в Финляндии",
       },
     },
     // The origins of the primary environments: `staging-aws` lives on academorix.online; the

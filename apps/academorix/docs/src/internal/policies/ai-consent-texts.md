@@ -1047,6 +1047,49 @@ Amazon Web Services in Milan, Italy, for now."); the video "processed in" notice
 privacy note, row 1; the trial upload help, row 3; the settings region helper, row 4 (it names no
 provider, as a member label must).
 
+### First-use family consent, version `1.0.6+2026-12-09.1` (signed Hetzner pack, 9 Dec 2026)
+
+The owner signed the Hetzner pack on 9 Dec 2026 (C5, ACA-4070): the storage point names Helsinki, Finland,
+for now, in place of Milan, Italy. The processing point is unchanged. The legal bundle moves to v1.0.6 (material),
+so `FAMILY_CONSENT_VERSION` is `1.0.6+2026-12-09.1` and every guardian is asked again. The section below for
+`1.0.5+2026-12-03.1` stays as the record of the words before.
+
+Storage point (`familyConsent.point.storage.body`):
+
+- en: Your data is stored in Helsinki, Finland, for now. It returns to the Gulf when service there resumes.
+- ar: تُخزَّن بياناتك حالياً في هلسنكي، فنلندا، وتعود إلى الخليج حين تُستأنف الخدمة فيه.
+- ru: Your data is stored in Helsinki, Finland, for now. It returns to the Gulf when service there resumes.
+- fr: Your data is stored in Helsinki, Finland, for now. It returns to the Gulf when service there resumes.
+- es: Your data is stored in Helsinki, Finland, for now. It returns to the Gulf when service there resumes.
+- pt-BR: Your data is stored in Helsinki, Finland, for now. It returns to the Gulf when service there resumes.
+- de: Your data is stored in Helsinki, Finland, for now. It returns to the Gulf when service there resumes.
+- tr: Your data is stored in Helsinki, Finland, for now. It returns to the Gulf when service there resumes.
+- hi: Your data is stored in Helsinki, Finland, for now. It returns to the Gulf when service there resumes.
+- ur: Your data is stored in Helsinki, Finland, for now. It returns to the Gulf when service there resumes.
+- bn: Your data is stored in Helsinki, Finland, for now. It returns to the Gulf when service there resumes.
+- ml: Your data is stored in Helsinki, Finland, for now. It returns to the Gulf when service there resumes.
+- fil: Your data is stored in Helsinki, Finland, for now. It returns to the Gulf when service there resumes.
+- fa: Your data is stored in Helsinki, Finland, for now. It returns to the Gulf when service there resumes.
+- zh-Hans: Your data is stored in Helsinki, Finland, for now. It returns to the Gulf when service there resumes.
+
+Processing point (`familyConsent.point.processing.body`):
+
+- en: Some features also process data in other places: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic). Only the results are kept, and they're stored with the rest of your data.
+- ar: تعالج بعض الميزات البيانات في أماكن أخرى أيضاً: ميزات الذكاء الاصطناعي في السويد (Amazon Bedrock) والولايات المتحدة (Anthropic). ولا يُحتفظ إلا بالنتائج، وتُخزَّن مع سائر بياناتك.
+- ru: Some features also process data in other places: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic). Only the results are kept, and they're stored with the rest of your data.
+- fr: Some features also process data in other places: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic). Only the results are kept, and they're stored with the rest of your data.
+- es: Some features also process data in other places: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic). Only the results are kept, and they're stored with the rest of your data.
+- pt-BR: Some features also process data in other places: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic). Only the results are kept, and they're stored with the rest of your data.
+- de: Some features also process data in other places: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic). Only the results are kept, and they're stored with the rest of your data.
+- tr: Some features also process data in other places: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic). Only the results are kept, and they're stored with the rest of your data.
+- hi: Some features also process data in other places: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic). Only the results are kept, and they're stored with the rest of your data.
+- ur: Some features also process data in other places: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic). Only the results are kept, and they're stored with the rest of your data.
+- bn: Some features also process data in other places: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic). Only the results are kept, and they're stored with the rest of your data.
+- ml: Some features also process data in other places: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic). Only the results are kept, and they're stored with the rest of your data.
+- fil: Some features also process data in other places: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic). Only the results are kept, and they're stored with the rest of your data.
+- fa: Some features also process data in other places: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic). Only the results are kept, and they're stored with the rest of your data.
+- zh-Hans: Some features also process data in other places: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic). Only the results are kept, and they're stored with the rest of your data.
+
 ### First-use family consent, version `1.0.5+2026-12-03.1` (signed interim EU hosting package, 3 Dec 2026)
 
 The storage and processing points of the first-use family consent, as the CTO ruled on 27 Nov 2026

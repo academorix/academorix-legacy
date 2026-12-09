@@ -157,9 +157,9 @@ const ACADEMY_HOST = /Encore|Customer Personal Data|Customer Data|Academy data|a
  * the guard fails again.
  */
 const INTERIM_EU = [
-  "European Union: Milan, Italy (AWS region eu-south-1) — Active (temporary).",
+  "European Union: Helsinki, Finland (Hetzner Online GmbH) — Active (temporary).",
   "Italy is in the European Union, which has its own law protecting personal data",
-  "الاتحاد الأوروبي: ميلانو، إيطاليا (منطقة AWS eu-south-1) — نشِط (مؤقتاً).",
+  "الاتحاد الأوروبي: هلسنكي، فنلندا (Hetzner Online GmbH) — نشِط (مؤقتاً).",
   "إيطاليا دولة في الاتحاد الأوروبي الذي له قانونه الخاص بحماية البيانات الشخصية",
 ];
 const withoutSigned = (s) =>
@@ -283,7 +283,7 @@ test("the one AI sentence (ACA-2817) is the only European Union a page may hold"
 test("the signed interim EU words are the only other European Union, and only word for word (ACA-3137)", () => {
   assert.doesNotMatch(withoutSigned(`a ${INTERIM_EU[0]} b ${INTERIM_EU[1]} c`), FORMER_HOST);
   for (const bad of [
-    "European Union: Milan, Italy (AWS region eu-south-1) — Active.",
+    "European Union: Helsinki, Finland (AWS region eu-south-1) — Active.",
     "Academy data is hosted in the European Union, for good.",
     "Italy is in the European Union.",
   ])

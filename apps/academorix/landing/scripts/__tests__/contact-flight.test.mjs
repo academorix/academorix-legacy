@@ -2,7 +2,7 @@
  * Pins the Contact page's night-flight map (ACA-2941, board ContactMap B): the geometry and the
  * clock in components/land/sections/company/flight-geo.ts, and the section's words in the
  * snapshot (the local-options sentence exactly, the worldwide line, no country drawn as where
- * academies are, the map marking only our office in Dubai and academy data in Milan, Italy, for
+ * academies are, the map marking only our office in Dubai and academy data in Helsinki, Finland, for
  * now: legal v1.0.5, the owner-signed interim EU hosting of 3 Dec 2026, ACA-3137).
  *
  * Run: `pnpm --filter @academorix/web test` (or `node scripts/run-node-tests.mjs` on this file).
@@ -97,7 +97,7 @@ describe("the route and its view", () => {
     }
   });
 
-  it("puts academy data at Milan, Italy (legal v1.0.5), and no mark at Doha", () => {
+  it("puts academy data at Helsinki, Finland (legal v1.0.5), and no mark at Doha", () => {
     assert.deepEqual(G.MILAN, G.project(45.4642, 9.19));
     assert.equal(G.DOHA, undefined, "no Doha point is left to draw");
     assert.equal(G.showDoha, undefined);
@@ -202,15 +202,15 @@ describe("the section's words (landing truth)", () => {
     assert.doesNotMatch(JSON.stringify(contact), /\b(?:VAT|tax) invoices?\b/i);
   });
 
-  it("marks only our office (Dubai) and academy data (Milan, Italy), and works Monday to Friday", () => {
+  it("marks only our office (Dubai) and academy data (Helsinki, Finland), and works Monday to Friday", () => {
     const f = facts.flight;
     assert.equal(f.dubai, "Dubai");
     // the academy-data mark's label (the field keeps its old name `doha` for stored content)
-    assert.equal(f.doha, "Milan, Italy");
+    assert.equal(f.doha, "Helsinki, Finland");
     assert.equal(f.stored, "Academy data stored");
     assert.equal(
       f.mapHome,
-      "Map from Milan, Italy, where academy data is stored, to our office in Dubai.",
+      "Map from Helsinki, Finland, where academy data is stored, to our office in Dubai.",
     );
     assert.doesNotMatch(JSON.stringify(f), /\b(?:Doha|Qatar)\b|\bof the Gulf\b/);
     assert.deepEqual(
@@ -244,9 +244,9 @@ describe("the section's words (landing truth)", () => {
     assert.match(AR.strings[LOCAL_OPTIONS], /SAR|الريال/);
   });
 
-  it("labels the academy-data mark Milan, Italy in Arabic and Russian, never Doha or Qatar", () => {
+  it("labels the academy-data mark Helsinki, Finland in Arabic and Russian, never Doha or Qatar", () => {
     const f = facts.flight;
-    assert.equal(AR.strings[f.doha], "ميلانو، إيطاليا");
+    assert.equal(AR.strings[f.doha], "هلسنكي، فنلندا");
     assert.equal(RU.strings[f.doha], "Милан (Италия)");
     for (const [lang, dict, place, gulf] of [
       ["ar", AR, /ميلانو/, /قطر|الدوحة/],

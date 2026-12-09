@@ -200,18 +200,18 @@ export const CONSENT_CENTER_LABELS: Record<
   ai: {
     label: "Academorix AI",
     description:
-      "Your child's first name, age, teams, squad role and shirt number, attendance and register status, assessment results, and your session balances and invoice lines may be sent to Academorix AI, which processes it in Sweden and the United States: Anthropic's Claude API in the United States, or Amazon Bedrock in the EU (Sweden). The data itself is hosted on Amazon Web Services in Milan, Italy, for now. It drafts briefs and suggestions for coaches, and answers you read directly in the app. Never medical, safeguarding or message records, and never used to train AI. If your academy turns it on, Academorix AI can also answer your child's coaches' questions about a match analysed from video, and write a short match summary. For that it is sent the times of match events and measured numbers, such as distance and sprints, in the same way, never the video, a picture or a face. Your child's first name, shirt number and match numbers are included only when a coach has confirmed who is who and you have also said yes to Video analysis; otherwise your child is only \"a player of ours\". Only the coaches of your child's team can ask.",
+      "Your child's first name, age, teams, squad role and shirt number, attendance and register status, assessment results, and your session balances and invoice lines may be sent to Academorix AI, which processes it in Sweden and the United States: Anthropic's Claude API in the United States, or Amazon Bedrock in the EU (Sweden). The data itself is hosted with Hetzner in Helsinki, Finland, for now. It drafts briefs and suggestions for coaches, and answers you read directly in the app. Never medical, safeguarding or message records, and never used to train AI. If your academy turns it on, Academorix AI can also answer your child's coaches' questions about a match analysed from video, and write a short match summary. For that it is sent the times of match events and measured numbers, such as distance and sprints, in the same way, never the video, a picture or a face. Your child's first name, shirt number and match numbers are included only when a coach has confirmed who is who and you have also said yes to Video analysis; otherwise your child is only \"a player of ours\". Only the coaches of your child's team can ask.",
   },
   // Phase 5a (ADR 0041, apps/academorix/docs/src/internal/policies/ai-consent-texts.md part B1): opt-in, apart from photo,
   // video and AI; a guardian decides it per child, an adult athlete for themselves. No decision
   // = no (videoAnalysisGranted). Wording VIDEO_ANALYSIS_CONSENT_TEXT_VERSION: hosted on Amazon
-  // Web Services in Milan, Italy, for now (the interim EU package, ACA-3137); analysed on secure
+  // Web Services in Helsinki, Finland, for now (the interim EU package, ACA-3137); analysed on secure
   // servers in the EU, or in the US if the EU
   // is unavailable, where nothing is kept (CTO ruling of 27 Nov 2026, the family consent's words).
   video_analysis: {
     label: "Video analysis",
     description:
-      "Cameras at the field may record your child's training and matches so the academy can measure movement, such as distance, speed and sprints, and make short clips for your child's coaches and you. Players are found by shirt number and confirmed by a coach, never by face. Video is hosted on Amazon Web Services in Milan, Italy, for now. It returns to the Gulf when service there resumes. Video analysis runs on secure servers in the EU, or in the US if the EU is unavailable, and nothing is kept there. Raw video is deleted after 30 days.",
+      "Cameras at the field may record your child's training and matches so the academy can measure movement, such as distance, speed and sprints, and make short clips for your child's coaches and you. Players are found by shirt number and confirmed by a coach, never by face. Video is hosted with Hetzner in Helsinki, Finland, for now. It returns to the Gulf when service there resumes. Video analysis runs on secure servers in the EU, or in the US if the EU is unavailable, and nothing is kept there. Raw video is deleted after 30 days.",
   },
   // Skills challenges (AI scope wave 2; apps/academorix/docs/src/internal/policies/dpia-video-analysis.md section 16): opt-in,
   // a guardian decides it per child, an adult athlete for themselves. Without it other families
@@ -228,7 +228,7 @@ export const CONSENT_CENTER_LABELS: Record<
   skills_challenges: {
     label: "Skills challenges",
     description:
-      "You may film your child doing a skills challenge their coach sets, such as keep-ups, on your own phone, up to 60 seconds each. The clip may show your home in the background. Its sound is removed before it is measured and is never listened to. Only a count or time is measured, from your child's movement and the ball, never by face or voice. Your child's coaches see every result. Teammates' families see your child's score only as an anonymous rank on the team leaderboard, with a first name only if you also allow \"Name on skills leaderboards\". Clips are hosted on Amazon Web Services in Milan, Italy, for now. They return to the Gulf when service there resumes. They are analysed on secure servers in the EU, or in the US if the EU is unavailable, and nothing is kept there. Clips are deleted within 30 days.",
+      "You may film your child doing a skills challenge their coach sets, such as keep-ups, on your own phone, up to 60 seconds each. The clip may show your home in the background. Its sound is removed before it is measured and is never listened to. Only a count or time is measured, from your child's movement and the ball, never by face or voice. Your child's coaches see every result. Teammates' families see your child's score only as an anonymous rank on the team leaderboard, with a first name only if you also allow \"Name on skills leaderboards\". Clips are hosted with Hetzner in Helsinki, Finland, for now. They return to the Gulf when service there resumes. They are analysed on secure servers in the EU, or in the US if the EU is unavailable, and nothing is kept there. Clips are deleted within 30 days.",
   },
   // ACA-3163 (CTO ruling 2 Dec, FIG-88): community live, clips and replays shown to the academy's
   // members, apart from the coaching `video` consent. The words are the owner-signed text of
@@ -277,12 +277,12 @@ export function videoAnalysisGranted(
  * Name only, non-material: no re-consent, the version stays 2026-11-30.2; counsel confirms after
  * launch.
  * 2026-12-03.1 (3 Dec 2026 (ACA-3137, the owner-signed interim EU hosting package, part 4; signed by the owner, 3 Dec 2026, FIG-88), row 8): "which processes it in Sweden and the United States"
- * replaced "outside Qatar", "The data itself is hosted on Amazon Web Services in Milan, Italy, for
+ * replaced "outside Qatar", "The data itself is hosted with Hetzner in Helsinki, Finland, for
  * now" replaced "... on Google Cloud in Doha, Qatar", and the match passage's "outside Qatar in
  * the same way" became "in the same way" (the package's rule: name the current place, never
  * "outside X"); a yes to 2026-11-30.2 is asked again.
  */
-export const AI_CONSENT_TEXT_VERSION = "2026-12-03.1";
+export const AI_CONSENT_TEXT_VERSION = "2026-12-09.1"; // Hetzner pack C4 (ACA-4070)
 
 /**
  * The version of the video analysis consent wording (`CONSENT_CENTER_LABELS.video_analysis` and
@@ -296,10 +296,10 @@ export const AI_CONSENT_TEXT_VERSION = "2026-12-03.1";
  * unavailable, and nothing is kept there" replaced "if it is processed in Ireland (EU), nothing is
  * kept there"; a yes to 2026-11-23.1 is asked again. Decisions made before versions were recorded
  * carry none. 2026-12-03.1 (3 Dec 2026 (ACA-3137, the owner-signed interim EU hosting package, part 4; signed by the owner, 3 Dec 2026, FIG-88), row 1): "Video is hosted on Amazon
- * Web Services in Milan, Italy, for now. It returns to the Gulf when service there resumes."
+ * Web Services in Helsinki, Finland, for now. It returns to the Gulf when service there resumes."
  * replaced "Video is hosted on Google Cloud in Doha, Qatar."; a yes to 2026-11-27.1 is asked again.
  */
-export const VIDEO_ANALYSIS_CONSENT_TEXT_VERSION = "2026-12-03.1";
+export const VIDEO_ANALYSIS_CONSENT_TEXT_VERSION = "2026-12-09.1"; // Hetzner pack C1 (ACA-4070)
 
 /**
  * The version of the skills challenges consent wording (texts B11). Bump it with the text.
@@ -309,10 +309,10 @@ export const VIDEO_ANALYSIS_CONSENT_TEXT_VERSION = "2026-12-03.1";
  * are analysed on secure servers in the EU, or in the US if the EU is unavailable, and nothing is
  * kept there" replaced "if they are processed in Ireland (EU), nothing is kept there".
  * 2026-12-03.1 (3 Dec 2026 (ACA-3137, the owner-signed interim EU hosting package, part 4; signed by the owner, 3 Dec 2026, FIG-88), row 2): "Clips are hosted on Amazon Web
- * Services in Milan, Italy, for now. They return to the Gulf when service there resumes." replaced
+ * Services in Helsinki, Finland, for now. They return to the Gulf when service there resumes." replaced
  * "Clips are hosted on Google Cloud in Doha, Qatar."; a yes to 2026-11-27.1 is asked again.
  */
-export const SKILLS_CHALLENGES_CONSENT_TEXT_VERSION = "2026-12-03.1";
+export const SKILLS_CHALLENGES_CONSENT_TEXT_VERSION = "2026-12-09.1"; // Hetzner pack C2 (ACA-4070)
 
 /**
  * The version of the photo consent wording (`CONSENT_CENTER_LABELS.photo` and

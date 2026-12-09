@@ -132,9 +132,9 @@ export const STRINGS: Record<string, string> = {
     "مالك أو إداري أو مشاهد، يصل إلى كل الأكاديميات أو إلى أكاديميات محددة. ما هو خارج النطاق غير موجود: لا صف ولا إجمالي ولا تلميح.",
   "The organization's members: Khalid Al Mansoori, owner of every academy; Mariam Saleh, admin of every academy and new ones; Omar Haddad, viewer of the Abu Dhabi academy":
     "أعضاء المنظمة: خالد المنصوري، مالك كل الأكاديميات؛ مريم صالح، إدارية لكل الأكاديميات والجديدة منها؛ عمر حداد، مشاهد لأكاديمية أبوظبي",
-  "Data in Milan, Italy, for now": "البيانات حالياً في ميلانو، إيطاليا",
-  "Where your data is kept, checked today: records, files and video, backups and website form entries in Italy; the Assistant, when on, in the US or EU":
-    "أين تُحفظ بياناتك، تم التحقق اليوم: السجلات والملفات والفيديو والنسخ الاحتياطية وإدخالات نماذج الموقع في إيطاليا؛ والمساعد، عند تشغيله، في الولايات المتحدة أو الاتحاد الأوروبي",
+  "Data in Helsinki, Finland, for now": "البيانات حالياً في هلسنكي، فنلندا",
+  "Where your data is kept, checked today: records, files and video, backups and website form entries in Finland; the Assistant, when on, in the US or EU":
+    "أين تُحفظ بياناتك، تم التحقق اليوم: السجلات والملفات والفيديو والنسخ الاحتياطية وإدخالات نماذج الموقع في فنلندا؛ والمساعد، عند تشغيله، في الولايات المتحدة أو الاتحاد الأوروبي",
   Audit: "التدقيق",
   "Every change is written with who and when. Personal and special-category values stay hidden; a reveal needs a reason and is logged too.":
     "كل تغيير يُسجَّل مع من فعله ومتى. القيم الشخصية والحساسة تبقى مخفية، وكشفها يتطلب سبباً ويُسجَّل أيضاً.",
@@ -165,7 +165,7 @@ export const STRINGS: Record<string, string> = {
   "Academy records, files, video and backups": "سجلات الأكاديمية وملفاتها والفيديو والنسخ الاحتياطية",
   "For every academy in the group, in one region with its own databases, files and backups.":
     "لكل أكاديمية في المجموعة، في منطقة واحدة بقواعد بياناتها وملفاتها ونسخها الاحتياطية.",
-  "Amazon Web Services eu-south-1": "Amazon Web Services eu-south-1",
+  "Hetzner, Helsinki, Finland": "Hetzner, Helsinki, Finland",
   "The Assistant, on from day one until an academy switches it off":
     "المساعد، مفعّل من اليوم الأول حتى توقفه الأكاديمية",
   "The facts a request needs, with contact details removed. Switch it off and that processing stops; everything else keeps working.":

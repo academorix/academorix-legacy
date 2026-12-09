@@ -144,7 +144,7 @@ const FUTURE_REGIONS = new Set(["ksa", "eu", "eu-region"]);
 
 test("every rollout token in the documents is well formed and resolves", () => {
   const seen = SITE.flatMap(([, s]) => rolloutTokensIn(s));
-  // 3 Dec, owner-signed interim EU hosting package (ACA-3137): Milan, Italy is active for now and
+  // 3 Dec, owner-signed interim EU hosting package (ACA-3137): Helsinki, Finland is active for now and
   // the UAE, Bahrain and Saudi Arabia are paused due to current circumstances, so no location is
   // dated: the documents carry no rollout token while the Gulf locations are paused.
   assert.deepEqual(seen, []);
@@ -185,7 +185,7 @@ test("the Trust page and the data residency page show each hosting location's si
   // Legal v1.0.5 privacy §10 and DPA §8: "The current status of each location is shown on our
   // Trust page" (owner-signed interim EU hosting package, 3 Dec 2026, ACA-3137).
   const signed = [
-    ["European Union: Milan, Italy", "Active (temporary)", "live"],
+    ["European Union: Helsinki, Finland", "Active (temporary)", "live"],
     ["United Arab Emirates", PAUSED, "paused"],
     ["Bahrain", PAUSED, "paused"],
     ["Saudi Arabia", PAUSED, "paused"],

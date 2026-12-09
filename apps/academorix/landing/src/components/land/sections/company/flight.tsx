@@ -8,7 +8,7 @@
  * - The screen stays Night in both page themes (a `.dark` stage, like the Trust slab); the page
  *   around it follows the theme.
  * - Places are facts only: the map marks our office (Dubai) and where academy data is stored
- *   (Milan, Italy, for now: legal v1.0.5); no country is drawn as where academies are. The UAE and Saudi Arabia appear only as
+ *   (Helsinki, Finland, for now: legal v1.0.5); no country is drawn as where academies are. The UAE and Saudi Arabia appear only as
  *   local options, the line under "Where we work" (CTO, 1 Dec 2026).
  * - Every word comes from the section (`CompanyFlight`), translated like the rest of the page;
  *   the legal company name never breaks across lines (`bdi`, nowrap).

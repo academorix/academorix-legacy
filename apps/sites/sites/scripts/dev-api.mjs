@@ -999,8 +999,8 @@ const ELITE_DOC = {
           kind: "text",
           title: t("Privacy notice", "إشعار الخصوصية", "Политика конфиденциальности"),
           body: t(
-            "This website sets no cookies and runs no advertising or tracking scripts.\n\nWhen you book a trial or register, your details go to the academy through Academorix and are kept with the academy's data in Italy (Milan), for now.",
-            "لا يضع هذا الموقع ملفات تعريف ارتباط ولا يشغّل إعلانات أو أدوات تتبّع.\n\nعند حجز تجربة أو التسجيل، تصل بياناتك إلى الأكاديمية عبر Academorix وتُحفظ مع بيانات الأكاديمية حالياً في إيطاليا (ميلانو).",
+            "This website sets no cookies and runs no advertising or tracking scripts.\n\nWhen you book a trial or register, your details go to the academy through Academorix and are kept with the academy's data in Finland (Helsinki), for now.",
+            "لا يضع هذا الموقع ملفات تعريف ارتباط ولا يشغّل إعلانات أو أدوات تتبّع.\n\nعند حجز تجربة أو التسجيل، تصل بياناتك إلى الأكاديمية عبر Academorix وتُحفظ مع بيانات الأكاديمية حالياً في فنلندا (هلسنكي).",
             "Сайт не использует cookie и не запускает рекламу или трекеры.\n\nДанные хранятся вместе с данными академии, пока в Италии (Милан).",
           ),
         },

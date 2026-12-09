@@ -136,9 +136,9 @@ export const STRINGS: Record<string, string> = {
     "Владелец, администратор или наблюдатель, с доступом ко всем академиям или к выбранным. Что вне охвата, того нет: ни строки, ни итога, ни намёка.",
   "The organization's members: Khalid Al Mansoori, owner of every academy; Mariam Saleh, admin of every academy and new ones; Omar Haddad, viewer of the Abu Dhabi academy":
     "Участники организации: Халид Аль-Мансури, владелец всех академий; Мариам Салех, администратор всех академий, в том числе новых; Омар Хаддад, наблюдатель академии в Абу-Даби",
-  "Data in Milan, Italy, for now": "Данные пока в Милане (Италия)",
-  "Where your data is kept, checked today: records, files and video, backups and website form entries in Italy; the Assistant, when on, in the US or EU":
-    "Где хранятся ваши данные, проверено сегодня: записи, файлы, видео, резервные копии и заявки с форм сайта в Италии; Ассистент, если включён, в США или ЕС",
+  "Data in Helsinki, Finland, for now": "Данные пока в Хельсинки (Финляндия)",
+  "Where your data is kept, checked today: records, files and video, backups and website form entries in Finland; the Assistant, when on, in the US or EU":
+    "Где хранятся ваши данные, проверено сегодня: записи, файлы, видео, резервные копии и заявки с форм сайта в Финляндии; Ассистент, если включён, в США или ЕС",
   Audit: "Аудит",
   "Every change is written with who and when. Personal and special-category values stay hidden; a reveal needs a reason and is logged too.":
     "Каждое изменение записывается с указанием, кто и когда его сделал. Персональные и особо чувствительные значения скрыты; чтобы их показать, нужна причина, и это тоже записывается.",
@@ -170,7 +170,7 @@ export const STRINGS: Record<string, string> = {
   "Academy records, files, video and backups": "Записи академии, файлы, видео и резервные копии",
   "For every academy in the group, in one region with its own databases, files and backups.":
     "Для каждой академии группы, в одном регионе, со своими базами данных, файлами и резервными копиями.",
-  "Amazon Web Services eu-south-1": "Amazon Web Services eu-south-1",
+  "Hetzner, Helsinki, Finland": "Hetzner, Helsinki, Finland",
   "The Assistant, on from day one until an academy switches it off":
     "Ассистент, включён с первого дня, пока академия его не выключит",
   "The facts a request needs, with contact details removed. Switch it off and that processing stops; everything else keeps working.":

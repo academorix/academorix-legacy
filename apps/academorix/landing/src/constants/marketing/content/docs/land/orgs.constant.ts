@@ -61,11 +61,11 @@ const BILLING = `One invoice from us, in ${planValue("plans.currency")}`;
 /* ─── The data region ───────────────────────────────────────────────────────────────────── */
 
 /**
- * Where academy data is hosted today: Amazon Web Services in Milan, Italy (DPA v1.0 §8, ACA-2108). The
+ * Where academy data is hosted today: Hetzner in Helsinki, Finland (DPA v1.0 §8, ACA-2108). The
  * registry's default region id (`uae`, AWS me-central-1 in its logic fields) is not the host
  * (ACA-2342).
  */
-const STORED = "Hosted in Milan, Italy, for now";
+const STORED = "Hosted in Helsinki, Finland, for now";
 
 /* ─── Pictures (captured from the boards with apps/academorix/landing/scripts/land-shot.mjs) ─────────── */
 
@@ -227,7 +227,7 @@ const ENTERPRISE_PAGE: PageDoc = {
           text: "Above every academy you run, with one switcher and one place to add the next one.",
         },
         {
-          title: "Hosted in Milan, Italy, for now",
+          title: "Hosted in Helsinki, Finland, for now",
           text: "Records, files, video and backups, for every academy in the group.",
         },
         {
@@ -384,11 +384,11 @@ const ENTERPRISE_PAGE: PageDoc = {
           ),
         },
         {
-          title: "Data in Milan, Italy, for now",
+          title: "Data in Helsinki, Finland, for now",
           body: `Records, files and backups are stored ${DL_EN.short}. We give academies at least 14 days' written notice before a planned move to another location, naming the location and the date. If an outage or the impairment of a region forces a move, we tell them in writing within 72 hours after the move starts, naming the location and the reason.`,
           shot: part(
             "level-residency",
-            "Where your data is kept, checked today: records, files and video, backups and website form entries in Italy; the Assistant, when on, in the US or EU",
+            "Where your data is kept, checked today: records, files and video, backups and website form entries in Finland; the Assistant, when on, in the US or EU",
             1020,
             627,
           ),
@@ -447,7 +447,7 @@ const ENTERPRISE_PAGE: PageDoc = {
           title: "Academy records, files, video and backups",
           body: "For every academy in the group, in one region with its own databases, files and backups.",
           where: STORED,
-          whereNote: "Amazon Web Services eu-south-1",
+          whereNote: "Hetzner, Helsinki, Finland",
           flag: true,
         },
         {

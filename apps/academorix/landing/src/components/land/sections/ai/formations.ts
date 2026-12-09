@@ -277,7 +277,7 @@ export function landDots(): { x: number; y: number }[] {
 }
 
 /**
- * The places the safety step names: data hosted on Amazon Web Services in Milan, Italy, for now
+ * The places the safety step names: data hosted with Hetzner in Helsinki, Finland, for now
  * (legal v1.0.5 DPA §8, the owner-signed interim EU hosting of 3 Dec 2026, ACA-3137); AI processing
  * in the EU or the US. Pinned by scripts/__tests__/stored-point-milan.test.mjs.
  */
@@ -627,7 +627,7 @@ const SCENES: Record<AiSceneKey, Make> = {
           ...o,
         };
       });
-    // Milan, Italy, where academy data is hosted for now: lit, ringed, with a pin down to its name.
+    // Helsinki, Finland, where academy data is hosted for now: lit, ringed, with a pin down to its name.
     const centre: Target = { x: home.x, y: home.y, w: 0.022, a: 1, t: 0 };
     const placed: Target[] = [
       centre,

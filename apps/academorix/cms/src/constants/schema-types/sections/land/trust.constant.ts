@@ -35,6 +35,7 @@ const FLAGS = [
   { title: "United Arab Emirates", value: "AE" },
   { title: "Qatar", value: "QA" },
   { title: "Italy", value: "IT" },
+  { title: "Finland", value: "FI" },
   { title: "Bahrain", value: "BH" },
   { title: "Saudi Arabia", value: "SA" },
   { title: "United States", value: "US" },
@@ -92,7 +93,7 @@ export const trustHero = defineSection(
       obj(
         "hub",
         [
-          str("label", { required: true, description: '"Hosted in Milan, Italy, for now".' }),
+          str("label", { required: true, description: '"Hosted in Helsinki, Finland, for now".' }),
           str("title", { required: true }),
           text("body", { required: true, rows: 2 }),
           strList("chips", { required: true }),
@@ -104,7 +105,10 @@ export const trustHero = defineSection(
     obj(
       "card",
       [
-        str("title", { required: true, description: 'e.g. "Hosted in Milan, Italy, for now".' }),
+        str("title", {
+          required: true,
+          description: 'e.g. "Hosted in Helsinki, Finland, for now".',
+        }),
         text("body", { required: true, rows: 2 }),
         objList("lines", "trustLine", [iconField(), str("text", { required: true })], {
           required: true,

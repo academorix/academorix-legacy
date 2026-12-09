@@ -67,7 +67,7 @@ export interface ApprovedRoute {
   place: string;
 }
 
-/** Legal v1.0's AI processors (apps/academorix/docs/src/internal/policies/legal/v1.0 privacy.en.md §8, dpa.en.md annex); v1.0.1 to v1.0.5 name the same places. */
+/** Legal v1.0's AI processors (apps/academorix/docs/src/internal/policies/legal/v1.0 privacy.en.md §8, dpa.en.md annex); v1.0.1 to v1.0.6 name the same places. */
 const V1_0_ROUTES: readonly ApprovedRoute[] = [
   { provider: "anthropic", location: "us", place: "the United States" },
   { provider: "bedrock", location: "eu-north-1", place: "the EU (Sweden)" },
@@ -84,6 +84,8 @@ export const LEGAL_AI_ROUTES: Readonly<Record<string, readonly ApprovedRoute[]>>
   "1.0.3": V1_0_ROUTES,
   "1.0.4": V1_0_ROUTES,
   "1.0.5": V1_0_ROUTES,
+  // v1.0.6 (9 Dec 2026, ACA-4070: the owner-signed Hetzner hosting; P3 keeps every AI line).
+  "1.0.6": V1_0_ROUTES,
 };
 
 /** A legal version: major.minor or major.minor.patch, digits only. */

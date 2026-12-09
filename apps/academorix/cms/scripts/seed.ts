@@ -305,7 +305,7 @@ const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
   // Studio schema first), the /pricing founding section and the /founding brief in the navigation.
   "change-founding-v1.ndjson": ["page-founding", "page-pricing", "navigation-en"],
   // ACA-2543 (CTO ruling 28 Nov 2026, legal text v2.2): every sentence that said where data lives
-  // reads `DATA_LOCATION` (`@academorix/domain/company-facts`): stored in Italy (Milan), for now, some AI and
+  // reads `DATA_LOCATION` (`@academorix/domain/company-facts`): stored in Finland (Helsinki), for now, some AI and
   // video processing in the EU or the US with consent. The former region wording is gone from
   // every page, menu and setting below, in English, Arabic and Russian; the twelve languages show
   // English for the changed sentences. Diff each live document first: `--replace` discards Studio

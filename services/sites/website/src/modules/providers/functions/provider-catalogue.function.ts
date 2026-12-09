@@ -74,6 +74,8 @@ export const PROVIDERS: readonly ProviderDef[] = [
   // services/platform/ai: @ai-sdk/anthropic and @ai-sdk/amazon-bedrock.
   { key: "anthropic", name: "Anthropic", group: "ai", status: "live" },
   { key: "amazon_bedrock", name: "Amazon Bedrock", group: "ai", status: "live" },
+  // infra/selfhost on Hetzner Helsinki (ACA-4070): production hosting since 9 Dec 2026.
+  { key: "hetzner", name: "Hetzner", group: "infrastructure", status: "live" },
   { key: "aws", name: "Amazon Web Services", group: "infrastructure", status: "live" },
   { key: "cloudflare", name: "Cloudflare", group: "infrastructure", status: "live" },
   { key: "twenty", name: "Twenty (self-hosted)", group: "infrastructure", status: "live" },

@@ -177,7 +177,7 @@ const STATUS: PageDoc = {
       },
       footer: {
         residency:
-          "Every academy's personal data is hosted on Amazon Web Services in Milan, Italy (eu-south-1), for now. Some features also process data in other places: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic).",
+          "Every academy's personal data is hosted with Hetzner in Helsinki, Finland, for now. Some features also process data in other places: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic).",
         times: "Times in Gulf Standard Time (GST) · Run on Better Stack",
       },
     },

@@ -22,8 +22,8 @@ export const STRINGS: Record<string, string> = {
   "Academies trust us with children's records. This page sets out how we protect them, where they live, who helps us run the service, and what we are working towards. Academorix is a brand of Figentra Technologies FZ-LLC.":
     "Академии доверяют нам записи о детях. Здесь описано, как мы их защищаем, где они хранятся, кто помогает нам вести сервис и к чему мы идём. Academorix — бренд Figentra Technologies FZ-LLC.",
   "Isolated per academy": "Своя изоляция у каждой академии",
-  "A map of where data lives and who touches it: the academy's records are hosted on Amazon Web Services in Milan, Italy; families, coaches, medical staff, academy staff and Academorix support read them within their role; Resend, Twilio and PostHog help run the service; Anthropic (United States) processes Assistant questions only when it is on":
-    "Карта того, где живут данные и кто к ним прикасается: записи академии размещены в Amazon Web Services в Милане (Италия); семьи, тренеры, медики, сотрудники академии и поддержка Academorix читают их в рамках своей роли; Resend, Twilio и PostHog помогают вести сервис; Anthropic (США) обрабатывает вопросы Ассистента только когда он включён",
+  "A map of where data lives and who touches it: the academy's records are hosted with Hetzner in Helsinki, Finland; families, coaches, medical staff, academy staff and Academorix support read them within their role; Resend, Twilio and PostHog help run the service; Anthropic (United States) processes Assistant questions only when it is on":
+    "Карта того, где живут данные и кто к ним прикасается: записи академии размещены в Hetzner в Хельсинки (Финляндия); семьи, тренеры, медики, сотрудники академии и поддержка Academorix читают их в рамках своей роли; Resend, Twilio и PostHog помогают вести сервис; Anthropic (США) обрабатывает вопросы Ассистента только когда он включён",
   "Who reads it": "Кто их читает",
   "Who helps run it": "Кто помогает вести сервис",
   "Their own child's records, and who opened them":
@@ -36,8 +36,8 @@ export const STRINGS: Record<string, string> = {
   "Only after the academy allows it, for a set time":
     "Только после разрешения академии и на заданное время",
   "Your academy's data": "Данные вашей академии",
-  "Records, files, photos, video and backups. Amazon Web Services, Milan, Italy (eu-south-1).":
-    "Записи, файлы, фото, видео и резервные копии. Amazon Web Services, Милан, Италия (eu-south-1).",
+  "Records, files, photos, video and backups. Hetzner, Helsinki, Finland.":
+    "Записи, файлы, фото, видео и резервные копии. Hetzner, Хельсинки, Финляндия.",
   Encrypted: "Зашифровано",
   US: "США",
   "United States": "Соединённые Штаты",
@@ -67,8 +67,8 @@ export const STRINGS: Record<string, string> = {
     "Карта: где хранятся и обрабатываются данные академии",
   "Processed, not used to train models": "Обрабатывается, но не используется для обучения моделей",
   "The console, the apps and your academy website.": "Консоль, приложения и сайт вашей академии.",
-  "What you enter is hosted on Amazon Web Services in Milan, Italy, for now":
-    "То, что вы вводите, пока размещается в Amazon Web Services в Милане (Италия)",
+  "What you enter is hosted with Hetzner in Helsinki, Finland, for now":
+    "То, что вы вводите, пока размещается в Hetzner в Хельсинки (Финляндия)",
   [`Assistant questions leave ${DL_EN.country} only while the Assistant is on. It is on from day one, and one switch turns it off`]: `Вопросы Ассистента покидают ${DL_RU.country}, только пока Ассистент включён. Он включён с первого дня, и один переключатель его выключает`,
   "Switch the Assistant off at any time: all AI processing stops and everything else keeps working":
     "Выключите Ассистента в любой момент: вся обработка ИИ прекращается, а всё остальное продолжает работать",
@@ -104,8 +104,8 @@ export const STRINGS: Record<string, string> = {
   "Fake data only": "Только вымышленные данные",
   "Sales demos and screenshots": "Демонстрации для продаж и скриншоты",
   "A real academy can never be created there": "Настоящую академию там создать нельзя",
-  "Hosted in Milan, Italy, for now: records, files, backups":
-    "Пока размещены в Милане (Италия): записи, файлы, резервные копии",
+  "Hosted in Helsinki, Finland, for now: records, files, backups":
+    "Пока размещены в Хельсинки (Финляндия): записи, файлы, резервные копии",
   "AI processing: processed, not used to train models":
     "Обработка ИИ: обрабатывается, но не используется для обучения моделей",
   "Sub-processor location": "Расположение субобработчика",
@@ -266,8 +266,8 @@ export const STRINGS: Record<string, string> = {
     "Загруженные файлы проверяются, прежде чем кто-либо сможет их открыть",
   "Bank details masked everywhere; a full value leaves only in an audited export":
     "Банковские реквизиты везде скрыты; полное значение уходит только в выгрузке с записью в журнал",
-  "Backups in the console's data settings: automatic backups of databases and files in Milan, Italy, point-in-time recovery on, restore rehearsal scheduled, and encryption in transit and at rest.":
-    "Резервные копии в настройках данных консоли: автоматические копии баз данных и файлов в Милане, Италия, восстановление на любой момент включено, репетиция восстановления запланирована, шифрование при передаче и при хранении.",
+  "Backups in the console's data settings: automatic backups of databases and files in Helsinki, Finland, point-in-time recovery on, restore rehearsal scheduled, and encryption in transit and at rest.":
+    "Резервные копии в настройках данных консоли: автоматические копии баз данных и файлов в Хельсинки, Финляндия, восстановление на любой момент включено, репетиция восстановления запланирована, шифрование при передаче и при хранении.",
   [`are stored ${DL_EN.short}, like the records, with point-in-time recovery.`]: `хранятся ${DL_RU.short}, как и записи, с восстановлением на любой момент.`,
   "Access control and roles": "Контроль доступа и роли",
   "Each person sees what their job needs": "Каждый видит то, что нужно для его работы",
@@ -412,8 +412,8 @@ export const STRINGS: Record<string, string> = {
   "For procurement and data protection officers": "Для закупок и ответственных за защиту данных",
   [`Your data is stored ${DL_EN.short}. Records, files, video and backups stay there. ${DL_EN.processing} This page names everything that leaves ${DL_EN.country}, and why.`]: `Ваши данные хранятся ${DL_RU.short}. Записи, файлы, видео и резервные копии остаются там. ${DL_RU.processing} Эта страница называет всё, что покидает ${DL_RU.country}, и почему.`,
   "Read the security page": "Читать страницу о безопасности",
-  "Amazon Web Services eu-south-1. Records, files, video and backups.":
-    "Amazon Web Services eu-south-1. Записи, файлы, видео и резервные копии.",
+  "Hetzner, Helsinki, Finland. Records, files, video and backups.":
+    "Hetzner, Helsinki, Finland. Записи, файлы, видео и резервные копии.",
   "The Assistant only, when it is on.": "Только для Ассистента, когда он включён.",
   "The Assistant only, when it is on. Not used to train models.":
     "Только для Ассистента, когда он включён. Не используется для обучения моделей.",
@@ -426,21 +426,21 @@ export const STRINGS: Record<string, string> = {
   "Shown in your own settings, checked daily": "Показано в ваших настройках, проверяется ежедневно",
   "You do not have to take this page's word for it. The console lists each kind of data, where it is stored and where it is processed.":
     "Вам не нужно верить этой странице на слово. Консоль показывает каждый вид данных, где он хранится и где обрабатывается.",
-  "Hosted in Milan, Italy, for now: records, files, video, backups and logs":
-    "Пока размещены в Милане (Италия): записи, файлы, видео, резервные копии и журналы",
+  "Hosted in Helsinki, Finland, for now: records, files, video, backups and logs":
+    "Пока размещены в Хельсинки (Финляндия): записи, файлы, видео, резервные копии и журналы",
   "AI processing, switched off by one toggle":
     "Обработка ИИ, которая выключается одним переключателем",
-  "Where each kind of data is kept, checked today: athlete, family and staff records, attendance, schedule and money, documents, photos and files, video and video analysis, and backups and activity logs are stored and processed in Italy; Assistant questions are processed in the United States or European Union, with a switch to turn the Assistant off.":
-    "Где хранится каждый вид данных, проверено сегодня: записи спортсменов, семей и сотрудников, посещаемость, расписание и деньги, документы, фото и файлы, видео и видеоанализ, резервные копии и журналы активности хранятся и обрабатываются в Италии; вопросы Ассистента обрабатываются в США или ЕС, с переключателем, который отключает Ассистента.",
+  "Where each kind of data is kept, checked today: athlete, family and staff records, attendance, schedule and money, documents, photos and files, video and video analysis, and backups and activity logs are stored and processed in Finland; Assistant questions are processed in the United States or European Union, with a switch to turn the Assistant off.":
+    "Где хранится каждый вид данных, проверено сегодня: записи спортсменов, семей и сотрудников, посещаемость, расписание и деньги, документы, фото и файлы, видео и видеоанализ, резервные копии и журналы активности хранятся и обрабатываются в Финляндии; вопросы Ассистента обрабатываются в США или ЕС, с переключателем, который отключает Ассистента.",
   "Every academy sees where each kind of its data is kept, checked every day. Sample data.":
     "Каждая академия видит, где хранится каждый вид её данных; это проверяется каждый день. Демонстрационные данные.",
   "In your settings.": "В ваших настройках.",
-  "Data hosted on Amazon Web Services in Milan, Italy, for all 3 branches, set at sign-up by the owner and changed only by migration with us; links to export all academy data, download the data report and see who viewed what.":
-    "Данные размещены в Amazon Web Services в Милане, Италия, для всех 3 филиалов; место задано владельцем при регистрации и меняется только переносом вместе с нами; со ссылками, чтобы выгрузить все данные академии, скачать отчёт о данных и увидеть, кто что просматривал.",
+  "Data hosted with Hetzner in Helsinki, Finland, for all 3 branches, set at sign-up by the owner and changed only by migration with us; links to export all academy data, download the data report and see who viewed what.":
+    "Данные размещены в Hetzner в Хельсинки, Финляндия, для всех 3 филиалов; место задано владельцем при регистрации и меняется только переносом вместе с нами; со ссылками, чтобы выгрузить все данные академии, скачать отчёт о данных и увидеть, кто что просматривал.",
   "Regional cells": "Региональные ячейки",
   "One region per academy, a cell of its own": "Один регион на академию, у каждого своя ячейка",
-  "Amazon Web Services eu-south-1. Records, files, video, backups and the audit log for every academy, with its own databases.":
-    "Amazon Web Services eu-south-1. Записи, файлы, видео, резервные копии и журнал аудита каждой академии, со своими базами данных.",
+  "Hetzner Online GmbH, Helsinki. Records, files, video, backups and the audit log for every academy, with its own databases.":
+    "Hetzner, Helsinki, Finland. Записи, файлы, видео, резервные копии и журнал аудита каждой академии, со своими базами данных.",
   [`What leaves ${DL_EN.country}, and why`]: `Что покидает ${DL_RU.country} и почему`,
   "A short list, each with a reason": "Короткий список, у каждого пункта своя причина",
   "Everything else stays in the cell. These are the services that need a piece of data to do their job, and what each one receives.":
@@ -545,22 +545,22 @@ export const STRINGS: Record<string, string> = {
   "What went wrong, with no personal data attached.": "Что пошло не так, без персональных данных.",
   Sentry: "Sentry",
   "No personal data": "Без персональных данных",
-  "Data centre: Amazon Web Services in Milan, Italy (region eu-south-1).":
-    "Центр обработки данных: Amazon Web Services в Милане (Италия), регион eu-south-1.",
-  // ACA-2108: hosting on Amazon Web Services in Milan, Italy; sub-processors as DPA v1.0 Annex C
-  "Your data is hosted in Milan, Italy, for now": "Ваши данные пока размещены в Милане (Италия)",
+  "Data centre: Hetzner in Helsinki, Finland.":
+    "Центр обработки данных: Hetzner в Хельсинки (Финляндия).",
+  // ACA-2108: hosting on Hetzner in Helsinki, Finland; sub-processors as DPA v1.0 Annex C
+  "Your data is hosted in Helsinki, Finland, for now":
+    "Ваши данные пока размещены в Хельсинки (Финляндия)",
   Qatar: "Катар",
-  Italy: "Италия",
+  Finland: "Финляндия",
   "Hosted here": "Размещены здесь",
   "Hosted here: records, files, photos, video, backups and activity logs. Nothing else keeps a copy.":
     "Размещены здесь: записи, файлы, фото, видео, резервные копии и журналы активности. Больше нигде копий нет.",
-  "Amazon Web Services, Milan (eu-south-1)": "Amazon Web Services, Милан (eu-south-1)",
-  "Hosted here: Amazon Web Services, Milan (eu-south-1)":
-    "Размещены здесь: Amazon Web Services, Милан (eu-south-1)",
+  "Hetzner, Helsinki": "Hetzner, Хельсинки",
+  "Hosted here: Hetzner, Helsinki": "Размещены здесь: Hetzner, Хельсинки",
   Planned: "Запланировано",
   "Copies in the old region, backups included, deleted within 90 days of a move":
     "Копии в прежнем регионе, включая резервные, удаляются в течение 90 дней после переноса",
-  "Milan, Italy · eu-south-1": "Милан, Италия · eu-south-1",
+  "Helsinki, Finland": "Хельсинки, Финляндия",
   "Provides build and deployment tooling. It stores no academy data":
     "Предоставляет инструменты сборки и развёртывания. Данных академий не хранит",
   "No academy data": "Без данных академий",
@@ -593,15 +593,13 @@ export const STRINGS: Record<string, string> = {
     "Academorix AI (Claude API), включён с первого дня, пока академия его не выключит. Не используется для обучения моделей ИИ",
   "Before we add or replace a sub-processor, we update this list and give the notice our DPA sets out.":
     "Прежде чем добавить или заменить субобработчика, мы обновляем этот список и направляем уведомление, предусмотренное нашим соглашением об обработке данных.",
-  "Where is your children's data? In Milan, Italy, for now.":
-    "Где данные ваших детей? Пока в Милане (Италия).",
+  "Where is your children's data? In Helsinki, Finland, for now.":
+    "Где данные ваших детей? Пока в Хельсинки (Финляндия).",
   "Where data is stored": "Где хранятся данные",
-  "Milan, Italy": "Милан (Италия)",
-  "On Amazon Web Services (region eu-south-1)": "В Amazon Web Services (регион eu-south-1)",
-  // ACA-2108: hosting on Amazon Web Services in Milan, Italy; sub-processors as DPA v1.0 Annex C
+  "With Hetzner Online GmbH": "У Hetzner Online GmbH",
+  // ACA-2108: hosting on Hetzner in Helsinki, Finland; sub-processors as DPA v1.0 Annex C
   [`Data is backed up automatically ${DL_EN.short}.`]: `Резервные копии создаются автоматически ${DL_RU.short}.`,
-  "Milan, Italy (eu-south-1)": "Милан, Италия (eu-south-1)",
-  "Milan, Italy (Amazon Web Services)": "Милан, Италия (Amazon Web Services)",
+  "Helsinki, Finland (Hetzner)": "Хельсинки, Финляндия (Hetzner)",
   // ACA-3137: the owner-signed interim EU hosting package (3 Dec 2026): each location's status
   // and the move promise as signed
   [`${DL_EN.long} We give academies at least 14 days' written notice before a planned move to another location, naming the location and the date. If an outage or the impairment of a region forces a move, we tell them in writing within 72 hours after the move starts, naming the location and the reason. ${AI_EN.where}`]: `${DL_RU.long} Мы письменно уведомляем академии не менее чем за 14 дней до планового переноса данных в другое место, указывая место и дату. Если перенос вызван сбоем или нарушением работы региона, мы письменно сообщаем об этом в течение 72 часов после начала переноса, указывая место и причину. ${AI_RU.where}`,
@@ -619,17 +617,17 @@ export const STRINGS: Record<string, string> = {
     "Площадка в странах Залива, приостановлена в связи с текущими обстоятельствами, как ОАЭ и Бахрейн.",
   "Academy data returns to the Gulf when service resumes":
     "Данные академий вернутся в страны Залива, когда работа там возобновится",
-  "European Union: Milan, Italy": "Европейский союз: Милан, Италия",
+  "European Union: Helsinki, Finland": "Европейский союз: Хельсинки, Финляндия",
   "Used only while no Gulf location can be used":
     "Используется, только пока ни одна площадка в странах Залива недоступна",
   "Where academy data is hosted, and the status of each location":
     "Где размещаются данные академий и статус каждой площадки",
-  "Academy data, including backups, is hosted with Amazon Web Services (AWS), in one location at a time. Backups are kept in the same location as the data. Our home locations are in the Gulf. We use the location in Italy only while no Gulf location can be used because of a provider outage or the impairment of a region. When service resumes in the Gulf, we move academy data back to a Gulf location.":
-    "Данные академий, включая резервные копии, размещаются в Amazon Web Services (AWS), в одном месте в каждый момент времени. Резервные копии хранятся там же, где и данные. Наши основные площадки находятся в странах Залива. Площадку в Италии мы используем, только пока ни одна площадка в странах Залива не может работать из-за сбоя у провайдера или нарушения работы региона. Когда работа в странах Залива возобновится, мы перенесём данные академий обратно на площадку в странах Залива.",
-  "Each region has its own databases, files and backups. Between regions we share only a list of web addresses and the region each belongs to, with no names and no people. Academy data is hosted in one location at a time: for now in Milan, Italy, because the Gulf locations are paused due to current circumstances. It returns to the Gulf when service resumes.":
-    "У каждого региона свои базы данных, файлы и резервные копии. Между регионами мы делимся только списком веб-адресов и регионом каждого из них, без имён и без людей. Данные академий размещаются в одном месте в каждый момент времени: пока что в Милане (Италия), потому что площадки в странах Залива приостановлены в связи с текущими обстоятельствами. Данные вернутся в страны Залива, когда работа там возобновится.",
-  "A map of where data lives: Milan, Italy is active for now, Saudi Arabia is paused due to current circumstances, and the Assistant processes in the United States or the EU while it is on":
-    "Карта того, где живут данные: Милан (Италия) пока активен, Саудовская Аравия приостановлена в связи с текущими обстоятельствами, а Ассистент обрабатывает данные в США или ЕС, пока он включён",
+  "Academy data, including backups, is hosted in one location at a time. Backups are kept in the same location as the data. For now that is Hetzner Online GmbH, a German company, in Helsinki, Finland. Our home locations are in the Gulf. We use the location in Finland only while no Gulf location can be used because of a provider outage or the impairment of a region. When service resumes in the Gulf, we move academy data back to a Gulf location.":
+    "Данные академий, включая резервные копии, размещаются в Amazon Web Services (AWS), в одном месте в каждый момент времени. Резервные копии хранятся там же, где и данные. Наши основные площадки находятся в странах Залива. Площадку в Финляндии мы используем, только пока ни одна площадка в странах Залива не может работать из-за сбоя у провайдера или нарушения работы региона. Когда работа в странах Залива возобновится, мы перенесём данные академий обратно на площадку в странах Залива.",
+  "Each region has its own databases, files and backups. Between regions we share only a list of web addresses and the region each belongs to, with no names and no people. Academy data is hosted in one location at a time: for now in Helsinki, Finland, because the Gulf locations are paused due to current circumstances. It returns to the Gulf when service resumes.":
+    "У каждого региона свои базы данных, файлы и резервные копии. Между регионами мы делимся только списком веб-адресов и регионом каждого из них, без имён и без людей. Данные академий размещаются в одном месте в каждый момент времени: пока что в Хельсинки (Финляндия), потому что площадки в странах Залива приостановлены в связи с текущими обстоятельствами. Данные вернутся в страны Залива, когда работа там возобновится.",
+  "A map of where data lives: Helsinki, Finland is active for now, Saudi Arabia is paused due to current circumstances, and the Assistant processes in the United States or the EU while it is on":
+    "Карта того, где живут данные: Хельсинки (Финляндия) пока активен, Саудовская Аравия приостановлена в связи с текущими обстоятельствами, а Ассистент обрабатывает данные в США или ЕС, пока он включён",
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */
@@ -637,6 +635,6 @@ export const MARKS: Record<string, string> = {
   "Where academy data is hosted, and the status of each location": "статус каждой площадки",
   "Know who sees your data": "ваши данные",
   "One bug must never open another academy's records": "записи другой академии",
-  "Your data is hosted in Milan, Italy, for now": "в Милане (Италия)",
-  "Where is your children's data? In Milan, Italy, for now.": "в Милане (Италия)",
+  "Your data is hosted in Helsinki, Finland, for now": "в Хельсинки (Финляндия)",
+  "Where is your children's data? In Helsinki, Finland, for now.": "в Хельсинки (Финляндия)",
 };

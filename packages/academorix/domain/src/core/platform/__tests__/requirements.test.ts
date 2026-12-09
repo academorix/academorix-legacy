@@ -236,8 +236,8 @@ describe("what a submission must carry", () => {
 describe("the legal documents an acceptance names", () => {
   // The hash of each approved source file is checked in services/platform/tenancy/src/__tests__/requirements-documents.test.ts.
   it("is looked up by kind, version and locale; an unknown one is null", () => {
-    // v1.0 to v1.0.4 (the archive) and v1.0.5 (in force), three documents in two languages each.
-    expect(LEGAL_DOCUMENTS.length).toBe(36);
+    // v1.0 to v1.0.5 (the archive) and v1.0.6 (in force), three documents in two languages each.
+    expect(LEGAL_DOCUMENTS.length).toBe(42);
     expect(legalDocument("terms", "1.0", "en")?.path).toBe("/legal/terms");
     expect(legalDocument("terms", "1.0.1", "en")?.path).toBe("/legal/terms");
     expect(legalDocument("terms", "1.0.2", "en")?.path).toBe("/legal/terms");
@@ -245,12 +245,13 @@ describe("the legal documents an acceptance names", () => {
     expect(legalDocument("dpa", "1.0.3", "ar")?.path).toBe("/legal/dpa");
     expect(legalDocument("dpa", "1.0.4", "ar")?.path).toBe("/legal/dpa");
     expect(legalDocument("dpa", "1.0.5", "ar")?.path).toBe("/legal/dpa");
+    expect(legalDocument("dpa", "1.0.6", "ar")?.path).toBe("/legal/dpa");
     expect(legalDocument("terms", "9.9", "en")).toBeNull();
     expect(legalDocument("founding_agreement", "1.0", "en")).toBeNull();
   });
-  it("carries every version with its own hashes; v1.0.5 is current", () => {
-    expect(LEGAL_VERSION).toBe("1.0.5");
-    for (const version of ["1.0", "1.0.1", "1.0.2", "1.0.3", "1.0.4", "1.0.5"])
+  it("carries every version with its own hashes; v1.0.6 is current", () => {
+    expect(LEGAL_VERSION).toBe("1.0.6");
+    for (const version of ["1.0", "1.0.1", "1.0.2", "1.0.3", "1.0.4", "1.0.5", "1.0.6"])
       for (const kind of ["terms", "dpa", "privacy_notice"] as const)
         for (const locale of ["en", "ar"] as const)
           expect(

@@ -106,7 +106,7 @@ export function companyLine(facts: CompanyFacts = COMPANY_FACTS): string {
  * seed and the academy websites that says where data is stored (CTO ruling 28 Nov 2026, ACA-2543).
  *
  * It says what the legal text in force says (v1.0.5, the owner-signed interim EU hosting package of
- * 3 Dec 2026, FIG-88, ACA-3137): academy data is stored in Milan, Italy, for now, while the Gulf
+ * 3 Dec 2026, FIG-88, ACA-3137): academy data is stored in Helsinki, Finland, for now, while the Gulf
  * locations (the UAE, Bahrain and Saudi Arabia) are paused due to current circumstances, and it
  * returns to the Gulf when service there resumes; some AI and video processing runs in the EU or
  * the US, with consent. Until 3 Dec 2026 it was Qatar (Doha), as legal v2.2 says (owner-approved
@@ -121,17 +121,17 @@ export function companyLine(facts: CompanyFacts = COMPANY_FACTS): string {
  * from; the twelve on-demand languages show English until a native reader translates them.
  */
 export interface DataLocationWords {
-  /** The place as a name: "Italy (Milan)". */
+  /** The place as a name: "Finland (Helsinki)". */
   readonly place: string;
-  /** The country alone, for what leaves it: "Italy". */
+  /** The country alone, for what leaves it: "Finland". */
   readonly country: string;
-  /** The place inside a sentence: "in Italy (Milan)". */
+  /** The place inside a sentence: "in Finland (Helsinki)". */
   readonly short: string;
-  /** Outside the country: "outside Italy". (Russian: the accusative, for "what leaves" it.) */
+  /** Outside the country: "outside Finland". (Russian: the accusative, for "what leaves" it.) */
   readonly outside: string;
-  /** A title or label: "Stored in Italy (Milan)". */
+  /** A title or label: "Stored in Finland (Helsinki)". */
   readonly label: string;
-  /** The long form, whole sentences: "Academy data is stored in Italy (Milan), for now. It returns ..." */
+  /** The long form, whole sentences: "Academy data is stored in Finland (Helsinki), for now. It returns ..." */
   readonly long: string;
   /** The consented-processing clause, a whole sentence. */
   readonly processing: string;
@@ -143,31 +143,31 @@ export const DATA_LOCATION: {
   readonly ru: DataLocationWords;
 } = Object.freeze({
   en: Object.freeze({
-    place: "Italy (Milan)",
-    country: "Italy",
-    short: "in Italy (Milan)",
-    outside: "outside Italy",
-    label: "Stored in Italy (Milan)",
-    long: "Academy data is stored in Italy (Milan), for now. It returns to the Gulf when service there resumes.",
+    place: "Finland (Helsinki)",
+    country: "Finland",
+    short: "in Finland (Helsinki)",
+    outside: "outside Finland",
+    label: "Stored in Finland (Helsinki)",
+    long: "Academy data is stored in Finland (Helsinki), for now. It returns to the Gulf when service there resumes.",
     processing: "Some AI and video processing runs in the EU or the US, with consent.",
   }),
   ar: Object.freeze({
-    place: "إيطاليا (ميلانو)",
-    country: "إيطاليا",
-    short: "في إيطاليا (ميلانو)",
-    outside: "خارج إيطاليا",
-    label: "مخزّنة في إيطاليا (ميلانو)",
-    long: "تُخزَّن بيانات الأكاديمية حالياً في إيطاليا (ميلانو)، وتعود إلى الخليج حين تُستأنف الخدمة فيه.",
+    place: "فنلندا (هلسنكي)",
+    country: "فنلندا",
+    short: "في فنلندا (هلسنكي)",
+    outside: "خارج فنلندا",
+    label: "مخزّنة في فنلندا (هلسنكي)",
+    long: "تُخزَّن بيانات الأكاديمية حالياً في فنلندا (هلسنكي)، وتعود إلى الخليج حين تُستأنف الخدمة فيه.",
     processing:
       "وتجري بعض عمليات المعالجة بالذكاء الاصطناعي ومعالجة الفيديو في الاتحاد الأوروبي أو الولايات المتحدة، بعد الموافقة.",
   }),
   ru: Object.freeze({
-    place: "Италия (Милан)",
-    country: "Италию",
-    short: "в Италии (Милан)",
-    outside: "за пределами Италии",
-    label: "Хранятся в Италии (Милан)",
-    long: "Данные академии пока хранятся в Италии (Милан). Они вернутся в страны Залива, когда там возобновится работа сервиса.",
+    place: "Финляндия (Хельсинки)",
+    country: "Финляндию",
+    short: "в Финляндии (Хельсинки)",
+    outside: "за пределами Финляндии",
+    label: "Хранятся в Финляндии (Хельсинки)",
+    long: "Данные академии пока хранятся в Финляндии (Хельсинки). Они вернутся в страны Залива, когда там возобновится работа сервиса.",
     processing: "Часть обработки ИИ и видео выполняется в ЕС или США при наличии согласия.",
   }),
 });

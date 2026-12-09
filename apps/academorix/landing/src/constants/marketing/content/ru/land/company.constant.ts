@@ -37,7 +37,7 @@ function ruSports(n: number): string {
 }
 
 export const STRINGS: Record<string, string> = {
-  "Hosted in Milan, Italy, for now": "Пока размещены в Милане (Италия)",
+  "Hosted in Helsinki, Finland, for now": "Пока размещены в Хельсинки (Финляндия)",
   "Our mission, and the Academorix team by role": "Наша миссия и команда Academorix по ролям",
   "Our mission": "Наша миссия",
   Founder: "Основатель",
@@ -261,8 +261,8 @@ export const STRINGS: Record<string, string> = {
     "Веб-панель управления, Mac и Windows, iPhone и Android",
   "Where data is hosted": "Где размещены данные",
   "About Academorix, {count} words": "Об Academorix, слов: {count}",
-  "Academorix is the operating system for sports academies. Owners, coaches, front desks and families share one place for schedules, attendance, player progress, guardian safety and payments, in English, Arabic and Russian. Built in the United Arab Emirates, it hosts every academy's personal data on Amazon Web Services in Milan, Italy, for now, with AI features in Sweden (Amazon Bedrock) and the United States (Anthropic), and works for any sport, from football and swimming to karate and padel.":
-    "Academorix — операционная система для спортивных академий. Владельцы, тренеры, администраторы и семьи работают в одном месте: расписание, посещаемость, прогресс игроков, безопасность детей и платежи, на английском, арабском и русском. Продукт создан в ОАЭ, пока размещает персональные данные каждой академии в Amazon Web Services в Милане (Италия), функции ИИ работают в Швеции (Amazon Bedrock) и США (Anthropic), и подходит для любого вида спорта, от футбола и плавания до карате и падела.",
+  "Academorix is the operating system for sports academies. Owners, coaches, front desks and families share one place for schedules, attendance, player progress, guardian safety and payments, in English, Arabic and Russian. Built in the United Arab Emirates, it hosts every academy's personal data on Hetzner in Helsinki, Finland, for now, with AI features in Sweden (Amazon Bedrock) and the United States (Anthropic), and works for any sport, from football and swimming to karate and padel.":
+    "Academorix — операционная система для спортивных академий. Владельцы, тренеры, администраторы и семьи работают в одном месте: расписание, посещаемость, прогресс игроков, безопасность детей и платежи, на английском, арабском и русском. Продукт создан в ОАЭ, пока размещает персональные данные каждой академии в Hetzner в Хельсинки (Финляндия), функции ИИ работают в Швеции (Amazon Bedrock) и США (Anthropic), и подходит для любого вида спорта, от футбола и плавания до карате и падела.",
   "Copy text": "Скопировать текст",
   "For articles in another language": "Для статей на другом языке",
   "Colour and type sheet": "Лист цветов и шрифтов",
@@ -514,8 +514,8 @@ export const STRINGS: Record<string, string> = {
     "Академии в любой точке мира, а приложения и этот сайт — на 15 языках.",
   "Where we are: a flight map to our office in Dubai":
     "Где мы: карта полёта до нашего офиса в Дубае",
-  "Map from Milan, Italy, where academy data is stored, to our office in Dubai.":
-    "Карта от Милана (Италия), где хранятся данные академий, до нашего офиса в Дубае.",
+  "Map from Helsinki, Finland, where academy data is stored, to our office in Dubai.":
+    "Карта от Хельсинки (Финляндия), где хранятся данные академий, до нашего офиса в Дубае.",
   "Flight map from {origin}, your time zone, to our office in Dubai, {distance} km away.":
     "Карта полёта от вашего часового пояса ({origin}) до нашего офиса в Дубае, {distance} км.",
   "Our office": "Наш офис",

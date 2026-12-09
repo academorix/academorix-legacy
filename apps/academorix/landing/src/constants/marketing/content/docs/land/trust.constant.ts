@@ -42,18 +42,18 @@ const PAUSED = "Paused due to current circumstances";
 
 /**
  * Every hosting location and its signed status (legal v1.0.5 privacy §10 and DPA §8 point to the
- * Trust page for it): the EU, Milan, Italy, active and temporary; the UAE, Bahrain and Saudi
+ * Trust page for it): the EU, Helsinki, Finland, active and temporary; the UAE, Bahrain and Saudi
  * Arabia paused due to current circumstances. Shown on `/trust` and `/trust/data-residency`. The
  * keys are not data-region ids, so each cell's status is the one written here.
  */
 const LOCATION_CELLS: RegionCellsSection["cells"] = [
   {
     key: "qa",
-    name: "European Union: Milan, Italy",
+    name: "European Union: Helsinki, Finland",
     chip: "Active (temporary)",
     status: "live",
-    flag: "IT",
-    body: "Amazon Web Services eu-south-1. Records, files, video, backups and the audit log for every academy, with its own databases.",
+    flag: "FI",
+    body: "Hetzner Online GmbH, Helsinki. Records, files, video, backups and the audit log for every academy, with its own databases.",
     points: [
       "Used only while no Gulf location can be used",
       `Backed up automatically ${DL_EN.short}, with point-in-time recovery`,
@@ -117,12 +117,12 @@ const TRUST: PageDoc = {
         { label: "Guardian safety features", href: "/safety", variant: "tertiary" },
       ],
       chips: [
-        { text: "Hosted in Milan, Italy, for now", flag: true },
+        { text: "Hosted in Helsinki, Finland, for now", flag: true },
         { text: "Isolated per academy" },
       ],
       scene: {
         label:
-          "A map of where data lives and who touches it: the academy's records are hosted on Amazon Web Services in Milan, Italy; families, coaches, medical staff, academy staff and Academorix support read them within their role; Resend, Twilio and PostHog help run the service; Anthropic (United States) processes Assistant questions only when it is on",
+          "A map of where data lives and who touches it: the academy's records are hosted with Hetzner in Helsinki, Finland; families, coaches, medical staff, academy staff and Academorix support read them within their role; Resend, Twilio and PostHog help run the service; Anthropic (United States) processes Assistant questions only when it is on",
         readersLabel: "Who reads it",
         helpersLabel: "Who helps run it",
         readers: [
@@ -153,9 +153,9 @@ const TRUST: PageDoc = {
           },
         ],
         hub: {
-          label: "Hosted in Milan, Italy, for now",
+          label: "Hosted in Helsinki, Finland, for now",
           title: "Your academy's data",
-          body: "Records, files, photos, video and backups. Amazon Web Services, Milan, Italy (eu-south-1).",
+          body: "Records, files, photos, video and backups. Hetzner, Helsinki, Finland.",
           chips: ["Encrypted", "Isolated per academy"],
         },
         helpers: [
@@ -224,8 +224,8 @@ const TRUST: PageDoc = {
       anchor: "data-residency",
       tone: "night",
       eyebrow: "Data residency",
-      title: "Your data is hosted in Milan, Italy, for now",
-      titleMark: "Milan, Italy",
+      title: "Your data is hosted in Helsinki, Finland, for now",
+      titleMark: "Helsinki, Finland",
       lede: `${DL_EN.long} ${MOVE_NOTICE} ${AI_EN.where}`,
       stores: [
         "Athlete, family and staff records, files, photos and media, video and video analysis, backups, activity logs",
@@ -260,7 +260,7 @@ const TRUST: PageDoc = {
           label: "Your academy",
           body: "The console, the apps and your academy website.",
           points: [
-            "What you enter is hosted on Amazon Web Services in Milan, Italy, for now",
+            "What you enter is hosted with Hetzner in Helsinki, Finland, for now",
             `Assistant questions leave ${DL_EN.country} only while the Assistant is on. It is on from day one, and one switch turns it off`,
             "Switch the Assistant off at any time: all AI processing stops and everything else keeps working",
           ],
@@ -276,21 +276,21 @@ const TRUST: PageDoc = {
           {
             key: "qa",
             kind: "stored",
-            name: "Italy",
-            short: "Italy",
+            name: "Finland",
+            short: "Finland",
             role: "Hosted here",
             chip: "Active (temporary)",
             happens:
               "Hosted here: records, files, photos, video, backups and activity logs. Nothing else keeps a copy.",
-            providerRegion: "Amazon Web Services, Milan (eu-south-1)",
-            where: "Data centre: Amazon Web Services in Milan, Italy (region eu-south-1).",
+            providerRegion: "Hetzner, Helsinki",
+            where: "Data centre: Hetzner in Helsinki, Finland.",
             points: [
               "Encrypted in transit and at rest",
               "Each academy isolated in the app, and again by the database",
               `Backed up automatically ${DL_EN.short}, with point-in-time recovery`,
             ],
             foot: MOVE_NOTICE,
-            listWhere: "Hosted here: Amazon Web Services, Milan (eu-south-1)",
+            listWhere: "Hosted here: Hetzner, Helsinki",
             listPoints: [
               "Athlete, family and staff records, files, photos, video and video analysis, backups, activity logs",
               "Encrypted in transit and at rest",
@@ -365,7 +365,7 @@ const TRUST: PageDoc = {
           },
         ],
         legend: {
-          stored: "Hosted in Milan, Italy, for now: records, files, backups",
+          stored: "Hosted in Helsinki, Finland, for now: records, files, backups",
           ai: "AI processing: processed, not used to train models",
           sub: "Sub-processor location",
           future: PAUSED,
@@ -407,7 +407,7 @@ const TRUST: PageDoc = {
       anchor: "locations",
       title: "Where academy data is hosted, and the status of each location",
       titleMark: "the status of each location",
-      lede: "Academy data, including backups, is hosted with Amazon Web Services (AWS), in one location at a time. Backups are kept in the same location as the data. Our home locations are in the Gulf. We use the location in Italy only while no Gulf location can be used because of a provider outage or the impairment of a region. When service resumes in the Gulf, we move academy data back to a Gulf location.",
+      lede: "Academy data, including backups, is hosted in one location at a time. Backups are kept in the same location as the data. For now that is Hetzner Online GmbH, a German company, in Helsinki, Finland. Our home locations are in the Gulf. We use the location in Finland only while no Gulf location can be used because of a provider outage or the impairment of a region. When service resumes in the Gulf, we move academy data back to a Gulf location.",
       cells: LOCATION_CELLS,
     },
     {
@@ -474,9 +474,9 @@ const TRUST: PageDoc = {
             {
               purpose: "Application hosting, databases, file storage and backups",
               data: "All academy data",
-              location: "Milan, Italy · eu-south-1",
-              country: "IT",
-              provider: "Amazon Web Services",
+              location: "Helsinki, Finland",
+              country: "FI",
+              provider: "Hetzner Online GmbH",
             },
             {
               // legal v1.0.5 Annex C (CTO, 3 Dec 2026): build and deployment tooling, no tracing metadata
@@ -828,7 +828,7 @@ const SECURITY: PageDoc = {
         src: "/shots/trust/security-data-settings.webp",
         width: 1600,
         height: 753,
-        alt: "Backups in the console's data settings: automatic backups of databases and files in Milan, Italy, point-in-time recovery on, restore rehearsal scheduled, and encryption in transit and at rest.",
+        alt: "Backups in the console's data settings: automatic backups of databases and files in Helsinki, Finland, point-in-time recovery on, restore rehearsal scheduled, and encryption in transit and at rest.",
         caption: `are stored ${DL_EN.short}, like the records, with point-in-time recovery.`,
       },
       captionLead: "Backups",
@@ -1081,7 +1081,7 @@ const SECURITY: PageDoc = {
  * `/trust/data-residency` (board LandDataResidency, canvas v43; anchors from the product bar's
  * `pages.json`): where academy data is stored (`DATA_LOCATION`; the UAE is where an academy operates,
  * never a planned data region: CTO ruling 28 Nov, ACA-2543), the hosting locations and their
- * signed status (Milan, Italy active and temporary; the UAE, Bahrain and Saudi Arabia paused due
+ * signed status (Helsinki, Finland active and temporary; the UAE, Bahrain and Saudi Arabia paused due
  * to current circumstances: owner-signed interim EU hosting package, 3 Dec 2026), what leaves Qatar and
  * why, who can see it, AI processing, the data tools and the questions procurement asks. A light
  * page; its own hero is the map with Qatar lit, and its one lime action is "Request our DPA" (the
@@ -1103,8 +1103,8 @@ const DATA_RESIDENCY: PageDoc = {
       _key: "hero",
       eyebrow: "Data residency",
       audience: "For procurement and data protection officers",
-      title: "Where is your children's data? In Milan, Italy, for now.",
-      titleMark: "In Milan, Italy",
+      title: "Where is your children's data? In Helsinki, Finland, for now.",
+      titleMark: "In Helsinki, Finland",
       body: `Your data is stored ${DL_EN.short}. Records, files, video and backups stay there. ${DL_EN.processing} This page names everything that leaves ${DL_EN.country}, and why.`,
       ctas: [
         { label: "Request our DPA", href: "/trust#dpa", variant: "primary" },
@@ -1112,17 +1112,17 @@ const DATA_RESIDENCY: PageDoc = {
       ],
       map: {
         label:
-          "A map of where data lives: Milan, Italy is active for now, Saudi Arabia is paused due to current circumstances, and the Assistant processes in the United States or the EU while it is on",
+          "A map of where data lives: Helsinki, Finland is active for now, Saudi Arabia is paused due to current circumstances, and the Assistant processes in the United States or the EU while it is on",
         pins: [
           {
             key: "qa",
-            name: "Italy",
+            name: "Finland",
             chip: "Active (temporary)",
-            flag: "IT",
-            body: "Amazon Web Services eu-south-1. Records, files, video and backups.",
+            flag: "FI",
+            body: "Hetzner, Helsinki, Finland. Records, files, video and backups.",
             happens:
               "Athlete, family and staff records, files, photos and media, video and video analysis, backups, activity logs.",
-            providerRegion: "Data centre: Amazon Web Services in Milan, Italy (region eu-south-1).",
+            providerRegion: "Data centre: Hetzner in Helsinki, Finland.",
             facts: [
               "Encrypted in transit and at rest",
               "Each academy isolated in the app, and again by the database",
@@ -1160,11 +1160,11 @@ const DATA_RESIDENCY: PageDoc = {
         },
         lift: {
           label: "Where data is stored",
-          title: "Milan, Italy",
-          body: "On Amazon Web Services (region eu-south-1)",
+          title: "Helsinki, Finland",
+          body: "With Hetzner Online GmbH",
         },
         legend: [
-          { key: "qa", name: "Italy", chip: "Active (temporary)", flag: "IT" },
+          { key: "qa", name: "Finland", chip: "Active (temporary)", flag: "FI" },
           { key: "ksa", name: "Saudi Arabia", chip: PAUSED },
           { name: "US and EU", flag: "US", body: "The Assistant only, when on" },
         ],
@@ -1198,7 +1198,7 @@ const DATA_RESIDENCY: PageDoc = {
       title: "Shown in your own settings, checked daily",
       lede: "You do not have to take this page's word for it. The console lists each kind of data, where it is stored and where it is processed.",
       checks: [
-        "Hosted in Milan, Italy, for now: records, files, video, backups and logs",
+        "Hosted in Helsinki, Finland, for now: records, files, video, backups and logs",
         "AI processing, switched off by one toggle",
         "Region fixed per academy at sign-up",
       ],
@@ -1208,7 +1208,7 @@ const DATA_RESIDENCY: PageDoc = {
         src: "/shots/trust/residency-data-where.webp",
         width: 1600,
         height: 1284,
-        alt: "Where each kind of data is kept, checked today: athlete, family and staff records, attendance, schedule and money, documents, photos and files, video and video analysis, and backups and activity logs are stored and processed in Italy; Assistant questions are processed in the United States or European Union, with a switch to turn the Assistant off.",
+        alt: "Where each kind of data is kept, checked today: athlete, family and staff records, attendance, schedule and money, documents, photos and files, video and video analysis, and backups and activity logs are stored and processed in Finland; Assistant questions are processed in the United States or European Union, with a switch to turn the Assistant off.",
         caption:
           "Every academy sees where each kind of its data is kept, checked every day. Sample data.",
       },
@@ -1218,7 +1218,7 @@ const DATA_RESIDENCY: PageDoc = {
         src: "/shots/trust/residency-data-region.webp",
         width: 1260,
         height: 912,
-        alt: "Data hosted on Amazon Web Services in Milan, Italy, for all 3 branches, set at sign-up by the owner and changed only by migration with us; links to export all academy data, download the data report and see who viewed what.",
+        alt: "Data hosted with Hetzner in Helsinki, Finland, for all 3 branches, set at sign-up by the owner and changed only by migration with us; links to export all academy data, download the data report and see who viewed what.",
       },
     },
     {
@@ -1227,7 +1227,7 @@ const DATA_RESIDENCY: PageDoc = {
       anchor: "regions",
       eyebrow: "Regional cells",
       title: "One region per academy, a cell of its own",
-      lede: "Each region has its own databases, files and backups. Between regions we share only a list of web addresses and the region each belongs to, with no names and no people. Academy data is hosted in one location at a time: for now in Milan, Italy, because the Gulf locations are paused due to current circumstances. It returns to the Gulf when service resumes.",
+      lede: "Each region has its own databases, files and backups. Between regions we share only a list of web addresses and the region each belongs to, with no names and no people. Academy data is hosted in one location at a time: for now in Helsinki, Finland, because the Gulf locations are paused due to current circumstances. It returns to the Gulf when service resumes.",
       cells: LOCATION_CELLS,
     },
     {

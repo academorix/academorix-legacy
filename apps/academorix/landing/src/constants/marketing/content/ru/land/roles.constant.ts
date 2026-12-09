@@ -508,8 +508,8 @@ export const STRINGS: Record<string, string> = {
   "Not kept on devices": "Не хранится на устройствах",
   "A profile isn't cached on a phone or a laptop after it is closed.":
     "Профиль не кэшируется на телефоне или ноутбуке после закрытия.",
-  "Personal data, health records included, is hosted on Amazon Web Services in Milan, Italy.":
-    "Персональные данные, включая медицинские карты, размещены в Amazon Web Services в Милане (Италия).",
+  "Personal data, health records included, is hosted with Hetzner in Helsinki, Finland.":
+    "Персональные данные, включая медицинские карты, размещены в Hetzner в Хельсинки (Финляндия).",
   "Medical questions": "Медицинские вопросы",
   "Asked by the medical team": "Спрашивает медицинская команда",
   "Can the owner read clinical notes?": "Может ли владелец читать клинические заметки?",
@@ -525,8 +525,8 @@ export const STRINGS: Record<string, string> = {
   "Guardians see the injury, the return-to-play stage and the restriction, and sign off each return in the family app. Clinical notes stay with medical staff.":
     "Родители видят травму, этап возвращения к игре и ограничение и подтверждают каждое возвращение в приложении для семей. Клинические заметки остаются у медперсонала.",
   "Where is the data stored?": "Где хранятся данные?",
-  "Personal data, health records included, is hosted on Amazon Web Services in Milan, Italy, for now. Health records are never sent to Academorix AI.":
-    "Персональные данные, включая медицинские карты, пока размещены в Amazon Web Services в Милане (Италия). Медицинские карты никогда не отправляются в Academorix AI.",
+  "Personal data, health records included, is hosted with Hetzner in Helsinki, Finland, for now. Health records are never sent to Academorix AI.":
+    "Персональные данные, включая медицинские карты, пока размещены в Hetzner в Хельсинки (Финляндия). Медицинские карты никогда не отправляются в Academorix AI.",
   "Show your medical team": "Покажите вашей медицинской команде",
   "We walk your medical staff through a profile, a clearance and a return to play on a practice academy.":
     "Мы проведём ваш медперсонал по профилю, допуску и возвращению к игре в учебной академии.",
@@ -654,7 +654,7 @@ export const STRINGS: Record<string, string> = {
   "You, the academy's medical staff, and your child's coach while on duty for a session with your child, from 30 minutes before to 30 minutes after. Every open is recorded and shown to you in the app. Families never see other children's details.":
     "Вы, медперсонал академии и тренер вашего ребёнка, пока он дежурит на занятии с вашим ребёнком, с 30 минут до начала и до 30 минут после. Каждое открытие записывается и показывается вам в приложении. Семьи никогда не видят данные чужих детей.",
   "Where is our data kept?": "Где хранятся наши данные?",
-  [`Personal data is hosted on Amazon Web Services in Milan, Italy. ${AI_EN.where} Your child's data goes to AI only with your consent.`]: `Персональные данные размещены в Amazon Web Services в Милане (Италия). ${AI_RU.where} Данные вашего ребёнка попадают в ИИ только с вашего согласия.`,
+  [`Personal data is hosted with Hetzner in Helsinki, Finland. ${AI_EN.where} Your child's data goes to AI only with your consent.`]: `Персональные данные размещены в Hetzner в Хельсинки (Финляндия). ${AI_RU.where} Данные вашего ребёнка попадают в ИИ только с вашего согласия.`,
   "Athletes follow their own card, rated from real assessments, set goals with their coach and see their week, with accounts their academy turns on and a guardian in the loop for younger athletes.":
     "Спортсмены следят за своей карточкой, оцениваемой по настоящим тестам, ставят цели вместе с тренером и видят свою неделю, с аккаунтами, которые включает академия, и родителем в курсе у младших.",
   "Feedback you can finally see: your own card, rated from real assessments. Goals you set with your coach. Your week in one calendar. Your academy turns athlete accounts on, and a guardian stays in the loop for younger athletes.":
@@ -963,8 +963,8 @@ export const STRINGS: Record<string, string> = {
     "Организация, которая оформляет подписку, получает от нас один счёт на все площадки, в валюте {{plan:plans.currency}}. Цены указаны без НДС; НДС добавляется там, где этого требует закон.",
   "Unlimited staff logins on Business and Enterprise. Each coach sees only the schools and classes they deliver.":
     "Неограниченное число аккаунтов сотрудников в Business и Enterprise. Каждый тренер видит только школы и классы, которые он ведёт.",
-  "Pupil data stays minimal: first name, class and medical notes where needed. Access is logged, and personal data is hosted on Amazon Web Services in Milan, Italy.":
-    "Данные учеников минимальны: имя, класс и медицинские заметки при необходимости. Доступ записывается, а персональные данные размещены в Amazon Web Services в Милане (Италия).",
+  "Pupil data stays minimal: first name, class and medical notes where needed. Access is logged, and personal data is hosted with Hetzner in Helsinki, Finland.":
+    "Данные учеников минимальны: имя, класс и медицинские заметки при необходимости. Доступ записывается, а персональные данные размещены в Hetzner в Хельсинки (Финляндия).",
   "We complete supplier forms and security questionnaires during onboarding, and sign a data processing agreement.":
     "Мы заполняем анкеты поставщика и опросники по безопасности при подключении и подписываем соглашение об обработке данных.",
   "The school's term dates and breaks": "Даты учебных периодов и каникул школы",
@@ -1011,7 +1011,7 @@ export const STRINGS: Record<string, string> = {
   "Each school keeps its own terms and breaks, and each coach sees only the schools and classes they deliver.":
     "Каждая школа хранит свои периоды и каникулы, а каждый тренер видит только школы и классы, которые он ведёт.",
   "Where is pupil data stored?": "Где хранятся данные учеников?",
-  [`Personal data is hosted on Amazon Web Services in Milan, Italy. ${AI_EN.where}`]: `Персональные данные размещены в Amazon Web Services в Милане (Италия). ${AI_RU.where}`,
+  [`Personal data is hosted with Hetzner in Helsinki, Finland. ${AI_EN.where}`]: `Персональные данные размещены в Hetzner в Хельсинки (Финляндия). ${AI_RU.where}`,
   "Run a swim school: lanes and sets by level, personal best times from every gala and level badges families can follow.":
     "Управляйте школой плавания: дорожки и серии по уровням, личные рекорды с каждых соревнований и значки уровней, за которыми следят семьи.",
   "A laminated lane plan that's wrong by week three. Plan the pool by lane and level, record times from every gala, and sign off skills so families see the next badge coming.":
@@ -1108,7 +1108,7 @@ export const STRINGS: Record<string, string> = {
   "Set up classes, ratios and passes once": "Один раз настройте занятия, соотношения и абонементы",
   "Invite your coaches and door staff": "Пригласите тренеров и сотрудников у двери",
   "Open booking to families in the app": "Откройте запись для семей в приложении",
-  "Hosted in Milan, Italy, for now": "Пока размещены в Милане (Италия)",
+  "Hosted in Helsinki, Finland, for now": "Пока размещены в Хельсинки (Финляндия)",
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */

@@ -1,6 +1,6 @@
 /**
  * Where the site's maps put the stored-data point, and the flag beside it (ACA-3137 wave e2): academy
- * data is hosted on Amazon Web Services in Milan, Italy, for now (legal v1.0.5 DPA §8, the
+ * data is hosted with Hetzner in Helsinki, Finland, for now (legal v1.0.5 DPA §8, the
  * owner-signed interim EU hosting of 3 Dec 2026), so every map whose words say Milan draws its home
  * point at Milan, never at Doha, where Google Cloud hosted it before:
  * - /trust/data-residency hero (sections/trust/hero-geo.ts `PIN_GEO.qa`, the home glow and arcs);
@@ -125,7 +125,7 @@ describe("home data band live shot: the board's pin moves to Milan", () => {
     assert.ok(m, "the moved pin");
     near(Number(m[1]), pin.left, 1, "pin left");
     near(Number(m[2]), pin.top, 1, "pin top");
-    const lab = to.match(/db-lab uae w" style="left: (\d+)px; top: (\d+)px">Milan · hosted</);
+    const lab = to.match(/db-lab uae w" style="left: (\d+)px; top: (\d+)px">Helsinki · hosted</);
     assert.ok(lab, "the moved label");
     assert.equal(Number(lab[1]) - Number(m[1]), 16);
     assert.equal(Number(lab[2]) - Number(m[2]), 18);
@@ -144,7 +144,7 @@ describe('/ai "Where each part runs": Milan carries the Italian flag', () => {
     const stored = consent.regions.filter((r) => r.kind === "stored");
     assert.equal(stored.length, 1);
     assert.equal(stored[0].flag, "it");
-    assert.match(stored[0].name, /Milan, Italy/);
+    assert.match(stored[0].name, /Helsinki, Finland/);
     assert.ok(!consent.regions.some((r) => r.flag === "qa"), "no Qatar flag");
   });
 

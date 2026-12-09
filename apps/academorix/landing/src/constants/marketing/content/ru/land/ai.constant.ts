@@ -148,7 +148,7 @@ export const STRINGS: Record<string, string> = {
     "Только то, что ваша академия уже записывает, и только фиксированный список фактов для каждого типа запроса: занятия, посещаемость, оценки, а для вопросов об оплате — балансы и счета. Тексты сообщений, данные по защите детей и медицинские записи он не читает никогда.",
   "Only the person who asked. It uses the same permissions as the rest of Academorix, so a coach's brief covers their own teams.":
     "Только тот, кто спросил. Действуют те же права доступа, что и во всём Academorix, поэтому сводка тренера охватывает только его команды.",
-  [`No. Your data is hosted on Amazon Web Services in Milan, Italy. ${AI_EN.where} Only the questions and the records needed to answer them are sent, and contact details and ID numbers are removed first.`]: `Нет. Ваши данные размещены в Amazon Web Services в Милане (Италия). ${AI_RU.where} Передаются только вопросы и записи, нужные для ответа, а контактные данные и номера документов предварительно удаляются.`,
+  [`No. Your data is hosted with Hetzner in Helsinki, Finland. ${AI_EN.where} Only the questions and the records needed to answer them are sent, and contact details and ID numbers are removed first.`]: `Нет. Ваши данные размещены в Hetzner в Хельсинки (Финляндия). ${AI_RU.where} Передаются только вопросы и записи, нужные для ответа, а контактные данные и номера документов предварительно удаляются.`,
   "English, Arabic and Russian. Each person gets drafts in the language they use Academorix in.":
     "Английский, арабский и русский. Каждый получает черновики на том языке, на котором пользуется Academorix.",
   "We show you the Assistant on a practice academy set up with your sports, then answer your questions.":
@@ -176,8 +176,8 @@ export const STRINGS: Record<string, string> = {
   "From the final whistle to the morning brief": "От финального свистка до утренней сводки",
   "Follow one training session through Academorix AI: what it reads, what it removes before anything leaves, what it has ready by morning and what it will never do. A person approves anything that is saved or sent.":
     "Проследите одну тренировку через Academorix AI: что он читает, что убирает до того, как данные уйдут наружу, что готовит к утру и чего не сделает никогда. Всё, что сохраняется или отправляется, утверждает человек.",
-  "Personal data hosted in Milan, Italy, for now":
-    "Персональные данные пока размещены в Милане (Италия)",
+  "Personal data hosted in Helsinki, Finland, for now":
+    "Персональные данные пока размещены в Хельсинки (Финляндия)",
   "Academorix AI in each sport": "Academorix AI в каждом виде спорта",
   "Pause the slides": "Остановить слайды",
   "Play the slides": "Запустить слайды",
@@ -498,8 +498,8 @@ export const STRINGS: Record<string, string> = {
   "These hold on every plan, for every academy, in every step above.":
     "Это действует на каждом тарифе, для каждой академии и на каждом шаге выше.",
   "Where data lives": "Где хранятся данные",
-  "Hosted in Milan, Italy, for now, with AI processed in the United States or the European Union":
-    "Данные пока размещены в Милане (Италия), обработка ИИ — в США или Европейском союзе",
+  "Hosted in Helsinki, Finland, for now, with AI processed in the United States or the European Union":
+    "Данные пока размещены в Хельсинки (Финляндия), обработка ИИ — в США или Европейском союзе",
   [`${DL_EN.long} ${DL_EN.processing} ${AI_EN.where}`]: `${DL_RU.long} ${DL_RU.processing} ${AI_RU.where}`,
   "AI requests processed in the United States or the European Union":
     "Запросы к ИИ обрабатываются в США или Европейском союзе",

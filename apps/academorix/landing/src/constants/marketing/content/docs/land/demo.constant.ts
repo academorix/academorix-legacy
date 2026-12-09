@@ -93,7 +93,7 @@ const DEMO: PageDoc = {
         consentName: "Permission to contact you",
         privacy: `${HOSTED}. Read the {link}.`,
         privacyLink: { label: "privacy notice", href: "/legal/privacy" },
-        flag: "Flag of Italy",
+        flag: "Flag of Finland",
         done: {
           chip: "Request received",
           reference: "Reference",

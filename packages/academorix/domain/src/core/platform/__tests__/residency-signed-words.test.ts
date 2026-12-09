@@ -25,8 +25,7 @@ const SIGNED: Readonly<Record<"en" | "ar", Readonly<Partial<Record<ResidencyWord
     "region.ksa": "Saudi Arabia",
     "status.active_temporary": "Active (temporary)",
     "status.paused": "Paused due to current circumstances",
-    "fallback.line":
-      "Academy data, including backups, is hosted with Amazon Web Services (AWS), in one location at a time.",
+    "fallback.line": "Academy data, including backups, is hosted in one location at a time.", // Hetzner pack R3, 9 Dec 2026
   },
   ar: {
     "region.eu_milan": "الاتحاد الأوروبي (ميلانو، إيطاليا)",
@@ -36,8 +35,7 @@ const SIGNED: Readonly<Record<"en" | "ar", Readonly<Partial<Record<ResidencyWord
     "status.active": "نشِط",
     "status.active_temporary": "نشِط (مؤقتاً)",
     "status.paused": "متوقّف بسبب الظروف الراهنة",
-    "fallback.line":
-      "تُستضاف بيانات الأكاديميات، بما فيها النسخ الاحتياطية، لدى Amazon Web Services (AWS)، في موقع واحد في كل مرة.",
+    "fallback.line": "تُستضاف بيانات الأكاديميات، بما فيها النسخ الاحتياطية، في موقع واحد في كل مرة.", // Hetzner pack R3
   },
 };
 

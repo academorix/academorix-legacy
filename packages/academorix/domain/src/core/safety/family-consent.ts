@@ -2,7 +2,7 @@
  * First-use family consent (owner decision of 27 Nov 2026, logged on FIG-88; HIGH). Every parent
  * or guardian gives it once, on first use of the mobile app or the console as a guardian, before
  * anything else: it covers the processing of their children's data and where it happens (stored in
- * Milan, Italy, for now, returning to the Gulf when service there resumes; some features also
+ * Helsinki, Finland, for now, returning to the Gulf when service there resumes; some features also
  * process data in other places: AI features in Sweden on Amazon Bedrock and in the United States
  * on Anthropic, and only the results are kept, stored with the rest of the data; the owner-signed
  * interim EU hosting package of 3 Dec 2026, FIG-88, part 4 rows 4 and 5), and links the legal
@@ -59,7 +59,7 @@ export type FamilyConsentKind = typeof FAMILY_CONSENT_KIND;
  * machine draft: every yes to 2026-11-28.1 asks again.
  * 2026-12-03.1 (ACA-3137, the owner-signed interim EU hosting package, part 4 rows 4 and 5; signed
  * by the owner, 3 Dec 2026, FIG-88; replaces 2026-11-29.1): the storage point says "Your data is
- * stored in Milan, Italy, for now. It returns to the Gulf when service there resumes." and the
+ * stored in Helsinki, Finland, for now. It returns to the Gulf when service there resumes." and the
  * processing point "Some features also process data in other places: AI features in Sweden
  * (Amazon Bedrock) and the United States (Anthropic). Only the results are kept, and they're stored
  * with the rest of your data." The package's bracketed video analysis place is left out (a CTO
@@ -67,7 +67,7 @@ export type FamilyConsentKind = typeof FAMILY_CONSENT_KIND;
  * is listed. English and Arabic carry the signed words; every other language shows the English
  * (`legalTextWords`). It moves together with legal v1.0.5 (material): one bump, one re-ask.
  */
-export const FAMILY_CONSENT_WORDING_VERSION = "2026-12-03.1";
+export const FAMILY_CONSENT_WORDING_VERSION = "2026-12-09.1"; // Hetzner pack C5 (ACA-4070)
 
 /**
  * The family consent version while `legalVersion` is in force: the material version it rests on
@@ -131,7 +131,7 @@ export const FAMILY_CONSENT_DOCUMENTS: readonly FamilyConsentDocument[] = [
 /**
  * Where the data is stored and processed, as ISO 3166-1 country codes (the apps turn them into
  * words through `FAMILY_CONSENT_WORDING_KEYS`). Version 2026-12-03.1 (the owner-signed interim EU
- * hosting package, 3 Dec 2026, FIG-88): stored in Italy (`it`, Amazon Web Services eu-south-1 in
+ * hosting package, 3 Dec 2026, FIG-88): stored in Italy (`it`, Hetzner, Helsinki, Finland in
  * Milan, for now); AI features in Sweden (`se`, Amazon Bedrock, eu-north-1) and the United States
  * (`us`, Anthropic); no video analysis place (the package leaves it to the CTO).
  * Change a value only together with the words and a version bump: the wording drift test fails

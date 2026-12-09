@@ -457,9 +457,9 @@ test("v1.0.5 carries the owner-signed interim EU hosting words, changes nothing 
   // The signed English words (package part 2a), word for word.
   const privacy = md("privacy", "en", "1.0.5");
   for (const signed of [
-    "Academy data is hosted with Amazon Web Services. For now it is in Milan, Italy, because the Gulf locations are paused due to current circumstances. It returns to the Gulf when service resumes.",
-    "Academy data, including backups, is hosted with Amazon Web Services (AWS), in one location at a time. Backups are kept in the same location as the data.",
-    "European Union: Milan, Italy (AWS region eu-south-1) — Active (temporary).",
+    "Academy data is hosted with Hetzner Online GmbH, a German company. For now it is in Helsinki, Finland, because the Gulf locations are paused due to current circumstances. It returns to the Gulf when service resumes.",
+    "Academy data, including backups, is hosted in one location at a time. Backups are kept in the same location as the data.",
+    "European Union: Helsinki, Finland (Hetzner Online GmbH) — Active (temporary).",
     "Our home locations are in the Gulf. We use the location in Italy only while no Gulf location can be used because of a provider outage or the impairment of a region.",
     "If an outage or the impairment of a region forces a move, we tell them in writing within 72 hours after the move starts, naming the location and the reason.",
     "Today it is stored in Italy, outside the UAE and Saudi Arabia.",

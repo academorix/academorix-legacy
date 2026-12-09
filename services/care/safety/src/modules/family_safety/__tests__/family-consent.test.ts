@@ -518,7 +518,7 @@ describe("nothing carries the consent text or a child's name", () => {
     // The words live in the apps' catalogues; only versions and place codes travel.
     for (const word of [
       "Doha, Qatar",
-      "Milan, Italy",
+      "Helsinki, Finland",
       "Anthropic",
       "Bedrock",
       "United States",

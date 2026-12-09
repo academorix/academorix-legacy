@@ -80,8 +80,8 @@ export const STRINGS: Record<string, string> = {
   "Earlier in November": "في وقت سابق من نوفمبر",
   "No other incidents.": "لا حوادث أخرى.",
   "See the incident history": "شاهد سجل الحوادث",
-  "Every academy's personal data is hosted on Amazon Web Services in Milan, Italy (eu-south-1), for now. Some features also process data in other places: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic).":
-    "تُستضاف البيانات الشخصية لكل أكاديمية حالياً على Amazon Web Services في ميلانو، إيطاليا (eu-south-1). تعالج بعض الميزات البيانات في أماكن أخرى أيضاً: ميزات الذكاء الاصطناعي في السويد (Amazon Bedrock) والولايات المتحدة (Anthropic).",
+  "Every academy's personal data is hosted with Hetzner in Helsinki, Finland, for now. Some features also process data in other places: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic).":
+    "تُستضاف البيانات الشخصية لكل أكاديمية حالياً لدى Hetzner في هلسنكي، فنلندا. تعالج بعض الميزات البيانات في أماكن أخرى أيضاً: ميزات الذكاء الاصطناعي في السويد (Amazon Bedrock) والولايات المتحدة (Anthropic).",
   "Times in Gulf Standard Time (GST) · Run on Better Stack":
     "الأوقات بتوقيت الخليج (GST) · يعمل على Better Stack",
 };

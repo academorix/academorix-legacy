@@ -2,14 +2,18 @@
 
 9 December 2026 · ACA-4070 · Figentra Technologies FZ-LLC (Academorix)
 
-**Status: DRAFT. Not signed. Nothing here is published, sent or merged until the owner signs.**
+**Status: SIGNED (D1 to D10, parts 1 to 12, as recommended), 9 Dec 2026. D11 signed separately (below).**
+
+Signed by the owner in the CTO session chat, 9 Dec 2026 ~15:45Z: "yes do it" (asked: "Sign the Finland pack
+(D1–D10)"). Applied on `production/hetzner` the same day (ACA-4070). The temporary hosting notice (part 13) is
+not sent by this signature: it still needs its placeholders filled and the CTO's encryption point confirmed.
 
 Owner ruling, 9 Dec 2026 (ACA-4070): Academorix production runs at Hetzner in Helsinki, Finland, as an interim
 location while the AWS account (Milan, eu-south-1, signed 3 Dec) is blocked. Every public sentence about where data
 is stored is a signed sentence, word for word. This pack holds every such sentence that must change, with the
 current words and the proposed words in English and Arabic side by side.
 
-Signature: ______________________ Date: __________ (sign each part, or "all parts", below)
+Signature: signed by the owner in the CTO session chat, "yes do it". Date: 9 Dec 2026 ~15:45Z (all parts, D1 to D10).
 
 ---
 
@@ -1009,10 +1013,10 @@ asked twice.
 
 ## D11: Academorix AI notice 2026-12-09.1
 
-**Status: DRAFT. Not signed. Not live.** The live strings (`console.assistant.notice.*` in
-`packages/figentra/i18n/assets/lang/{en,ar}.json`) and `AI_NOTICE_VERSION` (`2026-11-30.1`,
-`packages/academorix/domain/src/core/assistant/assistant.ts`) are unchanged on `production/hetzner`. Nothing below
-reaches a screen until the owner signs it.
+**Status: SIGNED, 9 Dec 2026.** Signed by the owner in the CTO session chat, 9 Dec 2026 ~15:50Z: "okay draft
+publish where the data currently stored". Applied on `production/hetzner` the same day: the "New" words below
+in `packages/figentra/i18n/assets/lang/{en,ar}.json` and `AI_NOTICE_VERSION` `2026-12-09.1`
+(`packages/academorix/domain/src/core/assistant/assistant.ts`).
 
 **Why.** The notice an owner or admin accepts before turning on Academorix AI still says the data is hosted on Google
 Cloud in Doha, Qatar, and names Amazon Bedrock (AWS) in Sweden as a second processor. The facts on 9 Dec 2026:
@@ -1063,10 +1067,11 @@ Fully vowelled reading copy, for a voice-over or a native read only (the catalog
 
 ### D11.2 Facts to confirm before signing
 
-- **Athlete data.** Requests that use athlete data still need the operator gate `ai.provider.anthropicAthleteData`
-  (off in production, counsel-gated, ACA-2554), so today they are refused, not sent. The proposed line stays true
-  either way: it says where facts go when a request is answered. The `.sent` line (a child's first name, age and
-  teams) describes what may be sent once that gate is on.
+- **Athlete data.** Requests that use athlete data are refused today, not sent: Bedrock is off in production,
+  and the code sends athlete data to the Claude API only for an academy that chose the Claude API itself AND
+  while the operator gate `ai.provider.anthropicAthleteData` is on (counsel-gated, ACA-2554). Since academies no
+  longer choose a provider (commit 90e54b0ccd), turning the gate on alone does not change that: it needs a code
+  change too (CTO). The line stays true either way: it says where facts go when a request is answered.
 - **No training.** Anthropic's commercial terms for the Claude API are the basis of "not used to train AI models".
   CTO confirms the account is on those terms.
 - **Hosting.** Same as D6 and D8: the Hetzner DPA accepted on our account, and backups kept in Helsinki.
@@ -1104,4 +1109,21 @@ dropped from them:
   `console.assistant.settings.retention.athleteData` ("Requests that use athlete information run on Amazon Bedrock")
   and `console.assistant.settings.retention.amazonBedrock`.
 
-Signature for D11: ______________________ Date: __________
+Signature for D11: signed by the owner in the CTO session chat, "okay draft publish where the data currently
+stored". Date: 9 Dec 2026 ~15:50Z.
+
+---
+
+## Recorded after signing (9 Dec 2026, for the CTO; nothing here changes a signed sentence)
+
+- **D6, checked on the Hetzner host.** Backups are a nightly `pg_dump` of every database into
+  `/work/academorix-prod/backups` on the same server (7 days kept; off-box copies wait for the owner's storage
+  decision). There is no point-in-time recovery and no disk encryption on the host. So the signed place words are
+  applied, but these lines still claim what the host does not do yet: S29 ("point-in-time recovery on", "encryption
+  ... at rest"), B20, B21 and B23 ("with point-in-time recovery"), and the notice's encryption line (part 13, not
+  sent). Either the host gets them, or those lines change first through a new signature.
+- **D2.** Applied as "Milan never held academy data" (production starts empty): the Milan row and the Milan clauses
+  are left out.
+- **D10.** The Russian copies were changed by a mechanical place swap (Milan, Italy to Helsinki, Finland, with their
+  cases; the provider and region code where the sentence named them), so no Russian page names Milan. A native
+  writer still reads them.

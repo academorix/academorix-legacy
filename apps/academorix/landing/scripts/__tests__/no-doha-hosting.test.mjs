@@ -1,5 +1,5 @@
 /**
- * Guard (ACA-3137 wave e2): academy data is hosted on Amazon Web Services in Milan, Italy, for now
+ * Guard (ACA-3137 wave e2): academy data is hosted with Hetzner in Helsinki, Finland, for now
  * (legal v1.0.5 DPA §8, the owner-signed interim EU hosting package of 3 Dec 2026, FIG-88). No public
  * text, and no source a public text is built from, names Doha, Qatar or "GCC only" as where academy
  * data is hosted or stored now, and no map draws its stored-data point at Doha.
@@ -18,7 +18,7 @@
  * safety step, the home data band's live shot and the company map.
  *
  * Wave e3 (CTO rulings of 3 Dec 2026, cutover-blocking) adds:
- * - the academy AI notice: its "To whom" line names Milan, Italy, for now, never Doha or Qatar, and
+ * - the academy AI notice: its "To whom" line names Helsinki, Finland, for now, never Doha or Qatar, and
  *   AI_NOTICE_VERSION moved past 2026-11-30.1, so an academy that accepted the old words is asked again;
  * - the family consent's processing point (F5 part 4 row 5) keeps the video-analysis clause omitted;
  * - legal v1.0.5 ships without the Doha sentence, with the 3 December 2026 date and Saudi Arabia
@@ -35,7 +35,7 @@
  *
  * Wave e5 (Lukas's wording check and the CTO ruling RULING-e5, 3 Dec 2026) adds: the Terms' signed
  * 72-hour sentences; no "kept as an archive" line; no single-exception claim; "for now" on every short
- * Milan, Italy label; no storage place for the website, demo and founding forms; no Doha, me-central1
+ * Helsinki, Finland label; no storage place for the website, demo and founding forms; no Doha, me-central1
  * or europe-west4 in the ops lines, the processor register or residency.json; the help article's signed
  * sentences and «(مؤقتاً)»; the derived catalogue lines carry their nearest signed sentence verbatim and
  * not the unsigned rewording; the Encore Cloud line has no tracing; and the Sanity override catches the
@@ -161,10 +161,8 @@ function* strings(value, path = "") {
  * names Google Cloud in Doha; rewording it needs a new AI_NOTICE_VERSION, which reads every academy's AI
  * as off until an owner accepts again. Exactly these; a fix removes them from this list.
  */
-const PENDING_CTO = new Set([
-  "packages/figentra/i18n/assets/lang/en.json:.console.assistant.notice.to",
-  "packages/figentra/i18n/assets/lang/ar.json:.console.assistant.notice.to",
-]);
+// The academy AI notice's Doha line went with D11 of the Hetzner pack (AI_NOTICE_VERSION 2026-12-09.1).
+const PENDING_CTO = new Set([]);
 
 /** The claims in `source` (a value walked string by string), as "source:path: sentence". */
 function claimsIn(source, value) {
@@ -260,7 +258,7 @@ describe("the rule itself", () => {
 
   it("lets the past, the paused list and currencies through", () => {
     for (const s of [
-      "Academy data is hosted on Amazon Web Services in Milan, Italy, for now (Google Cloud in Doha, Qatar before it).",
+      "Academy data is hosted with Hetzner in Helsinki, Finland, for now (Google Cloud in Doha, Qatar before it).",
       "Bahrain: paused due to current circumstances.",
       "Prices in Qatari riyals (QAR), stored with each invoice.",
       "The same plans in the UAE, Saudi Arabia, Qatar, Kuwait, Bahrain and Oman.",
@@ -434,7 +432,7 @@ describe("wave e3: legal v1.0.5 ships without the Doha sentence", () => {
       assert.doesNotMatch(en, /KSA region|\[KSA/, k);
       assert.match(
         en,
-        /^- European Union: Milan, Italy \(AWS region eu-south-1\) — Active \(temporary\)\.$/m,
+        /^- European Union: Helsinki, Finland \(AWS region eu-south-1\) — Active \(temporary\)\.$/m,
         k,
       );
     }
@@ -485,10 +483,10 @@ describe("wave e3 cutover (b): a hosting claim read from Sanity shows the reposi
   const contact = LOCAL_DOCS.page.find((d) => d.slug === "contact");
   const facts = (doc) => doc.sections.find((s) => s._type === "companyFacts" && s.flight);
 
-  it("the snapshot's Contact map says Milan, Italy", () => {
+  it("the snapshot's Contact map says Helsinki, Finland", () => {
     assert.ok(contact, "the contact page");
-    assert.equal(facts(contact).flight.doha, "Milan, Italy");
-    assert.match(facts(contact).flight.mapHome, /Milan, Italy/);
+    assert.equal(facts(contact).flight.doha, "Helsinki, Finland");
+    assert.match(facts(contact).flight.mapHome, /Helsinki, Finland/);
   });
 
   it("a dataset document naming Doha at flight.doha and flight.mapHome shows the repository's words", () => {
@@ -510,12 +508,12 @@ describe("wave e3 cutover (b): a hosting claim read from Sanity shows the reposi
 
   it("an Arabic dataset value at those fields, or any line naming Doha, shows the repository's", () => {
     const repoAr = structuredClone(contact);
-    facts(repoAr).flight.doha = "ميلانو، إيطاليا";
+    facts(repoAr).flight.doha = "هلسنكي، فنلندا";
     const dataset = structuredClone(contact);
     facts(dataset).flight.doha = "الدوحة، قطر";
     facts(dataset).items[0].body = "Academy data is stored on Google Cloud in Doha, Qatar.";
     const shown = withRepoHostingWords(dataset, repoAr, "page.contact");
-    assert.equal(facts(shown).flight.doha, "ميلانو، إيطاليا");
+    assert.equal(facts(shown).flight.doha, "هلسنكي، فنلندا");
     assert.equal(facts(shown).items[0].body, facts(contact).items[0].body);
     assert.deepEqual(claimsIn("shown", shown), []);
   });
@@ -537,7 +535,7 @@ describe("wave e3 cutover (b): a hosting claim read from Sanity shows the reposi
 
 /**
  * Wave e4 (CTO, 3 Dec 2026): from legal v1.0.5 on, hosting is described only as the owner-signed
- * interim EU hosting package does (Amazon Web Services, one location at a time, Milan, Italy, for now).
+ * interim EU hosting package does (Amazon Web Services, one location at a time, Helsinki, Finland, for now).
  * A sentence that names Google Cloud, GCP or a Google Cloud project AND a hosting, deploy or run word is
  * a claim, in English and Arabic (Latin or Arabic script), with no exemption: a past "was hosted on
  * Google Cloud" fails as well. "Google (Firebase Cloud Messaging)", "Google Analytics 4" and
@@ -611,7 +609,7 @@ describe("wave e4: legal v1.0.5 and later name no Google Cloud or GCP in a hosti
   it("the rule finds Google Cloud, GCP and a Google Cloud project in a hosting sentence, in English and Arabic", () => {
     for (const s of [
       "Encore Cloud — provisions and deploys the application into our Google Cloud project and receives tracing metadata.",
-      "Academy data is hosted on Google Cloud in Milan, Italy.",
+      "Academy data is hosted on Google Cloud in Helsinki, Finland.",
       "Academy data is kept in a Google Cloud project.",
       "Backups are stored in our GCP project.",
       "The application runs on Google Cloud Platform.",
@@ -637,7 +635,7 @@ describe("wave e4: legal v1.0.5 and later name no Google Cloud or GCP in a hosti
       "Encore Cloud — provides build and deployment tooling. It stores no academy data.",
       "Encore Cloud — يوفّر أدوات البناء والنشر. ولا يخزّن أي بيانات للأكاديميات.",
       "Google (Firebase Cloud Messaging) — إرسال الإشعارات الفورية إلى أجهزة أندرويد عبر Expo.",
-      "Academy data is hosted with Amazon Web Services. For now it is in Milan, Italy.",
+      "Academy data is hosted with Amazon Web Services. For now it is in Helsinki, Finland.",
     ])
       assert.deepEqual(googleCloudHostingClaims(s), [], s);
   });
@@ -691,7 +689,7 @@ const ABOUT = await import(`${C}/about-paragraph.constant.ts`);
  *   record says the former project "is kept as an archive";
  * - no public text keeps the single-exception claim ("AI processing in the EU or US is the one
  *   exception"): signed row 11 puts Cloudflare worldwide, so the signed rows name the places instead;
- * - every short "Hosted in Milan, Italy" label says "for now" (en, ar «حالياً», ru «пока»);
+ * - every short "Hosted in Helsinki, Finland" label says "for now" (en, ar «حالياً», ru «пока»);
  * - the website, demo and founding forms name no storage place (CTO ruling item 3: not academy data);
  * - the ops lines, the processor register and residency.json name no Doha, no me-central1 and no
  *   europe-west4 GPU row (Google Cloud is retired);
@@ -756,10 +754,10 @@ describe("wave e5: the signed words stay, and what e5 removed cannot come back",
     assert.deepEqual(found, []);
   });
 
-  it("every short Milan, Italy label says 'for now' (en), «حالياً» (ar) or «пока» (ru)", () => {
+  it("every short Helsinki, Finland label says 'for now' (en), «حالياً» (ar) or «пока» (ru)", () => {
     const LABEL = {
-      en: /^(?:Personal data |Your data is |Your data |Data )?(?:hosted |stored )?in Milan, Italy(?=$|[:.])/i,
-      ar: /^(?:البيانات الشخصية |البيانات |بياناتك )?(?:مستضافة |مخزّنة |مخزنة )?في ميلانو، إيطاليا/,
+      en: /^(?:Personal data |Your data is |Your data |Data )?(?:hosted |stored )?in Helsinki, Finland(?=$|[:.])/i,
+      ar: /^(?:البيانات الشخصية |البيانات |بياناتك )?(?:مستضافة |مخزّنة |مخزنة )?في هلسنكي، فنلندا/,
       ru: /^(?:Персональные данные |Данные |Ваши данные |Личные данные )?(?:размещены |хранятся )?в Милане/i,
     };
     const found = served()
@@ -768,21 +766,21 @@ describe("wave e5: the signed words stay, and what e5 removed cannot come back",
       .map(([p, s]) => `${p}: ${s}`);
     assert.deepEqual(found, []);
     for (const s of [
-      "Hosted in Milan, Italy",
-      "Personal data hosted in Milan, Italy. See where each kind of data lives.",
-      "Hosted in Milan, Italy: records, files, backups",
-      "Data in Milan, Italy",
+      "Hosted in Helsinki, Finland",
+      "Personal data hosted in Helsinki, Finland. See where each kind of data lives.",
+      "Hosted in Helsinki, Finland: records, files, backups",
+      "Data in Helsinki, Finland",
     ])
       assert.ok(LABEL.en.test(s), s);
-    assert.ok(LABEL.ar.test("مستضافة في ميلانو، إيطاليا"));
-    assert.ok(!LABEL.ar.test("مستضافة حالياً في ميلانو، إيطاليا"));
+    assert.ok(LABEL.ar.test("مستضافة في هلسنكي، فنلندا"));
+    assert.ok(!LABEL.ar.test("مستضافة حالياً في هلسنكي، فنلندا"));
     assert.ok(LABEL.ru.test("Размещены в Милане (Италия)"));
-    assert.ok(!LABEL.en.test("Hosted in Milan, Italy, for now"));
+    assert.ok(!LABEL.en.test("Hosted in Helsinki, Finland, for now"));
   });
 
   it("the website, demo and founding forms name no place where their entries are stored", () => {
     const REMOVED =
-      /stored only (?:in )?(?:Italy|Milan)|forms pass through to storage|store them on Amazon Web Services|(?:message|request|application)[^.]{0,80}hosted on Amazon Web Services|Stored in Milan, Italy|Your demo details, on Amazon Web Services|لا تُخزَّن إلا|ونخزّنها على Amazon Web Services|(?:رسالتك|طلبكم|طلبك)[^.]{0,80}Amazon Web Services|хранятся только (?:в Италии|в Милане)|храним их в Amazon Web Services|(?:сообщение|заявка) размещается в Amazon Web Services|размещённой в Amazon Web Services/i;
+      /stored only (?:in )?(?:Italy|Milan)|forms pass through to storage|store them on Amazon Web Services|(?:message|request|application)[^.]{0,80}hosted on Amazon Web Services|Stored in Helsinki, Finland|Your demo details, on Amazon Web Services|لا تُخزَّن إلا|ونخزّنها على Amazon Web Services|(?:رسالتك|طلبكم|طلبك)[^.]{0,80}Amazon Web Services|хранятся только (?:в Италии|в Милане)|храним их в Amazon Web Services|(?:сообщение|заявка) размещается в Amazon Web Services|размещённой в Amazon Web Services/i;
     const found = served()
       .filter(([, s]) => REMOVED.test(s))
       .map(([p, s]) => `${p}: ${s.slice(0, 140)}`);
@@ -822,7 +820,7 @@ describe("wave e5: the signed words stay, and what e5 removed cannot come back",
     assert.doesNotMatch(en, /if an outage forces it|AI and video processing/i);
     assert.doesNotMatch(ar, /ومعالجة الفيديو في الاتحاد الأوروبي أو الولايات المتحدة/);
     const regions = readRepo("packages/academorix/domain/src/core/platform/data-regions.ts");
-    assert.match(regions, /"البيانات مخزّنة في ميلانو، إيطاليا \(مؤقتاً\)"/);
+    assert.match(regions, /"البيانات مخزّنة في هلسنكي، فنلندا \(مؤقتاً\)"/);
     assert.doesNotMatch(regions, /مؤقتًا/);
   });
 
@@ -830,11 +828,11 @@ describe("wave e5: the signed words stay, and what e5 removed cannot come back",
     const en = flat("en");
     const ar = flat("ar");
     const ROW1_EN =
-      "Video is hosted on Amazon Web Services in Milan, Italy, for now. It returns to the Gulf when service there resumes.";
+      "Video is hosted with Hetzner in Helsinki, Finland, for now. It returns to the Gulf when service there resumes.";
     const ROW1_AR =
-      "يُستضاف الفيديو حالياً على Amazon Web Services في ميلانو، إيطاليا، ويعود إلى الخليج حين تُستأنف الخدمة فيه.";
-    const ROW8_EN = "The data itself is hosted on Amazon Web Services in Milan, Italy, for now.";
-    const ROW8_AR = "وتُستضاف البيانات نفسها حالياً على Amazon Web Services في ميلانو، إيطاليا.";
+      "يُستضاف الفيديو حالياً لدى Hetzner في هلسنكي، فنلندا، ويعود إلى الخليج حين تُستأنف الخدمة فيه.";
+    const ROW8_EN = "The data itself is hosted with Hetzner in Helsinki, Finland, for now.";
+    const ROW8_AR = "وتُستضاف البيانات نفسها حالياً لدى Hetzner في هلسنكي، فنلندا.";
     const SIGNED = {
       "console.assistant.notice.to": [ROW8_EN, ROW8_AR],
       "mobile.safety.consentKind.ai.descriptionSelf": [ROW8_EN, ROW8_AR],
@@ -842,12 +840,12 @@ describe("wave e5: the signed words stay, and what e5 removed cannot come back",
       "mobile.video.processedIn.body": [ROW1_EN, ROW1_AR],
       "console.video.highlights.privacyNote": [ROW1_EN, ROW1_AR],
       "console.trialVideo.uploadHelp": [
-        "Video is hosted on Amazon Web Services in Milan, Italy, for now, and raw video is deleted 30 days after upload.",
-        "يُستضاف الفيديو حالياً على Amazon Web Services في ميلانو، إيطاليا، ويُحذف الفيديو الخام بعد ٣٠ يوماً من رفعه.",
+        "Video is hosted with Hetzner in Helsinki, Finland, for now, and raw video is deleted 30 days after upload.",
+        "يُستضاف الفيديو حالياً لدى Hetzner في هلسنكي، فنلندا، ويُحذف الفيديو الخام بعد ٣٠ يوماً من رفعه.",
       ],
       "console.settings.privacy.regionHelper": [
-        "Your data is stored in Milan, Italy, for now. It returns to the Gulf when service there resumes.",
-        "تُخزَّن بياناتك حالياً في ميلانو، إيطاليا، وتعود إلى الخليج حين تُستأنف الخدمة فيه.",
+        "Your data is stored in Helsinki, Finland, for now. It returns to the Gulf when service there resumes.",
+        "تُخزَّن بياناتك حالياً في هلسنكي، فنلندا، وتعود إلى الخليج حين تُستأنف الخدمة فيه.",
       ],
     };
     for (const [key, [e, a]] of Object.entries(SIGNED)) {
@@ -882,7 +880,7 @@ describe("wave e5: the signed words stay, and what e5 removed cannot come back",
     const repoBody = facts(contact).items[0].body;
     for (const planted of [
       "Records, files and backups. AI processing in the EU or US is the one exception.",
-      "Entries pass through the edge and are stored only in Italy (Milan).",
+      "Entries pass through the edge and are stored only in Finland (Helsinki).",
       "السجلات والملفات والنسخ الاحتياطية. والاستثناء الوحيد هو معالجة الذكاء الاصطناعي.",
       "Academy data is stored on GCP.",
     ]) {

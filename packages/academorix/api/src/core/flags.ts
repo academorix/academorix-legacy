@@ -1226,7 +1226,7 @@ export const CAPABILITY_FLAGS = {
    * check logs an error naming this key), so a production self-host never depends on a runbook step
    * to turn it on; a staging self-host follows it only with
    * `ACADEMORIX_ALLOW_CARE_UPLOADS_WITHOUT_SCANNER=staging` in its `.env`. Global only.
-   * ON in production since 9 Dec 2026 (ACA-4070: production runs self-hosted on Hetzner, where no
+   * ON in production since 9 Dec 2026 (ACA-4070: production runs self-hosted with Hetzner, where no
    * scanner runs yet), so the stored value says what the self-host guard already does.
    */
   "files.careFiles.requireScanner": {

@@ -256,7 +256,7 @@ export interface HomeFactsSection extends SectionBase {
   items: { value: string; label: string }[];
   /** "Built with academies in the UAE". */
   built?: string;
-  /** "Personal data hosted in Milan, Italy, for now". */
+  /** "Personal data hosted in Helsinki, Finland, for now". */
   residency?: string;
   /** "Piloting with an academy in the UAE". */
   pilot?: string;

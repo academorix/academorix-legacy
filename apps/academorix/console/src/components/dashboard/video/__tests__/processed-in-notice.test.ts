@@ -198,7 +198,7 @@ describe("the disclosure's words", () => {
     assert.equal(en["console.video.processedIn.us"], "Analysed on secure servers in the US");
     assert.match(
       en["console.video.processedIn.body"] ?? "",
-      /Video is hosted on Amazon Web Services in Milan, Italy, for now\. It returns to the Gulf when service there resumes\./,
+      /Video is hosted with Hetzner in Helsinki, Finland, for now\. It returns to the Gulf when service there resumes\./,
     );
   });
 
@@ -233,7 +233,7 @@ describe("the disclosure's words", () => {
    */
   const shown = (lang: AcademorixLocale, key: string) => translate(lang, key);
 
-  it("name Milan, Italy in en and ar, never a vague region word (CTO 28 Nov; interim EU, ACA-3137)", () => {
+  it("name Helsinki, Finland in en and ar, never a vague region word (CTO 28 Nov; interim EU, ACA-3137)", () => {
     for (const lang of ["en", ...REVIEWED]) {
       const body = catalogue(lang)[BODY] ?? "";
       assert.match(body, /Milan|ميلانو|Милан/, lang);
@@ -309,7 +309,7 @@ describe("the disclosure's words", () => {
       assert.notEqual(body, BODY, `${lang}: the body is a sentence, never the raw key`);
       assert.match(
         body,
-        /Video is hosted on Amazon Web Services in Milan, Italy, for now\. It returns to the Gulf when service there resumes\./,
+        /Video is hosted with Hetzner in Helsinki, Finland, for now\. It returns to the Gulf when service there resumes\./,
         lang,
       );
     }

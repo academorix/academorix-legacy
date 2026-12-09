@@ -3,7 +3,7 @@
  * `dr-world.ts`) and where its label sits over it (per cent of the map, px wide). Plain data, pinned by
  * scripts/__tests__/stored-point-milan.test.mjs.
  *
- * Academy data is stored in Milan, Italy, for now (legal v1.0.5 DPA §8, the owner-signed interim EU
+ * Academy data is stored in Helsinki, Finland, for now (legal v1.0.5 DPA §8, the owner-signed interim EU
  * hosting of 3 Dec 2026, ACA-3137): the home glow, the live label and the start of every arc sit
  * there. The place keeps its content key `qa` (see geo.ts `HOSTING_PLACES`). Its point comes from the
  * site map's Milan (geo.ts `GEO.qa`, 648 × 213 of 1200 × 643) by this map's own Sweden (`se-ai`) and
@@ -23,7 +23,7 @@ export interface HeroPin {
 
 export const PIN_GEO: Readonly<Record<string, HeroPin>> = {
   uae: { x: 179.4, y: 43.7, left: 72.6, top: 63, w: 290 },
-  // Milan, Italy: the label sits under the point, between the US label and Saudi Arabia's ring.
+  // Helsinki, Finland: the label sits under the point, between the US label and Saudi Arabia's ring.
   qa: { x: 134.4, y: 22.9, left: 39, top: 36, w: 290 },
   // the label under its ring, clear of Milan's
   ksa: { x: 170, y: 44, ring: true, left: 66, top: 64, w: 270 },

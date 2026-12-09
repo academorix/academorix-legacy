@@ -45,7 +45,7 @@ describe("first-use family consent (owner decision 27 Nov 2026)", () => {
     expect([...FAMILY_CONSENT_FEATURES].sort()).toEqual(["ai", "video_analysis", "wearables"]);
   });
 
-  it("the signed interim EU package (3 Dec 2026): stored in Milan, Italy; AI in Sweden + US; no video place", () => {
+  it("the signed interim EU package (3 Dec 2026): stored in Helsinki, Finland; AI in Sweden + US; no video place", () => {
     expect(FAMILY_CONSENT_LOCATIONS).toEqual({
       storage: { provider: "aws", region: "eu-south-1", place: "it" },
       ai: ["se", "us"],
@@ -67,7 +67,7 @@ describe("first-use family consent (owner decision 27 Nov 2026)", () => {
   });
 
   it("CTO ruling of 29 Nov 2026: a German yes to the machine-translated points asks again (wording 2026-12-03.1 since ACA-3137)", () => {
-    expect(FAMILY_CONSENT_VERSION).toBe(`${LEGAL_MATERIAL_VERSION}+2026-12-03.1`);
+    expect(FAMILY_CONSENT_VERSION).toBe(`${LEGAL_MATERIAL_VERSION}+2026-12-09.1`);
     // A German guardian agreed on 28 Nov to the machine-translated points (version 2026-11-28.1).
     // Since 29 Nov a German catalogue shows them in English, so that yes no longer counts: the step
     // shows again on their next open and the gated features pause for the child until they answer.
@@ -287,10 +287,11 @@ describe("a non-material legal version asks no guardian again (ACA-3953)", () =>
       "1.0.3+2026-11-29.1",
     );
     // v1.0.5 is material (ACA-3137): its own value, with the signed words of 2026-12-03.1.
-    expect(LEGAL_VERSION).toBe("1.0.5");
-    expect(LEGAL_MATERIAL_VERSION).toBe("1.0.5");
-    expect(FAMILY_CONSENT_VERSION).toBe("1.0.5+2026-12-03.1");
-    expect(FAMILY_CONSENT_VERSION).toBe(familyConsentVersionFor("1.0.5"));
+    // v1.0.6 is material (ACA-4070, the Hetzner hosting): its own value, with the signed words of 2026-12-09.1.
+    expect(LEGAL_VERSION).toBe("1.0.6");
+    expect(LEGAL_MATERIAL_VERSION).toBe("1.0.6");
+    expect(FAMILY_CONSENT_VERSION).toBe("1.0.6+2026-12-09.1");
+    expect(FAMILY_CONSENT_VERSION).toBe(familyConsentVersionFor("1.0.6"));
     expect(FAMILY_CONSENT_VERSION).toBe(
       `${LEGAL_MATERIAL_VERSION}+${FAMILY_CONSENT_WORDING_VERSION}`,
     );

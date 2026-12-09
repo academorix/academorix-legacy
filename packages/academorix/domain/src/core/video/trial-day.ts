@@ -34,10 +34,10 @@ export const TRIAL_VIDEO_JOINED_KEEP_DAYS = 365;
  * trial-video-v2 (ACA-2125): "Video is hosted on Google Cloud in Doha, Qatar" replaced "Video stays
  * in the UAE"; a v1 consent must be asked again.
  * trial-video-v3 (3 Dec 2026 (ACA-3137, the owner-signed interim EU hosting package, part 4; signed by the owner, 3 Dec 2026, FIG-88), row 3): "Video is hosted on Amazon
- * Web Services in Milan, Italy, for now" replaced "Video is hosted on Google Cloud in Doha,
+ * Web Services in Helsinki, Finland, for now" replaced "Video is hosted on Google Cloud in Doha,
  * Qatar"; a v2 consent must be asked again.
  */
-export const TRIAL_VIDEO_CONSENT_TEXT_VERSION = "trial-video-v3";
+export const TRIAL_VIDEO_CONSENT_TEXT_VERSION = "trial-video-v4"; // Hetzner pack C3 (ACA-4070)
 
 const DAY = 86_400_000;
 

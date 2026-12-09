@@ -20,7 +20,7 @@ import type { ProductShot, ShipStatus } from "../land.constant";
 import type { PlayerCardData, PlayerCardLabels } from "./home.constant";
 
 /** A country flag drawn beside a fact (always with the country named in the words). */
-export type CompanyFlag = "AE" | "SA" | "QA" | "IT";
+export type CompanyFlag = "AE" | "SA" | "QA" | "IT" | "FI";
 
 /**
  * Glyphs the company boards draw that the shared icon set lacks (help, a pencil, a picture, a
@@ -227,7 +227,7 @@ export interface CompanyFlight {
   dubai: string;
   office: string;
   /**
-   * Academy data's mark: the place ("Milan, Italy", for now: legal v1.0.5) and what it is ("Academy
+   * Academy data's mark: the place ("Helsinki, Finland", for now: legal v1.0.5) and what it is ("Academy
    * data stored"). The field keeps its old name `doha` so stored content still reads.
    */
   doha: string;

@@ -38,7 +38,7 @@ describe("the AI consent text in the apps", () => {
       "which processes it in Sweden and the United States",
       "Claude API in the United States",
       "Amazon Bedrock in the EU (Sweden)",
-      "is hosted on Amazon Web Services in Milan, Italy, for now",
+      "is hosted with Hetzner in Helsinki, Finland, for now",
       "directly in the app",
       // ACA-2499: the match video passage, in the athlete's own words.
       "If your academy turns it on",
@@ -112,7 +112,7 @@ describe("the academy AI notice (A1, A9)", () => {
     const to = en["console.assistant.notice.to"]!;
     for (const item of [
       // signed row 8, verbatim (ACA-3137, RULING-e5)
-      "The data itself is hosted on Amazon Web Services in Milan, Italy, for now.",
+      "The data itself is hosted with Hetzner in Helsinki, Finland, for now.",
       "Anthropic (the Claude API) in the United States",
       "Amazon Bedrock",
       "in the EU (Sweden)",

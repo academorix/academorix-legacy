@@ -1,7 +1,7 @@
 /**
  * The hosting country's flag (Italy since the interim EU hosting, ACA-3137; Qatar before it): its accessible name and the founding benefit's flag survive a dataset in the shape
  * before ACA-2108 (`land.uaeFlag`, a benefit's `uae`, no `hostingFlag`): the landing deploys before
- * the import, so the settings loader fills the name in from the snapshot's "Flag of Italy", drafted
+ * the import, so the settings loader fills the name in from the snapshot's "Flag of Finland", drafted
  * into the page's language by the i18n catalogue (ACA-2137: no labels in code), never the old UAE
  * text, and the footer, the founding form and the founding benefits still draw the IT flag.
  *
@@ -33,13 +33,13 @@ const OLD_LAND = {
   uaeFlag: "Flag of the United Arab Emirates",
 };
 
-test("old-shape settings: the flag is named 'Flag of Italy' in en, ar and ru from the catalogue", () => {
+test("old-shape settings: the flag is named 'Flag of Finland' in en, ar and ru from the catalogue", () => {
   const name = (dict) => hostingFlagLabel(withHostingFlag(OLD_LAND, drafted(dict)));
-  assert.equal(name(null), "Flag of Italy");
-  assert.equal(name(AR), "علم إيطاليا");
+  assert.equal(name(null), "Flag of Finland");
+  assert.equal(name(AR), "علم فنلندا");
   assert.equal(name(RU), "Флаг Италии");
   assert.equal(hostingFlagLabel(undefined), HOSTING_FLAG_FALLBACK);
-  assert.equal(hostingFlagLabel({ ...OLD_LAND, hostingFlag: "  " }), "Flag of Italy");
+  assert.equal(hostingFlagLabel({ ...OLD_LAND, hostingFlag: "  " }), "Flag of Finland");
   for (const dict of [null, AR, RU]) assert.doesNotMatch(name(dict), /Emirates|الإمارات|ОАЭ|Эмират/);
   // no flag names in code: the module holds the English last resort only
   const src = readFileSync(

@@ -481,7 +481,7 @@ const ABOUT: PageDoc = {
           illustration: "fees",
         },
         {
-          title: "Personal data hosted in Milan, Italy, for now",
+          title: "Personal data hosted in Helsinki, Finland, for now",
           body: "Records, files and backups. Some features also process data in other places: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic).",
           flags: ["QA"],
           link: { label: "Trust centre", href: "/trust#data-residency" },
@@ -584,7 +584,7 @@ const ABOUT: PageDoc = {
         details: [
           { label: "Places", value: "Built in the UAE, for academies everywhere" },
           { label: "Languages", value: "English, Arabic, Russian" },
-          { label: "Data", value: "Hosted in Milan, Italy, for now", flag: "IT" },
+          { label: "Data", value: "Hosted in Helsinki, Finland, for now", flag: "FI" },
         ],
       },
       contact: {
@@ -811,7 +811,7 @@ const CONTACT: PageDoc = {
     {
       // ACA-2941 (board ContactMap B "Night flight", owner approved 1 Dec 2026): the map from the
       // visitor's time zone to our office in Dubai, its instruments and the facts under it. The map
-      // marks only our office (Dubai) and where academy data is stored (Milan, Italy, for now: legal
+      // marks only our office (Dubai) and where academy data is stored (Helsinki, Finland, for now: legal
       // v1.0.5, ACA-3137; the `doha` field keeps its name for stored content); no country is drawn
       // as where academies are. The local options sit under "Where we work" (CTO, 1 Dec).
       _type: "companyFacts",
@@ -828,12 +828,13 @@ const CONTACT: PageDoc = {
       },
       flight: {
         screenLabel: "Where we are: a flight map to our office in Dubai",
-        mapHome: "Map from Milan, Italy, where academy data is stored, to our office in Dubai.",
+        mapHome:
+          "Map from Helsinki, Finland, where academy data is stored, to our office in Dubai.",
         mapRoute:
           "Flight map from {origin}, your time zone, to our office in Dubai, {distance} km away.",
         dubai: "Dubai",
         office: "Our office",
-        doha: "Milan, Italy",
+        doha: "Helsinki, Finland",
         stored: "Academy data stored",
         yourZone: "Your time zone",
         gulfTime: "Gulf time, GMT+4",
@@ -1389,7 +1390,7 @@ const PRESS: PageDoc = {
         },
         { label: "Languages", value: "English, Arabic and Russian" },
         { label: "Apps", value: "Web console, Mac and Windows, iPhone and Android" },
-        { label: "Where data is hosted", value: "Milan, Italy", flag: "IT" },
+        { label: "Where data is hosted", value: "Helsinki, Finland", flag: "FI" },
       ],
       boilerplate: {
         heading: "About Academorix, {count} words",

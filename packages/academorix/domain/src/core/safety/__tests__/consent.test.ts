@@ -38,7 +38,7 @@ const AI_CONSENT_ITEMS = [
   "which processes it in Sweden and the United States",
   "Claude API in the United States",
   "Amazon Bedrock in the EU (Sweden)",
-  "is hosted on Amazon Web Services in Milan, Italy, for now",
+  "is hosted with Hetzner in Helsinki, Finland, for now",
   "directly in the app",
 ] as const;
 
@@ -77,7 +77,8 @@ describe("the AI consent text", () => {
     expect(AI_CONSENT_TEXT_VERSION).not.toBe("2026-11-30.1");
     // The interim EU hosting (ACA-3137) moved it on to 2026-12-03.1: a yes to 2026-11-30.2 asks again.
     expect(AI_CONSENT_TEXT_VERSION).not.toBe("2026-11-30.2");
-    expect(AI_CONSENT_TEXT_VERSION).toBe("2026-12-03.1");
+    // The Hetzner pack (ACA-4070) moved it on to 2026-12-09.1.
+    expect(AI_CONSENT_TEXT_VERSION).toBe("2026-12-09.1");
   });
 });
 
@@ -110,8 +111,8 @@ describe("the AI consent text 2026-11-30.1 (ACA-2872 r7)", () => {
   });
 
   it("is a bump after 2026-11-23.1 (2026-11-30.2 since the 22d integration, ACA-2630; 2026-12-03.1 since the interim EU hosting, ACA-3137)", () => {
-    expect(AI_CONSENT_TEXT_VERSION).toBe("2026-12-03.1");
-    expect(consentTextVersion("ai")).toBe("2026-12-03.1");
+    expect(AI_CONSENT_TEXT_VERSION).toBe("2026-12-09.1");
+    expect(consentTextVersion("ai")).toBe("2026-12-09.1");
   });
 
   it("drops the 'if Academorix switches to it' clause and names no model, keeping both processors and places", () => {
@@ -119,7 +120,7 @@ describe("the AI consent text 2026-11-30.1 (ACA-2872 r7)", () => {
     expect(t).not.toMatch(/switch/i);
     expect(t).not.toMatch(/GLM|Z\.ai|Kimi|MiniMax/i);
     expect(t).toContain(
-      "which processes it in Sweden and the United States: Anthropic's Claude API in the United States, or Amazon Bedrock in the EU (Sweden). The data itself is hosted on Amazon Web Services in Milan, Italy, for now.",
+      "which processes it in Sweden and the United States: Anthropic's Claude API in the United States, or Amazon Bedrock in the EU (Sweden). The data itself is hosted with Hetzner in Helsinki, Finland, for now.",
     );
     expect(t).toContain(
       "Never medical, safeguarding or message records, and never used to train AI.",

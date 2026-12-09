@@ -93,7 +93,7 @@ describe("skills challenges consent (DPIA section 16, texts B11)", () => {
       "never by face or voice",
       "anonymous rank",
       "Name on skills leaderboards",
-      "hosted on Amazon Web Services in Milan, Italy, for now",
+      "hosted with Hetzner in Helsinki, Finland, for now",
       "They return to the Gulf when service there resumes",
       "They are analysed on secure servers in the EU, or in the US if the EU is unavailable",
       "deleted within 30 days",
@@ -108,7 +108,7 @@ describe("the video analysis consent text (B1, 2026-11-12) and its version", () 
     const d = CONSENT_CENTER_LABELS.video_analysis.description;
     // The owner-signed interim EU hosting package, part 4 row 1 (ACA-3137).
     expect(d).toContain(
-      "Video is hosted on Amazon Web Services in Milan, Italy, for now. It returns to the Gulf when service there resumes.",
+      "Video is hosted with Hetzner in Helsinki, Finland, for now. It returns to the Gulf when service there resumes.",
     );
     // CTO ruling of 27 Nov 2026: the EU with the US as the fallback, never a named country.
     expect(d).toContain(

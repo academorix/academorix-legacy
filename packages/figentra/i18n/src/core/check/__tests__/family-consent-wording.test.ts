@@ -17,7 +17,7 @@ import { legalTextWords, type LocaleReview } from "../../define-locales";
  * The first-use family consent's storage and processing points have ONE source: the shared
  * catalogue's two keys (`FAMILY_CONSENT_WORDING_KEYS`), and every family sees both points (the
  * owner-signed interim EU hosting package of 3 Dec 2026, FIG-88, part 4 rows 4 and 5: stored in
- * Milan, Italy, for now, returning to the Gulf when service there resumes; AI features in Sweden on
+ * Helsinki, Finland, for now, returning to the Gulf when service there resumes; AI features in Sweden on
  * Amazon Bedrock and in the United States on Anthropic; only the results kept, stored with the rest
  * of the data; earlier: CTO rulings of 27 and 28 Nov 2026, ACA-2523). Whose words a language
  * shows follows its review mark (definitions/locales.ts, CTO ruling of 29 Nov 2026), never a list
@@ -31,7 +31,7 @@ import { legalTextWords, type LocaleReview } from "../../define-locales";
  *    "hosting region" / old EU wording;
  *  - the console or the mobile step states a place in its own words instead of the two keys;
  *  - `apps/academorix/docs/src/internal/policies/ai-consent-texts.md` copies different words or another version;
- *  - the legal version in force does not say the data is in Milan, Italy, for now, or a legal page
+ *  - the legal version in force does not say the data is in Helsinki, Finland, for now, or a legal page
  *    or a web dictionary keeps the old "hosted in the EU (Encore Cloud, Ireland region)" wording.
  */
 
@@ -65,65 +65,67 @@ const EN_STALE =
  * Data for checking a language's words, not a list of who translates: a machine-translated
  * language keeps its entry so its words are checked the day it is reviewed.
  */
+// The storage place keeps its code `it` (and the city `milan`) from the interim EU hosting of 3 Dec 2026;
+// since the Hetzner pack (ACA-4070, 9 Dec 2026) the words name Finland and Helsinki.
 const LANGUAGE: Record<string, { place: Record<Place | "milan", string>; stale: RegExp }> = {
   en: {
-    place: { it: "Italy", milan: "Milan", se: "Sweden", us: "United States" },
+    place: { it: "Finland", milan: "Helsinki", se: "Sweden", us: "United States" },
     stale: EN_STALE,
   },
   ar: {
-    place: { it: "إيطاليا", milan: "ميلانو", se: "السويد", us: "الولايات المتحدة" },
+    place: { it: "فنلندا", milan: "هلسنكي", se: "السويد", us: "الولايات المتحدة" },
     stale: /منطقة الاستضافة|الاتحاد الأوروبي|الإمارات|أيرلندا|قطر|الدوحة|هولندا/,
   },
   ru: {
-    place: { it: "Итали", milan: "Милан", se: "Швеци", us: "США" },
+    place: { it: "Финлянд", milan: "Хельсинки", se: "Швеци", us: "США" },
     stale: /регион|ЕС|ОАЭ|Ирланди|Катар|Доха|Нидерланд/,
   },
   fr: {
-    place: { it: "Italie", milan: "Milan", se: "Suède", us: "États-Unis" },
+    place: { it: "Finlande", milan: "Helsinki", se: "Suède", us: "États-Unis" },
     stale: /région d’hébergement|\bUE\b|Émirats|Irlande|Qatar|Doha|Pays-Bas/,
   },
   es: {
-    place: { it: "Italia", milan: "Milán", se: "Suecia", us: "Estados Unidos" },
+    place: { it: "Finlandia", milan: "Helsinki", se: "Suecia", us: "Estados Unidos" },
     stale: /región de alojamiento|\bUE\b|Emiratos|Irlanda|Catar|Doha|Países Bajos/,
   },
   "pt-BR": {
-    place: { it: "Itália", milan: "Milão", se: "Suécia", us: "Estados Unidos" },
+    place: { it: "Finlândia", milan: "Helsinque", se: "Suécia", us: "Estados Unidos" },
     stale: /região de hospedagem|\bUE\b|Emirados|Irlanda|Catar|Doha|Países Baixos/,
   },
   de: {
-    place: { it: "Italien", milan: "Mailand", se: "Schweden", us: "USA" },
+    place: { it: "Finnland", milan: "Helsinki", se: "Schweden", us: "USA" },
     stale: /Hosting-Region|\bEU\b|Emirate|Irland|Katar|Doha|Niederlande/,
   },
   tr: {
-    place: { it: "İtalya", milan: "Milano", se: "İsveç", us: "ABD" },
+    place: { it: "Finlandiya", milan: "Helsinki", se: "İsveç", us: "ABD" },
     stale: /barındırma bölgesi|\bAB\b|AB’|Emirlik|İrlanda|Katar|Doha|Hollanda/,
   },
   hi: {
-    place: { it: "इटली", milan: "मिलान", se: "स्वीडन", us: "अमेरिका" },
+    place: { it: "फ़िनलैंड", milan: "हेलसिंकी", se: "स्वीडन", us: "अमेरिका" },
     stale: /\bEU\b|यूरोपीय संघ|अमीरात|आयरलैंड|क़तर|दोहा|नीदरलैंड्स/,
   },
   ur: {
-    place: { it: "اٹلی", milan: "میلان", se: "سویڈن", us: "امریکہ" },
+    place: { it: "فن لینڈ", milan: "ہیلسنکی", se: "سویڈن", us: "امریکہ" },
     stale: /\bEU\b|یورپی یونین|امارات|آئرلینڈ|قطر|دوحہ|نیدرلینڈز/,
   },
   bn: {
-    place: { it: "ইতালি", milan: "মিলান", se: "সুইডেন", us: "মার্কিন যুক্তরাষ্ট্র" },
+    place: { it: "ফিনল্যান্ড", milan: "হেলসিঙ্কি", se: "সুইডেন", us: "মার্কিন যুক্তরাষ্ট্র" },
     stale: /\bEU\b|ইউরোপীয় ইউনিয়ন|আমিরাত|আয়ারল্যান্ড|কাতার|দোহা|নেদারল্যান্ডস/,
   },
   ml: {
-    place: { it: "ഇറ്റലി", milan: "മിലാ", se: "സ്വീഡ", us: "അമേരിക്ക" },
+    place: { it: "ഫിൻലാൻ", milan: "ഹെൽസിങ്കി", se: "സ്വീഡ", us: "അമേരിക്ക" },
     stale: /\bEU\b|യൂറോപ്യൻ യൂണിയൻ|എമിറേറ്റ്|അയർലൻഡ്|ഖത്ത|ദോഹ|നെതർലൻഡ്സ/,
   },
   fil: {
-    place: { it: "Italy", milan: "Milan", se: "Sweden", us: "United States" },
+    place: { it: "Finland", milan: "Helsinki", se: "Sweden", us: "United States" },
     stale: /hosting region|\bEU\b|\bUAE\b|Ireland|Qatar|Doha|Netherlands/,
   },
   fa: {
-    place: { it: "ایتالیا", milan: "میلان", se: "سوئد", us: "ایالات متحده" },
+    place: { it: "فنلاند", milan: "هلسینکی", se: "سوئد", us: "ایالات متحده" },
     stale: /اتحادیهٔ اروپا|اتحادیه اروپا|امارات|ایرلند|قطر|دوحه|هلند/,
   },
   "zh-Hans": {
-    place: { it: "意大利", milan: "米兰", se: "瑞典", us: "美国" },
+    place: { it: "芬兰", milan: "赫尔辛基", se: "瑞典", us: "美国" },
     stale: /欧盟|阿联酋|爱尔兰|托管区域|卡塔尔|多哈|荷兰/,
   },
 };
@@ -225,7 +227,7 @@ describe("the family consent says where data is stored and processed in one set 
 
   // Reviewed (or translated before the mark): its own words, naming the ruling's places.
   for (const code of LANGUAGES.filter((c) => expected(c) === "own"))
-    it(`${code}: stored in Milan, Italy; processed in each place with its provider; no stale words`, () => {
+    it(`${code}: stored in Helsinki, Finland; processed in each place with its provider; no stale words`, () => {
       const own = words(code);
       const source = words(SOURCE);
       for (const point of POINTS) {
@@ -296,13 +298,13 @@ describe("the legal pages and web dictionaries on this base agree with the conse
     "apps/academorix/docs/src/internal/policies/legal/v1.0/terms.en.md",
   ];
 
-  it("the privacy notice and the DPA in force say academy data is in Milan, Italy, for now", () => {
+  it("the privacy notice and the DPA in force say academy data is in Helsinki, Finland, for now", () => {
     expect(FAMILY_CONSENT_LOCATIONS.storage.place).toBe("it");
     for (const slug of ["privacy", "dpa"]) {
       const file = `apps/academorix/docs/src/internal/policies/legal/v${LEGAL_VERSION}/${slug}.en.md`;
       const text = norm(read(file));
-      expect(text, file).toContain("For now it is in Milan, Italy");
-      expect(text, file).toContain("European Union: Milan, Italy (AWS region eu-south-1)");
+      expect(text, file).toContain("For now it is in Helsinki, Finland");
+      expect(text, file).toContain("European Union: Helsinki, Finland (Hetzner Online GmbH)");
       expect(text, file).not.toContain("Doha");
     }
   });

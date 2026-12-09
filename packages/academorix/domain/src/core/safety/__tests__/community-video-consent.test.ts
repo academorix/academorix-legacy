@@ -74,15 +74,16 @@ describe("community_video: its own Consent Centre kind and version", () => {
     });
     // The interim EU hosting (ACA-3137, signed 3 Dec 2026) moved the AI, video analysis and skills
     // texts to 2026-12-03.1; photo is unchanged.
-    expect(AI_CONSENT_TEXT_VERSION).toBe("2026-12-03.1");
-    expect(VIDEO_ANALYSIS_CONSENT_TEXT_VERSION).toBe("2026-12-03.1");
-    expect(SKILLS_CHALLENGES_CONSENT_TEXT_VERSION).toBe("2026-12-03.1");
+    // The Hetzner pack (ACA-4070, 9 Dec 2026) moved them on to 2026-12-09.1.
+    expect(AI_CONSENT_TEXT_VERSION).toBe("2026-12-09.1");
+    expect(VIDEO_ANALYSIS_CONSENT_TEXT_VERSION).toBe("2026-12-09.1");
+    expect(SKILLS_CHALLENGES_CONSENT_TEXT_VERSION).toBe("2026-12-09.1");
     expect(PHOTO_CONSENT_TEXT_VERSION).toBe("2026-11-27.1");
     expect({ ...CONSENT_TEXT_VERSIONS }).toEqual({
       photo: "2026-11-27.1",
-      ai: "2026-12-03.1",
-      video_analysis: "2026-12-03.1",
-      skills_challenges: "2026-12-03.1",
+      ai: "2026-12-09.1",
+      video_analysis: "2026-12-09.1",
+      skills_challenges: "2026-12-09.1",
       community_video: "2026-12-03.2",
     });
   });

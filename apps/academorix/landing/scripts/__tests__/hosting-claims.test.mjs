@@ -1,6 +1,6 @@
 /**
  * Guardrail (ACA-2108): the website never says academy data is stored in the UAE. Academy data is
- * hosted with Amazon Web Services in Milan, Italy, for now (legal v1.0.5 DPA §8, the owner-signed
+ * hosted with Hetzner in Helsinki, Finland, for now (legal v1.0.5 DPA §8, the owner-signed
  * interim EU hosting of 3 Dec 2026, ACA-3137; Google Cloud in Doha, Qatar before it). Held here,
  * in English, Arabic and Russian:
  *
@@ -237,7 +237,7 @@ test("the storage check catches the dictionaries' old UAE and me-central-1 wordi
 
 /**
  * A provider named as where academy data is kept or deployed (ACA-2623): stored data is on Amazon
- * Web Services in Milan, Italy, for now (legal v1.0.5, ACA-3137), so a storage, hosting or deploy
+ * Web Services in Helsinki, Finland, for now (legal v1.0.5, ACA-3137), so a storage, hosting or deploy
  * word beside any other provider (Google Cloud, retired; Neon, Encore Cloud, Supabase, Vercel …) is
  * false. Judged clause by clause: Amazon Web Services itself passes. A clause that names Encore Cloud
  * and no other provider, whose only hosting words are deploy or provision words, and that names no
@@ -325,7 +325,7 @@ test("the provider-hosting check fails on Google Cloud, Neon or Encore as the ho
     "Records, files and backups are hosted on Google Cloud in Doha, Qatar.",
     "Academy data is stored in Supabase.",
     "The website is deployed on Vercel and files are kept in Supabase storage.",
-    "Data centre: Amazon Web Services in Milan, Italy. Backups on Google Cloud.",
+    "Data centre: Hetzner in Helsinki, Finland. Backups on Google Cloud.",
     "Google Cloud — application hosting, databases, file storage and backups, in its Doha, Qatar region (me-central1).",
     "Encore Cloud — provisions and deploys the application in Ireland and receives tracing metadata. It stores no academy data.",
     // The Trust centre's and legal v1.0.5's old Encore Cloud words, kept until wave e5, now fail.
@@ -337,8 +337,8 @@ test("the provider-hosting check fails on Google Cloud, Neon or Encore as the ho
   ])
     assert.ok(providerHostingClaim(text), text);
   for (const text of [
-    "Hosted here: Amazon Web Services, Milan (eu-south-1)",
-    "Records, files and backups are hosted on Amazon Web Services in Milan, Italy.",
+    "Hosted here: Hetzner, Helsinki",
+    "Records, files and backups are hosted with Hetzner in Helsinki, Finland.",
     "Amazon Web Services — application hosting, databases, file storage and backups, in the locations and with the status set out in section 8.",
     "Encore Cloud deploys the application",
     "Encore Cloud, deploying the application",
@@ -371,13 +371,13 @@ const ANNEX_C = readFileSync(
   .split("## 18.")[0];
 /**
  * The locations DPA Annex C (v1.0.5, served) states, by provider (no other provider has one). Amazon
- * Web Services: the locations and their status in DPA section 8, Milan, Italy active for now (the
+ * Web Services: the locations and their status in DPA section 8, Helsinki, Finland active for now (the
  * owner-signed interim EU hosting, ACA-3137).
  */
 const STATED = {
   "Amazon Web Services": [
     /in the locations and with the status set out in section 8/,
-    /Milan, Italy/,
+    /Helsinki, Finland/,
   ],
   PostHog: [/Hosted in the EU/, /European Union/],
   Sentry: [/Hosted in the EU/, /European Union/],
@@ -441,7 +441,7 @@ const annexNames = (provider) =>
   );
 /** A stated location, in the forms the pages use (Annex C's "Hosted in the EU" reads "EU" too). */
 const STATED_AS = {
-  "Amazon Web Services": /Milan, Italy/,
+  "Amazon Web Services": /Helsinki, Finland/,
   PostHog: /European Union|^EU$/,
   Sentry: /European Union|^EU$/,
   Anthropic: /United States/,
@@ -572,7 +572,7 @@ test("the residency line, the founding benefit and the demo privacy line draw th
     assert.match(src, /<CountryFlag\b[^>]*code="IT"/, file);
     assert.doesNotMatch(src, /<AE\b|code="AE"/, file);
   }
-  assert.equal(LOCAL_SITE_SETTINGS.land.hostingFlag, "Flag of Italy");
+  assert.equal(LOCAL_SITE_SETTINGS.land.hostingFlag, "Flag of Finland");
   assert.equal(LOCAL_SITE_SETTINGS.land.uaeFlag, undefined);
 });
 
@@ -657,10 +657,10 @@ test("the screen guard catches the grabs' UAE wording", () => {
  * The residency pages name the place (CTO ruling of 28 Nov 2026, ACA-2523), the same truthfulness
  * rule as the family consent's drift test (`packages/figentra/i18n`, "no vague place wording"):
  *
- *   1. /trust/data-residency says "Your data is stored in Italy (Milan)." in its hero, drafted into
+ *   1. /trust/data-residency says "Your data is stored in Finland (Helsinki)." in its hero, drafted into
  *      Arabic and Russian by their dictionaries;
  *   2. the trust, security, data-residency and Enterprise pages never let "our / the hosting region"
- *      stand for the place, in English, Arabic or Russian: the place is Milan, Italy (interim EU, ACA-3137);
+ *      stand for the place, in English, Arabic or Russian: the place is Helsinki, Finland (interim EU, ACA-3137);
  *   3. the home (/), AI, safety, trust, data-residency and Enterprise pages never mention a move of
  *      data to the UAE (CTO ruling of 28 Nov 2026, ACA-2543: data is stored in Doha, Qatar, and no
  *      move to the UAE is planned in served copy; "a move to the UAE is planned" fails too): no UAE
@@ -669,8 +669,8 @@ test("the screen guard catches the grabs' UAE wording", () => {
  *      languages, is held by `data-location-copy.test.mjs` (`termIn`).
  */
 const STORED_IN_QATAR = {
-  en: "Your data is stored in Italy (Milan).",
-  ar: "تُخزَّن بياناتك في إيطاليا (ميلانو).",
+  en: "Your data is stored in Finland (Helsinki).",
+  ar: "تُخزَّن بياناتك في فنلندا (هلسنكي).",
   ru: "Ваши данные хранятся в Италии (Милан).",
 };
 const VAGUE_PLACE = {
@@ -715,13 +715,13 @@ const drafted = (slugs, dict) =>
   });
 
 for (const [locale, dict] of Object.entries(LOCALES)) {
-  test(`${locale}: /trust/data-residency says the data is stored in Italy (Milan)`, () => {
+  test(`${locale}: /trust/data-residency says the data is stored in Finland (Helsinki)`, () => {
     const [[, doc]] = drafted(["data-residency"], dict);
     const hero = doc.sections.find((s) => s._type === "residencyHero");
     assert.ok(hero.body.startsWith(STORED_IN_QATAR[locale]), hero.body);
   });
 
-  test(`${locale}: the residency pages name Milan, Italy, never a vague hosting region`, () => {
+  test(`${locale}: the residency pages name Helsinki, Finland, never a vague hosting region`, () => {
     assert.deepEqual(vaguePlaces(drafted(RESIDENCY_PAGES, dict), locale), []);
   });
 

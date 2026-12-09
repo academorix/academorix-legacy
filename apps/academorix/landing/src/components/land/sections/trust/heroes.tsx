@@ -193,7 +193,7 @@ export function SecurityHero({ section, site }: SectionProps<SecurityHeroSection
 
 /**
  * Live or coming for a data region of the registry, or for a hosting place the registry does not
- * list (`HOSTING_PLACES`: Milan, Italy is live for now, under the key `qa`); `undefined` for any
+ * list (`HOSTING_PLACES`: Helsinki, Finland is live for now, under the key `qa`); `undefined` for any
  * other place.
  */
 function regionStatus(key?: string): "live" | "coming" | "planned" | undefined {
@@ -208,7 +208,7 @@ const flagOf = (key: string | undefined, flag?: string) => {
   return isFlagCode(code) ? code : undefined;
 };
 
-/** `residencyHero` — the question and its answer, over the map with Milan, Italy lit (ACA-3137). */
+/** `residencyHero` — the question and its answer, over the map with Helsinki, Finland lit (ACA-3137). */
 export function ResidencyHero({ section, site }: SectionProps<ResidencyHeroSection>) {
   const id = section.anchor ?? section._key;
   const dir = LOCALE_META[site.locale].dir;

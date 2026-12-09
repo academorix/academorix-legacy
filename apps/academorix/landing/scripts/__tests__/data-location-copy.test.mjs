@@ -4,7 +4,7 @@
  * of academy data ("we intend to move it to Amazon Web Services in the UAE", "moving to the UAE").
  *
  * Legal text v1.0.5 (the owner-signed interim EU hosting, 3 Dec 2026, FIG-88, ACA-3137): academy
- * data is stored in Italy (Milan), for now, and returns to the Gulf when service there resumes;
+ * data is stored in Finland (Helsinki), for now, and returns to the Gulf when service there resumes;
  * some AI and video processing runs in the EU or the US, with consent (v2.2, owner-approved 27 Nov
  * 2026, said Qatar, Doha). Those words are `DATA_LOCATION`
  * (`@academorix/domain/company-facts`), in English, Arabic and Russian; every page builds its
@@ -44,7 +44,7 @@
  *      ACA-2543 r4 b: no re-key, no migration): no user-facing string pairs "UAE" / "United Arab
  *      Emirates" (Arabic "الإمارات", Russian "ОАЭ" / "Эмираты") with stored, hosted, servers or a
  *      data location, in either order, unless the same string names the hosting country (the
- *      hosting text: "Academy region: United Arab Emirates · data stored in Italy, for now"; Qatar
+ *      hosting text: "Academy region: United Arab Emirates · data stored in Finland, for now"; Qatar
  *      before 3 Dec 2026). Read: every served
  *      document (and its Arabic and Russian drafts), every dictionary entry and language file,
  *      every app catalogue (`packages/figentra/i18n/assets/lang`, all fifteen languages), the
@@ -632,7 +632,7 @@ test("the source states the interim EU wording (legal v1.0.5), in English, Arabi
   const en = DATA_LOCATION.en;
   assert.equal(
     en.long,
-    "Academy data is stored in Italy (Milan), for now. It returns to the Gulf when service there resumes.",
+    "Academy data is stored in Finland (Helsinki), for now. It returns to the Gulf when service there resumes.",
   );
   assert.equal(
     en.processing,
@@ -1016,8 +1016,8 @@ test("the place, the operating country and other true UAE words pass in every la
     DATA_LOCATION.ru.long,
     "Academy data is stored in Doha, Qatar.",
     "Doha, Qatar",
-    "Academy data is stored in Milan, Italy, for now.",
-    "Milan, Italy",
+    "Academy data is stored in Helsinki, Finland, for now.",
+    "Helsinki, Finland",
     "Built in the UAE for GCC academies",
     "Sign in with UAE PASS",
     "Let adults sign in with their UAE PASS. A planned Nafath sign-in follows.",
@@ -1263,9 +1263,9 @@ test("the region chip and the sign-up card name the UAE as the region and Italy 
   const uae = DATA_REGION_REGISTRY.find((r) => r.id === "uae");
   assert.equal(
     chipLabel(APP_CATALOGUE.en, uae, "en"),
-    "Academy region: United Arab Emirates · data stored in Italy, for now",
+    "Academy region: United Arab Emirates · data stored in Finland, for now",
   );
-  assert.equal(dataRegionHosting(uae, "en").stored, "Data stored in Milan, Italy, for now");
+  assert.equal(dataRegionHosting(uae, "en").stored, "Data stored in Helsinki, Finland, for now");
   const found = [];
   for (const region of DATA_REGION_REGISTRY)
     for (const lang of ["en", "ar", "ru"]) {
@@ -1372,7 +1372,7 @@ test("the region, Qatar's hosting text and other true UAE words are not claims",
     "Academy region: United Arab Emirates · data stored in Qatar",
     "منطقة الأكاديمية: الإمارات العربية المتحدة · البيانات مخزّنة في قطر",
     "Регион академии: Объединённые Арабские Эмираты · данные хранятся в Катаре",
-    "Academy region: United Arab Emirates · data stored in Italy, for now",
+    "Academy region: United Arab Emirates · data stored in Finland, for now",
     "United Arab Emirates",
     "Where does your academy operate? United Arab Emirates",
     "UAE (me-central-1), planned",
@@ -1388,7 +1388,7 @@ test("the region, Qatar's hosting text and other true UAE words are not claims",
 /* ------------------------------- 7. Qatar and Doha are no longer where academy data is stored */
 
 // Legal v1.0.5 (the owner-signed interim EU hosting of 3 Dec 2026, ACA-3137): academy data is
-// stored in Italy (Milan), for now. Qatar and Doha may still be a country an academy is in, a
+// stored in Finland (Helsinki), for now. Qatar and Doha may still be a country an academy is in, a
 // currency or a price list; never where data is stored, hosted or kept.
 const GULF_EN = String.raw`\b(?:Qatar|Doha)\b`;
 const GULF_AR = String.raw`(?:قطر(?!ي)|الدوحة)`;
@@ -1452,7 +1452,7 @@ test("no dictionary entry or served language file puts stored data in Qatar or D
 
 test("the Arabic organisations line keeps the data in Italy, as the English says", () => {
   const en =
-    "Where your data is kept, checked today: records, files and video, backups and website form entries in Italy; the Assistant, when on, in the US or EU";
+    "Where your data is kept, checked today: records, files and video, backups and website form entries in Finland; the Assistant, when on, in the US or EU";
   for (const [lang, dict] of [
     ["ar", AR],
     ["ru", RU],
@@ -1489,8 +1489,11 @@ test("the Qatar and Doha guard catches each form, planted, and passes the true G
     ["ar", "البيانات هنا"],
   ])
     assert.equal(
-      gulfStoredInDictionary({ strings: { "Data in Milan, Italy": tr } }, "planted.json", locale)
-        .length,
+      gulfStoredInDictionary(
+        { strings: { "Data in Helsinki, Finland": tr } },
+        "planted.json",
+        locale,
+      ).length,
       1,
       tr,
     );

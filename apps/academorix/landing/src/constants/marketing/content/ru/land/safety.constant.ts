@@ -12,8 +12,8 @@ const AI_EN = AI_PROCESSING.en;
 const AI_RU = AI_PROCESSING.ru;
 
 export const STRINGS: Record<string, string> = {
-  "Pickup by one-time code, photo consent checked before sharing, verified coaches, ratio guard and an access log families read. Personal data is hosted in Milan, Italy, for now.":
-    "Передача ребёнка по одноразовому коду, согласие на фото проверяется до публикации, проверенные тренеры, контроль соотношения и журнал доступа, который читают семьи. Личные данные пока размещены в Милане (Италия).",
+  "Pickup by one-time code, photo consent checked before sharing, verified coaches, ratio guard and an access log families read. Personal data is hosted in Helsinki, Finland, for now.":
+    "Передача ребёнка по одноразовому коду, согласие на фото проверяется до публикации, проверенные тренеры, контроль соотношения и журнал доступа, который читают семьи. Личные данные пока размещены в Хельсинки (Финляндия).",
   "See how pickup works": "Как работает передача ребёнка",
   "The family app shows a one-time pickup code for the person collecting, with the time it expires.":
     "В семейном приложении показан одноразовый код для того, кто забирает ребёнка, и время, когда он истекает.",
@@ -175,8 +175,8 @@ export const STRINGS: Record<string, string> = {
   "A guardian copied on staff messages until 18":
     "Родитель в копии сообщений сотрудников до 18 лет",
   [`Age bands are defaults. Each academy can adjust them to match local law. ${AI_EN.under18}`]: `Возрастные группы — значения по умолчанию. Каждая академия может изменить их в соответствии с местным законодательством. ${AI_RU.under18}`,
-  "A child's record holds what the academy needs to run a session safely, and nothing it doesn't. Personal data is hosted on Amazon Web Services in Milan, Italy, it never feeds analytics, and families can take it or erase it.":
-    "В записи о ребёнке только то, что академии нужно для безопасного занятия, и ничего лишнего. Личные данные размещены в Amazon Web Services в Милане (Италия), не попадают в аналитику, а семьи могут забрать их или удалить.",
+  "A child's record holds what the academy needs to run a session safely, and nothing it doesn't. Personal data is hosted with Hetzner in Helsinki, Finland, it never feeds analytics, and families can take it or erase it.":
+    "В записи о ребёнке только то, что академии нужно для безопасного занятия, и ничего лишнего. Личные данные размещены в Hetzner в Хельсинки (Финляндия), не попадают в аналитику, а семьи могут забрать их или удалить.",
   Kept: "Хранится",
   "First name and age group": "Имя и возрастная группа",
   "A child in product analytics": "Ребёнок в аналитике продукта",

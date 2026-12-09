@@ -51,7 +51,7 @@ describe("an English fallback inside a Persian page (web)", () => {
   it("renders with lang=en dir=ltr, isolated in a bdi, and only the fallback is marked", () => {
     const html = page(true);
     const english = enWords[CONSENT] ?? "";
-    expect(english).toContain("Milan");
+    expect(english).toContain("Helsinki");
     expect(html).toContain(`<p><bdi lang="en" dir="ltr">${english}</bdi></p>`);
     // The element isolates it: no plain-text isolate inside.
     expect(html).not.toMatch(/[\u2066-\u2069]/);

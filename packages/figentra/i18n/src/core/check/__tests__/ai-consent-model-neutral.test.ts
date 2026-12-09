@@ -45,11 +45,11 @@ const PAIR_VERSION = "2026-11-30.2";
 /**
  * 2026-12-03.1 (ACA-3137, the owner-signed interim EU hosting package of 3 Dec 2026, FIG-88, part 4
  * row 8): the r7 text with the location words changed, "which processes it in Sweden and the United
- * States" for "outside Qatar", hosting on Amazon Web Services in Milan, Italy, for now, and the
+ * States" for "outside Qatar", hosting on Hetzner in Helsinki, Finland, for now, and the
  * match passage's "outside Qatar in the same way" now "in the same way". A yes to 2026-11-30.2 asks
  * again.
  */
-const NEW_VERSION = "2026-12-03.1";
+const NEW_VERSION = "2026-12-09.1"; // Hetzner pack C4 (ACA-4070)
 
 /** The guardian's text in code at 2026-11-23.1 (ACA-2125 wording), verbatim: the baseline. */
 const OLD_GUARDIAN: Record<Lang, string> = {
@@ -118,17 +118,14 @@ const INTERIM_EU: Record<Lang, readonly (readonly [string, string])[]> = {
     ],
     [
       "itself is hosted on Google Cloud in Doha, Qatar.",
-      "itself is hosted on Amazon Web Services in Milan, Italy, for now.",
+      "itself is hosted with Hetzner in Helsinki, Finland, for now.",
     ],
     // The athlete's own text takes the signed sentence verbatim (RULING-e5 2(b)): "The data itself".
-    ["Your data itself is hosted on Amazon", "The data itself is hosted on Amazon"],
+    ["Your data itself is hosted with Hetzner", "The data itself is hosted with Hetzner"],
   ],
   ar: [
     ["خارج قطر: واجهة", "الذي يعالجها في السويد والولايات المتحدة: واجهة"],
-    [
-      "نفسها على Google Cloud في الدوحة، قطر.",
-      "نفسها حالياً على Amazon Web Services في ميلانو، إيطاليا.",
-    ],
+    ["نفسها على Google Cloud في الدوحة، قطر.", "نفسها حالياً لدى Hetzner في هلسنكي، فنلندا."],
     ["وتُستضاف بياناتك نفسها حالياً", "وتُستضاف البيانات نفسها حالياً"],
   ],
   ru: [],
@@ -205,8 +202,8 @@ describe("the AI consent text version is bumped once (ACA-2872 r7)", () => {
     expect(consentGrantCurrent("ai", { granted: true, textVersion: PAIR_VERSION })).toBe(false);
   });
 
-  it("does not move the academy notice version again (r6 moved it to 2026-11-30.1)", () => {
-    expect(AI_NOTICE_VERSION).toBe("2026-11-30.1");
+  it("leaves the academy notice to its own bump (r6 moved it to 2026-11-30.1, D11 of the Hetzner pack to 2026-12-09.1)", () => {
+    expect(AI_NOTICE_VERSION).toBe("2026-12-09.1");
   });
 
   it("a yes to the old words is 'ask again'; a yes to the new words counts", () => {

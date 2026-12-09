@@ -209,6 +209,13 @@ export function WorkSurfaceViews() {
 }
 
 const PIN_KEY = "academorix.console.workSurface.railPinned";
+/**
+ * Hover intent for the rail peek (ACA-4070, the website editor flashed as the pointer crossed the
+ * rail): the peek opens only after the pointer rests on the rail this long, and closes only after it
+ * has been away this long, so passing over it never opens and shuts it.
+ */
+export const PEEK_OPEN_DELAY_MS = 250;
+export const PEEK_CLOSE_DELAY_MS = 300;
 
 /**
  * The frame's side of W1: Pro `sidebarOpen` and `onSidebarOpenChange`, the pointer handlers for
@@ -216,14 +223,24 @@ const PIN_KEY = "academorix.console.workSurface.railPinned";
  */
 export function useWorkSurfaceRail(active: boolean) {
   const [personal, setPersonal] = useState(true);
+  // A work surface (the website editor above all) starts with the rail pinned open until the person
+  // unpins it; their choice is remembered.
   const [pinned, setPinned] = useState(() => {
     try {
-      return typeof window === "undefined" ? false : parsePin(window.localStorage.getItem(PIN_KEY));
+      if (typeof window === "undefined") return true;
+      const stored = window.localStorage.getItem(PIN_KEY);
+      return stored === null ? true : parsePin(stored);
     } catch {
-      return false;
+      return true;
     }
   });
   const [peekAsked, setPeek] = useState(false);
+  const peekTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clearPeekTimer = useCallback(() => {
+    if (peekTimer.current !== null) clearTimeout(peekTimer.current);
+    peekTimer.current = null;
+  }, []);
+  useEffect(() => clearPeekTimer, [clearPeekTimer]);
   // Leaving a work surface drops the peek.
   const peek = active && peekAsked;
   useEffect(() => {
@@ -244,6 +261,7 @@ export function useWorkSurfaceRail(active: boolean) {
         return;
       }
       const to = pressRail({ pinned, peek });
+      clearPeekTimer();
       setPeek(to.peek);
       setPinned(to.pinned);
       try {
@@ -252,20 +270,24 @@ export function useWorkSurfaceRail(active: boolean) {
         /* private mode: the pin lasts until reload */
       }
     },
-    [active, pinned, peek],
+    [active, pinned, peek, clearPeekTimer],
   );
 
   const onPointerEnter = useCallback(
     (e: React.PointerEvent) => {
-      if (active && !pinned && e.pointerType === "mouse") setPeek(true);
+      if (!active || pinned || e.pointerType !== "mouse") return;
+      clearPeekTimer();
+      peekTimer.current = setTimeout(() => setPeek(true), PEEK_OPEN_DELAY_MS);
     },
-    [active, pinned],
+    [active, pinned, clearPeekTimer],
   );
   const onPointerLeave = useCallback(
     (e: React.PointerEvent) => {
-      if (active && !pinned && e.pointerType === "mouse") setPeek(false);
+      if (!active || pinned || e.pointerType !== "mouse") return;
+      clearPeekTimer();
+      peekTimer.current = setTimeout(() => setPeek(false), PEEK_CLOSE_DELAY_MS);
     },
-    [active, pinned],
+    [active, pinned, clearPeekTimer],
   );
 
   return {

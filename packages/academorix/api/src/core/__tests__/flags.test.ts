@@ -372,13 +372,13 @@ describe("Claude API inference location (owner decision: US)", () => {
   });
 });
 
-describe("Bedrock provider flag (owner ruling 30 Nov 2026: always on in staging and production)", () => {
+describe("Bedrock provider flag (on in staging; off in production since 9 Dec 2026, ACA-4070)", () => {
   const KEY = "ai.provider.bedrock";
 
-  it("is on in staging and production and off in development (no key in CI)", () => {
+  it("is on in staging, off in production (Claude API, owner 9 Dec) and off in development (no key in CI)", () => {
     expect(defaultFlags("development")[KEY]).toBe(false);
     expect(defaultFlags("staging")[KEY]).toBe(true);
-    expect(defaultFlags("production")[KEY]).toBe(true);
+    expect(defaultFlags("production")[KEY]).toBe(false);
     expect(FLAG_META[KEY]).toMatchObject({ permanent: true });
   });
 
@@ -392,13 +392,16 @@ describe("Bedrock provider flag (owner ruling 30 Nov 2026: always on in staging 
         ).toBe("not_overridable");
   });
 
-  it("a stored tenant or user OFF is ignored when read", () => {
-    for (const env of ["staging", "production"] as const) {
+  it("a stored tenant or user value is ignored when read", () => {
+    for (const [env, want] of [
+      ["staging", true],
+      ["production", false],
+    ] as const) {
       const v = layerFlags(FLAG_CATALOGUE, env, {
-        tenant: { [KEY]: false },
-        user: { [KEY]: false },
+        tenant: { [KEY]: !want },
+        user: { [KEY]: !want },
       });
-      expect(v[KEY], env).toBe(true);
+      expect(v[KEY], env).toBe(want);
     }
   });
 

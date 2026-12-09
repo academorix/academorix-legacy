@@ -2615,7 +2615,9 @@ export const CAPABILITY_FLAGS = {
     label: "Academorix AI: Amazon Bedrock provider",
     kind: "capability",
     type: "boolean",
-    default: { development: false, staging: true, production: true },
+    // Production OFF since 9 Dec 2026 (owner, ACA-4070): Academorix AI runs on the Claude API; the
+    // Bedrock key is rejected and the AWS account is blocked. An operator's global ON brings it back.
+    default: { development: false, staging: true, production: false },
     tenantOverridable: false,
     userOverridable: false,
   },

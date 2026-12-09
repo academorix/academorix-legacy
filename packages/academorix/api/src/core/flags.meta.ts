@@ -1304,7 +1304,7 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     owner: "ai",
     permanent: true,
     reason:
-      "always on in staging and production (owner, 30 Nov 2026, ACA-2892); a global off is the incident kill switch only",
+      "on in staging (owner, 30 Nov 2026, ACA-2892); off in production since 9 Dec 2026 (owner, ACA-4070: Academorix AI runs on the Claude API; the Bedrock key is rejected); a global override switches it",
   },
   "tenancy.signup.regionPicker": {
     owner: "platform",

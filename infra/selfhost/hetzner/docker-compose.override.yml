@@ -1,16 +1,12 @@
-# Hetzner production (ACA-4070): Encore 1.58.8 does not read "secrets": {"$env": "SECRET_JSON"}, so every
-# secret gets its own variable. /work/academorix-prod/split-secrets.sh writes the infra config (NAMES only)
-# and the tmpfs env file of values; run it after every ./up.sh --key-only.
+# Hetzner production (ACA-4070): Encore 1.58.8 does not read "secrets": {"$env": "SECRET_JSON"}, and env files can't
+# hold multi-line values, so /work/academorix-prod/split-secrets.sh writes the infra config WITH the secret values to
+# tmpfs (mode 600) and the app mounts it. Run split-secrets.sh after every ./up.sh --key-only.
 services:
   app:
-    env_file:
-      - path: ${SELFHOST_RUN_DIR:-/dev/shm/academorix-selfhost}/app-secrets-split.env
-        required: true
-        format: raw
     environment:
-      ENCORE_INFRA_CONFIG_PATH: /encore/infra.config.split.json
+      ENCORE_INFRA_CONFIG_PATH: /encore/infra.config.secrets.json
     volumes:
       - type: bind
-        source: /work/academorix-prod/infra.config.json
-        target: /encore/infra.config.split.json
+        source: ${SELFHOST_RUN_DIR:-/dev/shm/academorix-selfhost}/infra.config.json
+        target: /encore/infra.config.secrets.json
         read_only: true

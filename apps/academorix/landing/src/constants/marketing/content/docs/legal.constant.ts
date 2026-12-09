@@ -9,7 +9,7 @@
  * (29 Nov 2026, ACA-2753), both non-material. The Terms print "Version 1.0.2" with no effective date
  * (a version is in effect from the release that carries it); privacy and the DPA keep their version
  * line. Their text is NOT written here: it comes from
- * `apps/academorix/docs/src/internal/policies/legal/v1.0.4/*.md` through `packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs` (`./legal-v1.generated.ts`), so the
+ * `apps/academorix/docs/src/internal/policies/legal/v1.0.5/*.md` through `packages/academorix/cli/src/core/scripts/gen/legal-v1.script.mjs` (`./legal-v1.generated.ts`), so the
  * page shows the approved text exactly. They are indexed, and final in Arabic (`translationFinal`);
  * in every other language they show the English text with the translation-pending notice
  * (noindex: English prevails).

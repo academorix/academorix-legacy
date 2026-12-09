@@ -87,8 +87,9 @@ export const STRINGS: Record<string, string> = {
   Light: "فاتح",
   Dark: "داكن",
   System: "النظام",
-  "Personal data hosted in Doha, Qatar": "البيانات الشخصية مستضافة في الدوحة، قطر",
-  "Flag of Qatar": "علم قطر",
+  "Personal data hosted in Milan, Italy, for now":
+    "البيانات الشخصية مستضافة حالياً في ميلانو، إيطاليا",
+  "Flag of Italy": "علم إيطاليا",
   "{menu} menu": "قائمة {menu}",
   "{seconds} s": "{seconds} ث",
   "Next step": "الخطوة التالية",

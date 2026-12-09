@@ -41,7 +41,15 @@ const OLD_VERSION = "2026-11-23.1";
  * match video passage together, one more bump the same day: a yes to either earlier text asks again.
  */
 const R7_VERSION = "2026-11-30.1";
-const NEW_VERSION = "2026-11-30.2";
+const PAIR_VERSION = "2026-11-30.2";
+/**
+ * 2026-12-03.1 (ACA-3137, the owner-signed interim EU hosting package of 3 Dec 2026, FIG-88, part 4
+ * row 8): the r7 text with the location words changed, "which processes it in Sweden and the United
+ * States" for "outside Qatar", hosting on Amazon Web Services in Milan, Italy, for now, and the
+ * match passage's "outside Qatar in the same way" now "in the same way". A yes to 2026-11-30.2 asks
+ * again.
+ */
+const NEW_VERSION = "2026-12-03.1";
 
 /** The guardian's text in code at 2026-11-23.1 (ACA-2125 wording), verbatim: the baseline. */
 const OLD_GUARDIAN: Record<Lang, string> = {
@@ -98,6 +106,37 @@ const renamed = (lang: Lang, s: string): string =>
     : s;
 
 /**
+ * The interim EU location words (signed package of 3 Dec 2026, part 4 row 8), applied to a text:
+ * the only words of the r7 text that 2026-12-03.1 changes before the match passage. Russian carries
+ * no consent text, so its record stays as it was.
+ */
+const INTERIM_EU: Record<Lang, readonly (readonly [string, string])[]> = {
+  en: [
+    [
+      "outside Qatar: Anthropic's",
+      "which processes it in Sweden and the United States: Anthropic's",
+    ],
+    [
+      "itself is hosted on Google Cloud in Doha, Qatar.",
+      "itself is hosted on Amazon Web Services in Milan, Italy, for now.",
+    ],
+    // The athlete's own text takes the signed sentence verbatim (RULING-e5 2(b)): "The data itself".
+    ["Your data itself is hosted on Amazon", "The data itself is hosted on Amazon"],
+  ],
+  ar: [
+    ["خارج قطر: واجهة", "الذي يعالجها في السويد والولايات المتحدة: واجهة"],
+    [
+      "نفسها على Google Cloud في الدوحة، قطر.",
+      "نفسها حالياً على Amazon Web Services في ميلانو، إيطاليا.",
+    ],
+    ["وتُستضاف بياناتك نفسها حالياً", "وتُستضاف البيانات نفسها حالياً"],
+  ],
+  ru: [],
+};
+const interimEu = (lang: Lang, s: string): string =>
+  INTERIM_EU[lang].reduce((t, [from, to]) => t.replace(from, to), s);
+
+/**
  * The statements the guardian or athlete was told, per language, for the guardian's text and the
  * athlete's own. Each is asserted in the old baseline too, so a typo here fails before it can excuse
  * a change in the catalogue. "Hosted on Google Cloud in Doha, Qatar" and the no-training and
@@ -152,15 +191,18 @@ describe("the AI consent text version is bumped once (ACA-2872 r7)", () => {
     expect(consentTextVersion("ai")).toBe(NEW_VERSION);
   });
 
-  it("moves after 2026-11-23.1: a later date, the version after r7's of that day (ACA-2630)", () => {
+  it("moves after 2026-11-23.1 and after r7's two versions (ACA-2630, then ACA-3137)", () => {
     const [oldDate = ""] = OLD_VERSION.split(".");
-    const [newDate = "", n] = AI_CONSENT_TEXT_VERSION.split(".");
+    const [newDate = ""] = AI_CONSENT_TEXT_VERSION.split(".");
     const [r7Date = "", r7n = ""] = R7_VERSION.split(".");
+    const [pairDate = "", pairN = ""] = PAIR_VERSION.split(".");
     expect(newDate > oldDate).toBe(true);
-    expect(newDate).toBe(r7Date);
-    expect(Number(n)).toBe(Number(r7n) + 1);
+    expect(pairDate).toBe(r7Date);
+    expect(Number(pairN)).toBe(Number(r7n) + 1);
+    expect(newDate > pairDate).toBe(true);
     expect(AI_CONSENT_TEXT_VERSION).not.toBe(OLD_VERSION);
     expect(consentGrantCurrent("ai", { granted: true, textVersion: R7_VERSION })).toBe(false);
+    expect(consentGrantCurrent("ai", { granted: true, textVersion: PAIR_VERSION })).toBe(false);
   });
 
   it("does not move the academy notice version again (r6 moved it to 2026-11-30.1)", () => {
@@ -183,6 +225,7 @@ describe("the AI consent text version is bumped once (ACA-2872 r7)", () => {
     expect(line).toBeDefined();
     expect(src).toContain("2026-11-30.1 (ACA-2872 r7)");
     expect(src).toContain("2026-11-30.2 (ACA-2630");
+    expect(src).toContain("2026-12-03.1 (3 Dec 2026 (ACA-3137");
     expect(src).toContain("2026-11-23.1 (ACA-2125");
     expect(src).toContain(
       "2026-11-13.1 (apps/academorix/docs/src/internal/policies/ai-consent-texts.md A9)",
@@ -219,7 +262,7 @@ describe("every processor, place, hosting and no-training statement is word for 
         for (const part of PROTECTED[lang])
           expect(OLD[key][lang], `old ${lang} ${key}: ${part}`).toContain(part);
         for (const part of CARRYING.includes(lang) ? PROTECTED[lang] : [])
-          expect(text(lang, key), `new ${lang} ${key}: ${part}`).toContain(part);
+          expect(text(lang, key), `new ${lang} ${key}: ${part}`).toContain(interimEu(lang, part));
       });
 
   for (const lang of CARRYING)
@@ -228,7 +271,7 @@ describe("every processor, place, hosting and no-training statement is word for 
         const old = OLD[key][lang];
         const clause = SWITCH_CLAUSE[lang];
         expect(old.split(clause), `${lang} ${key}: the clause appears once`).toHaveLength(2);
-        const r7 = renamed(lang, old.replace(clause, ""));
+        const r7 = interimEu(lang, renamed(lang, old.replace(clause, "")));
         expect(text(lang, key).startsWith(r7), `${lang} ${key}: starts with the r7 text`).toBe(
           true,
         );

@@ -1,6 +1,7 @@
 /**
  * Guardrail (ACA-2108): the website never says academy data is stored in the UAE. Academy data is
- * hosted on Google Cloud in Doha, Qatar (DPA v1.0 §8); AWS in the UAE is a planned move. Held here,
+ * hosted with Amazon Web Services in Milan, Italy, for now (legal v1.0.5 DPA §8, the owner-signed
+ * interim EU hosting of 3 Dec 2026, ACA-3137; Google Cloud in Doha, Qatar before it). Held here,
  * in English, Arabic and Russian:
  *
  *   1. no string of the snapshot (every document, the navigation, the site settings), as English or
@@ -10,11 +11,11 @@
  *      dictionaries does either, judged by its English (stored, kept or backed up in the UAE, leaving
  *      the UAE, or on AWS me-central-1 today);
  *   3. nothing that says "stored" or "hosted" sits next to a UAE flag (`flag` / `country` "ae"),
- *      and no dictionary entry or served string names a provider other than Google Cloud as where
+ *      and no dictionary entry or served string names a provider other than Amazon Web Services as where
  *      data is stored, hosted or deployed (`providerHostingClaim`: "Stored here: AWS", Neon's
  *      databases, Encore deploying into AWS);
  *   4. the landing's components, the share pictures' words and the product bar say it nowhere, and
- *      the residency line, the founding benefit and the demo privacy line draw the Qatar flag.
+ *      the residency line, the founding benefit and the demo privacy line draw the Italian flag.
  *
  * Allowed, each by its words with a reason (`ALLOW`), and nothing else: the UAE's VAT and TRN (tax)
  * and UAE PASS (sign-in). No path is exempt: a screenshot's alt text is held like any other string.
@@ -45,35 +46,35 @@ const CLAIMS = [
   {
     re: /(stored|kept|hosted|stay|stays|backed up|analysed|keeps|lives|store them)[^.;]{0,60}\b(in|inside) the (UAE|United Arab Emirates)\b/i,
     // "move" as the planned move, never "Nothing moves" (the data staying put, in the UAE)
-    not: /Doha|Qatar|planned|\bmove\b/i,
+    not: /Doha|Qatar|Milan|Italy|planned|\bmove\b/i,
   },
   { re: /Stored in the UAE|UAE hosting|Hosting region: UAE/i, not: null },
   {
     re: /(مخزن|مخزّن|محفوظ|تُخزَّن|تخزن|يُحفظ|تُحفظ|نخزّن|يخزن|تبقى|يبقى|يُحلَّل|تُنسخ|مستضاف|تُستضاف)[^.؛]{0,50}(في الإمارات|داخل الإمارات)/,
-    not: /الدوحة|قطر|مخطّط|نقل/,
+    not: /الدوحة|قطر|ميلانو|إيطاليا|مخطّط|نقل/,
   },
   {
     re: /(хран|остаю|остаёт|анализир|резервн|размещ)[^.;]{0,50}(в ОАЭ|в Объединённых Арабских Эмиратах)/i,
-    not: /Дох|Катар|планир|перен/i,
+    not: /Дох|Катар|Милан|Итали|планир|перен/i,
   },
   // A screenshot's words are claims too: backups, files or records "in the UAE", "Your region: UAE",
   // and apps "outside the UAE" (the console's switch is about the hosting region).
   {
     re: /\b(backups?|files)\b[^.;]{0,80}\bin the (UAE|United Arab Emirates)\b|\b(Your|Hosting) region: (the )?(UAE|United Arab Emirates)|outside the (UAE|United Arab Emirates)|\b(leaves?|leaving) the (UAE|United Arab Emirates)\b|\bservers in the (UAE|United Arab Emirates)\b/i,
-    not: /Doha|Qatar|planned|move/i,
+    not: /Doha|Qatar|Milan|Italy|planned|move/i,
   },
   // AWS me-central-1 (the UAE region) named as where records, files or backups are kept today
   {
     re: /\b(stored|hosted|kept|keeps|records|files|backups?)\b[^;]{0,80}\bme-central-1\b|\bme-central-1\b[.:,]?\s*(Records|Files|Backups|Video)\b/i,
-    not: /Doha|Qatar|planned|move|intend|opens|opening/i,
+    not: /Doha|Qatar|Milan|Italy|planned|move|intend|opens|opening|[Pp]aused/i,
   },
   {
     re: /(نسخ احتياطي|النسخ الاحتياطية)[^.؛]{0,80}في الإمارات|منطقتك: الإمارات|خارج الإمارات/,
-    not: /الدوحة|قطر|مخطّط|نقل/,
+    not: /الدوحة|قطر|ميلانو|إيطاليا|مخطّط|نقل/,
   },
   {
     re: /копии[^.;]{0,80}в ОАЭ|Ваш регион: (ОАЭ|Объединённые Арабские Эмираты)|(вне|за пределами) ОАЭ/i,
-    not: /Дох|Катар|планир|перен/i,
+    not: /Дох|Катар|Милан|Итали|планир|перен/i,
   },
 ];
 
@@ -224,6 +225,9 @@ test("the storage check catches the dictionaries' old UAE and me-central-1 wordi
     "Records, files and backups are hosted on Google Cloud in Doha, Qatar.",
     "Amazon Web Services, me-central-1, opening {{opensOn:uae}}",
     "Hosting in Qatar means that academy data is stored outside the UAE.",
+    // legal v1.0.5 (the owner-signed interim EU hosting, ACA-3137)
+    "Today it is stored in Italy, outside the UAE and Saudi Arabia.",
+    "United Arab Emirates (AWS region me-central-1) — Paused due to current circumstances.",
     "An invitation you received before the places ran out still works until {date}, UAE time.",
     "Let adults sign in with their UAE PASS.",
     "Built in the UAE",
@@ -232,13 +236,36 @@ test("the storage check catches the dictionaries' old UAE and me-central-1 wordi
 });
 
 /**
- * A provider named as where academy data is kept or deployed (ACA-2623): stored data is on Google
- * Cloud in Doha, Qatar, so a storage, hosting or deploy word beside any other provider (AWS, Neon,
- * Encore Cloud deploying into AWS, Supabase, Vercel …) is false. Judged clause by clause: Google
- * Cloud itself passes, and Encore Cloud passes only where the same clause deploys into Google Cloud.
+ * A provider named as where academy data is kept or deployed (ACA-2623): stored data is on Amazon
+ * Web Services in Milan, Italy, for now (legal v1.0.5, ACA-3137), so a storage, hosting or deploy
+ * word beside any other provider (Google Cloud, retired; Neon, Encore Cloud, Supabase, Vercel …) is
+ * false. Judged clause by clause: Amazon Web Services itself passes. A clause that names Encore Cloud
+ * and no other provider, whose only hosting words are deploy or provision words, and that names no
+ * place, project, account or region passes: legal v1.0.5's line (wave e5: "provides build and
+ * deployment tooling"; e4's "provisions and deploys the application and receives tracing metadata"
+ * passes too) and the Trust centre's (wave e5: "Encore Cloud deploys the application"). No wording is
+ * kept as an exception any more: "into our Google Cloud project" fails wherever it is (wave e5, CTO,
+ * 3 Dec 2026).
  */
 const NOT_THE_HOST =
-  /\b(AWS|Amazon Web Services|Amazon S3|Neon|Encore Cloud|Encore|Amazon Bedrock|Bedrock|Supabase|Vercel|Azure|Heroku|Fly\.io|Railway|DigitalOcean|PlanetScale|Firebase|MongoDB)\b/i;
+  /\b(Google Cloud|Neon|Encore Cloud|Encore|Amazon Bedrock|Bedrock|Supabase|Vercel|Azure|Heroku|Fly\.io|Railway|DigitalOcean|PlanetScale|Firebase|MongoDB)\b/i;
+/** The deploy and provision words: what Encore Cloud does, said with no place. */
+const DEPLOY_WORD = /^(?:deploy|deploys|deployed|deploying|deployment|provision\w*)$/i;
+/** A place, project, account or region: what turns a deploy word into a hosting claim. */
+const PLACE_WORD =
+  /\b(?:in|into|on|onto|at|to|from|inside|within|projects?|regions?|accounts?|data cent(?:re|er)s?)\b/i;
+
+/** Whether `clause` names Encore Cloud and no other provider, only deploy words, and no place. */
+function encoreDeploysOnly(clause) {
+  const providers = clause.match(new RegExp(NOT_THE_HOST.source, "gi")) ?? [];
+  const words = clause.match(new RegExp(HOSTING_WORD.source, "gi")) ?? [];
+  return (
+    providers.length > 0 &&
+    providers.every((p) => /^Encore(?: Cloud)?$/i.test(p)) &&
+    words.every((w) => DEPLOY_WORD.test(w)) &&
+    !PLACE_WORD.test(clause)
+  );
+}
 const HOSTING_WORD =
   /\b(stored|stores?|storing|storage|hosted|hosting|hosts?|deploy|deploys|deployed|deploying|deployment|provision\w*|databases?|backups?|backed up|data cent(re|er)s?|servers?|accounts?)\b/i;
 const PROVIDER_HOSTING = new RegExp(
@@ -251,9 +278,7 @@ export function providerHostingClaim(text) {
   for (const clause of text.split(/[.;](?=\s|$)/)) {
     const m = clause.match(PROVIDER_HOSTING);
     if (!m) continue;
-    const names = [...clause.matchAll(new RegExp(NOT_THE_HOST.source, "gi"))].map((n) => n[0]);
-    if (names.every((n) => /^Encore( Cloud)?$/i.test(n)) && /\bGoogle Cloud\b/.test(clause))
-      continue;
+    if (encoreDeploysOnly(clause)) continue;
     return m[0];
   }
   return null;
@@ -266,14 +291,13 @@ export function providerHostingClaim(text) {
  * data-residency page's description left it when it was reworded (ACA-2543: "stored in Qatar
  * (Doha). What leaves Qatar, and why.").
  */
-const PLANNED_MOVE = new Map([
-  [
-    "Amazon Web Services — our planned hosting in its UAE region (me-central-1). It receives academy data only after we move, with the notice our DPA sets out.",
-    "DPA v1.0 Annex C names AWS as planned hosting; legal text, changed only by a new DPA version",
-  ],
-]);
+const PLANNED_MOVE = new Map(
+  // Empty since legal v1.0.5 (ACA-3137): its Annex C names Amazon Web Services as the host, not as
+  // planned hosting, and Google Cloud is gone from it.
+  [],
+);
 
-test("no public/i18n dictionary entry or served string names a provider other than Google Cloud as the host", () => {
+test("no public/i18n dictionary entry or served string names a provider other than Amazon Web Services as the host", () => {
   const found = [];
   const planned = new Set();
   const check = (text, where) => {
@@ -292,24 +316,34 @@ test("no public/i18n dictionary entry or served string names a provider other th
   assert.deepEqual([...planned].sort(), [...PLANNED_MOVE.keys()].sort());
 });
 
-test("the provider-hosting check fails on AWS, Neon or Encore as the host and passes Google Cloud", () => {
+test("the provider-hosting check fails on Google Cloud, Neon or Encore as the host and passes Amazon Web Services", () => {
   for (const text of [
-    "Stored here: AWS, {cloudRegion}",
+    "Stored here: Google Cloud, {cloudRegion}",
     "Neon — the application's databases and their backups, provisioned through Encore Cloud.",
     "Encore deploys into Figentra's own AWS accounts",
-    "Encore Cloud, deploying into Figentra's own AWS accounts",
-    "Records, files and backups are hosted on Amazon Web Services in me-central-1.",
+    "Encore Cloud, deploying into Figentra's own Google Cloud accounts",
+    "Records, files and backups are hosted on Google Cloud in Doha, Qatar.",
     "Academy data is stored in Supabase.",
-    "The website is deployed on Vercel and files are kept in Amazon S3 storage.",
-    "Data centre: Google Cloud in Doha, Qatar. Backups on AWS.",
+    "The website is deployed on Vercel and files are kept in Supabase storage.",
+    "Data centre: Amazon Web Services in Milan, Italy. Backups on Google Cloud.",
+    "Google Cloud — application hosting, databases, file storage and backups, in its Doha, Qatar region (me-central1).",
+    "Encore Cloud — provisions and deploys the application in Ireland and receives tracing metadata. It stores no academy data.",
+    // The Trust centre's and legal v1.0.5's old Encore Cloud words, kept until wave e5, now fail.
+    "Encore Cloud deploys the application into our Google Cloud project",
+    "Encore Cloud, deploying the application into our Google Cloud project",
+    "Encore Cloud — provisions and deploys the application into our Google Cloud project and receives tracing metadata. It stores no academy data.",
+    "Encore Cloud deploys the application to its own servers",
+    "Encore Cloud deploys the application in its region",
   ])
     assert.ok(providerHostingClaim(text), text);
   for (const text of [
-    "Hosted here: Google Cloud, Doha (me-central1)",
-    "Records, files and backups are hosted on Google Cloud in Doha, Qatar.",
-    "Google Cloud — application hosting, databases, file storage and backups, in its Doha, Qatar region (me-central1).",
-    "Encore Cloud deploys the application into our Google Cloud project",
-    "Encore Cloud — provisions and deploys the application into our Google Cloud project and receives tracing metadata. It stores no academy data.",
+    "Hosted here: Amazon Web Services, Milan (eu-south-1)",
+    "Records, files and backups are hosted on Amazon Web Services in Milan, Italy.",
+    "Amazon Web Services — application hosting, databases, file storage and backups, in the locations and with the status set out in section 8.",
+    "Encore Cloud deploys the application",
+    "Encore Cloud, deploying the application",
+    "Encore Cloud — provisions and deploys the application and receives tracing metadata. It stores no academy data.",
+    "Encore Cloud — provides build and deployment tooling. It stores no academy data.",
     "Amazon Web Services (Amazon Textract) — reading scanned documents an academy imports. Processed in the EU (Ireland).",
     "Assistant questions are processed by Amazon Bedrock in the EU (Sweden).",
     "Staff calendar sync with Google and Microsoft",
@@ -330,16 +364,21 @@ test("no translation in the twelve JSON languages names the UAE where its Englis
 
 const NOT_STATED = "Not stated in our DPA";
 const ANNEX_C = readFileSync(
-  join(WEB, "../docs/src/internal/policies/legal/v1.0.2/dpa.en.md"),
+  join(WEB, "../docs/src/internal/policies/legal/v1.0.5/dpa.en.md"),
   "utf8",
 )
   .split("## 17. Annex C")[1]
   .split("## 18.")[0];
-/** The locations DPA Annex C (v1.0.1, served) states, by provider (no other provider has one). */
+/**
+ * The locations DPA Annex C (v1.0.5, served) states, by provider (no other provider has one). Amazon
+ * Web Services: the locations and their status in DPA section 8, Milan, Italy active for now (the
+ * owner-signed interim EU hosting, ACA-3137).
+ */
 const STATED = {
-  "Google Cloud": [/Doha, Qatar region \(me-central1\)/, /Doha, Qatar/],
-  // the planned move reads "planned", never a date (legal v2.2, ACA-2523)
-  "Amazon Web Services": [/planned hosting in its UAE region \(me-central-1\)/, /UAE .*planned/],
+  "Amazon Web Services": [
+    /in the locations and with the status set out in section 8/,
+    /Milan, Italy/,
+  ],
   PostHog: [/Hosted in the EU/, /European Union/],
   Sentry: [/Hosted in the EU/, /European Union/],
   Anthropic: [/Processed in the United States/, /United States/],
@@ -402,8 +441,7 @@ const annexNames = (provider) =>
   );
 /** A stated location, in the forms the pages use (Annex C's "Hosted in the EU" reads "EU" too). */
 const STATED_AS = {
-  "Google Cloud": /Doha, Qatar/,
-  "Amazon Web Services": /UAE.*planned/,
+  "Amazon Web Services": /Milan, Italy/,
   PostHog: /European Union|^EU$/,
   Sentry: /European Union|^EU$/,
   Anthropic: /United States/,
@@ -522,7 +560,7 @@ test("the landing's components, share pictures and product bar claim it nowhere"
   assert.deepEqual(found, []);
 });
 
-test("the residency line, the founding benefit and the demo privacy line draw the Qatar flag", () => {
+test("the residency line, the founding benefit and the demo privacy line draw the Italian flag", () => {
   for (const file of [
     "src/components/land/shell/footer.tsx",
     "src/components/land/sections/founding/benefits.tsx",
@@ -531,10 +569,10 @@ test("the residency line, the founding benefit and the demo privacy line draw th
   ]) {
     const src = readFileSync(join(WEB, file), "utf8");
     // the site's one flag set (kit/country-flag.tsx, ACA-2321)
-    assert.match(src, /<CountryFlag\b[^>]*code="QA"/, file);
+    assert.match(src, /<CountryFlag\b[^>]*code="IT"/, file);
     assert.doesNotMatch(src, /<AE\b|code="AE"/, file);
   }
-  assert.equal(LOCAL_SITE_SETTINGS.land.hostingFlag, "Flag of Qatar");
+  assert.equal(LOCAL_SITE_SETTINGS.land.hostingFlag, "Flag of Italy");
   assert.equal(LOCAL_SITE_SETTINGS.land.uaeFlag, undefined);
 });
 
@@ -619,10 +657,10 @@ test("the screen guard catches the grabs' UAE wording", () => {
  * The residency pages name the place (CTO ruling of 28 Nov 2026, ACA-2523), the same truthfulness
  * rule as the family consent's drift test (`packages/figentra/i18n`, "no vague place wording"):
  *
- *   1. /trust/data-residency says "Your data is stored in Qatar (Doha)." in its hero, drafted into
+ *   1. /trust/data-residency says "Your data is stored in Italy (Milan)." in its hero, drafted into
  *      Arabic and Russian by their dictionaries;
  *   2. the trust, security, data-residency and Enterprise pages never let "our / the hosting region"
- *      stand for the place, in English, Arabic or Russian: the place is Qatar (Doha);
+ *      stand for the place, in English, Arabic or Russian: the place is Milan, Italy (interim EU, ACA-3137);
  *   3. the home (/), AI, safety, trust, data-residency and Enterprise pages never mention a move of
  *      data to the UAE (CTO ruling of 28 Nov 2026, ACA-2543: data is stored in Doha, Qatar, and no
  *      move to the UAE is planned in served copy; "a move to the UAE is planned" fails too): no UAE
@@ -631,9 +669,9 @@ test("the screen guard catches the grabs' UAE wording", () => {
  *      languages, is held by `data-location-copy.test.mjs` (`termIn`).
  */
 const STORED_IN_QATAR = {
-  en: "Your data is stored in Qatar (Doha).",
-  ar: "تُخزَّن بياناتك في قطر (الدوحة).",
-  ru: "Ваши данные хранятся в Катаре (Доха).",
+  en: "Your data is stored in Italy (Milan).",
+  ar: "تُخزَّن بياناتك في إيطاليا (ميلانو).",
+  ru: "Ваши данные хранятся в Италии (Милан).",
 };
 const VAGUE_PLACE = {
   en: /\b(?:our|the|the same|one|its own) hosting region\b/i,
@@ -677,13 +715,13 @@ const drafted = (slugs, dict) =>
   });
 
 for (const [locale, dict] of Object.entries(LOCALES)) {
-  test(`${locale}: /trust/data-residency says the data is stored in Qatar (Doha)`, () => {
+  test(`${locale}: /trust/data-residency says the data is stored in Italy (Milan)`, () => {
     const [[, doc]] = drafted(["data-residency"], dict);
     const hero = doc.sections.find((s) => s._type === "residencyHero");
     assert.ok(hero.body.startsWith(STORED_IN_QATAR[locale]), hero.body);
   });
 
-  test(`${locale}: the residency pages name Qatar (Doha), never a vague hosting region`, () => {
+  test(`${locale}: the residency pages name Milan, Italy, never a vague hosting region`, () => {
     assert.deepEqual(vaguePlaces(drafted(RESIDENCY_PAGES, dict), locale), []);
   });
 

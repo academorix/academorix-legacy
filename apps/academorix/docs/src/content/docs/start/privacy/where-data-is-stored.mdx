@@ -1,11 +1,11 @@
 ---
 title: Where your data is stored
-description: Academorix hosts academy and family data on Google Cloud in Doha, Qatar. Here is what that covers, and the exceptions.
+description: Academorix hosts academy and family data with Amazon Web Services in Milan, Italy, for now. Here is what that covers, and the exceptions.
 product: start
 section: privacy
 status: none
 appliesTo: [console, app]
-updated: 2026-11-28
+updated: 2026-12-03
 sources:
   - "services/platform/service-kit/region-cell.ts"
   - "services/platform/service-kit/region-guard.ts"
@@ -15,24 +15,35 @@ review: pending
 assistant: true
 ---
 
-## Hosted in Doha, Qatar
+## Hosted in Milan, Italy, for now
 
 Your academy's data, and the data of its staff, families and athletes, including backups, is
-**hosted on Google Cloud in Doha, Qatar (me-central1)**. That includes your records and the files
-you upload.
+**hosted with Amazon Web Services in Milan, Italy, for now**. That includes your records and the
+files you upload. The Gulf locations are paused due to current circumstances, and the data returns
+to the Gulf when service there resumes.
 
-Some AI and video processing runs in the EU or the US, with consent. Your data moves to another
-region only with at least 14 days' written notice.
+| Location                      | Status                              |
+| ----------------------------- | ----------------------------------- |
+| European Union (Milan, Italy) | Active (temporary)                  |
+| United Arab Emirates          | Paused due to current circumstances |
+| Bahrain                       | Paused due to current circumstances |
+| Saudi Arabia                  | Paused due to current circumstances |
+
+Some features also process data in other places: AI features in Sweden (Amazon Bedrock) and the
+United States (Anthropic). We give academies at least 14 days' written notice before
+a planned move to another location, naming the location and the date. If an outage or the
+impairment of a region forces a move, we tell them in writing within 72 hours after the move
+starts, naming the location and the reason.
 
 ## Services that process data elsewhere
 
-Some services that make Academorix work process a little data outside Qatar to do their job, and
+Some services that make Academorix work process a little data in other places to do their job, and
 keep only what they need for it:
 
 - **Card payments** are processed by Stripe, on your academy's own Stripe account.
 - **Emails, text messages and push notifications** are delivered by messaging providers.
-- **AI features**, when your academy turns them on, are processed by the AI provider outside
-  Qatar. How long the provider keeps a request is explained in
+- **AI features**, when your academy turns them on, are processed by the AI provider in the
+  United States or the EU (Sweden). How long the provider keeps a request is explained in
   [AI features and your data](/start/privacy/ai).
 
 Each one is bound by a written contract to protect the data. The list is in our

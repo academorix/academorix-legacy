@@ -136,10 +136,9 @@ export const STRINGS: Record<string, string> = {
     "Владелец, администратор или наблюдатель, с доступом ко всем академиям или к выбранным. Что вне охвата, того нет: ни строки, ни итога, ни намёка.",
   "The organization's members: Khalid Al Mansoori, owner of every academy; Mariam Saleh, admin of every academy and new ones; Omar Haddad, viewer of the Abu Dhabi academy":
     "Участники организации: Халид Аль-Мансури, владелец всех академий; Мариам Салех, администратор всех академий, в том числе новых; Омар Хаддад, наблюдатель академии в Абу-Даби",
-  "Data in Doha, Qatar": "Данные в Дохе (Катар)",
-  [`Records, files and backups are stored ${DL_EN.short}. We give at least 14 days' written notice before data moves to another region.`]: `Записи, файлы и резервные копии хранятся ${DL_RU.short}. Мы письменно уведомляем не менее чем за 14 дней до переноса данных в другой регион.`,
-  "Where your data is kept, checked today: records, files and video, backups and website form entries in Qatar; the Assistant, when on, in the US or EU":
-    "Где хранятся ваши данные, проверено сегодня: записи, файлы, видео, резервные копии и заявки с форм сайта в Катаре; Ассистент, если включён, в США или ЕС",
+  "Data in Milan, Italy, for now": "Данные пока в Милане (Италия)",
+  "Where your data is kept, checked today: records, files and video, backups and website form entries in Italy; the Assistant, when on, in the US or EU":
+    "Где хранятся ваши данные, проверено сегодня: записи, файлы, видео, резервные копии и заявки с форм сайта в Италии; Ассистент, если включён, в США или ЕС",
   Audit: "Аудит",
   "Every change is written with who and when. Personal and special-category values stay hidden; a reveal needs a reason and is logged too.":
     "Каждое изменение записывается с указанием, кто и когда его сделал. Персональные и особо чувствительные значения скрыты; чтобы их показать, нужна причина, и это тоже записывается.",
@@ -171,14 +170,16 @@ export const STRINGS: Record<string, string> = {
   "Academy records, files, video and backups": "Записи академии, файлы, видео и резервные копии",
   "For every academy in the group, in one region with its own databases, files and backups.":
     "Для каждой академии группы, в одном регионе, со своими базами данных, файлами и резервными копиями.",
-  "Google Cloud me-central1": "Google Cloud me-central1",
+  "Amazon Web Services eu-south-1": "Amazon Web Services eu-south-1",
   "The Assistant, on from day one until an academy switches it off":
     "Ассистент, включён с первого дня, пока академия его не выключит",
   "The facts a request needs, with contact details removed. Switch it off and that processing stops; everything else keeps working.":
     "Только факты, нужные для запроса, без контактных данных. Выключите его, и эта обработка прекратится, а всё остальное продолжит работать.",
   "Processed in the US or EU": "Обрабатываются в США или ЕС",
   "Website forms": "Формы сайта",
-  [`Entries pass through the edge on the way and are stored only ${DL_EN.short}.`]: `По пути заявки проходят через периферийную сеть, а хранятся только ${DL_RU.short}.`,
+  "Entries pass through the edge on the way to our own system.":
+    "По пути заявки проходят через периферийную сеть в нашу собственную систему.",
+  "Our own system": "Наша собственная система",
   "Passes through the edge": "Проходят через периферийную сеть",
   "Academorix support": "Поддержка Academorix",
   "Sees an academy only after the academy allows it, for a set time, and every request is recorded.":
@@ -273,8 +274,8 @@ export const STRINGS: Record<string, string> = {
   "Academorix may contact me about this request. No newsletters unless I ask.":
     "Academorix может связаться со мной по этому запросу. Без рассылок, пока я сам не попрошу.",
   "Send to our team": "Отправить нашей команде",
-  "Your message is hosted on Google Cloud in Doha, Qatar.":
-    "Ваше сообщение размещается в Google Cloud в Дохе (Катар).",
+  "Your message reaches our team in our own system.":
+    "Ваше сообщение попадает к нашей команде в нашей собственной системе.",
   "Thank you, your message is with our team": "Спасибо, ваше сообщение у нашей команды",
   "A person from our team reads it and replies to {email}.":
     "Его читает человек из нашей команды и отвечает на {email}.",
@@ -282,6 +283,7 @@ export const STRINGS: Record<string, string> = {
   "Choose how many academies.": "Выберите количество академий.",
   "We need your permission to contact you about this request.":
     "Нам нужно ваше разрешение, чтобы связаться с вами по этому запросу.",
+  [`Records, files and backups are stored ${DL_EN.short}. We give academies at least 14 days' written notice before a planned move to another location, naming the location and the date. If an outage or the impairment of a region forces a move, we tell them in writing within 72 hours after the move starts, naming the location and the reason.`]: `Записи, файлы и резервные копии хранятся ${DL_RU.short}. Мы письменно уведомляем академии не менее чем за 14 дней до планового переноса данных в другое место, указывая место и дату. Если перенос вызван сбоем или нарушением работы региона, мы письменно сообщаем об этом в течение 72 часов после начала переноса, указывая место и причину.`,
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */

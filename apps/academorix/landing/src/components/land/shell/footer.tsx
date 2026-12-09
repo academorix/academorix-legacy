@@ -71,7 +71,7 @@ function phoneGroups(nav: NavigationDoc): PhoneGroup[] {
   }));
 }
 
-/** "Personal data hosted in Doha, Qatar", with the flag (a country, so a flag is right here). */
+/** "Personal data hosted in Milan, Italy, for now", with the flag (a country, so a flag is right here). */
 export function DataResidencyLine({
   settings,
   locale,
@@ -82,7 +82,7 @@ export function DataResidencyLine({
   return (
     // states: styled by `.lk-foot-res` in land.css (hover, pressed, focus)
     <Link className="lk-foot-res" href={localePath("/trust/data-residency", locale)}>
-      <CountryFlag code="QA" label={hostingFlagLabel(settings.land)} size="xs" />
+      <CountryFlag code="IT" label={hostingFlagLabel(settings.land)} size="xs" />
       {settings.land.dataResidency}
     </Link>
   );

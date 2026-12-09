@@ -5,8 +5,9 @@
  * seat-back moving map from the visitor's time zone to our office in Dubai, and its instruments.
  *
  * - The route's start is the device's time zone (`Intl`), read here and never sent. No zone the map
- *   knows, or a Gulf zone: no route, the plane rests at Dubai, the map frames the Gulf. The server
- *   render (and a page without JavaScript) is that Gulf frame.
+ *   knows, or a Gulf zone: no route, the plane rests at Dubai, the map frames Milan (where academy
+ *   data is stored, for now: legal v1.0.5) and Dubai. The server render (and a page without
+ *   JavaScript) is that frame.
  * - Motion (board): the first time the screen comes into view, the route draws from its start
  *   (900 ms), then the plane flies to its resting place over the route (1.6 s, --ease-burst) and
  *   stops. Nothing loops. Scrolled away or the tab hidden mid-flight, it shows the resting state on
@@ -30,11 +31,11 @@ import { ease } from "../../kit/motion-tokens";
 import { WORLD_LAND } from "../trust/world";
 import {
   BOX,
-  DOHA,
   DRAW_MS,
   FLY_MS,
   DUBAI,
   LIGHTS,
+  MILAN,
   REST_T,
   controlPoint,
   distanceToDubaiKm,
@@ -52,7 +53,7 @@ import {
   quadAt,
   quadSplit,
   routeView,
-  showDoha,
+  showDataPlace,
   signedHours,
   type BoxKind,
   type MapPoint,
@@ -238,7 +239,7 @@ export function FlightScreen({ words, locale }: { words: CompanyFlight; locale: 
   const s = BOX[kind].w / view.vw;
   const frame = !origin || reduced || done ? REST : flightFrame(elapsed, burst);
   const c = origin ? controlPoint(origin.at, DUBAI) : null;
-  const doha = showDoha(origin?.at ?? null, kind, s);
+  const dataPlace = showDataPlace(origin?.at ?? null, kind, view);
   const east = origin ? origin.at.x > DUBAI.x : false;
   const originName = origin ? regionName(locale, origin.region) : null;
   const km = origin ? distanceToDubaiKm(origin.lat, origin.lon) : null;
@@ -317,7 +318,7 @@ export function FlightScreen({ words, locale }: { words: CompanyFlight; locale: 
           </svg>
           <div aria-hidden="true" className="cm-layer">
             {origin ? <Mark at={origin.at} kind="orig" view={view} /> : null}
-            {doha ? <Mark at={DOHA} kind="data" view={view} /> : null}
+            {dataPlace ? <Mark at={MILAN} kind="data" view={view} /> : null}
             <Mark at={DUBAI} kind="home" view={view} />
             {plane ? (
               <span className="cm-plane" style={percentOf(view, plane)}>
@@ -340,21 +341,21 @@ export function FlightScreen({ words, locale }: { words: CompanyFlight; locale: 
               />
             ) : null}
             <Label
-              anchor={phone ? (origin && !east ? "br" : "bl") : origin && east ? "tr" : "bl"}
+              anchor={phone ? (east ? "bl" : "br") : east ? "tr" : "bl"}
               at={DUBAI}
-              dx={phone ? (origin && !east ? -18 : 18) : origin && east ? -30 : 30}
+              dx={phone ? (east ? 18 : -18) : east ? -30 : 30}
               dy={phone ? -10 : origin && east ? 12 : -8}
               home
               sub={words.office}
               title={words.dubai}
               view={view}
             />
-            {doha ? (
+            {dataPlace ? (
               <Label
-                anchor="br"
-                at={DOHA}
-                dx={phone ? -16 : -20}
-                dy={phone ? -8 : -6}
+                anchor="tl"
+                at={MILAN}
+                dx={phone ? 12 : 16}
+                dy={phone ? 8 : 10}
                 sub={words.stored}
                 title={words.doha}
                 view={view}

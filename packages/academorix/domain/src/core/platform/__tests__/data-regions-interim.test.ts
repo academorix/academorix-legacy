@@ -127,7 +127,8 @@ describe("the interim entries", () => {
   it("leaves the region registry as it was", () => {
     expect(dataRegionRegistryProblems(DATA_REGION_REGISTRY)).toEqual([]);
     expect(uae.cloudRegion).toBe("me-central-1");
-    expect(uae.hosting?.country).toBe("QA");
+    // the registry hosts the UAE cell in Milan, Italy, for now (legal v1.0.5, ACA-3137 wave e1)
+    expect(uae.hosting?.country).toBe("IT");
     expect(uae.interim).toBeUndefined();
   });
 });

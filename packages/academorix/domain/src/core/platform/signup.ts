@@ -227,16 +227,18 @@ export function validateAcademySignup(d: AcademySignupDraft): SignupFieldError[]
 }
 
 /**
- * The data processing agreement an academy accepts when it is founded (`apps/academorix/docs/src/internal/policies/legal/v1.0.4/dpa.*.md`,
- * version 1.0.4, the text the site serves; the academy is the controller,
+ * The data processing agreement an academy accepts when it is founded (`apps/academorix/docs/src/internal/policies/legal/v1.0.5/dpa.*.md`,
+ * version 1.0.5, the text the site serves; the academy is the controller,
  * Figentra Technologies FZ-LLC the processor). Tenancy records the version on the academy with when
  * and by whom (`tenants.dpa_version_accepted`, `dpa_accepted_at`, `dpa_accepted_by`); an academy
  * that recorded "v1.0", "v1.0.1" or "v1.0.2" keeps the record (v1.0.1 and v1.0.2 are non-material,
  * ACA-2547, ACA-2753; v1.0.3, the AI route, is material, ACA-3058, so it is asked to accept again
  * through the agreements step; v1.0.4, the brand in Arabic script, is a non-material correction of
- * v1.0.3, ACA-3058). A new DPA version is a new value here, with the legal text.
+ * v1.0.3, ACA-3058; v1.0.5, the owner-signed interim EU hosting in Milan, Italy, is material,
+ * ACA-3137, so it is asked to accept again). A new DPA version is a new value here, with the legal
+ * text.
  */
-export const DPA_VERSION = "v1.0.4";
+export const DPA_VERSION = "v1.0.5";
 
 /**
  * The version recorded for academies founded before acceptance was recorded (tenancy migration 65):

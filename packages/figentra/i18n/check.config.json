@@ -17,7 +17,7 @@
   "partialTargets": ["assets/lang/bn.json", "assets/lang/ml.json", "assets/lang/zh-Hans.json"],
   "sharedWords": ["assets/lang/fr.json", "assets/lang/es.json", "assets/lang/pt-BR.json"],
   "fallbackToEnglish": {
-    "why": "ACA-2125: a text that says where academy data is hosted stays English in the newer languages, and in every language with no native review recorded (CTO ruling of 29 Nov 2026), until a native reader translates the new words (src/check/data-hosting-claims.test.ts keeps them out of those catalogues). A full target listed here may lack exactly these keys: the listed ones and any whose English names Doha.",
+    "why": "ACA-2125: a text that says where academy data is hosted stays English in the newer languages, and in every language with no native review recorded (CTO ruling of 29 Nov 2026), until a native reader translates the new words (src/check/data-hosting-claims.test.ts keeps them out of those catalogues). A full target listed here may lack exactly these keys: the listed ones and any whose English names Doha, or Milan since the interim EU hosting (ACA-3137).",
     "targets": [
       "assets/lang/fr.json",
       "assets/lang/es.json",
@@ -30,7 +30,7 @@
       "assets/lang/fil.json",
       "assets/lang/ru.json"
     ],
-    "pattern": "\\bDoha\\b",
+    "pattern": "\\b(?:Doha|Milan)\\b",
     "keys": [
       "console.assistant.settings.retention.athleteData",
       "console.assistant.settings.provider.athleteDataNote",

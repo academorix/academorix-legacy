@@ -81,9 +81,7 @@ export const STRINGS: Record<string, string> = {
   "Then monthly or yearly": "Затем помесячно или за год",
   "After the free months, {plan} is billed at its list price in your currency, monthly or yearly. Yearly billing keeps its {freeMonths} months free.":
     "После бесплатных месяцев {plan} оплачивается по прайсу в вашей валюте, помесячно или за год. Годовая оплата по-прежнему даёт {freeMonths} мес. бесплатно.",
-  "Your data in Doha, Qatar": "Ваши данные в Дохе (Катар)",
-  "Your academy's records, files and backups are hosted on Google Cloud in Doha, Qatar, like every academy's, with at least 14 days' written notice before any move.":
-    "Записи, файлы и резервные копии вашей академии размещены в Google Cloud в Дохе (Катар), как у любой академии, а о любом переносе мы письменно предупреждаем не менее чем за 14 дней.",
+  "Your data in Milan, Italy, for now": "Ваши данные пока в Милане (Италия)",
   "The plan step in set-up: Pro with your founding offer, {{plan:founding.founding_2026.lock_months}} months free before the first charge":
     "Шаг выбора тарифа при настройке: Pro с вашим предложением для основателей, {{plan:founding.founding_2026.lock_months}} месяцев бесплатно до первого списания",
   "The plan step shows your free months as soon as you create your academy, before you pay anything.":
@@ -153,8 +151,8 @@ export const STRINGS: Record<string, string> = {
     "Нам нужно ваше согласие, чтобы связаться с вами по поводу предложения для основателей.",
   "Send application": "Отправить заявку",
   "You will get an email with your reference.": "Вы получите письмо с номером заявки.",
-  "Your application reaches our team as a request in our own system, hosted on Google Cloud in Doha, Qatar. We use it only to reply about the founding offer. Read the {link}.":
-    "Ваша заявка попадает к нашей команде как обращение в нашей собственной системе, размещённой в Google Cloud в Дохе (Катар). Мы используем её только для ответа по предложению для основателей. Прочитайте {link}.",
+  "Your application reaches our team as a request in our own system. We use it only to reply about the founding offer. Read the {link}.":
+    "Ваша заявка попадает к нашей команде как обращение в нашей собственной системе. Мы используем её только для ответа по предложению для основателей. Прочитайте {link}.",
   "Application received": "Заявка получена",
   "Reference {ref}": "Номер обращения {ref}",
   "Thanks, we have your application": "Спасибо, мы получили вашу заявку",
@@ -190,6 +188,8 @@ export const STRINGS: Record<string, string> = {
   "Rather see it first?": "Хотите сначала посмотреть?",
   "Book a 30-minute demo with our team, or create your academy now: while places remain, it is a founding academy.":
     "Запишитесь на 30-минутное демо с нашей командой или создайте академию сейчас: пока есть места, она станет академией-основателем.",
+  "Your academy's records, files and backups are hosted on Amazon Web Services in Milan, Italy, like every academy's. We give academies at least 14 days' written notice before a planned move to another location, naming the location and the date. If an outage or the impairment of a region forces a move, we tell them in writing within 72 hours after the move starts, naming the location and the reason.":
+    "Записи, файлы и резервные копии вашей академии размещаются в Amazon Web Services в Милане (Италия), как и у всех академий. Мы письменно уведомляем академии не менее чем за 14 дней до планового переноса данных в другое место, указывая место и дату. Если перенос вызван сбоем или нарушением работы региона, мы письменно сообщаем об этом в течение 72 часов после начала переноса, указывая место и причину.",
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */

@@ -10,7 +10,7 @@ import { dataRegion, dataRegionHosting, dataRegionName } from "@academorix/domai
  * combined region chip beside each name (UAE flag + "UAE", while the data is in Qatar). Like the
  * academies table on the same page (r3), it names two facts, each in its own column:
  *   "Academy region"           the region's flag, then the country's full name (DataRegionLabel)
- *   "Personal data hosted in"  the map pin, then "Doha, Qatar" (DataRegionHostingLabel)
+ *   "Personal data hosted in"  the map pin, then "Milan, Italy" (DataRegionHostingLabel)
  * The flag and the pin are decorative; the visible words are each cell's accessible text.
  */
 
@@ -53,7 +53,7 @@ test("'Academy region': the region's flag, then the country's full name", () => 
   assert.equal(dataRegionName(uae, "en"), "United Arab Emirates");
 });
 
-test("'Personal data hosted in': the map pin, then Doha, Qatar, by the shared hosting label", () => {
+test("'Personal data hosted in': the map pin, then Milan, Italy, by the shared hosting label", () => {
   const col = column("hosting");
   assert.match(col, /header: t\("dataRegion\.personalDataHostedIn"\)/);
   assert.match(col, /<DataRegionHostingLabel region=\{region\} \/>/);
@@ -62,7 +62,7 @@ test("'Personal data hosted in': the map pin, then Doha, Qatar, by the shared ho
   assert.doesNotMatch(src, /\bMapPin\b|dataRegionHosting\(|country-flag-icons/);
   const uae = dataRegion("uae");
   assert.ok(uae);
-  assert.equal(dataRegionHosting(uae, "en")?.name, "Doha, Qatar");
+  assert.equal(dataRegionHosting(uae, "en")?.name, "Milan, Italy");
 });
 
 test("the columns run name, region, hosting; the chip and its combined label are gone", () => {

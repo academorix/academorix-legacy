@@ -228,7 +228,11 @@ export const companyFacts = defineSection(
         }),
         str("dubai", { required: true }),
         str("office", { required: true, description: '"Our office".' }),
-        str("doha", { required: true }),
+        str("doha", {
+          required: true,
+          description:
+            '"Milan, Italy": where academy data is stored, for now (legal v1.0.5). The field keeps its old name.',
+        }),
         str("stored", { required: true, description: '"Academy data stored".' }),
         str("yourZone", { required: true, description: '"Your time zone".' }),
         str("gulfTime", { required: true, description: '"Gulf time, GMT+4".' }),

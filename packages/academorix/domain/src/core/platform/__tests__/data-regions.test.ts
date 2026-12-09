@@ -132,12 +132,13 @@ describe("data-region registry", () => {
   });
 });
 
-describe("where the data is hosted today (ACA-2125)", () => {
-  it("the UAE region's members read the place alone: Doha, Qatar, in every catalogue language", () => {
+describe("where the data is hosted today (ACA-2125; interim EU, ACA-3137)", () => {
+  it("the UAE region's members read the place alone: Milan, Italy, in every catalogue language", () => {
     const uae = dataRegion("uae");
     if (!uae) throw new Error("the UAE region is in the registry");
-    expect(uae.hosting?.country).toBe("QA");
-    const PLACE = { en: "Doha, Qatar", ar: "الدوحة، قطر", ru: "Доха, Катар" } as const;
+    // the owner-signed interim EU hosting package (3 Dec 2026, FIG-88): Milan, Italy, for now
+    expect(uae.hosting?.country).toBe("IT");
+    const PLACE = { en: "Milan, Italy", ar: "ميلانو، إيطاليا", ru: "Милан, Италия" } as const;
     for (const locale of ["en", "ar", "ru"] as const) {
       const h = dataRegionHosting(uae, locale);
       expect(h?.name).toBe(PLACE[locale]);
@@ -171,12 +172,12 @@ describe("where the data is hosted today (ACA-2125)", () => {
     expect(dataRegionRegistryProblems(DATA_REGION_REGISTRY)).toEqual([]);
   });
 
-  it("the UAE is the operating region; the stored lines name Doha, Qatar (ACA-2543 r4)", () => {
+  it("the UAE is the operating region; the stored lines name Milan, Italy, for now (ACA-2543 r4)", () => {
     const uae = dataRegion("uae")!;
     expect(dataRegionName(uae, "en")).toBe("United Arab Emirates");
-    expect(dataRegionHosting(uae, "en")!.stored).toBe("Data stored in Doha, Qatar");
-    expect(dataRegionHosting(uae, "en")!.storedIn).toBe("data stored in Qatar");
-    const COUNTRY = { en: "Qatar", ar: "قطر", ru: "Катар" } as const;
+    expect(dataRegionHosting(uae, "en")!.stored).toBe("Data stored in Milan, Italy, for now");
+    expect(dataRegionHosting(uae, "en")!.storedIn).toBe("data stored in Italy, for now");
+    const COUNTRY = { en: "Italy", ar: "إيطاليا", ru: "Итали" } as const;
     for (const locale of ["en", "ar", "ru"] as const) {
       const h = dataRegionHosting(uae, locale)!;
       for (const line of [h.stored, h.storedIn]) {

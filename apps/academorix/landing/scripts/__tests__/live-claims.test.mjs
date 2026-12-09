@@ -939,7 +939,17 @@ const FIRST_ACADEMIES_IN = new RegExp(
  * option ("Local options for the UAE and Saudi Arabia", "Gulf time, GMT+4").
  */
 const REGION_CLAIM = /\b(?:in|across|throughout)\s+the\s+(?:Gulf|Middle East)\b/i;
-const regionClaim = (text) => FIRST_ACADEMIES_IN.test(text) || REGION_CLAIM.test(text);
+/**
+ * A sentence about where data is hosted ("Our home locations are in the Gulf", the owner-signed
+ * interim EU hosting words of legal v1.0.5, ACA-3137) places data, not academies: the
+ * data-location guards check those words, so the bare region claim skips such a sentence.
+ */
+const HOSTING_SENTENCE = /\b(?:locations?|data)\b/i;
+const regionClaim = (text) =>
+  FIRST_ACADEMIES_IN.test(text) ||
+  text
+    .split(/(?<=[.!?;])\s+/)
+    .some((sentence) => REGION_CLAIM.test(sentence) && !HOSTING_SENTENCE.test(sentence));
 /** Academies put in a country, per language (sentence by sentence). */
 const ACADEMIES_IN = {
   en: [
@@ -1839,8 +1849,15 @@ test("academies in a country: the guard fails on planted lines and passes the wo
     "Gulf time, GMT+4",
     "Local options for the UAE and Saudi Arabia: billed in AED or SAR.",
     "Every plan in every Gulf currency",
+    // ACA-3137: the signed hosting words place data, not academies.
+    "Our home locations are in the Gulf. We use the location in Italy only while no Gulf location can be used.",
   ])
     assert.equal(firstAcademiesClaims([about(text)]).length, 0, text);
+  // A region claim next to a hosting sentence still fails.
+  assert.equal(
+    firstAcademiesClaims([about("Our data is in Italy. Trusted in the Gulf.")]).length,
+    1,
+  );
   assert.equal(dictionaryClaims({ strings: { [lt91]: "x" } }, "ar").length, 1);
   assert.equal(
     dictionaryClaims({ strings: {}, marks: { "Across the Gulf": "x" } }, "ru").length,

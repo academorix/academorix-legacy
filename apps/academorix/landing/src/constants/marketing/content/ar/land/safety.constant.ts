@@ -12,8 +12,8 @@ const AI_EN = AI_PROCESSING.en;
 const AI_AR = AI_PROCESSING.ar;
 
 export const STRINGS: Record<string, string> = {
-  "Pickup by one-time code, photo consent checked before sharing, verified coaches, ratio guard and an access log families read. Personal data is hosted in Doha, Qatar.":
-    "الاستلام برمز لمرة واحدة، وموافقة الصور تُفحص قبل أي مشاركة، ومدربون موثقون، وحارس للنسب، وسجل وصول تقرؤه العائلات. البيانات الشخصية مستضافة في الدوحة، قطر.",
+  "Pickup by one-time code, photo consent checked before sharing, verified coaches, ratio guard and an access log families read. Personal data is hosted in Milan, Italy, for now.":
+    "الاستلام برمز لمرة واحدة، وموافقة الصور تُفحص قبل أي مشاركة، ومدربون موثقون، وحارس للنسب، وسجل وصول تقرؤه العائلات. البيانات الشخصية مستضافة حالياً في ميلانو، إيطاليا.",
   "See how pickup works": "شاهد كيف يعمل الاستلام",
   "The pickup code for Rashid Al Hammadi: 7 3 1 5 9 4, valid for 3 hours 12 minutes":
     "رمز الاستلام لراشد الحمادي: 7 3 1 5 9 4، صالح لمدة 3 ساعات و12 دقيقة",
@@ -151,8 +151,8 @@ export const STRINGS: Record<string, string> = {
   "Own replies and reminders": "ردود وتذكيرات خاصة به",
   "A guardian copied on staff messages until 18": "ولي أمر مضاف إلى رسائل الموظفين حتى سن 18",
   [`Age bands are defaults. Each academy can adjust them to match local law. ${AI_EN.under18}`]: `الفئات العمرية قيم افتراضية. تستطيع كل أكاديمية تعديلها بما يوافق القانون المحلي. ${AI_AR.under18}`,
-  "A child's record holds what the academy needs to run a session safely, and nothing it doesn't. Personal data is hosted on Google Cloud in Doha, Qatar, it never feeds analytics, and families can take it or erase it.":
-    "سجل الطفل يحمل ما تحتاجه الأكاديمية لإدارة الحصة بأمان، ولا شيء غيره. البيانات الشخصية مستضافة على Google Cloud في الدوحة، قطر، ولا تغذي التحليلات أبداً، ويمكن للعائلات أخذها أو محوها.",
+  "A child's record holds what the academy needs to run a session safely, and nothing it doesn't. Personal data is hosted on Amazon Web Services in Milan, Italy, it never feeds analytics, and families can take it or erase it.":
+    "سجل الطفل يحمل ما تحتاجه الأكاديمية لإدارة الحصة بأمان، ولا شيء غيره. البيانات الشخصية مستضافة على Amazon Web Services في ميلانو، إيطاليا، ولا تغذي التحليلات أبداً، ويمكن للعائلات أخذها أو محوها.",
   Kept: "محفوظ",
   "First name and age group": "الاسم الأول والفئة العمرية",
   "A child in product analytics": "طفل في تحليلات المنتج",

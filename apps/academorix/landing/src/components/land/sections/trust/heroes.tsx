@@ -31,6 +31,7 @@ import { Shot } from "../../kit/shot";
 import type { SectionProps } from "../types";
 import { CountryFlag as Flag, isCountryCode as isFlagCode } from "../../kit/country-flag";
 import { HOSTING_PLACES } from "./geo";
+import { PIN_GEO } from "./hero-geo";
 import { ResidencyHeroMap } from "./hero-map";
 import { HOME_MS, LATE_MS, PLACE_MS, arcArrive, delay } from "./map-motion";
 import { ProviderName } from "./provider-name";
@@ -190,33 +191,10 @@ export function SecurityHero({ section, site }: SectionProps<SecurityHeroSection
 
 /* ------------------------------------------------------------------- /trust/data-residency */
 
-/** Where each place sits on the map (235 × 80 units) and its label (per cent of the map, px wide). */
-const PIN_GEO: Record<
-  string,
-  {
-    x: number;
-    y: number;
-    /** The arc's control point, for a processing-only place. */
-    c?: readonly [number, number];
-    /** A coming region is drawn as a ring at this point instead. */
-    ring?: boolean;
-    left: number;
-    top: number;
-    w: number;
-  }
-> = {
-  uae: { x: 179.4, y: 43.7, left: 72.6, top: 63, w: 290 },
-  // Doha, where academy data is stored (ACA-2543 r4): the home glow and the live label sit here.
-  // 11.2 of the site map's 1200 units west of the UAE point (geo.ts `GEO.qa`), 2.2 of these 235.
-  qa: { x: 177.2, y: 43.4, left: 71.7, top: 63, w: 290 },
-  ksa: { x: 170, y: 44, ring: true, left: 44, top: 44, w: 270 },
-  "se-ai": { x: 143, y: 8.7, c: [161.2, 16.2], left: 64, top: 4, w: 270 },
-  "us-ai": { x: 27, y: 29, c: [103.2, 6.35], left: 14, top: 30, w: 270 },
-};
-
 /**
  * Live or coming for a data region of the registry, or for a hosting place the registry does not
- * list (`HOSTING_PLACES`: Doha, Qatar is live); `undefined` for any other place.
+ * list (`HOSTING_PLACES`: Milan, Italy is live for now, under the key `qa`); `undefined` for any
+ * other place.
  */
 function regionStatus(key?: string): "live" | "coming" | "planned" | undefined {
   if (!key) return undefined;
@@ -230,7 +208,7 @@ const flagOf = (key: string | undefined, flag?: string) => {
   return isFlagCode(code) ? code : undefined;
 };
 
-/** `residencyHero` — the question and its answer, over the map with Doha, Qatar lit. */
+/** `residencyHero` — the question and its answer, over the map with Milan, Italy lit (ACA-3137). */
 export function ResidencyHero({ section, site }: SectionProps<ResidencyHeroSection>) {
   const id = section.anchor ?? section._key;
   const dir = LOCALE_META[site.locale].dir;

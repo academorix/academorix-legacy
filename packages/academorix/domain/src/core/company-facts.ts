@@ -105,9 +105,13 @@ export function companyLine(facts: CompanyFacts = COMPANY_FACTS): string {
  * Where academy data lives, in words: the one source of every sentence on the website, the Studio
  * seed and the academy websites that says where data is stored (CTO ruling 28 Nov 2026, ACA-2543).
  *
- * It says what legal text v2.2 says (owner-approved 27 Nov 2026): academy data is stored in Qatar
- * (Doha); some AI and video processing runs in the EU or the US, with consent. Qatar is the only
- * live data region; every other region is planned (`DATA_REGION_REGISTRY`, the rollout dates of
+ * It says what the legal text in force says (v1.0.5, the owner-signed interim EU hosting package of
+ * 3 Dec 2026, FIG-88, ACA-3137): academy data is stored in Milan, Italy, for now, while the Gulf
+ * locations (the UAE, Bahrain and Saudi Arabia) are paused due to current circumstances, and it
+ * returns to the Gulf when service there resumes; some AI and video processing runs in the EU or
+ * the US, with consent. Until 3 Dec 2026 it was Qatar (Doha), as legal v2.2 says (owner-approved
+ * 27 Nov 2026; a successor of v2.2 takes the interim words before any release). Every other region
+ * is planned (`DATA_REGION_REGISTRY`, the rollout dates of
  * `apps/academorix/landing/src/constants/marketing/regions/rollout.constant.ts`). Marketing never says anything about where data lives
  * that the legal texts do not, so a page builds its sentence from these words instead of typing a
  * place, and served copy names no region in place of it
@@ -117,17 +121,17 @@ export function companyLine(facts: CompanyFacts = COMPANY_FACTS): string {
  * from; the twelve on-demand languages show English until a native reader translates them.
  */
 export interface DataLocationWords {
-  /** The place as a name: "Qatar (Doha)". */
+  /** The place as a name: "Italy (Milan)". */
   readonly place: string;
-  /** The country alone, for what leaves it: "Qatar". */
+  /** The country alone, for what leaves it: "Italy". */
   readonly country: string;
-  /** The place inside a sentence: "in Qatar (Doha)". */
+  /** The place inside a sentence: "in Italy (Milan)". */
   readonly short: string;
-  /** Outside the country: "outside Qatar". */
+  /** Outside the country: "outside Italy". (Russian: the accusative, for "what leaves" it.) */
   readonly outside: string;
-  /** A title or label: "Stored in Qatar (Doha)". */
+  /** A title or label: "Stored in Italy (Milan)". */
   readonly label: string;
-  /** The long form, a whole sentence: "Academy data is stored in Qatar (Doha)." */
+  /** The long form, whole sentences: "Academy data is stored in Italy (Milan), for now. It returns ..." */
   readonly long: string;
   /** The consented-processing clause, a whole sentence. */
   readonly processing: string;
@@ -139,31 +143,31 @@ export const DATA_LOCATION: {
   readonly ru: DataLocationWords;
 } = Object.freeze({
   en: Object.freeze({
-    place: "Qatar (Doha)",
-    country: "Qatar",
-    short: "in Qatar (Doha)",
-    outside: "outside Qatar",
-    label: "Stored in Qatar (Doha)",
-    long: "Academy data is stored in Qatar (Doha).",
+    place: "Italy (Milan)",
+    country: "Italy",
+    short: "in Italy (Milan)",
+    outside: "outside Italy",
+    label: "Stored in Italy (Milan)",
+    long: "Academy data is stored in Italy (Milan), for now. It returns to the Gulf when service there resumes.",
     processing: "Some AI and video processing runs in the EU or the US, with consent.",
   }),
   ar: Object.freeze({
-    place: "قطر (الدوحة)",
-    country: "قطر",
-    short: "في قطر (الدوحة)",
-    outside: "خارج قطر",
-    label: "مخزّنة في قطر (الدوحة)",
-    long: "تُخزَّن بيانات الأكاديمية في قطر (الدوحة).",
+    place: "إيطاليا (ميلانو)",
+    country: "إيطاليا",
+    short: "في إيطاليا (ميلانو)",
+    outside: "خارج إيطاليا",
+    label: "مخزّنة في إيطاليا (ميلانو)",
+    long: "تُخزَّن بيانات الأكاديمية حالياً في إيطاليا (ميلانو)، وتعود إلى الخليج حين تُستأنف الخدمة فيه.",
     processing:
       "وتجري بعض عمليات المعالجة بالذكاء الاصطناعي ومعالجة الفيديو في الاتحاد الأوروبي أو الولايات المتحدة، بعد الموافقة.",
   }),
   ru: Object.freeze({
-    place: "Катар (Доха)",
-    country: "Катар",
-    short: "в Катаре (Доха)",
-    outside: "за пределами Катара",
-    label: "Хранятся в Катаре (Доха)",
-    long: "Данные академии хранятся в Катаре (Доха).",
+    place: "Италия (Милан)",
+    country: "Италию",
+    short: "в Италии (Милан)",
+    outside: "за пределами Италии",
+    label: "Хранятся в Италии (Милан)",
+    long: "Данные академии пока хранятся в Италии (Милан). Они вернутся в страны Залива, когда там возобновится работа сервиса.",
     processing: "Часть обработки ИИ и видео выполняется в ЕС или США при наличии согласия.",
   }),
 });

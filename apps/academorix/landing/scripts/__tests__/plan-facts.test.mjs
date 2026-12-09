@@ -313,20 +313,30 @@ test("the data region the content names is the registry's default region", () =>
       codes.get(m[0]).push(path);
     }
   assert.ok(codes.has(region.cloudRegion), "no English page names the data region at all");
+  // The legal texts' location list (v1.0.5, the owner-signed interim EU hosting, ACA-3137) names
+  // the paused Gulf regions too: Bahrain (me-south-1) there and nowhere else.
+  const PAUSED = "me-south-1";
   assert.deepEqual(
-    [...codes.keys()],
+    [...codes.keys()].filter((c) => c !== PAUSED),
     [region.cloudRegion],
     `other regions named: ${[...codes.keys()]}`,
   );
-  // Data is hosted in Doha, Qatar today (DPA v1.0 s8, ACA-2108); the UAE is the move, on the
-  // rollout's date (ACA-2318). No page says it is "stored in the UAE", and the pages that say where it
-  // is hosted name the registry's hosting country.
+  const legalTexts = new Set(strings(LOCAL_DOCS.legal ?? [], "legal", []).map(([, t]) => t));
+  for (const [path, text] of TEXT.filter(([, t]) => t.includes(PAUSED)))
+    assert.ok(legalTexts.has(text), `${PAUSED} outside the legal location list: ${path}`);
+  // Data is hosted in Milan, Italy, for now (legal v1.0.5, the interim EU hosting, ACA-3137; Doha,
+  // Qatar before it). No page says it is "stored in the UAE", and the pages that say where it is
+  // hosted name the registry's hosting country.
   const stored = TEXT.filter(([, t]) =>
     /stored (?:only )?in the (United Arab Emirates|UAE)/.test(t),
   );
   assert.deepEqual(stored, [], "a page says the data is stored in the UAE");
-  assert.equal(region.hosting?.country, "QA");
-  const hosted = TEXT.filter(([, t]) => /hosted (?:on Google Cloud )?in Doha, Qatar/i.test(t));
+  assert.equal(region.hosting?.country, "IT");
+  const hosted = TEXT.filter(([, t]) =>
+    /(?:hosted|stored)(?: with Amazon Web Services| on Amazon Web Services)? in Milan, Italy/i.test(
+      t,
+    ),
+  );
   assert.ok(hosted.length >= 3, `only ${hosted.length} hosted-in statements`);
 });
 

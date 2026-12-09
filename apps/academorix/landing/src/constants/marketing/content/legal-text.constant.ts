@@ -27,7 +27,8 @@
  * data is hosted, stored or processed shows the approved English under the hosting-claim rule too.
  * Each such line is tagged by its landing key in `LANDING_LEGAL_TEXTS.hostingClaims` (one tag per
  * key, with its reason), never found by its wording, so a new line is caught by its tag. The
- * `hosting` pattern (a text naming Doha) stays as it is, beside the tags.
+ * `hosting` pattern (a text naming Doha, or Milan since the interim EU hosting of 3 Dec 2026)
+ * stays as it is, beside the tags.
  */
 import { ACADEMORIX_LOCALES } from "@academorix/i18n/definitions/locales";
 
@@ -76,11 +77,11 @@ export interface LandingLegalTexts {
 
 /** The reasons a hosting claim is tagged (`LANDING_LEGAL_TEXTS.hostingClaims`). */
 const HOSTED =
-  "hosting claim: where academy data is hosted or stored (Google Cloud in Qatar, me-central1, or a region or cell of its own)";
+  "hosting claim: where academy data is hosted or stored (AWS in Milan, Italy, eu-south-1, for now; Google Cloud in Qatar before 3 Dec 2026; a Gulf location paused due to current circumstances; or a region or cell of its own)";
 const PROCESSED =
-  "hosting claim: where data is processed outside the host (AI in the US or EU, an outside app or provider and its country, data leaving Qatar)";
+  "hosting claim: where data is processed outside the host (AI in the US or EU, an outside app or provider and its country, data leaving the hosting country)";
 const RESIDENCY =
-  "hosting claim: the residency commitment (one region per academy, fixed at sign-up, written notice before data moves, copies deleted after a move)";
+  "hosting claim: the residency commitment (one region per academy, fixed at sign-up, written notice before data moves or within 72 hours after a forced move, copies deleted after a move, the return to the Gulf)";
 const PROVIDER =
   "hosting claim: who hosts, deploys or runs a part of the service, and on whose servers";
 
@@ -119,8 +120,8 @@ export const LANDING_LEGAL_TEXTS: LandingLegalTexts = {
   },
   except: {},
   hosting: {
-    match: "\\bDoha\\b",
-    why: "data hosting: where academy data is hosted (Google Cloud in Doha, Qatar; DPA v1.0 section 8)",
+    match: "\\b(?:Doha|Milan)\\b",
+    why: "data hosting: where academy data is hosted (AWS in Milan, Italy, for now, DPA v1.0.5 section 8; Google Cloud in Doha, Qatar before it)",
   },
   hostingClaims: {
     why: "hosting claims: a marketing line that says where academy data is hosted, stored or processed shows the approved English in a language with no native review recorded (ACA-2837 follow-up, CTO 29 Nov 2026), tagged here by landing key, one tag per key.",
@@ -159,13 +160,21 @@ export const LANDING_LEGAL_TEXTS: LandingLegalTexts = {
       "page.trust.sections[2:dataResidency].map.places[3].listWhere": HOSTED,
       "page.trust.sections[2:dataResidency].map.places[3].providerRegion": HOSTED,
       "page.trust.sections[2:dataResidency].map.places[3].where": HOSTED,
-      "page.trust.sections[2:dataResidency].map.places[4].happens": HOSTED,
-      "page.trust.sections[2:dataResidency].map.places[4].listPoints[0]": HOSTED,
-      "page.trust.sections[2:dataResidency].map.places[4].listWhere": HOSTED,
-      "page.trust.sections[2:dataResidency].map.places[4].where": HOSTED,
       "page.trust.sections[2:dataResidency].points[0].body": RESIDENCY,
       "page.trust.sections[2:dataResidency].points[2].body": RESIDENCY,
       "page.trust.sections[2:dataResidency].points[2].title": RESIDENCY,
+      // ACA-3137: each hosting location and its signed status (legal v1.0.5 privacy §10 and DPA §8)
+      "page.trust.sections[3:regionCells].lede": RESIDENCY,
+      "page.trust.sections[3:regionCells].cells[0].body": HOSTED,
+      "page.trust.sections[3:regionCells].cells[0].points[0]": HOSTED,
+      "page.trust.sections[3:regionCells].cells[0].points[2]": RESIDENCY,
+      "page.trust.sections[3:regionCells].cells[0].points[3]": RESIDENCY,
+      "page.trust.sections[3:regionCells].cells[1].body": HOSTED,
+      "page.trust.sections[3:regionCells].cells[1].points[0]": RESIDENCY,
+      "page.trust.sections[3:regionCells].cells[2].body": HOSTED,
+      "page.trust.sections[3:regionCells].cells[2].points[0]": RESIDENCY,
+      "page.trust.sections[3:regionCells].cells[3].body": HOSTED,
+      "page.trust.sections[3:regionCells].cells[3].points[0]": RESIDENCY,
       "page.security.sections[8:trustRow].checks[3]": PROVIDER,
       "page.data-residency.sections[0:residencyHero].map.legend[2].body": PROCESSED,
       "page.data-residency.sections[0:residencyHero].map.lift.body": HOSTED,
@@ -184,10 +193,10 @@ export const LANDING_LEGAL_TEXTS: LandingLegalTexts = {
       "page.data-residency.sections[3:regionCells].cells[0].points[3]": RESIDENCY,
       "page.data-residency.sections[3:regionCells].cells[1].body": HOSTED,
       "page.data-residency.sections[3:regionCells].cells[1].points[0]": RESIDENCY,
-      "page.data-residency.sections[3:regionCells].cells[1].points[1]": RESIDENCY,
       "page.data-residency.sections[3:regionCells].cells[2].body": HOSTED,
       "page.data-residency.sections[3:regionCells].cells[2].points[0]": RESIDENCY,
-      "page.data-residency.sections[3:regionCells].lede": RESIDENCY,
+      "page.data-residency.sections[3:regionCells].cells[3].body": HOSTED,
+      "page.data-residency.sections[3:regionCells].cells[3].points[0]": RESIDENCY,
       "page.data-residency.sections[3:regionCells].title": RESIDENCY,
       "page.data-residency.sections[4:trustProviders].eyebrow": PROCESSED,
       "page.data-residency.sections[4:trustProviders].lede": PROCESSED,
@@ -214,6 +223,13 @@ export const LANDING_LEGAL_TEXTS: LandingLegalTexts = {
       "page.ai.sections[7:aiConsent].regions[1].body": PROCESSED,
       "page.ai.sections[7:aiConsent].regions[1].chip": PROCESSED,
       "page.demo.sections[4:linkGrid].items[0].body": HOSTED,
+      // ACA-3137 wave e5 (CTO ruling, 3 Dec 2026): the demo details name no place; the answer stays tagged.
+      "page.demo.sections[3:faq].items[3].a": HOSTED,
+      "page.demo.sections[4:linkGrid].items[0].title": HOSTED,
+      "page.enterprise.sections[4:entSecurity].ledger[2].body": HOSTED,
+      "page.enterprise.sections[4:entSecurity].ledger[2].where": HOSTED,
+      "page.enterprise.sections[6:entContact].form.note": HOSTED,
+      "page.oversight.sections[10:ovsBriefing].form.note": HOSTED,
       "page.product-branches.sections[8:moduleChecklist].groups[0].items[5].text": RESIDENCY,
       "page.oversight.sections[5:ovsPrivacy].lede": PROCESSED,
       "page.oversight.sections[7:ovsBuilt].columns[2].items[5]": HOSTED,
@@ -334,5 +350,80 @@ export function withLegalEnglish<T>(
   if (locale === DEFAULT_LOCALE || legalWordsOf(locale, records) === "own") return localized;
   const out = structuredClone(localized);
   overlay(out, english, root);
+  return out;
+}
+
+/*
+ * Hosting claims from code, never from the dataset (ACA-3137 wave e3, CTO ruling of 3 Dec 2026). Sanity
+ * writes are blocked, so a dataset document or the dataset's site settings can still name the former
+ * place: the Contact map's `flight.doha` ("Doha, Qatar") and `flight.mapHome`, or any line that says
+ * where academy data is hosted. Each such value shows the repository's signed words (AWS in Milan,
+ * Italy, for now: legal v1.0.5) in every language, whatever the dataset holds.
+ */
+
+/** The fields whose words are always the repository's: the Contact map's stored-data mark and its read-out. */
+const REPO_HOSTING_FIELDS: readonly RegExp[] = [/\[\d+:companyFacts\]\.flight\.(?:doha|mapHome)$/];
+
+/**
+ * A text naming where academy data is hosted, now or before, or a place it must never be said to be
+ * hosted (wave e5, 3 Dec 2026), in English, Arabic and Russian: Doha, Qatar (and Qatari), Google Cloud
+ * or GCP, Milan or Italy, the UAE named as where data is stored or hosted, and the removed "one
+ * exception" claim (the signed rows name every place that processes data). Any string field a dataset
+ * document renders is checked, not only the tagged hosting keys.
+ */
+const HOSTING_PLACE = new RegExp(
+  [
+    String.raw`\b(?:Doha|Qatar|Qatari|Milan|Italy|Google[\s-]?Cloud|GCP|one exception)\b`,
+    "الدوحة|قطر|ميلانو|إيطاليا|جوجل كلاود|غوغل كلاود|قوقل كلاود|سحابة جوجل|خدمات جوجل السحابية|الاستثناء الوحيد|استثناء واحد",
+    "Доха|Катар|Милан|Итали|Google Cloud|единственное исключение|одно исключение",
+    String.raw`\b(?:stored|hosted|kept|stays?|held|data centre)\b[^.;]{0,60}\b(?:UAE|United Arab Emirates|Emirates)\b`,
+    "(?:تُخزَّن|تخزن|تُستضاف|تستضاف|مخزّنة|مخزنة|مستضافة|تبقى|يبقى)[^.؛]{0,60}الإمارات",
+    "(?:хранятся|размещены|размещается)[^.;]{0,60}ОАЭ",
+  ].join("|"),
+  "i",
+);
+
+/** Whether the value at `key` shows the repository's `repo` instead of the dataset's `value`. */
+function repoWins(key: string, value: unknown, repo: unknown): boolean {
+  if (repo === undefined) return false;
+  if (REPO_HOSTING_FIELDS.some((re) => re.test(key)) || isHostingClaimKey(key)) return true;
+  return (
+    typeof value === "string" &&
+    typeof repo === "string" &&
+    (HOSTING_PLACE.test(value) || HOSTING_PLACE.test(repo))
+  );
+}
+
+/** Puts the repository's value at every hosting claim under `key` into `node`, in place. */
+function overlayRepo(node: unknown, repo: unknown, key: string): void {
+  if (Array.isArray(node)) {
+    node.forEach((item, i) => {
+      const k = itemKey(key, i, item);
+      const twin = twinOf(repo, i, item);
+      if (repoWins(k, item, twin)) node[i] = structuredClone(twin);
+      else overlayRepo(item, twin, k);
+    });
+    return;
+  }
+  if (!isRecord(node)) return;
+  for (const [field, child] of Object.entries(node)) {
+    const k = fieldKey(key, field);
+    const twin = isRecord(repo) ? repo[field] : undefined;
+    if (repoWins(k, child, twin)) node[field] = structuredClone(twin);
+    else overlayRepo(child, twin, k);
+  }
+}
+
+/**
+ * `dataset` (a document or the site settings read from Sanity, in any language) with the
+ * repository's words (`repo`: the snapshot's twin, drafted into the same language) at every hosting
+ * claim under `root`: the fields `REPO_HOSTING_FIELDS` names, every tagged hosting claim
+ * (`LANDING_LEGAL_TEXTS.hostingClaims`) and every text that names Doha or Milan on either side. A
+ * value with no twin in `repo` stays as it is. Returns a copy; `dataset` is not changed.
+ */
+export function withRepoHostingWords<T>(dataset: T, repo: unknown, root: string): T {
+  if (repo === undefined || repo === null || repo === dataset) return dataset;
+  const out = structuredClone(dataset);
+  overlayRepo(out, repo, root);
   return out;
 }

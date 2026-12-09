@@ -170,7 +170,7 @@ const APPROVED = [
   {
     file: "apps/academorix/docs/src/content/docs/start/privacy/where-data-is-stored.mdx",
     lines: [
-      "outside Qatar. How long the provider keeps a request is explained in [AI features and your data](/start/privacy/ai).",
+      "United States or the EU (Sweden). How long the provider keeps a request is explained in [AI features and your data](/start/privacy/ai).",
     ],
   },
 ];

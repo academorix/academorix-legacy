@@ -259,7 +259,7 @@ export const STRINGS: Record<string, string> = {
   "Minimised by default": "Минимум данных по умолчанию",
   "First name, age group, guardians, consents and medical notes. No school, no home address unless billing needs it.":
     "Имя, возрастная группа, родители, согласия и медицинские заметки. Никакой школы и домашнего адреса, если он не нужен для оплаты.",
-  "Hosted in Doha, Qatar": "Размещены в Дохе (Катар)",
+  "Hosted in Milan, Italy, for now": "Пока размещены в Милане (Италия)",
   "No child PII in analytics": "Никаких персональных данных детей в аналитике",
   "Product analytics never receive a child's name, face or medical data. Events use opaque ids.":
     "Продуктовая аналитика никогда не получает имя, лицо или медицинские данные ребёнка. События используют обезличенные идентификаторы.",

@@ -236,20 +236,21 @@ describe("what a submission must carry", () => {
 describe("the legal documents an acceptance names", () => {
   // The hash of each approved source file is checked in services/platform/tenancy/src/__tests__/requirements-documents.test.ts.
   it("is looked up by kind, version and locale; an unknown one is null", () => {
-    // v1.0, v1.0.1, v1.0.2 and v1.0.3 (the archive) and v1.0.4 (in force), three documents in two languages each.
-    expect(LEGAL_DOCUMENTS.length).toBe(30);
+    // v1.0 to v1.0.4 (the archive) and v1.0.5 (in force), three documents in two languages each.
+    expect(LEGAL_DOCUMENTS.length).toBe(36);
     expect(legalDocument("terms", "1.0", "en")?.path).toBe("/legal/terms");
     expect(legalDocument("terms", "1.0.1", "en")?.path).toBe("/legal/terms");
     expect(legalDocument("terms", "1.0.2", "en")?.path).toBe("/legal/terms");
     expect(legalDocument("terms", "1.0.2", "ar")?.path).toBe("/legal/terms");
     expect(legalDocument("dpa", "1.0.3", "ar")?.path).toBe("/legal/dpa");
     expect(legalDocument("dpa", "1.0.4", "ar")?.path).toBe("/legal/dpa");
+    expect(legalDocument("dpa", "1.0.5", "ar")?.path).toBe("/legal/dpa");
     expect(legalDocument("terms", "9.9", "en")).toBeNull();
     expect(legalDocument("founding_agreement", "1.0", "en")).toBeNull();
   });
-  it("carries every version with its own hashes; v1.0.4 is current", () => {
-    expect(LEGAL_VERSION).toBe("1.0.4");
-    for (const version of ["1.0", "1.0.1", "1.0.2", "1.0.3", "1.0.4"])
+  it("carries every version with its own hashes; v1.0.5 is current", () => {
+    expect(LEGAL_VERSION).toBe("1.0.5");
+    for (const version of ["1.0", "1.0.1", "1.0.2", "1.0.3", "1.0.4", "1.0.5"])
       for (const kind of ["terms", "dpa", "privacy_notice"] as const)
         for (const locale of ["en", "ar"] as const)
           expect(
@@ -296,6 +297,12 @@ describe("the legal documents an acceptance names", () => {
         legalDocument(kind, "1.0.3", "ar")?.sha256,
       );
     }
+    // v1.0.5 (ACA-3137, the interim EU hosting) changes all six documents: each has a new hash.
+    for (const kind of ["terms", "dpa", "privacy_notice"] as const)
+      for (const locale of ["en", "ar"] as const)
+        expect(legalDocument(kind, "1.0.5", locale)?.sha256).not.toBe(
+          legalDocument(kind, "1.0.4", locale)?.sha256,
+        );
     // The v1.0 hashes are production's (apps/academorix/docs/src/internal/policies/legal/v1.0/SHA256SUMS at 1867a1d118).
     expect(legalDocument("terms", "1.0", "en")?.sha256).toBe(
       "8892da38a29c3b6f9f618f49644c49faefd05925a406f4a808904aad0070caf2",

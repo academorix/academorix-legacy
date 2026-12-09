@@ -16,7 +16,9 @@ import type { InterimRegion, ProcessorKey } from "./data-regions";
  *   turnedOnBy     who makes it live: nobody (always), the academy, an operator (a flag or a key), a member, a consent.
  *   where          where it processes. "unconfirmed" means NOT yet traced or confirmed: the page must say so, never
  *                  invent a region. "device" = on the person's own phone or browser, "academy" = the academy's own
- *                  endpoint, "cell" = inside our own region (the UAE cell, AWS me-central-1), "uae" / "saudi" = run
+ *                  endpoint, "cell" = inside our own region (our cell: AWS eu-south-1, Milan, Italy, for now,
+ *                  under the owner-signed interim EU hosting package of 3 Dec 2026; me-central-1, UAE,
+ *                  paused due to current circumstances), "uae" / "saudi" = run
  *                  in that country by its government (UAE PASS, ZATCA), not in our cell.
  *   personalData   the kinds of data it receives; [] = none by rule; null = not traced.
  *
@@ -145,26 +147,6 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
       "services/platform/ai/src/modules/ai/functions/bedrock-policy.function.ts, services/platform/ai/src/modules/ai/functions/fallback.function.ts, services/platform/ai/src/modules/ai/functions/bedrock-route-gate.function.ts, services/platform/ai/src/modules/provider/functions/provider-policy.function.ts",
     regionKey: "bedrock",
   }),
-  E({
-    key: "videoAnalysisWorker",
-    name: "Video analysis worker (RF-DETR, bib reader)",
-    category: "ai",
-    purpose:
-      "Reads match and trial video: tracks, shirt numbers, events. A CPU job in Doha reads the raw footage; a GPU job in the EU, when switched on, reads only a face-blurred copy.",
-    where: "eu",
-    location: "europe-west4",
-    selfHosted: false,
-    personalData: [
-      "raw trial and match video (the CPU job in Doha, GCP me-central1, only; it never leaves Qatar)",
-      "a face-blurred copy of the video (the EU GPU job, the Netherlands, when switched on; nothing stored there)",
-      "bib and shirt-number tracks",
-    ],
-    status: "off",
-    turnedOnBy: "operator",
-    note: "Behind the video.analysis flag. The CPU job runs in Doha (GCP me-central1) on the raw footage. The GPU job (europe-west4, the Netherlands) reads only the copy whose faces were blurred in Doha first, and stays off (the production GPU switch is off) until that blur pass and the GPU transfer assessment are in; a declared US fallback (us-central1) runs only while video.gpu.usFallback is on. Only consented athletes are identified; no face recognition.",
-    evidence:
-      "apps/academorix/docs/src/internal/adr/0073-video-analysis-cpu-doha.md, infra/gcp-vision, services/vision/video-analysis/src/modules/match_analysis/services/batch-config.service.ts (VIDEO_GPU_REGION = GPU_REGIONS.eu)",
-  }),
   // --- payments ---------------------------------------------------------------------------------------------
   E({
     key: "stripe",
@@ -208,9 +190,9 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     key: "ses",
     name: "Amazon SES",
     category: "messaging",
-    purpose: "Email delivery inside the UAE cell, an alternative to Resend.",
+    purpose: "Email delivery inside our own cell, an alternative to Resend.",
     where: "cell",
-    location: "me-central-1",
+    location: "eu-south-1",
     selfHosted: false,
     personalData: ["the same as Resend"],
     status: "off",
@@ -453,7 +435,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     category: "storage",
     purpose: "Scans every uploaded file for malware.",
     where: "cell",
-    location: "me-central-1",
+    location: "eu-south-1",
     selfHosted: false,
     personalData: ["uploaded file bytes"],
     status: "live",
@@ -469,12 +451,12 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     category: "storage",
     purpose: "Where the academy's data lives.",
     where: "cell",
-    location: "me-central-1",
+    location: "eu-south-1",
     selfHosted: false,
     personalData: ["all of an academy's data"],
     status: "live",
     turnedOnBy: "always",
-    note: "The UAE cell: one home region per academy, fixed at sign-up.",
+    note: "Our cell, hosted in Milan, Italy (eu-south-1), for now: the UAE, Bahrain and Saudi Arabia are paused due to current circumstances, and the data returns to the Gulf when service there resumes (owner-signed interim EU hosting package, 3 Dec 2026). One home region per academy, fixed at sign-up.",
     evidence:
       "packages/academorix/domain/src/core/platform/data-regions.ts, apps/academorix/docs/src/internal/adr/0046",
   }),
@@ -557,7 +539,7 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     personalData: ["children's video", "live streams", "replays"],
     status: "off",
     turnedOnBy: "operator",
-    note: "Behind community.video.available; off for UAE until Cloudflare confirms in-region processing (owner, 12 Nov). A child appears only with a video yes from a guardian.",
+    note: "Behind community.video.available (off) and a guardian's community video yes. Cloudflare, our video provider, handles the video and may process and serve it from its network around the world (the owner-signed Cloudflare Stream addition and community_video consent, 3 Dec 2026). Everything else in the community stays in the Academorix backend, which is hosted on AWS in Milan, Italy, for now. A child appears only with a video yes from a guardian.",
     evidence:
       "services/community/community/src/modules/live/services/registry.service.ts, apps/academorix/docs/src/internal/adr/0034",
     regionKey: "cloudflareStream",
@@ -894,7 +876,7 @@ export function processorGroups(catalogue: readonly ProcessorEntry[] = PROCESSOR
 
 /** The register's words for where a processor works (apps/academorix/docs/src/internal/policies/processor-register.md). */
 const REGISTER_WHERE: Readonly<Record<ProcessorWhere, string>> = {
-  cell: "Our UAE cell",
+  cell: "Our own cell",
   us: "United States",
   eu: "EU",
   saudi: "Saudi Arabia",

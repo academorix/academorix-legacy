@@ -26,7 +26,7 @@ function arLanguages(n: number): string {
 }
 
 export const STRINGS: Record<string, string> = {
-  "Hosted in Doha, Qatar": "مستضافة في الدوحة، قطر",
+  "Hosted in Milan, Italy, for now": "مستضافة حالياً في ميلانو، إيطاليا",
   "Our mission, and the Academorix team by role": "مهمتنا، وفريق أكاديموريكس حسب الدور",
   "Our mission": "مهمتنا",
   Founder: "المؤسس",
@@ -47,8 +47,8 @@ export const STRINGS: Record<string, string> = {
   "AED, SAR or USD": "AED أو SAR أو USD",
   "Family invoices follow each academy's own VAT status.":
     "فواتير العائلات تتبع وضع ضريبة القيمة المضافة لكل أكاديمية.",
-  "Records, files and backups. AI processing in the EU or US is the one exception.":
-    "السجلات والملفات والنسخ الاحتياطية. والاستثناء الوحيد هو معالجة الذكاء الاصطناعي في الاتحاد الأوروبي أو الولايات المتحدة.",
+  "Records, files and backups. Some features also process data in other places: AI features in Sweden (Amazon Bedrock) and the United States (Anthropic).":
+    "السجلات والملفات والنسخ الاحتياطية. تعالج بعض الميزات البيانات في أماكن أخرى أيضاً: ميزات الذكاء الاصطناعي في السويد (Amazon Bedrock) والولايات المتحدة (Anthropic).",
   "The platform speaks each sport's language, its sessions, squads, scores and cards, without special-case code.":
     "تتحدث المنصة لغة كل رياضة: حصصها وفرقها ونتائجها وبطاقاتها، دون أي استثناءات برمجية.",
   "Academies subscribe. Guardians and athletes use the app free of charge, in English, Arabic or Russian.":
@@ -491,12 +491,11 @@ export const STRINGS: Record<string, string> = {
   "Academies anywhere in the world, with the apps and this site in 15 languages.":
     "أكاديميات في أي مكان في العالم، والتطبيقات وهذا الموقع بـ 15 لغة.",
   "Where we are: a flight map to our office in Dubai": "أين نحن: خريطة رحلة إلى مكتبنا في دبي",
-  "Map of the Gulf: our office in Dubai and academy data stored in Doha, Qatar.":
-    "خريطة الخليج: مكتبنا في دبي، وبيانات الأكاديميات المخزّنة في الدوحة بقطر.",
+  "Map from Milan, Italy, where academy data is stored, to our office in Dubai.":
+    "خريطة من ميلانو بإيطاليا، حيث تُخزَّن بيانات الأكاديميات، إلى مكتبنا في دبي.",
   "Flight map from {origin}, your time zone, to our office in Dubai, {distance} km away.":
     "خريطة رحلة من {origin}، منطقتك الزمنية، إلى مكتبنا في دبي، على بُعد {distance} كم.",
   "Our office": "مكتبنا",
-  Doha: "الدوحة",
   "Academy data stored": "تُخزَّن هنا بيانات الأكاديميات",
   "Your time zone": "منطقتك الزمنية",
   "Gulf time, GMT+4": "توقيت الخليج، GMT+4",

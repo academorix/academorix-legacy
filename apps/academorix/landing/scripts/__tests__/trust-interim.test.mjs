@@ -301,7 +301,8 @@ test("the build-time variable path is gone", () => {
   assert.throws(() =>
     readFileSync(join(WEB, "src/constants/marketing/regions/interim.constant.ts")),
   );
-  // the registry answer is the region's own (dataRegion unchanged)
+  // the registry answer is the region's own (dataRegion unchanged): the registry hosts the UAE cell
+  // in Milan, Italy, for now (legal v1.0.5, ACA-3137 wave e1)
   assert.equal(REGISTRY.kind, "registry");
-  assert.equal(dataRegion("uae").hosting.country, "QA");
+  assert.equal(dataRegion("uae").hosting.country, "IT");
 });

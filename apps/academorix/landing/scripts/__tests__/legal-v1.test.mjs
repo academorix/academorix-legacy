@@ -1,12 +1,13 @@
 /**
  * Legal documents (ACA-2108, ACA-2547, ACA-2753): the terms, privacy policy and DPA the landing renders
- * are the owner-approved Markdown of the current version, `apps/academorix/docs/src/internal/policies/legal/v1.0.4/` (v1.0.3 with the
+ * are the owner-approved Markdown of the current version, `apps/academorix/docs/src/internal/policies/legal/v1.0.5/` (v1.0.4 with the
+ * owner-signed interim EU hosting paragraph, ACA-3137; v1.0.4 is v1.0.3 with the
  * brand written in Arabic script in the Arabic privacy notice and DPA, ACA-3058; v1.0.3 is v1.0.2 with
  * the AI route in the privacy notice and the DPA, ACA-3058; v1.0.2 is v1.0.1 with the Terms' trial clause and
  * the "pilot agreement" naming; v1.0.1 is v1.0 with only the company's registered name corrected),
  * word for word, in English and Arabic.
  *
- *   0. every version (v1.0 frozen as production published it, v1.0.1, v1.0.2 and v1.0.3 archived, v1.0.4 current)
+ *   0. every version (v1.0 frozen as production published it, v1.0.1 to v1.0.4 archived, v1.0.5 current)
  *      matches its own SHA256SUMS and the domain's `LEGAL_DOCUMENTS`; v1.0.1 differs from v1.0 in the
  *      company's name only and v1.0.2 differs from v1.0.1 in the Terms' version line, short-version
  *      bullet and clause 3 only, and each says so in its CHANGES; v1.0 and v1.0.1 still render to the
@@ -66,11 +67,11 @@ const { docIndexing } = await import("../../src/functions/marketing/indexing.fun
 
 const en = (slug) => LOCAL_DOCS.legal.find((d) => d.slug === slug);
 
-test("every version matches its SHA256SUMS; v1.0, v1.0.1, v1.0.2 and v1.0.3 still render to the modules they were generated as", () => {
-  assert.deepEqual(VERSIONS, ["1.0", "1.0.1", "1.0.2", "1.0.3", "1.0.4"]);
+test("every version matches its SHA256SUMS; v1.0 to v1.0.4 still render to the modules they were generated as", () => {
+  assert.deepEqual(VERSIONS, ["1.0", "1.0.1", "1.0.2", "1.0.3", "1.0.4", "1.0.5"]);
   assert.deepEqual(check(), []);
-  assert.deepEqual(Object.keys(ARCHIVED), ["1.0", "1.0.1", "1.0.2", "1.0.3"]);
-  for (const version of ["1.0.1", "1.0.2", "1.0.3"]) {
+  assert.deepEqual(Object.keys(ARCHIVED), ["1.0", "1.0.1", "1.0.2", "1.0.3", "1.0.4"]);
+  for (const version of ["1.0.1", "1.0.2", "1.0.3", "1.0.4"]) {
     const out = render(version);
     assert.equal(sha256(out[OUT_EN]), ARCHIVED[version].en, `v${version} en`);
     assert.equal(sha256(out[OUT_AR]), ARCHIVED[version].ar, `v${version} ar`);
@@ -188,18 +189,18 @@ test("the full checks run the legal check (full-checks.sh static, gen legal --ch
   // No `.github` assertion (see above): which machine runs the step is the box gate's concern.
 });
 
-test("v1.0.4 is current: the version the domain records and the site serves", () => {
-  assert.equal(CURRENT, "1.0.4");
+test("v1.0.5 is current: the version the domain records and the site serves", () => {
+  assert.equal(CURRENT, "1.0.5");
   assert.equal(LEGAL_VERSION, CURRENT);
   for (const kind of ["terms", "dpa", "privacy_notice"])
     assert.equal(documentsInForce(kind)?.version, CURRENT, kind);
   assert.match(
     readFileSync(OUT_EN, "utf8"),
-    /from apps\/academorix\/docs\/src\/internal\/policies\/legal\/v1\.0\.4 \(ACA-3058\)/,
+    /from apps\/academorix\/docs\/src\/internal\/policies\/legal\/v1\.0\.5 \(ACA-3137\)/,
   );
   assert.match(
     readFileSync(OUT_AR, "utf8"),
-    /from apps\/academorix\/docs\/src\/internal\/policies\/legal\/v1\.0\.4 \(ACA-3058\)/,
+    /from apps\/academorix\/docs\/src\/internal\/policies\/legal\/v1\.0\.5 \(ACA-3137\)/,
   );
 });
 
@@ -420,6 +421,72 @@ test("v1.0.4 writes the brand in Arabic script in the Arabic privacy notice and 
     assert.ok(changes.includes(phrase), phrase);
 });
 
+test("v1.0.5 carries the owner-signed interim EU hosting words, changes nothing else, and its CHANGES says so (ACA-3137)", () => {
+  // The lines that change, per document: the version line, the summary bullet, the hosting paragraph
+  // (privacy section 10, DPA section 8, the Terms' section 12 sentence) and the sub-processor lines.
+  const lines = (slug, lang, version) => md(slug, lang, version).split("\n");
+  // Wave e4 (CTO, 3 Dec 2026): the Encore Cloud line keeps what Encore Cloud does and names no hosting
+  // place (it said "into our Google Cloud project"); wave e5 (CTO, 3 Dec 2026, RULING-e5 item 5) drops
+  // "receives tracing metadata", word for word.
+  const ENCORE = {
+    en: "- Encore Cloud — provides build and deployment tooling. It stores no academy data.",
+    ar: "- Encore Cloud — يوفّر أدوات البناء والنشر. ولا يخزّن أي بيانات للأكاديميات.",
+  };
+  for (const lang of ["en", "ar"])
+    for (const slug of ["terms", "privacy", "dpa"]) {
+      const before = new Set(lines(slug, lang, "1.0.4"));
+      const added = lines(slug, lang, "1.0.5").filter((l) => !before.has(l));
+      assert.ok(added.length > 0, `${slug}.${lang}: changed`);
+      // Every changed line is a version line, or names where data is hosted (or the move rules), or
+      // is the Encore Cloud line in its e5 words.
+      for (const l of added.filter((a) => a !== ENCORE[lang]))
+        assert.match(
+          l,
+          lang === "en"
+            ? /Version 1\.0\.5|Amazon Web Services|Milan|Italy|Gulf|Paused|location|instructs us/
+            : /الإصدار 1\.0\.5|Amazon Web Services|ميلانو|إيطاليا|الخليج|متوقّف|موقع|المواقع|تُوجّهنا/,
+          `${slug}.${lang}: ${l}`,
+        );
+      assert.doesNotMatch(md(slug, lang, "1.0.5"), /Google Cloud|\bGCP\b|me-central1/);
+      if (slug !== "terms")
+        assert.ok(
+          lines(slug, lang, "1.0.5").includes(ENCORE[lang]),
+          `${slug}.${lang}: Encore Cloud`,
+        );
+    }
+  // The signed English words (package part 2a), word for word.
+  const privacy = md("privacy", "en", "1.0.5");
+  for (const signed of [
+    "Academy data is hosted with Amazon Web Services. For now it is in Milan, Italy, because the Gulf locations are paused due to current circumstances. It returns to the Gulf when service resumes.",
+    "Academy data, including backups, is hosted with Amazon Web Services (AWS), in one location at a time. Backups are kept in the same location as the data.",
+    "European Union: Milan, Italy (AWS region eu-south-1) — Active (temporary).",
+    "Our home locations are in the Gulf. We use the location in Italy only while no Gulf location can be used because of a provider outage or the impairment of a region.",
+    "If an outage or the impairment of a region forces a move, we tell them in writing within 72 hours after the move starts, naming the location and the reason.",
+    "Today it is stored in Italy, outside the UAE and Saudi Arabia.",
+  ])
+    assert.ok(privacy.includes(signed), signed);
+  assert.ok(
+    md("dpa", "en", "1.0.5").includes(
+      "The Academy instructs us to host Customer Personal Data in the locations in this section, as their status sets out.",
+    ),
+  );
+  for (const slug of ["terms", "privacy", "dpa"]) {
+    assert.match(md(slug, "en", "1.0.5"), /^\*\*Version 1\.0\.5\*\*$/m, `${slug}.en`);
+    assert.match(md(slug, "ar", "1.0.5"), /^\*\*الإصدار 1\.0\.5\*\*$/m, `${slug}.ar`);
+  }
+  const changes = readFileSync(resolve(srcOf("1.0.5"), "CHANGES.md"), "utf8").replace(/\s+/g, " ");
+  for (const phrase of [
+    "Signed by the owner, 3 Dec 2026 (FIG-88).",
+    "v1.0.4 is a published record and is never edited",
+    "Material change.",
+    '`material: true`, `supersedes: "1.0.4"`',
+    "`1.0.5+2026-12-03.1`",
+    "Encore Cloud line (wave e4, CTO, 3 Dec 2026).",
+  ])
+    assert.ok(changes.includes(phrase), phrase);
+  assert.doesNotMatch(changes, /Google Cloud|\bGCP\b|Doha|Qatar/);
+});
+
 test("the Terms pages serve the pilot trial clause, in English and Arabic, and no page serves the v1.0.1 trial sentences (ACA-2753)", () => {
   const OLD = {
     en: [
@@ -436,8 +503,8 @@ test("the Terms pages serve the pilot trial clause, in English and Arabic, and n
     en: docLines(doc).join("\n"),
     ar: docLines(arabicDoc(doc).value).join("\n"),
   };
-  assert.match(served.en, /Version 1\.0\.2/);
-  assert.match(served.ar, /الإصدار 1\.0\.2/);
+  assert.match(served.en, /Version 1\.0\.5/);
+  assert.match(served.ar, /الإصدار 1\.0\.5/);
   assert.match(
     served.en,
     /An academy we invite starts on the terms of its invitation or pilot agreement/,
@@ -572,7 +639,7 @@ const stringsIn = (value) =>
 const UNREGISTERED = new RegExp(UNREGISTERED_NAME);
 
 test("no page serves v1.0 text once v1.0.1, and every later version, corrects the company name (ACA-2547)", () => {
-  assert.equal(CURRENT, "1.0.4");
+  assert.equal(CURRENT, "1.0.5");
   const frozen = render("1.0");
   // v1.0.1 is the version that corrected the name; v1.0.2 changed the trial clause only, v1.0.3 the
   // AI route, v1.0.4 the brand's script in the Arabic privacy notice and DPA.

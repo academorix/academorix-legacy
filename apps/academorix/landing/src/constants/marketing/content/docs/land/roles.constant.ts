@@ -1435,8 +1435,8 @@ const MEDICAL_STAFF: SolutionDoc = {
           icon: "phone",
         },
         {
-          title: "Hosted in Doha, Qatar",
-          body: "Personal data, health records included, is hosted on Google Cloud in Doha, Qatar.",
+          title: "Hosted in Milan, Italy, for now",
+          body: "Personal data, health records included, is hosted on Amazon Web Services in Milan, Italy.",
           icon: "shield",
         },
       ],
@@ -1468,7 +1468,7 @@ const MEDICAL_STAFF: SolutionDoc = {
         },
         {
           q: "Where is the data stored?",
-          a: "Personal data, health records included, is hosted on Google Cloud in Doha, Qatar. Health records are never sent to Academorix AI, so its one exception, processing in the EU or the US, never applies to them.",
+          a: "Personal data, health records included, is hosted on Amazon Web Services in Milan, Italy, for now. Health records are never sent to Academorix AI.",
         },
       ],
     },
@@ -1830,7 +1830,7 @@ const FAMILIES: SolutionDoc = {
         },
         {
           q: "Where is our data kept?",
-          a: `Personal data is hosted on Google Cloud in Doha, Qatar. ${AI_EN.where} Your child's data goes to AI only with your consent.`,
+          a: `Personal data is hosted on Amazon Web Services in Milan, Italy. ${AI_EN.where} Your child's data goes to AI only with your consent.`,
         },
       ],
     },
@@ -2477,7 +2477,7 @@ const SCHOOLS: SolutionDoc = {
         {
           icon: "lock",
           title: "Data protection",
-          body: "Pupil data stays minimal: first name, class and medical notes where needed. Access is logged, and personal data is hosted on Google Cloud in Doha, Qatar.",
+          body: "Pupil data stays minimal: first name, class and medical notes where needed. Access is logged, and personal data is hosted on Amazon Web Services in Milan, Italy.",
         },
         {
           icon: "file",
@@ -2599,7 +2599,7 @@ const SCHOOLS: SolutionDoc = {
         },
         {
           q: "Where is pupil data stored?",
-          a: `Personal data is hosted on Google Cloud in Doha, Qatar. ${AI_EN.where}`,
+          a: `Personal data is hosted on Amazon Web Services in Milan, Italy. ${AI_EN.where}`,
         },
         {
           q: "Do you hold any certifications?",

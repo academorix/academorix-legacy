@@ -9,8 +9,7 @@ echo "== minio-init"; docker compose run --rm minio-init
 echo "== migrate"; docker compose run --rm migrate
 echo "== app (zero downtime: bridge container, then replace; swap-app.sh)"; bash /work/academorix-prod/swap-app.sh
 echo "== scheduler (full production crontab)"
-grep -v -e cron-heartbeat scheduler/crontab >/work/academorix-prod/scheduler.full.crontab.new
-mv -f /work/academorix-prod/scheduler.full.crontab.new /work/academorix-prod/scheduler.full.crontab
+node hetzner/full-crontab.mjs out/crons.json /work/academorix-prod/scheduler.full.crontab
 echo "crons: $(grep -c cron-call /work/academorix-prod/scheduler.full.crontab)"
 ./up.sh --build --force-recreate scheduler
 echo "== smoke"; ./smoke.sh

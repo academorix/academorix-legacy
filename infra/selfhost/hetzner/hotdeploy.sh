@@ -293,8 +293,8 @@ rollback() {
     ./up.sh --key-only
     bash "$P/split-secrets.sh"
     bash "$P/swap-app.sh"
-    if [ -f scheduler/crontab ] && grep -q scheduler.full.crontab docker-compose.override.yml; then
-      grep -v -e cron-heartbeat scheduler/crontab >/work/academorix-prod/scheduler.full.crontab
+    if [ -f hetzner/full-crontab.mjs ] && grep -q scheduler.full.crontab docker-compose.override.yml; then
+      node hetzner/full-crontab.mjs out/crons.json /work/academorix-prod/scheduler.full.crontab
     fi
     ./up.sh --build --force-recreate scheduler
     ./smoke.sh

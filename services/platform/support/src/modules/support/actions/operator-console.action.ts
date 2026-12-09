@@ -1172,7 +1172,7 @@ const scalar = (v: unknown): boolean | number | string | null =>
  * same members as the domain's `InterimRegionKey`. The handler returns the domain key into it, so a
  * new interim entry fails the typecheck until the wire names it too.
  */
-export type OperatorInterimRegionWire = "eu-milan" | "eu-paris";
+export type OperatorInterimRegionWire = "eu-milan" | "fi-helsinki" | "eu-paris";
 
 /** `GET /support/operator/flags`. */
 export interface OperatorFlagsWire {

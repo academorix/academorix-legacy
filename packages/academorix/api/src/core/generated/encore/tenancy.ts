@@ -4486,7 +4486,7 @@ export namespace tenancy {
      * same members as the domain's `InterimRegionKey`. The handler returns the domain key into it, so a
      * new interim entry fails the typecheck until the wire names it too.
      */
-    export type CellInterimWire = "eu-milan" | "eu-paris"
+    export type CellInterimWire = "eu-milan" | "fi-helsinki" | "eu-paris"
 
     export interface ChoosePlanRequest {
         idempotencyKey: string

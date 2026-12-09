@@ -28,4 +28,4 @@ for (const c of [...crons].sort((a, b) => a.id.localeCompare(b.id))) {
 }
 writeFileSync(`${outPath}.new`, `${lines.join("\n")}\n`);
 renameSync(`${outPath}.new`, outPath);
-console.log(`full crontab: ${crons.length} crons → ${outPath}`);
+process.stdout.write(`full crontab: ${crons.length} crons → ${outPath}\n`);

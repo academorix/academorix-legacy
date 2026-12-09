@@ -94,8 +94,11 @@ restore_out() {
   [ -d "$RELEASES/$sha/out" ] || { echo "hotdeploy: no saved out/ for $sha"; return 1; }
   cp -a "$RELEASES/$sha/out/." "$SELFHOST/out/"
 }
-checkout_to() { # <commit> <branch or empty>
+checkout_to() { # <commit> <branch or empty>; then the commit's compose override is the one compose reads
   if [ -n "$2" ]; then git -C "$SRC" checkout -q -B "$2" "$1"; else git -C "$SRC" checkout -q --detach "$1"; fi
+  if [ -f "$SELFHOST/hetzner/docker-compose.override.yml" ]; then
+    cp "$SELFHOST/hetzner/docker-compose.override.yml" "$SELFHOST/docker-compose.override.yml"
+  fi
 }
 strip_appledouble() {
   find "$SRC" \( -name node_modules -o -name .git \) -prune -o -name '._*' -type f -print0 | xargs -0 -r rm -fv --
@@ -284,7 +287,10 @@ rollback() {
     ./up.sh --key-only
     bash "$P/split-secrets.sh"
     bash "$P/swap-app.sh"
-    ./up.sh --build scheduler
+    if [ -f scheduler/crontab ] && grep -q scheduler.full.crontab docker-compose.override.yml; then
+      grep -v -e cron-heartbeat scheduler/crontab >/work/academorix-prod/scheduler.full.crontab
+    fi
+    ./up.sh --build --force-recreate scheduler
     ./smoke.sh
   )
   local rc=$?

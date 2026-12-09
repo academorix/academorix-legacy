@@ -78,10 +78,10 @@ if [ -n "$SELFHOST_REGION" ]; then
   esac
 fi
 case "$SELFHOST_REGION:$INTERIM_EU" in
-  : | me-central-1: | eu-south-1:1) ;;
+  : | me-central-1: | eu-south-1:1 | eu-hel-1:1) ;;
   :*) echo "build-image: INTERIM_EU is only for the interim EU region (eu-south-1); SELFHOST_REGION is unset" >&2; exit 2 ;;
   me-central-1:*) echo "build-image: INTERIM_EU is only for the interim EU region (eu-south-1); $SELFHOST_REGION is a GCC region (unset INTERIM_EU)" >&2; exit 2 ;;
-  eu-south-1:*) echo "build-image: SELFHOST_REGION '$SELFHOST_REGION' is not a GCC region (me-central-1); it is an interim EU region and needs INTERIM_EU=1" >&2; exit 2 ;;
+  eu-south-1:* | eu-hel-1:*) echo "build-image: SELFHOST_REGION '$SELFHOST_REGION' is not a GCC region (me-central-1); it is an interim EU region and needs INTERIM_EU=1" >&2; exit 2 ;;
   *) echo "build-image: SELFHOST_REGION '$SELFHOST_REGION' is not a GCC region (me-central-1)" >&2; exit 2 ;;
 esac
 # A given ECR_REPO names its own region: it must be SELFHOST_REGION's, never another one.

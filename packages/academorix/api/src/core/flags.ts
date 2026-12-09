@@ -740,7 +740,7 @@ export const CAPABILITY_FLAGS = {
    * the owner signed the interim EU package (3 Dec), so imports run and medical stays on. Global only.
    */
   "residency.interimEu": offEverywhere(
-    "Interim EU hosting (Milan eu-south-1 or Paris eu-west-3)",
+    "Interim EU hosting (Milan eu-south-1, Helsinki eu-hel-1 or Paris eu-west-3)",
     false,
   ),
   /**

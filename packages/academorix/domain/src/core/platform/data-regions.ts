@@ -344,10 +344,11 @@ export const DATA_REGION_IDS: readonly DataRegionId[] = DATA_REGION_REGISTRY.map
 
 /**
  * An interim hosting entry's key. Written out (never computed from the registry) so Encore's parser
- * reads it on wire types: `eu-milan` (AWS eu-south-1, the owner's choice) and `eu-paris` (AWS
+ * reads it on wire types: `eu-milan` (AWS eu-south-1, the owner's choice), `fi-helsinki` (Hetzner
+ * Helsinki, Finland, cloud region code `eu-hel-1`; owner 9 Dec 2026, ACA-4070) and `eu-paris` (AWS
  * eu-west-3, the fallback).
  */
-export type InterimRegionKey = "eu-milan" | "eu-paris";
+export type InterimRegionKey = "eu-milan" | "fi-helsinki" | "eu-paris";
 
 /**
  * An INTERIM hosting place (owner via the CTO, FIG-88, 3 Dec 2026; the owner signed the interim EU
@@ -364,7 +365,7 @@ export interface InterimRegion {
   readonly interim: true;
   /** The operators' label ("EU (Italy)"); the display words are the `residency` locale namespace's. */
   readonly label: LocalisedName;
-  readonly cloud: "aws";
+  readonly cloud: "aws" | "hetzner";
   /** The cloud region the cell runs in. */
   readonly cloudRegion: string;
   /** The data region whose academies the cell serves meanwhile (their region id does not change). */
@@ -465,6 +466,46 @@ export const INTERIM_REGION_REGISTRY: readonly InterimRegion[] = [
     processors: interimProcessors("uae", "eu-south-1"),
     flag: "residency.interimEu",
     notice: "Interim EU hosting (Milan, eu-south-1)",
+    signed: true,
+  },
+  {
+    // Owner, 9 Dec 2026 (ACA-4070): Academorix production on Hetzner Helsinki, Finland, while the
+    // AWS account is blocked for new launches. Signed for data (runway.yaml regions.data lists
+    // eu-hel-1); the public sentences naming Finland wait for his signature of the texts. Hetzner has
+    // no AWS-style region code, so `eu-hel-1` is this model's code for its Helsinki location (hel1).
+    key: "fi-helsinki",
+    interim: true,
+    label: {
+      en: "EU (Finland)",
+      ar: "الاتحاد الأوروبي (فنلندا)",
+      ru: "ЕС (Финляндия)",
+    },
+    cloud: "hetzner",
+    cloudRegion: "eu-hel-1",
+    serves: "uae",
+    hosting: {
+      country: "FI",
+      name: { en: "Helsinki, Finland", ar: "هلسنكي، فنلندا", ru: "Хельсинки, Финляндия" },
+      // A place, not a legal sentence.
+      note: {
+        en: "Data stored in Helsinki, Finland (temporary)",
+        ar: "البيانات مخزّنة في هلسنكي، فنلندا (مؤقتًا)",
+        ru: "Данные хранятся в Хельсинки, Финляндия (временно)",
+      },
+      stored: {
+        en: "Data stored in Helsinki, Finland",
+        ar: "البيانات مخزّنة في هلسنكي، فنلندا",
+        ru: "Данные хранятся в Хельсинки, Финляндия",
+      },
+      storedIn: {
+        en: "data stored in Finland",
+        ar: "البيانات مخزّنة في فنلندا",
+        ru: "данные хранятся в Финляндии",
+      },
+    },
+    processors: interimProcessors("uae", "eu-hel-1"),
+    flag: "residency.interimEu",
+    notice: "Interim EU hosting (Helsinki, Finland, Hetzner)",
     signed: true,
   },
   {

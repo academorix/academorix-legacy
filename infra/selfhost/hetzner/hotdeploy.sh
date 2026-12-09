@@ -208,11 +208,17 @@ else
     node_modules/.bin/oxlint -c .oxlintrc.jsonc --no-error-on-unmatched-pattern "${LINT[@]}" || checks_ok=0
   fi
   # The touched workspace packages: the nearest package.json above each changed file (never the root).
+  # Only what this script ships (services, packages, infra): the frontend apps and workers deploy to
+  # Cloudflare on their own path, and this box cannot build them (no HeroUI Pro packages here).
   declare -A PKG=()
   for f in "${CHANGED[@]}"; do
     d=$(dirname "$f")
     while [ "$d" != "." ] && [ ! -f "$d/package.json" ]; do d=$(dirname "$d"); done
-    [ "$d" != "." ] && PKG["$d"]=1
+    case "$d" in
+      .) ;;
+      apps/* | workers/*) echo "--- $d not checked here (a frontend; not in the backend image)" ;;
+      *) PKG["$d"]=1 ;;
+    esac
   done
   for d in "${!PKG[@]}"; do
     if node -e 'process.exit(require("./"+process.argv[1]+"/package.json").scripts?.typecheck ? 0 : 1)' "$d"; then
@@ -227,7 +233,7 @@ else
     case "$f" in */fixtures/* | */__fixtures__/*) continue ;; esac
     d=$(dirname "$f")
     while [ "$d" != "." ] && [ ! -f "$d/package.json" ]; do d=$(dirname "$d"); done
-    [ "$d" = "." ] && continue
+    case "$d" in . | apps/* | workers/*) continue ;; esac
     TBYPKG["$d"]+="${f#"$d"/} "
   done
   for d in "${!TBYPKG[@]}"; do

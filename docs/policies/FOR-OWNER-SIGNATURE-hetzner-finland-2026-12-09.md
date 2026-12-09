@@ -1067,11 +1067,11 @@ Fully vowelled reading copy, for a voice-over or a native read only (the catalog
 
 ### D11.2 Facts to confirm before signing
 
-- **Athlete data.** Requests that use athlete data are refused today, not sent: Bedrock is off in production,
-  and the code sends athlete data to the Claude API only for an academy that chose the Claude API itself AND
-  while the operator gate `ai.provider.anthropicAthleteData` is on (counsel-gated, ACA-2554). Since academies no
-  longer choose a provider (commit 90e54b0ccd), turning the gate on alone does not change that: it needs a code
-  change too (CTO). The line stays true either way: it says where facts go when a request is answered.
+- **Athlete data.** Since commit 3dd6051bb2 (owner, 9 Dec 2026 ~15:50Z, ACA-4070 / ACA-2554) the operator gate
+  `ai.provider.anthropicAthleteData` alone decides whether athlete data may go to the Claude API, and it is on in
+  production (live before counsel's written sign-off; counsel reviews after). The guardian AI consent per child,
+  the accepted notice and the monthly limit still apply. The line says exactly this: the facts a request needs are
+  processed in the United States by Anthropic.
 - **No training.** Anthropic's commercial terms for the Claude API are the basis of "not used to train AI models".
   CTO confirms the account is on those terms.
 - **Hosting.** Same as D6 and D8: the Hetzner DPA accepted on our account, and backups kept in Helsinki.

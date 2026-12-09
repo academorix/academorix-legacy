@@ -13,14 +13,7 @@ import {
   aiProviderStatusKind,
   familyConsentDocumentUrl,
 } from "@academorix/domain";
-import {
-  Button,
-  Checkbox,
-  Description,
-  Input,
-  Label,
-  TextField,
-} from "@heroui/react";
+import { Button, Checkbox, Description, Input, Label, TextField } from "@heroui/react";
 import { useState } from "react";
 
 import { AiMark } from "@/components/platform/ai-mark";
@@ -245,7 +238,6 @@ function AiSettingsCard({ settings }: { settings: AiSettings }) {
           {statusText(t, chosen)}
         </p>
       ) : null}
-
 
       {/* Owners / admins check the provider in effect now (once a minute; no credit). */}
       {settings.canManage && chosen && chosen.configured ? (

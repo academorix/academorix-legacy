@@ -11,7 +11,7 @@ supervision==0.29.1
 torch==2.15.0
 torchvision==0.29.2
 # transformers: Apache-2.0 (rfdetr's DINOv2 backbone code).
-transformers==5.22.2
+transformers==5.25.0
 # opencv-python-headless: Apache-2.0 (homography, colour conversion).
 opencv-python-headless==5.0.0.93
 # paddleocr: Apache-2.0; paddlepaddle: Apache-2.0 (shirt number OCR on track crops).

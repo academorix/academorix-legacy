@@ -28,7 +28,7 @@ numpy==2.3.5
 pydantic==2.14.3
 # pyarrow: Apache-2.0. A match analysed on the GPU job writes its tracking file (Parquet, ADR 0080);
 # the recompute (duckdb) runs only on the Doha CPU job, so it is not in this image.
-pyarrow==22.0.0
+pyarrow==26.0.1
 # boto3: Apache-2.0. Only to fetch the model weights from the private weights bucket in the GPU
 # region with the job role (worker/batch.py). Never used for academy data: video and results move
 # only through short-lived presigned URLs the Encore service hands out.
